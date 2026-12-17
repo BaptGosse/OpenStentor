@@ -2589,7 +2589,7 @@ msgstr "Bølgeform"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Drag the two flags to cut the start and the end of the sound. With the keyboard, Up and Down choose a flag and Left and Right move it."
-msgstr "Træk de to flag for at klippe lydens begyndelse og slutning. Med tastaturet vælger Op og Ned et flag, og Venstre og Højre flytter det."
+msgstr "Træk de to flag for at klippe lydens start og slutning. Med tastaturet vælger Op og Ned et flag, og Venstre og Højre flytter det."
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
@@ -2648,7 +2648,7 @@ msgstr "Klip stilheden væk"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silence at the start and at the end"
-msgstr "Klip stilheden i begyndelsen og i slutningen væk"
+msgstr "Klip stilheden i starten og i slutningen væk"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Keep it all"
@@ -3595,7 +3595,7 @@ msgstr "Din kopi ændres aldrig: klippene gemmes ved siden af og anvendes, når 
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cut the start up to here"
-msgstr "Klip starten indtil her"
+msgstr "Klip starten frem til her"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Removes everything before the line that shows where you are"
@@ -5497,7 +5497,7 @@ msgstr "konsollens tilstand er ikke tilgængelig endnu"
 #: app/src/background.rs
 #, rust-format
 msgid "GNOME shows no icon without its extension “AppIndicator and KStatusNotifierItem Support”: closing the window quits OpenStentor."
-msgstr "GNOME viser intet ikon uden sin udvidelse “AppIndicator and KStatusNotifierItem Support”: Lukker du vinduet, afsluttes OpenStentor."
+msgstr "GNOME viser intet ikon uden sin udvidelse »AppIndicator and KStatusNotifierItem Support«: Lukker du vinduet, afsluttes OpenStentor."
 
 #: app/src/backups.rs
 #, rust-format
@@ -6413,12 +6413,12 @@ msgstr "Leder efter skrivebordets portal"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No portal for shortcuts"
-msgstr "Intet portal til genveje"
+msgstr "Ingen portal til genveje"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
-msgstr "Dette skrivebord har intet portal til globale genveje, og OpenStentor opretter endnu ingen selv på Windows og macOS. Knyt kommandoerne nedenfor til taster i systemets tastaturindstillinger."
+msgstr "Dette skrivebord har ingen portal til globale genveje, og OpenStentor opretter endnu ingen selv på Windows og macOS. Knyt kommandoerne nedenfor til taster i systemets tastaturindstillinger."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -7304,17 +7304,17 @@ msgstr "Fra {from} til {to}"
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "To remove a passage from the middle, listen to where it starts and press “From here”, then to where it ends and press “To here”."
-msgstr "For at fjerne en passage midt i, lyt til hvor den starter og tryk på “Fra her”, derefter til hvor den slutter og tryk på “Til her”."
+msgstr "For at fjerne en passage midt i, lyt til hvor den starter og tryk på »Fra her«, derefter til hvor den slutter og tryk på »Til her«."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The passage starts at {from}. Listen to where it ends, then press “To here”."
-msgstr "Passagen starter ved {from}. Lyt til hvor den slutter, og tryk derefter på “Til her”."
+msgstr "Passagen starter ved {from}. Lyt til hvor den slutter, og tryk derefter på »Til her«."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The passage ends at {to}. Listen to where it starts, then press “From here”."
-msgstr "Passagen slutter ved {to}. Lyt til hvor den starter, og tryk derefter på “Fra her”."
+msgstr "Passagen slutter ved {to}. Lyt til hvor den starter, og tryk derefter på »Fra her«."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -8436,7 +8436,7 @@ msgstr "Virtuel fader {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "Indgang {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -10257,7 +10257,7 @@ msgstr[1] "{n} kanaler mutet"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Unmute everything"
-msgstr "Slå lyden til overalt"
+msgstr "Fjern mute på alt"
 
 #: app/src/platform/status_icon.rs
 #, rust-format

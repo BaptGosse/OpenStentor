@@ -2589,7 +2589,7 @@ msgstr "Forme d’onde"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Drag the two flags to cut the start and the end of the sound. With the keyboard, Up and Down choose a flag and Left and Right move it."
-msgstr "Faites glisser les deux drapeaux pour couper le début et la fin du son. Au clavier, Haut et Bas choisissent un drapeau, Gauche et Droite le déplacent."
+msgstr "Faites glisser les deux repères pour couper le début et la fin du son. Au clavier, Haut et Bas choisissent un repère, Gauche et Droite le déplacent."
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
@@ -3591,7 +3591,7 @@ msgstr "Marqueurs"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Your copy is never changed: the cuts are kept beside it and applied when you export."
-msgstr "Votre copie n’est jamais modifiée : les coupes sont gardées à côté d’elle et appliquées à l’export."
+msgstr "Votre copie n’est jamais modifiée : les coupes sont gardées à côté d’elle et appliquées à l’export."
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cut the start up to here"
@@ -3647,7 +3647,7 @@ msgstr "Remettre"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back {}"
-msgstr "Remettre : {}"
+msgstr "Remettre : {}"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export format"
@@ -3840,11 +3840,11 @@ msgstr "Renommer"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Move this recording to the trash?"
-msgstr "Mettre cet enregistrement à la corbeille ?"
+msgstr "Mettre cet enregistrement à la corbeille ?"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched."
-msgstr "Elle va dans la corbeille de votre bureau et peut y être récupérée. L’enregistrement sur la console n’est pas touché."
+msgstr "Il va dans la corbeille de votre bureau et peut y être récupéré. L’enregistrement sur la console n’est pas touché."
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Move to the trash"
@@ -4216,7 +4216,7 @@ msgstr "Seulement si cela a pris plus de 20 secondes et que la fenêtre n’est 
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Console is back"
-msgstr "Console de retour"
+msgstr "Console revenue"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Says that the console answers again after it went away."
@@ -6281,12 +6281,12 @@ msgstr[1] "Il reste environ {n} minutes d’enregistrement sur {console}."
 #: app/src/notices.rs
 #, rust-format
 msgid "{length} recorded on {console}."
-msgstr "{length} enregistrées sur {console}."
+msgstr "{length} d’enregistrement sur {console}."
 
 #: app/src/notices.rs
 #, rust-format
 msgid "Copy it"
-msgstr "La copier"
+msgstr "Copier"
 
 #: app/src/notices.rs
 #, rust-format
@@ -7279,7 +7279,7 @@ msgstr "Laissé tel quel : {list}."
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "Exporting {n} of {count}: {name}"
-msgstr "Export {n} sur {count} : {name}"
+msgstr "Export {n} sur {count} : {name}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7304,17 +7304,17 @@ msgstr "De {from} à {to}"
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "To remove a passage from the middle, listen to where it starts and press “From here”, then to where it ends and press “To here”."
-msgstr "Pour retirer un passage au milieu, écoutez jusqu’à son début et appuyez sur « À partir d’ici », puis jusqu’à sa fin et appuyez sur « Jusqu’ici »."
+msgstr "Pour retirer un passage au milieu, écoutez jusqu’à son début et appuyez sur « À partir d’ici », puis jusqu’à sa fin et appuyez sur « Jusqu’ici »."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The passage starts at {from}. Listen to where it ends, then press “To here”."
-msgstr "Le passage commence à {from}. Écoutez jusqu’à sa fin, puis appuyez sur « Jusqu’ici »."
+msgstr "Le passage commence à {from}. Écoutez jusqu’à sa fin, puis appuyez sur « Jusqu’ici »."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The passage ends at {to}. Listen to where it starts, then press “From here”."
-msgstr "Le passage finit à {to}. Écoutez jusqu’à son début, puis appuyez sur « À partir d’ici »."
+msgstr "Le passage finit à {to}. Écoutez jusqu’à son début, puis appuyez sur « À partir d’ici »."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7329,12 +7329,12 @@ msgstr "Installez ffmpeg pour écouter à une autre vitesse."
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "Nothing is cut: the export keeps all of the recording."
-msgstr "Rien n’est coupé : l’export garde tout l’enregistrement."
+msgstr "Rien n’est coupé : l’export garde tout l’enregistrement."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "After the cuts: {kept} instead of {all}"
-msgstr "Après les coupes : {kept} au lieu de {all}"
+msgstr "Après les coupes : {kept} au lieu de {all}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7344,7 +7344,7 @@ msgstr "La pochette est écrite dans le fichier."
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "{format} files cannot hold a cover: it is left out."
-msgstr "Les fichiers {format} ne peuvent pas contenir de pochette : elle est laissée de côté."
+msgstr "Les fichiers {format} ne peuvent pas contenir de pochette : elle est laissée de côté."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7356,7 +7356,7 @@ msgstr[1] "{n} marqueurs deviennent des chapitres."
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "{format} files have no chapters: the markers are left out."
-msgstr "Les fichiers {format} n’ont pas de chapitres : les marqueurs sont laissés de côté."
+msgstr "Les fichiers {format} n’ont pas de chapitres : les marqueurs sont laissés de côté."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7366,12 +7366,12 @@ msgstr "Environ {size} seront écrits."
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The cuts could not be kept: {error}"
-msgstr "Les coupes n’ont pas pu être gardées : {error}"
+msgstr "Les coupes n’ont pas pu être gardées : {error}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The cover could not be copied: {error}"
-msgstr "La pochette n’a pas pu être copiée : {error}"
+msgstr "La pochette n’a pas pu être copiée : {error}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7409,12 +7409,12 @@ msgstr "Arrêtez l’enregistrement sur cet ordinateur avant de renommer cet enr
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The recording could not be renamed: {error}"
-msgstr "L’enregistrement n’a pas pu être renommé : {error}"
+msgstr "L’enregistrement n’a pas pu être renommé : {error}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The new name could not be kept: {error}"
-msgstr "Le nouveau nom n’a pas pu être gardé : {error}"
+msgstr "Le nouveau nom n’a pas pu être gardé : {error}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7434,7 +7434,7 @@ msgstr "{name} a été mis à la corbeille."
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The recording could not be moved to the trash: {error}"
-msgstr "L’enregistrement n’a pas pu être mis à la corbeille : {error}"
+msgstr "L’enregistrement n’a pas pu être mis à la corbeille : {error}"
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -8436,7 +8436,7 @@ msgstr "Fader virtuel {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "Entrée {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -8483,7 +8483,7 @@ msgstr "Un micro ou une voie"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "The console sends only its main mix to the computer. Turn on the multitrack output in the Mixes page to record one microphone or channel alone."
-msgstr "La console n’envoie que son mixage principal à l’ordinateur. Activez la sortie multipiste dans la page Mixages pour enregistrer un micro ou une voie seul."
+msgstr "La console n’envoie que son mixage principal à l’ordinateur. Activez la sortie multipiste dans la page Mixages pour enregistrer un seul micro ou une seule voie."
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -8905,7 +8905,7 @@ msgstr "Aucun changement de volume"
 #: app/src/pages/recordings/export.rs
 #, rust-format
 msgid "There is not enough room on this disk: about {needed} are needed and {free} are free."
-msgstr "Il n’y a pas assez de place sur ce disque : il faut environ {needed} et {free} sont libres."
+msgstr "Il n’y a pas assez de place sur ce disque : il faut environ {needed} et {free} sont libres."
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -10245,14 +10245,14 @@ msgstr "Enregistrement en pause"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Everything is muted"
-msgstr "Tout est en sourdine"
+msgstr "Tout est muet"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "{n} channel muted"
 msgid_plural "{n} channels muted"
-msgstr[0] "{n} voie en muet"
-msgstr[1] "{n} voies en muet"
+msgstr[0] "{n} voie muette"
+msgstr[1] "{n} voies muettes"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -11539,17 +11539,17 @@ msgstr "Au repos"
 #: crates/device/src/recordings.rs
 #, rust-format
 msgid "No request yet"
-msgstr "Aucune demande"
+msgstr "Pas encore de demande"
 
 #: crates/device/src/recordings.rs
 #, rust-format
 msgid "Short press pauses, long press stops"
-msgstr "Court : pause, long : arrêt"
+msgstr "Court : pause, long : arrêt"
 
 #: crates/device/src/recordings.rs
 #, rust-format
 msgid "Short press stops, long press pauses"
-msgstr "Court : arrêt, long : pause"
+msgstr "Court : arrêt, long : pause"
 
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -12149,7 +12149,7 @@ msgstr "Liste des shows"
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Not paired"
-msgstr "Non associé"
+msgstr "Non appairé"
 
 #: crates/device/src/settings.rs
 #, rust-format
@@ -12169,7 +12169,7 @@ msgstr "Libre"
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Connecting"
-msgstr "Connexion"
+msgstr "Connexion en cours"
 
 #: crates/device/src/settings.rs
 #, rust-format

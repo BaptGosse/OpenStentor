@@ -3209,7 +3209,7 @@ msgstr "立即替换音效垫 {} 的声音"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep the sound"
-msgstr "保留原声音"
+msgstr "保留声音"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Throw this recording away?"
@@ -3589,11 +3589,11 @@ msgstr "标记"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Your copy is never changed: the cuts are kept beside it and applied when you export."
-msgstr "你的副本不会被改动：剪切记录保存在它旁边，导出时才会应用。"
+msgstr "你的副本不会被改动：裁剪记录保存在它旁边，导出时才会应用。"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cut the start up to here"
-msgstr "剪掉此处之前的部分"
+msgstr "裁掉此处之前的部分"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Removes everything before the line that shows where you are"
@@ -3601,7 +3601,7 @@ msgstr "删除指示当前位置的线之前的全部内容"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cut the end from here"
-msgstr "剪掉此处之后的部分"
+msgstr "裁掉此处之后的部分"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Removes everything after the line that shows where you are"
@@ -3633,19 +3633,19 @@ msgstr "把这个片段从导出的声音中去掉"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Undo the last cut"
-msgstr "撤销上一次剪切"
+msgstr "撤销上一次裁剪"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put the last undone cut back"
-msgstr "恢复上一次撤销的剪切"
+msgstr "重做上一次撤销的裁剪"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back"
-msgstr "恢复"
+msgstr "放回"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back {}"
-msgstr "恢复：{}"
+msgstr "放回：{}"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export format"
@@ -3665,7 +3665,7 @@ msgstr "音量"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Written in the file"
-msgstr "写入文件"
+msgstr "写入文件的内容"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Title"
@@ -3766,7 +3766,7 @@ msgstr "如何处理这条录音"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cuts"
-msgstr "剪切"
+msgstr "裁剪"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Choose a recording"
@@ -3827,7 +3827,7 @@ msgstr "使用这个文件夹"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Its cuts and its cover keep following it."
-msgstr "它的剪切记录和封面会一起保留。"
+msgstr "它的裁剪记录和封面会一起保留。"
 
 #: crates/ui/ui/pages/recordings.slint
 #: crates/ui/ui/shell/switcher.slint
@@ -4174,7 +4174,7 @@ msgstr "录音时调音台断开"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Says that the console went away while it was recording, so that you look at the cable."
-msgstr "录音时调音台断开会提醒您，以便检查线缆。"
+msgstr "录音时调音台断开会提醒你，以便检查线缆。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/notices.rs
@@ -4220,7 +4220,7 @@ msgstr "调音台断开后恢复响应时提醒。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "While a recording runs, only the first two speak. Nothing is said about what you have just done in the window."
-msgstr "录音期间只有前两项会提醒。您刚在窗口中做的事不会提醒。"
+msgstr "录音期间只有前两项会提醒。你刚在窗口中做的事不会提醒。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5105,7 +5105,7 @@ msgstr "撤销 {} 的还原"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore a show"
-msgstr "恢复一个 Show"
+msgstr "还原一个 Show"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore {}"
@@ -6414,7 +6414,7 @@ msgstr "未设置快捷键"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Choose the keys: your desktop shows its own dialog. OpenStentor never picks a key for you."
-msgstr "请选择按键：桌面会显示它自己的对话框。OpenStentor 不会替您选择按键。"
+msgstr "请选择按键：桌面会显示它自己的对话框。OpenStentor 不会替你选择按键。"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -7314,12 +7314,12 @@ msgstr "安装 ffmpeg 后才能用其他速度收听。"
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "Nothing is cut: the export keeps all of the recording."
-msgstr "没有剪切：导出会保留整条录音。"
+msgstr "没有裁剪：导出会保留整条录音。"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "After the cuts: {kept} instead of {all}"
-msgstr "剪切后：{kept}，原为 {all}"
+msgstr "裁剪后：{kept}，原为 {all}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7350,7 +7350,7 @@ msgstr "将写入约 {size}。"
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The cuts could not be kept: {error}"
-msgstr "无法保存剪切记录：{error}"
+msgstr "无法保存裁剪记录：{error}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -8407,7 +8407,7 @@ msgstr "虚拟推子 {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "输入 {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -8837,7 +8837,7 @@ msgstr "视频平台"
 #: app/src/pages/recordings/export.rs
 #, rust-format
 msgid "As recorded"
-msgstr "保持录制时的样子"
+msgstr "原样"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -8882,7 +8882,7 @@ msgstr "开头"
 #: app/src/pages/recordings/export.rs
 #, rust-format
 msgid "nothing is left once the cuts are applied"
-msgstr "应用剪切后什么都不剩"
+msgstr "应用裁剪后什么都不剩"
 
 #: app/src/pages/recordings/export.rs
 #: crates/device/src/recfiles.rs
@@ -8893,7 +8893,7 @@ msgstr "没有可导出的内容"
 #: app/src/pages/recordings/export.rs
 #, rust-format
 msgid "ffmpeg is needed to cut, to set the loudness and to write MP3, AAC, FLAC and Opus files"
-msgstr "剪切、调整音量以及写入 MP3、AAC、FLAC 和 Opus 文件都需要 ffmpeg"
+msgstr "裁剪、调整音量以及写入 MP3、AAC、FLAC 和 Opus 文件都需要 ffmpeg"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -11217,7 +11217,7 @@ msgstr "无线发射器"
 #: crates/device/src/mixes.rs
 #, rust-format
 msgid "Mix-minus"
-msgstr "混音减"
+msgstr "Mix-Minus"
 
 #: crates/device/src/mixes.rs
 #, rust-format
@@ -11711,7 +11711,7 @@ msgstr "未还原：不认识这类设置"
 #: crates/device/src/restore/build.rs
 #, rust-format
 msgid "{output} mix-minus"
-msgstr "{output} 混音减"
+msgstr "{output} Mix-Minus"
 
 #: crates/device/src/restore/build.rs
 #, rust-format

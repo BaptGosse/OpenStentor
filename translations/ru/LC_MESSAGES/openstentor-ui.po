@@ -2642,15 +2642,15 @@ msgstr "Остаётся от {} до {}"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Listen to the part that is kept"
-msgstr "Прослушать оставшуюся часть"
+msgstr "Послушать оставшуюся часть"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silences"
-msgstr "Убрать тишину"
+msgstr "Обрезать тишину"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silence at the start and at the end"
-msgstr "Убрать тишину в начале и в конце"
+msgstr "Обрезать тишину в начале и в конце"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Keep it all"
@@ -2683,7 +2683,7 @@ msgstr "На этом пэде уже есть звук. Запись займё
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Nothing reaches the console before you press the last key. The console's controls pause for a few seconds while the sound is sent."
-msgstr "Ничто не попадёт на консоль, пока вы не нажмёте последнюю кнопку. Пока звук отправляется, органы управления консоли замирают на несколько секунд."
+msgstr "Ничего не попадёт на консоль, пока вы не нажмёте последнюю кнопку. Пока звук отправляется, органы управления консоли замирают на несколько секунд."
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Put on pad {}"
@@ -3221,7 +3221,7 @@ msgstr "Выбросить эту запись?"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "It is not on any pad yet. Once thrown away it cannot be brought back."
-msgstr "Её ещё нет ни на одном пэде. После удаления вернуть её нельзя."
+msgstr "Её ещё нет ни на одном пэде. Выброшенную запись вернуть нельзя."
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Throw this recording away now"
@@ -3581,7 +3581,7 @@ msgstr "Послушать эту дорожку"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Listen from this marker"
-msgstr "Слушать с этого маркера"
+msgstr "Послушать с этого маркера"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "No markers in this recording."
@@ -3593,11 +3593,11 @@ msgstr "Маркеры"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Your copy is never changed: the cuts are kept beside it and applied when you export."
-msgstr "Ваша копия никогда не меняется: вырезы хранятся рядом с ней и применяются при экспорте."
+msgstr "Ваша копия никогда не меняется: обрезка хранится рядом с ней и применяется при экспорте."
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cut the start up to here"
-msgstr "Вырезать начало до этого места"
+msgstr "Обрезать начало до этого места"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Removes everything before the line that shows where you are"
@@ -3605,7 +3605,7 @@ msgstr "Удаляет всё, что находится до линии тек�
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cut the end from here"
-msgstr "Вырезать конец с этого места"
+msgstr "Обрезать конец с этого места"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Removes everything after the line that shows where you are"
@@ -3637,11 +3637,11 @@ msgstr "Убирает фрагмент из экспортируемого зв
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Undo the last cut"
-msgstr "Отменить последний вырез"
+msgstr "Отменить последнюю обрезку"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put the last undone cut back"
-msgstr "Вернуть последний отменённый вырез"
+msgstr "Вернуть последнюю отменённую обрезку"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back"
@@ -3770,7 +3770,7 @@ msgstr "Что сделать с этой записью"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Cuts"
-msgstr "Вырезы"
+msgstr "Обрезка"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Choose a recording"
@@ -3835,7 +3835,7 @@ msgstr "Использовать эту папку"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Its cuts and its cover keep following it."
-msgstr "Вырезы и обложка остаются при ней."
+msgstr "Обрезка и обложка остаются с ней."
 
 #: crates/ui/ui/pages/recordings.slint
 #: crates/ui/ui/shell/switcher.slint
@@ -4228,7 +4228,7 @@ msgstr "Сообщает, что консоль снова отвечает по
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "While a recording runs, only the first two speak. Nothing is said about what you have just done in the window."
-msgstr "Во время записи говорят только первые два. О том, что вы только что сделали в окне, не сообщается."
+msgstr "Во время записи уведомляют только первые два. О том, что вы только что сделали в окне, не сообщается."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -7344,12 +7344,12 @@ msgstr "Установите ffmpeg, чтобы слушать с другой �
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "Nothing is cut: the export keeps all of the recording."
-msgstr "Ничего не вырезано: в экспорт войдёт вся запись."
+msgstr "Ничего не обрезано: в экспорт войдёт вся запись."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "After the cuts: {kept} instead of {all}"
-msgstr "После вырезов: {kept} вместо {all}"
+msgstr "После обрезки: {kept} вместо {all}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7382,7 +7382,7 @@ msgstr "Будет записано примерно {size}."
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The cuts could not be kept: {error}"
-msgstr "Не удалось сохранить вырезы: {error}"
+msgstr "Не удалось сохранить обрезку: {error}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7397,7 +7397,7 @@ msgstr "Экспорт остановлен. Ничего не записано.
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The export was stopped after {files}."
-msgstr "Экспорт остановлен после файлов: {files}."
+msgstr "Экспорт остановлен. Записано: {files}."
 
 #: app/src/pages/files/detail.rs
 #: app/src/pages/files.rs
@@ -8465,7 +8465,7 @@ msgstr "Виртуальный фейдер {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "Вход {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -8948,7 +8948,7 @@ msgstr "Начало"
 #: app/src/pages/recordings/export.rs
 #, rust-format
 msgid "nothing is left once the cuts are applied"
-msgstr "после вырезов ничего не остаётся"
+msgstr "после обрезки ничего не остаётся"
 
 #: app/src/pages/recordings/export.rs
 #: crates/device/src/recfiles.rs
@@ -8959,7 +8959,7 @@ msgstr "экспортировать нечего"
 #: app/src/pages/recordings/export.rs
 #, rust-format
 msgid "ffmpeg is needed to cut, to set the loudness and to write MP3, AAC, FLAC and Opus files"
-msgstr "ffmpeg нужен, чтобы вырезать, настраивать громкость и записывать файлы MP3, AAC, FLAC и Opus"
+msgstr "ffmpeg нужен, чтобы обрезать, настраивать громкость и записывать файлы MP3, AAC, FLAC и Opus"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -10302,12 +10302,12 @@ msgstr[2] "{n} каналов заглушено"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Unmute everything"
-msgstr "Включить всё"
+msgstr "Снять мьют со всего"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Mute everything"
-msgstr "Заглушить всё"
+msgstr "Мьют на всё"
 
 #: app/src/platform/status_icon.rs
 #: app/src/shortcuts.rs
@@ -10333,7 +10333,7 @@ msgstr "Начать или остановить запись"
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Mute everything (emergency)"
-msgstr "Заглушить всё (аварийно)"
+msgstr "Мьют на всё (аварийно)"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -10343,7 +10343,7 @@ msgstr "Нажать пэд {pad} показанного банка"
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Listen to channel {channel}"
-msgstr "Прослушать канал {channel}"
+msgstr "Прослушка канала {channel}"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -11303,7 +11303,7 @@ msgstr "Динамический микрофон"
 #: crates/device/src/inputs.rs
 #, rust-format
 msgid "Condenser microphone"
-msgstr "Конденсаторный"
+msgstr "Конденсаторный микрофон"
 
 #: crates/device/src/inputs.rs
 #, rust-format

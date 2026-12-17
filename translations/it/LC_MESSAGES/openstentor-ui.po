@@ -2636,11 +2636,11 @@ msgstr "Premi Spazio o il tasto rosso per iniziare e di nuovo per fermare."
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Kept from {} to {}"
-msgstr "Tenuto da {} a {}"
+msgstr "Conservato da {} a {}"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Listen to the part that is kept"
-msgstr "Ascolta la parte tenuta"
+msgstr "Ascolta la parte conservata"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silences"
@@ -2652,11 +2652,11 @@ msgstr "Taglia il silenzio all’inizio e alla fine"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Keep it all"
-msgstr "Tieni tutto"
+msgstr "Conserva tutto"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Keep the whole recording"
-msgstr "Tieni tutta la registrazione"
+msgstr "Conserva tutta la registrazione"
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3211,7 +3211,7 @@ msgstr "Sostituisci ora il suono del pad {}"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep the sound"
-msgstr "Tieni il suono"
+msgstr "Conserva il suono"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Throw this recording away?"
@@ -3227,7 +3227,7 @@ msgstr "Scarta ora questa registrazione"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep it"
-msgstr "Tienila"
+msgstr "Conservala"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Make it a {} pad?"
@@ -5497,7 +5497,7 @@ msgstr "lo stato della console non è ancora disponibile"
 #: app/src/background.rs
 #, rust-format
 msgid "GNOME shows no icon without its extension “AppIndicator and KStatusNotifierItem Support”: closing the window quits OpenStentor."
-msgstr "GNOME non mostra alcuna icona senza la sua estensione «AppIndicator and KStatusNotifierItem Support»: chiudere la finestra chiude OpenStentor."
+msgstr "GNOME non mostra alcuna icona senza la sua estensione “AppIndicator and KStatusNotifierItem Support”: chiudere la finestra chiude OpenStentor."
 
 #: app/src/backups.rs
 #, rust-format
@@ -6281,7 +6281,7 @@ msgstr[1] "Restano circa {n} minuti di registrazione su {console}."
 #: app/src/notices.rs
 #, rust-format
 msgid "{length} recorded on {console}."
-msgstr "{length} registrati su {console}."
+msgstr "{length} di registrazione su {console}."
 
 #: app/src/notices.rs
 #, rust-format
@@ -6418,7 +6418,7 @@ msgstr "Nessun portale per le scorciatoie"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
-msgstr "Questo desktop non ha un portale per le scorciatoie globali, e OpenStentor non ne imposta ancora da solo su Windows e macOS. Associa i comandi qui sotto nelle impostazioni della tastiera del sistema."
+msgstr "Questo desktop non ha un portale per le scorciatoie globali, e OpenStentor non ne imposta ancora da solo su Windows e macOS. Associa i comandi qui sotto a dei tasti nelle impostazioni della tastiera del sistema."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -7304,17 +7304,17 @@ msgstr "Da {from} a {to}"
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "To remove a passage from the middle, listen to where it starts and press “From here”, then to where it ends and press “To here”."
-msgstr "Per togliere un passaggio dal mezzo, ascolta fino a dove inizia e premi «Da qui», poi fino a dove finisce e premi «Fino a qui»."
+msgstr "Per togliere un passaggio dal mezzo, ascolta fino a dove inizia e premi “Da qui”, poi fino a dove finisce e premi “Fino a qui”."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The passage starts at {from}. Listen to where it ends, then press “To here”."
-msgstr "Il passaggio inizia a {from}. Ascolta fino a dove finisce, poi premi «Fino a qui»."
+msgstr "Il passaggio inizia a {from}. Ascolta fino a dove finisce, poi premi “Fino a qui”."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "The passage ends at {to}. Listen to where it starts, then press “From here”."
-msgstr "Il passaggio finisce a {to}. Ascolta fino a dove inizia, poi premi «Da qui»."
+msgstr "Il passaggio finisce a {to}. Ascolta fino a dove inizia, poi premi “Da qui”."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -8436,7 +8436,7 @@ msgstr "Fader virtuale {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "Ingresso {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -10257,12 +10257,12 @@ msgstr[1] "{n} canali in mute"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Unmute everything"
-msgstr "Riattiva tutto"
+msgstr "Togli il mute a tutto"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Mute everything"
-msgstr "Tutto in mute"
+msgstr "Metti tutto in mute"
 
 #: app/src/platform/status_icon.rs
 #: app/src/shortcuts.rs
@@ -10288,7 +10288,7 @@ msgstr "Avvia o ferma la registrazione"
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Mute everything (emergency)"
-msgstr "Tutto in mute (emergenza)"
+msgstr "Metti tutto in mute (emergenza)"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -11255,7 +11255,7 @@ msgstr "Microfono dinamico"
 #: crates/device/src/inputs.rs
 #, rust-format
 msgid "Condenser microphone"
-msgstr "Condensatore"
+msgstr "Microfono a condensatore"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -11539,7 +11539,7 @@ msgstr "Inattivo"
 #: crates/device/src/recordings.rs
 #, rust-format
 msgid "No request yet"
-msgstr "Nessuna richiesta"
+msgstr "Ancora nessuna richiesta"
 
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -12144,7 +12144,7 @@ msgstr "Memoria dei pad"
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Show list"
-msgstr "Elenco dei show"
+msgstr "Elenco degli show"
 
 #: crates/device/src/settings.rs
 #, rust-format
@@ -12169,7 +12169,7 @@ msgstr "Libera"
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Connecting"
-msgstr "Connessione"
+msgstr "Connessione in corso"
 
 #: crates/device/src/settings.rs
 #, rust-format

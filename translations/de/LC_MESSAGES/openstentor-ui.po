@@ -2644,11 +2644,11 @@ msgstr "Den behaltenen Teil anhören"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silences"
-msgstr "Stille wegschneiden"
+msgstr "Stille abschneiden"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silence at the start and at the end"
-msgstr "Die Stille am Anfang und am Ende wegschneiden"
+msgstr "Die Stille am Anfang und am Ende abschneiden"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Keep it all"
@@ -3643,11 +3643,11 @@ msgstr "Den zuletzt rückgängig gemachten Schnitt wiederholen"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back"
-msgstr "Zurücksetzen"
+msgstr "Wiederherstellen"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back {}"
-msgstr "{} zurücksetzen"
+msgstr "{} wiederherstellen"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export format"
@@ -4178,7 +4178,7 @@ msgstr "Konsole während Aufnahme verloren"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Says that the console went away while it was recording, so that you look at the cable."
-msgstr "Meldet, dass die Konsole während der Aufnahme verschwunden ist, damit Sie das Kabel prüfen."
+msgstr "Meldet, dass die Konsole während der Aufnahme verschwunden ist, damit du das Kabel prüfst."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/notices.rs
@@ -4200,7 +4200,7 @@ msgstr "Aufnahme beendet"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Gives its length and offers to copy it. Silent when you stopped it in the window."
-msgstr "Nennt die Länge und bietet das Kopieren an. Still, wenn Sie im Fenster gestoppt haben."
+msgstr "Nennt die Länge und bietet das Kopieren an. Still, wenn du im Fenster gestoppt hast."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -4224,7 +4224,7 @@ msgstr "Meldet, dass die Konsole nach dem Verschwinden wieder antwortet."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "While a recording runs, only the first two speak. Nothing is said about what you have just done in the window."
-msgstr "Während einer Aufnahme melden sich nur die ersten beiden. Zu dem, was Sie gerade im Fenster getan haben, kommt nichts."
+msgstr "Während einer Aufnahme melden sich nur die ersten beiden. Zu dem, was du gerade im Fenster getan hast, kommt nichts."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -6071,7 +6071,7 @@ msgstr "Über deinen Desktop"
 #: app/src/desktop.rs
 #, rust-format
 msgid "Your desktop shows no notification: OpenStentor keeps its messages in the window."
-msgstr "Ihr Desktop zeigt keine Benachrichtigungen: OpenStentor behält seine Meldungen im Fenster."
+msgstr "Dein Desktop zeigt keine Benachrichtigungen: OpenStentor behält seine Meldungen im Fenster."
 
 #: app/src/desktop.rs
 #, rust-format
@@ -6259,7 +6259,7 @@ msgstr "{console} ist während einer Aufnahme verschwunden"
 #: app/src/notices.rs
 #, rust-format
 msgid "Check the USB cable and the power of the console."
-msgstr "Prüfen Sie das USB-Kabel und die Stromversorgung der Konsole."
+msgstr "Prüfe das USB-Kabel und die Stromversorgung der Konsole."
 
 #: app/src/notices.rs
 #, rust-format
@@ -6418,7 +6418,7 @@ msgstr "Kein Portal für Kürzel"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
-msgstr "Dieser Desktop hat kein Portal für globale Kürzel, und OpenStentor legt unter Windows und macOS noch keine selbst an. Binden Sie die Befehle unten in den Tastatureinstellungen Ihres Systems."
+msgstr "Dieser Desktop hat kein Portal für globale Kürzel, und OpenStentor legt unter Windows und macOS noch keine selbst an. Binde die Befehle unten in den Tastatureinstellungen deines Systems an Tasten."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -6428,17 +6428,17 @@ msgstr "Kein Kürzel gesetzt"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Choose the keys: your desktop shows its own dialog. OpenStentor never picks a key for you."
-msgstr "Wählen Sie die Tasten: Ihr Desktop zeigt dafür einen eigenen Dialog. OpenStentor wählt nie eine Taste für Sie."
+msgstr "Wähle die Tasten: Dein Desktop zeigt dafür einen eigenen Dialog. OpenStentor wählt nie eine Taste für dich."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Waiting for your desktop"
-msgstr "Warten auf Ihren Desktop"
+msgstr "Warten auf deinen Desktop"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Answer the dialog of your desktop."
-msgstr "Beantworten Sie den Dialog Ihres Desktops."
+msgstr "Beantworte den Dialog deines Desktops."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -6448,7 +6448,7 @@ msgstr "Kürzel registriert"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."
-msgstr "Ihr Desktop verwaltet die Tasten. Ändern Sie sie in seinem Dialog oder in den Tastatureinstellungen."
+msgstr "Dein Desktop verwaltet die Tasten. Ändere sie in seinem Dialog oder in den Tastatureinstellungen."
 
 #: app/src/pages/app_settings.rs
 #: app/src/pages/settings.rs
@@ -8436,7 +8436,7 @@ msgstr "Virtueller Fader {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "Eingang {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -8478,7 +8478,7 @@ msgstr "Der Main-Mix der Konsole"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "One microphone or channel"
-msgstr "Ein Mikrofon oder Kanal"
+msgstr "Ein Mikrofon oder ein Kanal"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -10257,7 +10257,7 @@ msgstr[1] "{n} Kanäle stumm"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Unmute everything"
-msgstr "Alles wieder einschalten"
+msgstr "Alle Stummschaltungen aufheben"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -11180,7 +11180,7 @@ msgstr "Instrument"
 #: crates/device/src/inputs.rs
 #, rust-format
 msgid "Wireless"
-msgstr "Drahtlos"
+msgstr "Funk"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -11230,7 +11230,7 @@ msgstr "Sound-Pads"
 #: crates/device/src/inputs.rs
 #, rust-format
 msgid "Wireless {number}"
-msgstr "Drahtlos {number}"
+msgstr "Funk {number}"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -12169,7 +12169,7 @@ msgstr "Frei"
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Connecting"
-msgstr "Verbindet"
+msgstr "Verbinden…"
 
 #: crates/device/src/settings.rs
 #, rust-format

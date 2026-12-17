@@ -2589,7 +2589,7 @@ msgstr "Forma de onda"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Drag the two flags to cut the start and the end of the sound. With the keyboard, Up and Down choose a flag and Left and Right move it."
-msgstr "Arrastra las dos banderas para recortar el principio y el final del sonido. Con el teclado, Arriba y Abajo eligen una bandera y Izquierda y Derecha la mueven."
+msgstr "Arrastra las dos banderas para cortar el inicio y el final del sonido. Con el teclado, Arriba y Abajo eligen una bandera y Izquierda y Derecha la mueven."
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
@@ -2632,7 +2632,7 @@ msgstr "Detener la grabación"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Press Space or the red key to start, and again to stop."
-msgstr "Pulsa Espacio o la tecla roja para empezar, y otra vez para parar."
+msgstr "Pulsa Espacio o la tecla roja para empezar, y otra vez para detener."
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Kept from {} to {}"
@@ -2644,11 +2644,11 @@ msgstr "Escuchar la parte que se conserva"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silences"
-msgstr "Recortar los silencios"
+msgstr "Cortar los silencios"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Cut the silence at the start and at the end"
-msgstr "Recortar el silencio del principio y del final"
+msgstr "Cortar el silencio del inicio y del final"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Keep it all"
@@ -3643,11 +3643,11 @@ msgstr "Volver a hacer el último corte deshecho"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back"
-msgstr "Devolver"
+msgstr "Volver a poner"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Put back {}"
-msgstr "Devolver: {}"
+msgstr "Volver a poner: {}"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export format"
@@ -4200,7 +4200,7 @@ msgstr "Grabación terminada"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Gives its length and offers to copy it. Silent when you stopped it in the window."
-msgstr "Indica su duración y propone copiarla. Silencioso si la detuvo en la ventana."
+msgstr "Indica su duración y propone copiarla. Silencioso si la detuviste en la ventana."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -4224,7 +4224,7 @@ msgstr "Avisa de que la consola vuelve a responder tras haber desaparecido."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "While a recording runs, only the first two speak. Nothing is said about what you have just done in the window."
-msgstr "Durante una grabación solo hablan las dos primeras. No se dice nada de lo que acaba de hacer en la ventana."
+msgstr "Durante una grabación solo hablan las dos primeras. No se dice nada de lo que acabas de hacer en la ventana."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -6071,12 +6071,12 @@ msgstr "A través de tu escritorio"
 #: app/src/desktop.rs
 #, rust-format
 msgid "Your desktop shows no notification: OpenStentor keeps its messages in the window."
-msgstr "Su escritorio no muestra notificaciones: OpenStentor deja sus mensajes en la ventana."
+msgstr "Tu escritorio no muestra notificaciones: OpenStentor deja sus mensajes en la ventana."
 
 #: app/src/desktop.rs
 #, rust-format
 msgid "Looking for the notifications of your desktop"
-msgstr "Buscando las notificaciones de su escritorio"
+msgstr "Buscando las notificaciones de tu escritorio"
 
 #: app/src/dialogs.rs
 #, rust-format
@@ -6259,7 +6259,7 @@ msgstr "{console} desapareció durante una grabación"
 #: app/src/notices.rs
 #, rust-format
 msgid "Check the USB cable and the power of the console."
-msgstr "Compruebe el cable USB y la alimentación de la consola."
+msgstr "Comprueba el cable USB y la alimentación de la consola."
 
 #: app/src/notices.rs
 #, rust-format
@@ -6281,7 +6281,7 @@ msgstr[1] "Quedan unos {n} minutos de grabación en {console}."
 #: app/src/notices.rs
 #, rust-format
 msgid "{length} recorded on {console}."
-msgstr "{length} grabados en {console}."
+msgstr "{length} de grabación en {console}."
 
 #: app/src/notices.rs
 #, rust-format
@@ -6408,7 +6408,7 @@ msgstr "Caché"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Looking for the portal of your desktop"
-msgstr "Buscando el portal de su escritorio"
+msgstr "Buscando el portal de tu escritorio"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -6418,7 +6418,7 @@ msgstr "Sin portal de atajos"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
-msgstr "Este escritorio no tiene portal de atajos globales, y OpenStentor aún no crea ninguno por sí mismo en Windows ni macOS. Asocie los comandos de abajo en los ajustes de teclado de su sistema."
+msgstr "Este escritorio no tiene portal de atajos globales, y OpenStentor aún no crea ninguno por sí mismo en Windows ni macOS. Asocia los comandos de abajo en los ajustes de teclado de tu sistema."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -6428,17 +6428,17 @@ msgstr "Ningún atajo definido"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Choose the keys: your desktop shows its own dialog. OpenStentor never picks a key for you."
-msgstr "Elija las teclas: su escritorio muestra su propio diálogo. OpenStentor nunca elige una tecla por usted."
+msgstr "Elige las teclas: tu escritorio muestra su propio diálogo. OpenStentor nunca elige una tecla por ti."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Waiting for your desktop"
-msgstr "Esperando a su escritorio"
+msgstr "Esperando a tu escritorio"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Answer the dialog of your desktop."
-msgstr "Responda al diálogo de su escritorio."
+msgstr "Responde al diálogo de tu escritorio."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -6448,7 +6448,7 @@ msgstr "Atajos registrados"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."
-msgstr "Su escritorio guarda las teclas. Cámbielas en su diálogo o en los ajustes de teclado."
+msgstr "Tu escritorio guarda las teclas. Cámbialas en su diálogo o en los ajustes de teclado."
 
 #: app/src/pages/app_settings.rs
 #: app/src/pages/settings.rs
@@ -8436,7 +8436,7 @@ msgstr "Fader virtual {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "Entrada {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -8552,7 +8552,7 @@ msgstr "Hay otra transferencia en curso. Espera a que termine y vuelve a intenta
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "The sound could not be cut: {error}"
-msgstr "No se pudo recortar el sonido: {error}"
+msgstr "No se pudo cortar el sonido: {error}"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -10257,7 +10257,7 @@ msgstr[1] "{n} canales silenciados"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Unmute everything"
-msgstr "Reactivar todo"
+msgstr "Quitar el silencio de todo"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -11255,7 +11255,7 @@ msgstr "Micrófono dinámico"
 #: crates/device/src/inputs.rs
 #, rust-format
 msgid "Condenser microphone"
-msgstr "Condensador"
+msgstr "Micrófono de condensador"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -11544,12 +11544,12 @@ msgstr "Aún sin petición"
 #: crates/device/src/recordings.rs
 #, rust-format
 msgid "Short press pauses, long press stops"
-msgstr "Corta: pausa, larga: stop"
+msgstr "Corta: pausa, larga: detener"
 
 #: crates/device/src/recordings.rs
 #, rust-format
 msgid "Short press stops, long press pauses"
-msgstr "Corta: stop, larga: pausa"
+msgstr "Corta: detener, larga: pausa"
 
 #: crates/device/src/recordings.rs
 #, rust-format

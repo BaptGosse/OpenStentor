@@ -2589,7 +2589,7 @@ msgstr "Golfvorm"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Drag the two flags to cut the start and the end of the sound. With the keyboard, Up and Down choose a flag and Left and Right move it."
-msgstr "Sleep de twee vlaggetjes om het begin en het einde van het geluid weg te knippen. Met het toetsenbord kiezen Omhoog en Omlaag een vlaggetje en verplaatsen Links en Rechts het."
+msgstr "Sleep de twee vlaggetjes om het begin en het einde van het geluid weg te knippen. Met het toetsenbord kies je met Omhoog en Omlaag een vlaggetje en verplaats je het met Links en Rechts."
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
@@ -3203,7 +3203,7 @@ msgstr "Het geluid van pad {} vervangen?"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
-msgstr "De opname neemt de plaats in van het geluid van deze pad. De bediening van de console pauzeert een paar seconden terwijl het wordt verstuurd. Je kunt het meteen daarna ongedaan maken."
+msgstr "De opname neemt de plaats in van het geluid van deze pad. De bediening van de console pauzeert een paar seconden terwijl ze wordt verstuurd. Je kunt het meteen daarna ongedaan maken."
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Replace the sound of pad {} now"
@@ -3219,7 +3219,7 @@ msgstr "Deze opname weggooien?"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "It is not on any pad yet. Once thrown away it cannot be brought back."
-msgstr "Hij staat nog op geen enkele pad. Eenmaal weggegooid krijg je hem niet terug."
+msgstr "Ze staat nog op geen enkele pad. Eenmaal weggegooid krijg je haar niet terug."
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Throw this recording away now"
@@ -8436,7 +8436,7 @@ msgstr "Virtuele fader {fader}"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Input {input}"
-msgstr "Input {input}"
+msgstr "Ingang {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
@@ -8478,7 +8478,7 @@ msgstr "De main mix van de console"
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "One microphone or channel"
-msgstr "Eén microfoon of kanaal"
+msgstr "Eén microfoon of één kanaal"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -10245,7 +10245,7 @@ msgstr "Opname gepauzeerd"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Everything is muted"
-msgstr "Alles staat op mute"
+msgstr "Alles is gemute"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -10257,12 +10257,12 @@ msgstr[1] "{n} kanalen gemute"
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Unmute everything"
-msgstr "Alles weer aanzetten"
+msgstr "Alles unmuten"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
 msgid "Mute everything"
-msgstr "Alles op mute"
+msgstr "Alles muten"
 
 #: app/src/platform/status_icon.rs
 #: app/src/shortcuts.rs
@@ -10288,7 +10288,7 @@ msgstr "Opname starten of stoppen"
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Mute everything (emergency)"
-msgstr "Alles op mute (noodgeval)"
+msgstr "Alles muten (noodgeval)"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -12169,7 +12169,7 @@ msgstr "Vrij"
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Connecting"
-msgstr "Verbinden"
+msgstr "Verbinden…"
 
 #: crates/device/src/settings.rs
 #, rust-format
