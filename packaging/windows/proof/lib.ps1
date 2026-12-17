@@ -155,14 +155,15 @@ function Run-Demo([string] $Program, [string] $Name) {
     if (-not $alive -or -not $found) { throw "the program of $Name did not show a window" }
 }
 
-function Click-Default($Window, [int] $Seconds = 20) {
+function Click-Next($Window, [int] $Seconds = 20) {
     $end = (Get-Date).AddSeconds($Seconds)
     do {
-        $control = Controls $Window | Where-Object { $_.Class -match 'Button' -and $_.Visible -and $_.Enabled -and (($_.Style -band 0xF) -eq 1) } | Select-Object -First 1
-        if ($control) { [Win]::Click($control.Handle); return }
+        $buttons = @(Controls $Window | Where-Object { $_.Class -match 'Button' -and $_.Visible -and $_.Enabled -and (($_.Style -band 0xF) -in 0, 1) } |
+            Sort-Object { [Win]::Bounds($_.Handle)[0] } -Descending)
+        if ($buttons.Count -ge 2) { [Win]::Click($buttons[1].Handle); return }
         Start-Sleep -Milliseconds 400
     } while ((Get-Date) -lt $end)
-    throw 'no default button'
+    throw 'no Next button'
 }
 
 function Click-Check($Window, [int] $Seconds = 20) {
