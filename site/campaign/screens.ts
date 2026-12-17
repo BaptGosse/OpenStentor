@@ -18,16 +18,17 @@ const PAGES: Record<Picture, string[]> = {
 	'channels-advanced': ['--page=channels', '--advanced'],
 	pads: ['--page=pads'],
 	mixes: ['--page=mixes'],
-	recordings: ['--page=recordings'],
+	recordings: ['--page=recordings', '--busy'],
+	cuts: ['--page=recordings'],
 	computer: ['--page=computer'],
 	shows: ['--page=shows', '--shows-state=library']
 };
-const README = { console: ['--page=console'], channels: PAGES.channels, pads: PAGES.pads, mixes: PAGES.mixes, recordings: PAGES.recordings, shows: PAGES.shows, computer: PAGES.computer, settings: ['--page=settings'] };
+const README = { console: ['--page=console'], channels: PAGES.channels, pads: PAGES.pads, mixes: PAGES.mixes, recordings: PAGES.recordings, cuts: PAGES.cuts, shows: PAGES.shows, computer: PAGES.computer, settings: ['--page=settings'] };
 
-function take(args: string[], lang: string, scale: number, file: string): void {
+function take(args: string[], lang: string, scale: number, file: string, cuts = false): void {
 	const size = scale === 2 ? '2560x1600' : '1280x800';
 	const command = ['bwrap', '--dev-bind', '/', '/', '--tmpfs', '/home', '--dir', '/home/ada', '--ro-bind', binary, '/home/ada/openstentor', '--tmpfs', '/usr/share/icons', '--tmpfs', '/usr/share/pixmaps', '--tmpfs', '/mnt', '--bind', resolve('screenshots'), '/home/ada/out'];
-	const environment = { HOME: '/home/ada', XDG_DATA_HOME: '/home/ada/.local/share', XDG_CONFIG_HOME: '/home/ada/.config', XDG_CACHE_HOME: '/home/ada/.cache', XDG_STATE_HOME: '/home/ada/.local/state', XDG_DATA_DIRS: '/usr/share', SLINT_SCALE_FACTOR: String(scale), OPENSTENTOR_RECORDINGS_STATE: 'cuts' };
+	const environment = { HOME: '/home/ada', XDG_DATA_HOME: '/home/ada/.local/share', XDG_CONFIG_HOME: '/home/ada/.config', XDG_CACHE_HOME: '/home/ada/.cache', XDG_STATE_HOME: '/home/ada/.local/state', XDG_DATA_DIRS: '/usr/share', SLINT_SCALE_FACTOR: String(scale), ...(cuts ? { OPENSTENTOR_RECORDINGS_STATE: 'cuts' } : {}) };
 	for (const [name, value] of Object.entries(environment)) command.push('--setenv', name, value);
 	command.push('--chdir', '/home/ada', '/home/ada/openstentor', '--demo', '--theme=dark', '--language', lang, ...args, '--size', size, '--screenshot', '/home/ada/out/shot.png');
 	const { exitCode, stderr } = Bun.spawnSync(command, { stdout: 'ignore', stderr: 'pipe', timeout: 60_000 });
@@ -38,11 +39,11 @@ function take(args: string[], lang: string, scale: number, file: string): void {
 for (const code of codes) {
 	mkdirSync(`screenshots/${code}`, { recursive: true });
 	for (const [name, args] of Object.entries(PAGES)) {
-		take(args, code, 2, 'screenshots/taken.png');
+		take(args, code, 2, 'screenshots/taken.png', name === 'cuts');
 		const bytes = await new Bun.Image('screenshots/taken.png').webp({ quality: 88 }).bytes();
 		await Bun.write(`screenshots/${code}/${name}.webp`, bytes);
 		console.log(`${code}/${name} ${Math.round(bytes.length / 1000)} kB`);
 	}
-	if (code === 'en') for (const [name, args] of Object.entries(README)) take(args, code, 1, `../assets/screenshots/dark/${name}.png`);
+	if (code === 'en') for (const [name, args] of Object.entries(README)) take(args, code, 1, `../assets/screenshots/dark/${name}.png`, name === 'cuts');
 }
 for (const name of ['shot', 'taken']) rmSync(`screenshots/${name}.png`, { force: true });

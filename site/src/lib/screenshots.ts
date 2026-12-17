@@ -6,6 +6,7 @@ export const PICTURES = {
 	pads: WIDTHS,
 	mixes: WIDTHS,
 	recordings: WIDTHS,
+	cuts: WIDTHS,
 	computer: WIDTHS,
 	shows: WIDTHS
 } as const;

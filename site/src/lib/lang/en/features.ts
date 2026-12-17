@@ -10,22 +10,27 @@ export const FEATURES: FeaturesCopy = {
 		pads: {
 			title: 'Shape every sound.',
 			text: 'Cut the silence, fade in, fade out, and choose what a press does. The pads are where your fingers expect them, with the colours of the console.',
-			alt: 'The Pads page: the eight coloured pads of a bank, and the waveform of “Applause” with its trim handles and its fades.'
+			alt: 'The Pads page: the eight coloured pads of a bank, and the sound of “Applause” with its trim and fade handles, its gain and what a press does.'
 		},
 		mixes: {
 			title: 'Ask what they should hear.',
 			text: 'Pick an output, then set its mix. An outlined cap follows its fader. A white one has a level of its own, for these ears only.',
-			alt: 'The Mixes page: the headphones, speakers and calls at the top, and one fader for each source that “Headphones 2” hears.'
+			alt: 'The Mixes page: the headphones, speakers and calls at the top, and one fader for each source that the first headphones hear.'
 		},
 		recordings: {
 			title: 'See that it is recording.',
 			text: 'The time, large, in a ring that counts the seconds, and how many hours the card still has. Tick the recordings you want and copy them.',
-			alt: 'The Recordings page: a red ring around the time, 47:12, with Stop and Marker, and the list of the recordings on the card.'
+			alt: 'The Recordings page while the console records: a red ring around the time, with Stop and Marker, and the list of the recordings on the card.'
+		},
+		cuts: {
+			title: 'Take out what went wrong.',
+			text: 'Listen to your copy, cut its start, its end or a passage, and export it at the volume podcasts ask for. The copy itself never changes.',
+			alt: 'An episode open on the Recordings page: its waveform in colours, with the markers, the passages already cut, and one more about to go.'
 		},
 		computer: {
 			title: 'Put each application on a fader.',
 			text: 'Drag the music, the game or the call to the fader you want it on. Each one keeps a volume of its own. For Linux, with PipeWire.',
-			alt: 'The Computer page: one strip for each fader, and the music application being dragged to the Music strip.'
+			alt: 'The Computer page: one strip for each fader, with the applications that play there and the volume of each.'
 		},
 		shows: {
 			title: 'Look at a show before you bring it back.',

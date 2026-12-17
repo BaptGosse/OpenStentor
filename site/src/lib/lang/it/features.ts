@@ -10,22 +10,27 @@ export const FEATURES: FeaturesCopy = {
 		pads: {
 			title: 'Dai forma a ogni suono.',
 			text: 'Taglia il silenzio, aggiungi le dissolvenze in entrata e in uscita e decidi cosa succede quando premi. I pad stanno dove li cercano le dita, con i colori della console.',
-			alt: 'La pagina Pads: gli otto pad colorati di un banco e la forma d’onda di «Applause», con le maniglie di taglio e le dissolvenze.'
+			alt: 'La pagina Pad: gli otto pad colorati di un banco e il suono «Applause», con le maniglie di taglio e di dissolvenza, il gain e cosa succede quando premi.'
 		},
 		mixes: {
 			title: 'Decidi cosa devono sentire.',
 			text: 'Scegli un’uscita, poi regola il suo mix. Un cursore disegnato solo nel contorno segue il suo fader. Uno bianco ha un livello tutto suo, solo per quelle orecchie.',
-			alt: 'La pagina Mixes: in alto cuffie, casse e chiamate, poi un fader per ogni sorgente che si sente in «Headphones 2».'
+			alt: 'La pagina Mix: in alto cuffie, casse e chiamate, poi un fader per ogni sorgente che si sente nelle prime cuffie.'
 		},
 		recordings: {
 			title: 'Si vede che sta registrando.',
 			text: 'Il tempo, in grande, dentro un anello che conta i secondi, e quante ore restano sulla scheda. Spunta le registrazioni che ti servono e copiale.',
-			alt: 'La pagina Recordings: un anello rosso attorno al tempo, 47:12, con Stop e Marker, e l’elenco delle registrazioni sulla scheda.'
+			alt: 'La pagina Registrazioni mentre la console registra: un anello rosso attorno al tempo, con Stop e Marker, e l’elenco delle registrazioni sulla scheda.'
+		},
+		cuts: {
+			title: 'Togli quello che è andato storto.',
+			text: 'Riascolta la tua copia, taglia l’inizio, la fine o un passaggio ed esportala al volume richiesto dai podcast. La copia in sé non cambia mai.',
+			alt: 'Un episodio aperto nella pagina Registrazioni: la forma d’onda a colori, con i marcatori, i passaggi già tagliati e un altro che sta per sparire.'
 		},
 		computer: {
 			title: 'Un fader per ogni applicazione.',
 			text: 'Trascina la musica, il gioco o la chiamata sul fader che preferisci. Ognuna mantiene il proprio volume. Per Linux, con PipeWire.',
-			alt: 'La pagina Computer: una colonna per ogni fader e l’app di musica trascinata sulla colonna Music.'
+			alt: 'La pagina Computer: una colonna per ogni fader, con le applicazioni che suonano lì e il volume di ognuna.'
 		},
 		shows: {
 			title: 'Guarda uno show prima di richiamarlo.',
