@@ -57,13 +57,13 @@ try {
     if ($Previous -eq 'none') { $Previous = $null }
     Write-Host "version under test: $Version ($Stage publication); version to upgrade from: $(if ($Previous) { $Previous } else { 'none' })"
 
-    $files = Join-Path $work 'files'
+    $served = Join-Path $work 'files'
     if ($Stage -eq 'before') {
         if (-not $Files -or -not (Test-Path $Files)) { throw '-Files must be the folder that holds the MSI of the build' }
-        $files = (Resolve-Path $Files).Path
-        $new = Manifests 'new' $Version @('--files', $files, '--base-url', 'http://127.0.0.1:8080')
+        $served = (Resolve-Path $Files).Path
+        $new = Manifests 'new' $Version @('--files', $served, '--base-url', 'http://127.0.0.1:8080')
     } else {
-        $new = Manifests 'new' $Version @('--files', $files, '--download')
+        $new = Manifests 'new' $Version @('--files', $served, '--download')
     }
     Get-Content (Join-Path $new 'BaptGosse.OpenStentor.installer.yaml') | Write-Host
     $check = Run 'validate-new' 'winget' @('validate', '--manifest', $new)
@@ -72,7 +72,7 @@ try {
     Check ([bool] $productCode) "the product code of the x64 installer: $productCode"
 
     if ($Stage -eq 'before') {
-        $server = Start-Process $python.Source -ArgumentList '-m', 'http.server', '8080', '--bind', '127.0.0.1', '--directory', $files -PassThru -WindowStyle Hidden
+        $server = Start-Process $python.Source -ArgumentList '-m', 'http.server', '8080', '--bind', '127.0.0.1', '--directory', $served -PassThru -WindowStyle Hidden
         $ready = $false
         foreach ($try in 1..20) {
             try { Invoke-WebRequest 'http://127.0.0.1:8080/' -UseBasicParsing -Method Head | Out-Null; $ready = $true; break } catch { Start-Sleep -Milliseconds 500 }
