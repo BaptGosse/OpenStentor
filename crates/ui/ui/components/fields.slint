@@ -204,10 +204,11 @@ export component SearchField inherits TextField {
 }
 
 /// A choice in a list that opens. A small label, the value in 19 bold, a chevron and a line
-/// under it: no box. `label` is the small text and what a screen reader says.
+/// under it: no box. `label` is the small text and what a screen reader says. It never writes `current`:
+/// whoever gives it keeps or refuses what `selected` tells, and the list shows that.
 export component Select inherits Touchable {
     in property <[string]> options;
-    in-out property <int> current: -1;
+    in property <int> current: -1;
     in property <string> placeholder: @tr("Choose");
     in property <length> list-height: 280px;
     in property <length> value-size: Theme.text-value;
@@ -230,7 +231,6 @@ export component Select inherits Touchable {
     }
     function pick(index: int) {
         if root.enabled && index >= 0 && index < root.options.length {
-            root.current = index;
             root.selected(index);
         }
     }

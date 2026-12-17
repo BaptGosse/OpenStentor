@@ -325,6 +325,24 @@ fn a_source_that_is_on_another_channel_is_asked_about_then_taken_from_it() {
 }
 
 #[test]
+fn the_source_list_shows_what_the_channel_plays_once_a_choice_is_cancelled() {
+    let (ui, queue, _) = window();
+    let tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_select(2);
+    let shown = || element(&ui, "Source", AccessibleRole::Combobox).accessible_value();
+    let before = shown();
+    element(&ui, "Source", AccessibleRole::Combobox).set_accessible_value("2");
+    assert!(page.get_confirm_source());
+    click(&ui, "Cancel", AccessibleRole::Button);
+    assert!(!page.get_confirm_source() && queue.borrow_mut().drain(..).all(|edit| edit(&tree).is_empty()));
+    assert_eq!(shown(), before);
+    page.invoke_select(0);
+    assert_eq!(shown().as_deref(), Some("Input 1"), "the list still follows the channel shown");
+}
+
+#[test]
 fn a_big_gain_jump_from_a_microphone_change_asks_first() {
     let (ui, queue, _) = window();
     let mut tree = tree();

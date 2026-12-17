@@ -117,6 +117,7 @@ export component DesignScreens inherits VerticalLayout {
     property <float> tone: -3.5;
     property <bool> on: true;
     property <int> choice: 1;
+    property <int> input;
     property <int> tab: 1;
     property <float> dial-zoom: Ui.compact ? 0.24 : 0.4;
     property <float> rec-zoom: Ui.compact ? 0.18 : 0.26;
@@ -207,7 +208,7 @@ export component DesignScreens inherits VerticalLayout {
             Segmented { options: ["Mono", "Stereo"]; current: root.choice; selected(i) => { root.choice = i; } }
             Segmented { options: ["Pre", "Post", "Off"]; current: 0; small: true; }
             Segmented { options: ["On", "Off"]; current: 1; enabled: false; }
-            Select { label: "Source"; options: ["Input 1", "Input 2", "USB 1"]; current: 0; }
+            Select { label: "Source"; options: ["Input 1", "Input 2", "USB 1"]; current: root.input; selected(i) => { root.input = i; } }
             Select { label: "Microphone"; options: ["Condenser", "Dynamic"]; current: 1; enabled: false; }
             Tabs { options: ["Level", "Voice", "Effects"]; current: root.tab; selected(i) => { root.tab = i; } }
             SearchField { text: "night"; }
