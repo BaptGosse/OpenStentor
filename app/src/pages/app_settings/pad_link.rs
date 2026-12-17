@@ -116,7 +116,7 @@ pub enum Bound {
     /// What the pad does is no longer what the tile put there, or the binding is gone: nothing was
     /// touched and the tile has to let go of the pad.
     Lost(Option<Binding>),
-    /// The pad is one of another console than the one shown: nothing was touched.
+    /// The pad is not on the console shown, and its binding was not found: nothing was touched.
     Elsewhere,
 }
 
@@ -128,7 +128,9 @@ pub fn shown_console(ui: &AppWindow) -> Option<String> {
 /// Makes the pad `pad` of the console `console` play `play` when it is pressed, through the binding
 /// of the settings that answers its message; without `play`, lets go of it. `was` is the sound the
 /// tile put there before: the binding is only touched while it is exactly that, and a tile that
-/// takes a pad (`was` is `None`) names what it replaces. Nothing is written to the console.
+/// takes a pad (`was` is `None`) names what it replaces. The bindings are on this computer: the one of a
+/// pad that is not on the console shown is found by its console and that sound. Nothing is written to
+/// the console.
 pub fn bind_tile(
     ui: &AppWindow,
     pad: i32,
@@ -137,14 +139,29 @@ pub fn bind_tile(
     was: Option<&Play>,
 ) -> Result<Bound, String> {
     let shared = settings().ok_or_else(|| tr!("The settings are not ready yet."))?;
-    let Some(pad) = pad_triggers(ui).into_iter().find(|p| p.index == pad) else {
-        return Err(tr!("This pad is not a MIDI trigger pad of the console shown."));
-    };
-    if console.is_some_and(|key| pad.console.map(|k| k.to_hex()).as_deref() != Some(key)) {
-        return Ok(Bound::Elsewhere);
-    }
     let component: &Component = ui;
     let panel = Panel { shared, window: component.as_weak() };
+    let index = pad;
+    let shown = pad_triggers(ui).into_iter().find(|p| p.index == index);
+    let other =
+        |p: &PadTrigger| console.is_some_and(|key| p.console.map(|k| k.to_hex()).as_deref() != Some(key));
+    let pad = match (shown, was) {
+        (Some(pad), _) if !other(&pad) => pad,
+        (_, Some(was)) => {
+            let applied = pad_actions::apply_away(
+                &mut panel.prefs.borrow_mut().midi_bindings,
+                index,
+                console,
+                play,
+                was,
+            );
+            let Some(applied) = applied else { return Ok(Bound::Elsewhere) };
+            keep(&panel, applied);
+            return Ok(Bound::Done(None));
+        }
+        (Some(_), None) => return Ok(Bound::Elsewhere),
+        (None, None) => return Err(tr!("This pad is not a MIDI trigger pad of the console shown.")),
+    };
     let sets = play.is_some();
     let hold = play.as_ref().is_some_and(|p| p.mode == SoundMode::Hold);
     let (planned, off) = {
@@ -161,18 +178,7 @@ pub fn bind_tile(
         TilePlan::Replace(built, binding) => (built, Some(binding)),
     };
     let applied = pad_actions::apply(&mut panel.prefs.borrow_mut().midi_bindings, &pad, built);
-    match applied {
-        Applied::Unchanged => {}
-        Applied::Changed => {
-            panel.save();
-            panel.reconfigure();
-        }
-        Applied::Removed(index, binding) => {
-            *panel.deleted.borrow_mut() = Some((index, binding));
-            panel.save();
-            panel.reconfigure();
-        }
-    }
+    keep(&panel, applied);
     let hold = hold.then(|| hold_note(&pad)).filter(|note| !note.is_empty());
     let note = match (off, hold) {
         (Some(off), Some(hold)) => Some(format!("{off} {hold}")),
@@ -182,6 +188,17 @@ pub fn bind_tile(
         Some(binding) => Bound::Replaced(binding, note),
         None => Bound::Done(note),
     })
+}
+
+/// Writes the settings and runs the bindings again after a change.
+fn keep(panel: &Panel, applied: Applied) {
+    match applied {
+        Applied::Unchanged => return,
+        Applied::Changed => {}
+        Applied::Removed(index, binding) => *panel.deleted.borrow_mut() = Some((index, binding)),
+    }
+    panel.save();
+    panel.reconfigure();
 }
 
 /// Gives back to the pad the action that a tile replaced, if the pad still plays that tile's sound.
