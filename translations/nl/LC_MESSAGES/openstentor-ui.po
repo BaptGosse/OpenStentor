@@ -325,10 +325,12 @@ msgid "Apply"
 msgstr "Toepassen"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Some sources may be heard at once"
 msgstr "Sommige bronnen zijn misschien meteen te horen"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Apply anyway"
 msgstr "Toch toepassen"
 
@@ -7941,6 +7943,11 @@ msgstr "indeling van de faders"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "The arrangement was not finished."
+msgstr "De indeling is niet afgerond."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Channels arranged"
 msgstr "Kanalen ingedeeld"
 
@@ -7955,11 +7962,6 @@ msgstr "Ongedaan gemaakt: {label}"
 #, rust-format
 msgid "Redone: {label}"
 msgstr "Opnieuw gedaan: {label}"
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
-msgid "The arrangement was not finished."
-msgstr "De indeling is niet afgerond."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -8000,6 +8002,31 @@ msgstr "De console veranderde tijdens het schrijven van de indeling, dus de rest
 #, rust-format
 msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
 msgstr "De console antwoordde niet op tijd: de wijzigingen zijn misschien niet geschreven. De faders staan zoals ze nu zijn."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} moved here from channel {channel}."
+msgstr "{source} is van kanaal {channel} hierheen verplaatst."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} and {other} changed places."
+msgstr "{source} en {other} hebben van plaats gewisseld."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "source of channel {channel}"
+msgstr "bron van kanaal {channel}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "stereo pair on channel {channel}"
+msgstr "stereopaar op kanaal {channel}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Inputs linked or split"
+msgstr "Ingangen gekoppeld of gesplitst"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -8427,21 +8454,6 @@ msgstr "{count} instellingen"
 #, rust-format
 msgid "The name could not be kept: {error}"
 msgstr "De naam kon niet worden bewaard: {error}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "source of channel {channel}"
-msgstr "bron van kanaal {channel}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "stereo pair on channel {channel}"
-msgstr "stereopaar op kanaal {channel}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "Inputs linked or split"
-msgstr "Ingangen gekoppeld of gesplitst"
 
 #: app/src/pages/channels.rs
 #, rust-format

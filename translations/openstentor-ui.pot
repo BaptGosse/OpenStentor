@@ -324,10 +324,12 @@ msgid "Apply"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Some sources may be heard at once"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Apply anyway"
 msgstr ""
 
@@ -7940,6 +7942,11 @@ msgstr ""
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "The arrangement was not finished."
+msgstr ""
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Channels arranged"
 msgstr ""
 
@@ -7953,11 +7960,6 @@ msgstr ""
 #: app/src/pages/channels.rs
 #, rust-format
 msgid "Redone: {label}"
-msgstr ""
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
-msgid "The arrangement was not finished."
 msgstr ""
 
 #: app/src/pages/channels/arrange.rs
@@ -7998,6 +8000,31 @@ msgstr ""
 #: app/src/pages/channels/arrange.rs
 #, rust-format
 msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr ""
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} moved here from channel {channel}."
+msgstr ""
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} and {other} changed places."
+msgstr ""
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "source of channel {channel}"
+msgstr ""
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "stereo pair on channel {channel}"
+msgstr ""
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Inputs linked or split"
 msgstr ""
 
 #: app/src/pages/channels/arrange.rs
@@ -8425,21 +8452,6 @@ msgstr ""
 #: app/src/pages/channels.rs
 #, rust-format
 msgid "The name could not be kept: {error}"
-msgstr ""
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "source of channel {channel}"
-msgstr ""
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "stereo pair on channel {channel}"
-msgstr ""
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "Inputs linked or split"
 msgstr ""
 
 #: app/src/pages/channels.rs

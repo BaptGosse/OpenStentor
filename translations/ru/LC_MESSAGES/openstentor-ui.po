@@ -325,10 +325,12 @@ msgid "Apply"
 msgstr "Применить"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Some sources may be heard at once"
 msgstr "Некоторые источники могут быть слышны сразу"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Apply anyway"
 msgstr "Всё равно применить"
 
@@ -7962,6 +7964,11 @@ msgstr "расстановка фейдеров"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "The arrangement was not finished."
+msgstr "Расстановка не завершена."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Channels arranged"
 msgstr "Каналы расставлены"
 
@@ -7976,11 +7983,6 @@ msgstr "Отменено: {label}"
 #, rust-format
 msgid "Redone: {label}"
 msgstr "Повторено: {label}"
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
-msgid "The arrangement was not finished."
-msgstr "Расстановка не завершена."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -8021,6 +8023,31 @@ msgstr "Консоль изменилась во время записи рас�
 #, rust-format
 msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
 msgstr "Консоль не ответила вовремя: изменения могли не записаться. Фейдеры показаны в нынешнем состоянии."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} moved here from channel {channel}."
+msgstr "{source} перенесён сюда с канала {channel}."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} and {other} changed places."
+msgstr "{source} и {other} поменялись местами."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "source of channel {channel}"
+msgstr "источник канала {channel}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "stereo pair on channel {channel}"
+msgstr "стереопара на канале {channel}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Inputs linked or split"
+msgstr "Входы объединены или разделены"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -8449,21 +8476,6 @@ msgstr "Настроек: {count}"
 #, rust-format
 msgid "The name could not be kept: {error}"
 msgstr "Не удалось сохранить имя: {error}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "source of channel {channel}"
-msgstr "источник канала {channel}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "stereo pair on channel {channel}"
-msgstr "стереопара на канале {channel}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "Inputs linked or split"
-msgstr "Входы объединены или разделены"
 
 #: app/src/pages/channels.rs
 #, rust-format

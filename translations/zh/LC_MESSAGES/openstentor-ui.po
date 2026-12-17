@@ -325,10 +325,12 @@ msgid "Apply"
 msgstr "应用"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Some sources may be heard at once"
 msgstr "有些音源可能会立刻被听到"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Apply anyway"
 msgstr "仍然应用"
 
@@ -7920,6 +7922,11 @@ msgstr "推子布局"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "The arrangement was not finished."
+msgstr "布局没有完成。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Channels arranged"
 msgstr "已整理通道"
 
@@ -7934,11 +7941,6 @@ msgstr "已撤销：{label}"
 #, rust-format
 msgid "Redone: {label}"
 msgstr "已重做：{label}"
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
-msgid "The arrangement was not finished."
-msgstr "布局没有完成。"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -7979,6 +7981,31 @@ msgstr "写入布局期间调音台发生了变化，因此其余部分没有写
 #, rust-format
 msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
 msgstr "调音台没有及时响应：更改可能没有写入。推子按当前状态显示。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} moved here from channel {channel}."
+msgstr "{source} 已从通道 {channel} 移到这里。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} and {other} changed places."
+msgstr "{source} 和 {other} 互换了位置。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "source of channel {channel}"
+msgstr "通道 {channel} 的来源"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "stereo pair on channel {channel}"
+msgstr "通道 {channel} 的立体声配对"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Inputs linked or split"
+msgstr "输入的合并或拆分"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -8405,21 +8432,6 @@ msgstr "{count} 项设置"
 #, rust-format
 msgid "The name could not be kept: {error}"
 msgstr "无法保存名称：{error}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "source of channel {channel}"
-msgstr "通道 {channel} 的来源"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "stereo pair on channel {channel}"
-msgstr "通道 {channel} 的立体声配对"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "Inputs linked or split"
-msgstr "输入的合并或拆分"
 
 #: app/src/pages/channels.rs
 #, rust-format

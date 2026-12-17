@@ -325,10 +325,12 @@ msgid "Apply"
 msgstr "Aplicar"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Some sources may be heard at once"
 msgstr "Puede que algunas fuentes se oigan enseguida"
 
 #: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels.slint
 msgid "Apply anyway"
 msgstr "Aplicar de todos modos"
 
@@ -7941,6 +7943,11 @@ msgstr "disposición de los faders"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "The arrangement was not finished."
+msgstr "La disposición no se completó."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Channels arranged"
 msgstr "Canales ordenados"
 
@@ -7955,11 +7962,6 @@ msgstr "Deshecho: {label}"
 #, rust-format
 msgid "Redone: {label}"
 msgstr "Rehecho: {label}"
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
-msgid "The arrangement was not finished."
-msgstr "La disposición no se completó."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -8000,6 +8002,31 @@ msgstr "La consola cambió mientras se escribía la disposición, así que no se
 #, rust-format
 msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
 msgstr "La consola no respondió a tiempo: puede que los cambios no se hayan escrito. Los faders se muestran como están ahora."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} moved here from channel {channel}."
+msgstr "{source} se ha movido aquí desde el canal {channel}."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} and {other} changed places."
+msgstr "{source} y {other} han cambiado de sitio."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "source of channel {channel}"
+msgstr "fuente del canal {channel}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "stereo pair on channel {channel}"
+msgstr "par estéreo en el canal {channel}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Inputs linked or split"
+msgstr "Entradas enlazadas o separadas"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -8427,21 +8454,6 @@ msgstr "{count} ajustes"
 #, rust-format
 msgid "The name could not be kept: {error}"
 msgstr "No se pudo guardar el nombre: {error}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "source of channel {channel}"
-msgstr "fuente del canal {channel}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "stereo pair on channel {channel}"
-msgstr "par estéreo en el canal {channel}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "Inputs linked or split"
-msgstr "Entradas enlazadas o separadas"
 
 #: app/src/pages/channels.rs
 #, rust-format
