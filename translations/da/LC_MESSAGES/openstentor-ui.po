@@ -10145,7 +10145,7 @@ msgstr "eksperimentel lyde lagerplads ryd op"
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
-msgstr ""
+msgstr "eksperimentel pads effekter rumklang robot niveau stemme"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

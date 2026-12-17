@@ -8207,7 +8207,7 @@ msgstr "Niveau propre : {sources}"
 #: app/src/pages/mixes.rs
 #, rust-format
 msgid "Follows its fader again: {sources}"
-msgstr "Suivent à nouveau leur potentiomètre : {sources}"
+msgstr "Suivent à nouveau leur fader : {sources}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -10145,7 +10145,7 @@ msgstr "expérimental sons stockage nettoyer"
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
-msgstr ""
+msgstr "expérimental pads effets réverbération robot niveau voix"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

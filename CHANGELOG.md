@@ -6,8 +6,6 @@ All notable changes to this project are written here. The format follows
 
 ## [0.3.0] - unreleased
 
-## [0.3.0] - unreleased
-
 ### Confirmed on a real console
 
 - Muting, listening, the virtual faders, the pads, sending sounds to pads, boards, the sound library, and recording a

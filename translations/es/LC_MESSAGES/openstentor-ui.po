@@ -10145,7 +10145,7 @@ msgstr "experimental sonidos almacenamiento limpiar"
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
-msgstr ""
+msgstr "experimental pads efectos reverberación robot nivel voz"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

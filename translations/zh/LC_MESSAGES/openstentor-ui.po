@@ -10109,7 +10109,7 @@ msgstr "实验性 声音 存储 清理"
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
-msgstr ""
+msgstr "实验 音效垫 效果 混响 机器人 电平 人声"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
