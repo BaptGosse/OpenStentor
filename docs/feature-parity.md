@@ -228,7 +228,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 |---|---|---|---|---|
 | Stream mix and monitor mix faders per channel | app | - | partial | Stream mix presets are shown and can be chosen. |
 | Profiles: Streaming, Presentation, Video Call, Gaming, Custom (saved in the app) | app | app 2.0.62 | partial | The stream mix preset can be chosen. Your own profiles of a mix are kept on this computer: what an output plays is saved under a name and brought back on any output, after a question that says what would change; the factory profiles are not reproduced. |
-| Per-channel APHEX processing, phantom power, instrument mode, wireless pairing | app | - | no | |
+| Per-channel APHEX processing, phantom power, instrument mode, wireless pairing | app | - | partial | The processing, phantom power and input modes are set from the Channels page (see sections 1 and 2). Pairing a wireless transmitter is done on the console (see section 1). |
 | Presentation mode for pads | app | - | partial | Written, not yet run: the "Presentation" key of the Pads page (or Ctrl+Shift+P) shows the pads of the bank alone, as big as the window allows, for a touch screen or a second screen; Escape or "Leave" returns, with a full screen key. |
 | Firmware of the Streamer X | app | - | out of scope | Use the official RØDECaster App. |
 
