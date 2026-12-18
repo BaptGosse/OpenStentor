@@ -7,6 +7,7 @@ set -eu
 : "${VERSION:?}" "${ARCH:?}"
 apk add --no-cache cargo rust gcc musl-dev pkgconf fontconfig-dev coreutils tar python3
 export CARGO_TARGET_DIR=/tmp/target
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 cargo build --release --locked -p openstentor -p openstentor-device
 /tmp/target/release/openstentor --version
 packaging/linux/stage.sh /tmp/target/release/openstentor /tmp/tree /usr
