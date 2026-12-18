@@ -1,5 +1,5 @@
 import { DEFAULT, type Code } from './languages.ts';
-import { brandPath, downloadsPath, featuresPath, docPath, docsPath, homePath, testsPath } from './paths.ts';
+import { brandPath, creditsPath, downloadsPath, featuresPath, docPath, docsPath, homePath, licencePath, testsPath } from './paths.ts';
 import type { PageId } from './types.ts';
 
 /**
@@ -14,7 +14,8 @@ export function pathOf(name: string, lang: Code, offered: Record<PageId, boolean
 	if (name === 'docs') return own('docs', docsPath);
 	if (name === 'tests') return own('tests', testsPath);
 	if (name === 'brand') return own('brand', brandPath);
-	if (name === 'licences') return '/licences.txt';
+	if (name === 'licence') return own('licence', licencePath);
+	if (name === 'credits' || name === 'licences') return own('credits', creditsPath);
 	if (name.startsWith('docs:')) return own('docs', (code) => docPath(code, name.slice(5)));
 	return homePath(lang);
 }

@@ -22,6 +22,8 @@ export const CHROME: Chrome = {
 	source: 'Broncode',
 	sourceSoon: 'De broncode wordt met de eerste versie gepubliceerd.',
 	thirdParty: 'Werk van derden',
+	licencePage: 'Licentie',
+	footer: { app: 'Programma', docs: 'Documentatie', project: 'Over het project', legal: 'Juridisch' },
 	language: 'Taal',
 	languages: 'Talen',
 	theme: 'Thema',

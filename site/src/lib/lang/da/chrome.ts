@@ -22,6 +22,8 @@ export const CHROME: Chrome = {
 	reserved: 'Alle rettigheder til navn og logo forbeholdes.',
 	source: 'Kildekode',
 	thirdParty: 'Tredjepartsværker',
+	licencePage: 'Licens',
+	footer: { app: 'Programmet', docs: 'Dokumentation', project: 'Projektet', legal: 'Juridisk' },
 	language: 'Sprog',
 	languages: 'Sprog',
 	theme: 'Tema',

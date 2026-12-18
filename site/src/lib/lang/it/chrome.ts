@@ -22,6 +22,8 @@ export const CHROME: Chrome = {
 	reserved: 'Il nome e il logo sono riservati.',
 	source: 'Codice sorgente',
 	thirdParty: 'Opere di terzi',
+	licencePage: 'Licenza',
+	footer: { app: 'Programma', docs: 'Documentazione', project: 'Progetto', legal: 'Aspetti legali' },
 	language: 'Lingua',
 	languages: 'Lingue',
 	theme: 'Tema',

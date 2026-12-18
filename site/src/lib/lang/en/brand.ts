@@ -103,6 +103,7 @@ export const BRAND: BrandCopy = {
 				'Suggest that the project supports or approves your product.'
 			]
 		},
-		more: 'Read the full text'
+		more: 'Read the full text',
+		licence: 'The licence in plain words, with examples'
 	}
 };

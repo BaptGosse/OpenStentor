@@ -20,7 +20,7 @@ const OWN: Partial<Record<string, readonly string[]>> = {
 	nl: ['violet', 'help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit'],
 	da: ['violet', 'processor', 'system', 'simulator', 'host'],
 	it: ['home', 'in', 'area', 'end to end'],
-	fr: ['notes', 'date', 'violet', 'graphite'],
+	fr: ['notes', 'date', 'violet', 'graphite', 'licence', 'documentation'],
 	es: ['coral'],
 	ru: [],
 	zh: []
@@ -62,7 +62,7 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 
 	test('says which of its pages are not done, and only pages that exist', async () => {
 		const { fallback } = await load(code);
-		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal']).toContain(page);
+		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits']).toContain(page);
 		expect(new Set(fallback).size).toBe(fallback.length);
 		if (code === DEFAULT) expect(fallback).toEqual([]);
 		const { messages } = await load(code);
@@ -174,6 +174,8 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 		}
 		if (pages.includes('tests')) check(messages.tests.title, messages.tests.description, 'tests');
 		if (pages.includes('brand')) check(messages.brand.title, messages.brand.description, 'brand', Math.min(158, limit.description[1]));
+		if (pages.includes('licence')) check(messages.licence.title, messages.licence.description, 'licence', Math.min(158, limit.description[1]));
+		if (pages.includes('credits')) check(messages.credits.title, messages.credits.description, 'credits', Math.min(158, limit.description[1]));
 		if (pages.includes('guides'))
 			for (const guide of Object.values(messages.guides.library)) {
 				check(guide.seoTitle, guide.description, guide.slug);
@@ -222,7 +224,7 @@ test('a page is offered in a language when it is written there, and only then', 
 	const { offers } = await import('../src/lib/server/messages.ts');
 	for (const { code } of LANGUAGES) {
 		const written = await done(code);
-		for (const page of ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
+		for (const page of ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
 	}
 });
 

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { CODES, DEFAULT, language } from '#lib/lang/languages.ts';
-import { brandPath } from '#lib/lang/paths.ts';
+import { brandPath, licencePath } from '#lib/lang/paths.ts';
 import { pagesOf } from '#lib/server/docs.ts';
 import { messagesOf, offers } from '#lib/server/messages.ts';
 import type { EntryGenerator, RequestHandler } from './$types';
@@ -32,6 +32,18 @@ async function brand(code: string): Promise<SearchEntry[]> {
 	return parts.map(([id, heading, ...texts]) => ({ page: chrome.brand, slug: 'brand', heading, id, text: texts.join(' '), path: brandPath(code) }));
 }
 
+/** The page of the licence, part by part: someone who asks the help whether they may reuse the code finds it. */
+async function licence(code: string): Promise<SearchEntry[]> {
+	if (!(await offers(code, 'licence'))) return [];
+	const { licence: text, chrome } = await messagesOf(code);
+	const parts = [
+		['mpl', text.mpl.title, text.mpl.text, ...text.mpl.may.items, text.mpl.asks.text, ...text.mpl.asks.items, ...text.mpl.not.items],
+		['reserved', text.reserved.title, text.reserved.text, ...text.reserved.items, text.reserved.tokens, text.reserved.consoles],
+		['examples', text.examples.title, text.examples.text, ...Object.values(text.examples.cases).flatMap((item) => [item.case, item.answer])]
+	] as const;
+	return parts.map(([id, heading, ...texts]) => ({ page: chrome.licencePage, slug: 'licence', heading, id, text: texts.join(' '), path: licencePath(code) }));
+}
+
 export const entries: EntryGenerator = () => CODES.map((code) => ({ lang: code === DEFAULT ? '' : code }));
 
 export const GET: RequestHandler = async ({ params }) => {
@@ -39,5 +51,5 @@ export const GET: RequestHandler = async ({ params }) => {
 	const found: SearchEntry[] = (await pagesOf(code)).flatMap((page) =>
 		page.sections.map((s) => ({ page: page.title, slug: page.slug, heading: s.heading, id: s.id, text: s.text }))
 	);
-	return json([...found, ...(await brand(code))]);
+	return json([...found, ...(await brand(code)), ...(await licence(code))]);
 };

@@ -10,11 +10,13 @@ import type { Scene } from '#lib/studio/scenes.ts';
 import type { Library, Words } from '#lib/guides/types.ts';
 import type { Write } from '#lib/legal/types.ts';
 import type { Theme } from '#lib/theme.ts';
+import type { ExampleId, Verdict } from '#lib/licence.ts';
+import type { WorkId, WorkKind } from '#lib/credits.ts';
 
 export type { Library, Words };
 
 /** Every page that a language can offer. A page is offered in a language when its texts are done. */
-export const PAGES = ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal'] as const;
+export const PAGES = ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits'] as const;
 export type PageId = (typeof PAGES)[number];
 
 /** A page needs the texts of the pages it shows a part of. */
@@ -45,6 +47,10 @@ export interface Chrome {
 	sourceSoon?: string;
 	/** The link to the list of third-party works, in the footer. */
 	thirdParty: string;
+	/** The link to the page of the licence, in the footer. */
+	licencePage: string;
+	/** The titles of the four groups of links of the footer. */
+	footer: Record<'app' | 'docs' | 'project' | 'legal', string>;
 	/** Name of the menu of languages, and of the list of languages in the footer. */
 	language: string;
 	languages: string;
@@ -275,7 +281,51 @@ export interface BrandCopy {
 		never: { title: string; items: Record<'recolour' | 'tilt' | 'stretch' | 'shadow' | 'close' | 'busy', string> };
 	};
 	/** What `TRADEMARKS.md` allows and what it keeps, in plain words. */
-	rights: { title: string; text: string; may: { title: string; items: string[] }; ask: { title: string; items: string[] }; more: string };
+	rights: { title: string; text: string; may: { title: string; items: string[] }; ask: { title: string; items: string[] }; more: string; licence: string };
+}
+
+/** The page of the licence: what the MPL 2.0 gives and asks, what stays reserved, and cases of reuse. */
+export interface LicenceCopy {
+	title: string;
+	description: string;
+	heading: string;
+	lead: string;
+	/** One plain line: the page explains, the texts bind. */
+	advice: string;
+	mpl: {
+		title: string;
+		text: string;
+		may: { title: string; items: string[] };
+		asks: { title: string; text: string; items: string[] };
+		not: { title: string; items: string[] };
+	};
+	/** What `TRADEMARKS.md` keeps: `{holder}` stands for the name of who holds it. */
+	reserved: { title: string; text: string; items: string[]; tokens: string; consoles: string };
+	examples: { title: string; text: string; verdicts: Record<Verdict, string>; cases: Record<ExampleId, { case: string; answer: string }> };
+	/** The texts that bind, each a link, and the works of others. */
+	texts: { title: string; licence: string; faq: string; trademarks: string; credits: string };
+}
+
+/** The page of the works by others that the pages carry. */
+export interface CreditsCopy {
+	title: string;
+	description: string;
+	heading: string;
+	lead: string;
+	/** The link to `licences.txt`, and what it holds. */
+	download: string;
+	downloadText: string;
+	kinds: Record<WorkKind, string>;
+	/** What each work does in the pages. */
+	uses: Record<WorkId, string>;
+	version: string;
+	author: string;
+	licence: string;
+	source: string;
+	/** The button that shows the notice of a work. */
+	read: string;
+	/** Said before the link to `CREDITS.md`, the list of the application. */
+	app: string;
 }
 
 /** The legal notice: the last part of its address, and how it is written for a publisher. */
@@ -302,6 +352,8 @@ export interface Messages {
 	tests: TestsCopy;
 	brand: BrandCopy;
 	legal: LegalCopy | null;
+	licence: LicenceCopy;
+	credits: CreditsCopy;
 }
 
 export interface Translation {

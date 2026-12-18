@@ -103,6 +103,7 @@ export const BRAND: BrandCopy = {
 				'让人以为本项目支持或认可你的产品。'
 			]
 		},
-		more: '阅读全文'
+		more: '阅读全文',
+		licence: '用通俗的话讲许可证，附示例'
 	}
 };

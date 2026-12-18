@@ -4,10 +4,13 @@
 	import { SOURCE } from '#lib/config.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { DEFAULT } from '#lib/lang/languages.ts';
+	import { pathOf } from '#lib/lang/links.ts';
+	import { href } from '#lib/lang/resolve.ts';
 
 	let { text, lang }: { text: BrandCopy['rights']; lang: string } = $props();
 
 	const full = SOURCE.file('TRADEMARKS.md');
+	const licence = $derived(href(pathOf('licence', lang, page.data.offered)));
 </script>
 
 <section aria-labelledby="rights">
@@ -23,7 +26,10 @@
 			</div>
 		{/each}
 	</div>
-	{#if full}<p class="full"><a href={full}>{typo(text.more, lang)}</a>{#if lang !== DEFAULT}{` (${page.data.chrome.english})`}{/if}</p>{/if}
+	<ul class="more">
+		<li><a href={licence}>{typo(text.licence, lang)}</a></li>
+		{#if full}<li><a href={full}>{typo(text.more, lang)}</a>{#if lang !== DEFAULT}{` (${page.data.chrome.english})`}{/if}</li>{/if}
+	</ul>
 </section>
 
 <style>
@@ -65,8 +71,16 @@
 		border-top: 1px solid var(--line);
 	}
 
-	.full {
+	.more {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 2rem;
 		margin-top: 2rem;
+	}
+
+	.more li {
+		padding: 0;
+		border: 0;
 	}
 
 	@media (max-width: 46rem) {
