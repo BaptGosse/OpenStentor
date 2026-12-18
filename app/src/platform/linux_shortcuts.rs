@@ -42,7 +42,7 @@ pub fn open(
     match route() {
         Route::Portal => portal::open(wanted, on_event).map(Session::Portal),
         Route::Native => native::open(wanted, on_event).map(Session::Native),
-        Route::Nothing => Err(super::unavailable("A global shortcut").to_string()),
+        Route::Nothing => Err(crate::platform::unavailable("A global shortcut").to_string()),
     }
 }
 

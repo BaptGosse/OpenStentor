@@ -32,7 +32,7 @@ pub fn allow() -> Result<(), String> {
     match route() {
         Route::Portal => portal::allow(),
         Route::Native => native::allow(),
-        Route::Nothing => Err(super::unavailable("Pressing a key").to_string()),
+        Route::Nothing => Err(crate::platform::unavailable("Pressing a key").to_string()),
     }
 }
 
@@ -40,6 +40,6 @@ pub fn press(sequence: &[i32]) -> Result<(), String> {
     match route() {
         Route::Portal => portal::press(sequence),
         Route::Native => native::press(sequence),
-        Route::Nothing => Err(super::unavailable("Pressing a key").to_string()),
+        Route::Nothing => Err(crate::platform::unavailable("Pressing a key").to_string()),
     }
 }

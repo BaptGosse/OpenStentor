@@ -248,14 +248,13 @@ pub fn whole_disk(device: &str) -> Option<String> {
             }
             _ => name.to_string(),
         }
-    } else if let Some(rest) = name.strip_prefix("disk") {
+    } else {
+        let rest = name.strip_prefix("disk")?;
         match rest.split_once('s') {
             Some((n, p)) if digits(n) && digits(p) => format!("disk{n}"),
             None if digits(rest) => name.to_string(),
             _ => return None,
         }
-    } else {
-        return None;
     };
     Some(format!("{dir}{whole}"))
 }
