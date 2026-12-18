@@ -45,3 +45,6 @@ results:
   - id: E08-145
     result: passed
     note: "Recording 10 (6 s, a test recording made the same day) deleted from the CLI: answer \"1 recording deleted.\", absent from the list afterwards, recordings 1 to 9 and 11 still there."
+  - id: E45-33
+    result: passed
+    note: "19 Dec 2026, firmware 1.7.7, no RØDECaster Video: presses of the video pads of bank 8 come as padButtonPressed true then false on PADBUTTON 35 to 42; nothing else changes. Editing a video pad on the console writes padRCVSyncPadType, padName (\"Overlay D\", \"Cut\") and padColourIndex (7 for an overlay, -1 for a control)."

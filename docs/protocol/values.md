@@ -442,6 +442,12 @@ With preset 1 (Podcast Studio) the dump shows depth, sparkle and punch at 0.75, 
 
 `padIdx` 56 to 63 (bank 8) on a Pro II and 42 to 47 on a Duo are the factory video pads ([AC]).
 
+Seen on a RØDECaster Pro II 1.7.7 with no RØDECaster Video (capture, 19 Dec 2026): pressing a video pad of the bank
+shown gives `padButtonPressed` true then false on its `PADBUTTON` (`0,35+slot`), like any pad, and nothing else changes:
+the console keeps no "current scene" or "overlay shown" of its own. Choosing a video function on the console's screen
+writes `padRCVSyncPadType`, `padName` (the console's own label, "Overlay D", "Cut") and `padColourIndex` (7 for an
+overlay, -1 for a control) on the pad.
+
 Pad button order: the first eight `PADBUTTON` nodes are the pads of the current bank in order (confirmed for pad 1 on a
 Duo, [MCP]; likely for the others).
 
