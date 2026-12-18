@@ -210,14 +210,14 @@
 		pointer-events: none;
 	}
 
-	/* A wide window has the drawing beside the words. It opens on the mark alone, huge and cut by the corner of the window. */
+	/* A wide window has the drawing beside the words. It opens on the mark, whole and a little larger. */
 	.stage > :global(svg) {
 		position: absolute;
 		left: calc(var(--middle) - var(--size) / 2);
 		top: calc(50% - var(--size) / 2);
 		width: var(--size);
 		height: var(--size);
-		transform: translate(calc(var(--open) * var(--aside)), calc(var(--open) * -19svh)) scale(calc(1 + var(--open) * 0.9));
+		transform: scale(calc(1 + var(--open) * 0.12));
 	}
 
 	.words {
@@ -383,7 +383,7 @@
 		}
 
 		.stage > :global(svg) {
-			transform: translate(calc(var(--open) * 13vw), calc(var(--open) * -4svh)) scale(calc(1 + var(--open) * 0.45));
+			transform: scale(calc(1 + var(--open) * 0.1));
 		}
 
 		h1 {

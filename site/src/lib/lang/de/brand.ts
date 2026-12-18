@@ -68,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Nur das Zeichen', use: 'Icon, Avatar, Favicon. Ab 40 px.' },
 			small: { name: 'Das Zeichen in klein', use: 'Unter 40 px eine eigene Zeichnung: neun dickere Balken.' },
 			oneColour: { name: 'Einfarbig', use: 'Gravur, Stempel, einfarbiger Druck.' },
+			greyscale: { name: 'Logo in Graustufen', use: 'Druck in Schwarz-Weiß, ein Dokument oder eine Zeitung ohne Farbe. Jeder Balken behält seinen eigenen Grauton.' },
+			greyMark: { name: 'Zeichen in Graustufen', use: 'Das Zeichen allein, für dieselben Zwecke, ab 40 px.' },
 			animated: { name: 'Das bewegte Zeichen', use: 'Für den Start einer Anwendung oder eines Videos, 1,2 s lang.' },
 			voice: { name: 'Die Stimme', use: 'Nutze sie ganz und ohne sie zu strecken, mit den Balken in dieser Reihenfolge. Sie ersetzt nicht das Logo.' }
 		}

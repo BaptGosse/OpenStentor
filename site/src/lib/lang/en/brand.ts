@@ -68,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Mark alone', use: 'Icon, avatar, favicon. From 40 px.' },
 			small: { name: 'Mark for small sizes', use: 'Under 40 px, its own drawing: nine thicker bars.' },
 			oneColour: { name: 'One colour', use: 'Engraving, stamps, one-colour printing.' },
+			greyscale: { name: 'Greyscale logo', use: 'Printing in black and white, a document or a newspaper without colour. Each bar keeps its own shade.' },
+			greyMark: { name: 'Greyscale mark', use: 'The mark alone, for the same uses, from 40 px.' },
 			animated: { name: 'Animated mark', use: 'The opening of an application or of a video, in 1.2 s.' },
 			voice: { name: 'The Voice', use: 'Use it whole and without stretching it, with the bars in this order. It does not replace the logo.' }
 		}

@@ -9,6 +9,9 @@ export const DRAWINGS = {
 	mark: [1024],
 	'mark-small': [16, 32, 64],
 	'mark-one-colour': [1024],
+	'mark-greyscale': [1024],
+	'horizontal-greyscale-light-background': [2400],
+	'horizontal-greyscale-dark-background': [2400],
 	'mark-animated': [],
 	voice: [2800]
 } as const satisfies Record<string, readonly number[]>;

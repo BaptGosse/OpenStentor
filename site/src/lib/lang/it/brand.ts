@@ -68,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Solo il simbolo', use: 'Icona, avatar, favicon. Da 40 px in su.' },
 			small: { name: 'Simbolo per dimensioni piccole', use: 'Sotto i 40 px, un disegno a parte: nove barre, più spesse.' },
 			oneColour: { name: 'Un solo colore', use: 'Incisione, timbro, stampa a un colore.' },
+			greyscale: { name: 'Logo in scala di grigi', use: 'Stampa in bianco e nero, un documento o un giornale senza colore. Ogni barra mantiene la sua sfumatura.' },
+			greyMark: { name: 'Marchio in scala di grigi', use: 'Il marchio da solo, per gli stessi usi, da 40 px.' },
 			animated: { name: 'Simbolo animato', use: 'L’apertura di un’applicazione o di un video, in 1,2 s.' },
 			voice: { name: 'La Voce', use: 'Usala intera e senza deformarla, con le barre in quest’ordine. Non sostituisce il logo.' }
 		}
