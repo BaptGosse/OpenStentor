@@ -591,8 +591,7 @@ mod tests {
         assert_eq!(rebuilt.trigger.number, 40);
         assert!(draft.build(None).is_err());
 
-        let mut bad = Draft::default();
-        bad.number = 200;
+        let bad = Draft { number: 200, ..Draft::default() };
         assert!(bad.build(None).is_err());
         let mut bad = Draft { action: ActionKind::PadPress, params: [9, 1], ..Draft::default() };
         assert!(bad.build(None).is_err());

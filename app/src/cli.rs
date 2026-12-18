@@ -998,7 +998,7 @@ mod tests {
         assert_eq!(run(&["recordings"]).task, Task::Call(Command::Recordings));
         assert_eq!(run(&["pads"]).task, Task::Call(Command::Pads));
         assert_eq!(run(&["realign", "--demo"]).task, Task::Realign);
-        assert_eq!(run(&["--json", "watch"]).json, true);
+        assert!(run(&["--json", "watch"]).json);
         assert!(matches!(parse(&["--help"]), Err(e) if e.kind() == ErrorKind::DisplayHelp));
         assert!(matches!(parse(&["save-show", "-V"]), Err(e) if e.kind() == ErrorKind::DisplayVersion));
     }

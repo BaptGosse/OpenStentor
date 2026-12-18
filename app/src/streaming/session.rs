@@ -339,6 +339,32 @@ pub fn spawn(params: Params) -> JoinHandle<()> {
     thread::spawn(move || run(params))
 }
 
+/// What a test of the connection found, in words.
+pub fn test_words(result: Result<(), Failure>) -> String {
+    match result {
+        Ok(()) => tr!("Connected: the server accepted the stream. Nothing was broadcast."),
+        Err(why) => why.words(),
+    }
+}
+
+/// Opens a source connection and closes it at once, to see whether the server takes it. It checks
+/// the address, the port, the password and the mount point, not the audio.
+pub fn test(destination: &Destination, secret: &Secret) -> Result<(), Failure> {
+    let stop = AtomicBool::new(false);
+    let stream = open(output(destination.kind), destination, secret, &stop)?;
+    drop(stream);
+    Ok(())
+}
+
+/// Runs [`test`] on a thread of its own; the answer comes on the channel.
+pub fn spawn_test(destination: Destination, secret: Secret) -> Receiver<Result<(), Failure>> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    thread::spawn(move || {
+        let _ = tx.send(test(&destination, &secret));
+    });
+    rx
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -403,30 +429,4 @@ mod tests {
         assert_eq!(failure_of(&io::Error::from(io::ErrorKind::TimedOut)), Failure::NoAnswer);
         assert_eq!(failure_of(&io::Error::from(io::ErrorKind::BrokenPipe)), Failure::Closed);
     }
-}
-
-/// What a test of the connection found, in words.
-pub fn test_words(result: Result<(), Failure>) -> String {
-    match result {
-        Ok(()) => tr!("Connected: the server accepted the stream. Nothing was broadcast."),
-        Err(why) => why.words(),
-    }
-}
-
-/// Opens a source connection and closes it at once, to see whether the server takes it. It checks
-/// the address, the port, the password and the mount point, not the audio.
-pub fn test(destination: &Destination, secret: &Secret) -> Result<(), Failure> {
-    let stop = AtomicBool::new(false);
-    let stream = open(output(destination.kind), destination, secret, &stop)?;
-    drop(stream);
-    Ok(())
-}
-
-/// Runs [`test`] on a thread of its own; the answer comes on the channel.
-pub fn spawn_test(destination: Destination, secret: Secret) -> Receiver<Result<(), Failure>> {
-    let (tx, rx) = std::sync::mpsc::channel();
-    thread::spawn(move || {
-        let _ = tx.send(test(&destination, &secret));
-    });
-    rx
 }

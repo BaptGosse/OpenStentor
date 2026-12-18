@@ -810,7 +810,7 @@ mod tests {
     fn the_main_mix_is_found_even_when_the_console_sends_nothing_else() {
         let stereo = capture(2, CaptureKind::Multitrack);
         let many = capture(20, CaptureKind::Multitrack);
-        assert_eq!(choose_main(&[stereo.clone()]).map(|c| c.channels), Some(2));
+        assert_eq!(choose_main(std::slice::from_ref(&stereo)).map(|c| c.channels), Some(2));
         assert_eq!(choose_main(&[stereo, many]).map(|c| c.channels), Some(20));
         assert!(choose_main(&[capture(2, CaptureKind::Chat)]).is_none());
         assert!(choose_main(&[]).is_none());

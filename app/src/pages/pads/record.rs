@@ -1258,7 +1258,7 @@ mod tests {
 
         assert!(reached(&one) && !reached(&one));
         assert!(one.is_file(), "it is the local copy of the sound of its pad");
-        assert_eq!(unsent(&dir), [two.clone()]);
+        assert_eq!(unsent(&dir), std::slice::from_ref(&two));
         kept::tidy(&dir, now, now);
         assert!(!one.exists() && two.is_file());
 

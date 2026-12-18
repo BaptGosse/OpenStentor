@@ -144,11 +144,11 @@ mod tests {
         let dir = tempfile::tempdir().expect("dir");
         let tree = tree();
         let names = Names::in_folder(dir.path());
-        assert_eq!(names.rename(&tree, 0, "  Alice ").expect("rename"), true);
-        assert_eq!(names.rename(&tree, 0, "Alice").expect("rename"), false);
+        assert!(names.rename(&tree, 0, "  Alice ").expect("rename"));
+        assert!(!names.rename(&tree, 0, "Alice").expect("rename"));
         let again = Names::in_folder(dir.path());
         assert_eq!(again.get().name(&tree, 0), Some("Alice"));
-        assert_eq!(again.rename(&tree, 0, "").expect("rename"), true);
+        assert!(again.rename(&tree, 0, "").expect("rename"));
         assert!(Names::in_folder(dir.path()).get().is_empty());
     }
 

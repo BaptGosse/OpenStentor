@@ -1213,7 +1213,7 @@ mod tests {
         assert_eq!(c.ask("PAUSE", "mix", &["Session: nothing".into()]).status, 405);
         assert_eq!(c.ask("FROBNICATE", "mix", &[]).status, 501);
         let tcp = "Transport: RTP/AVP/TCP;unicast;interleaved=0-1".to_string();
-        assert_eq!(c.ask("SETUP", "mix", &[tcp.clone()]).status, 200);
+        assert_eq!(c.ask("SETUP", "mix", std::slice::from_ref(&tcp)).status, 200);
         let mut other = Client::connect(&server);
         assert_eq!(other.ask("SETUP", "mix", &[tcp]).status, 503);
         server.stop();
@@ -1233,7 +1233,7 @@ mod tests {
         let wrong = format!("Authorization: Basic {}", STANDARD.encode("ana:nope"));
         assert_eq!(c.ask("DESCRIBE", "mix", &[wrong]).status, 401);
         let right = format!("Authorization: Basic {}", STANDARD.encode("ana:s3cret-pass"));
-        assert_eq!(c.ask("DESCRIBE", "mix", &[right.clone()]).status, 200);
+        assert_eq!(c.ask("DESCRIBE", "mix", std::slice::from_ref(&right)).status, 200);
         assert_eq!(c.ask("SETUP", "mix", &["Transport: RTP/AVP/TCP;unicast".into()]).status, 401);
         assert_eq!(c.ask("OPTIONS", "mix", &[right]).status, 200);
         server.stop();
