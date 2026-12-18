@@ -23,6 +23,15 @@ export component PadFace inherits LitKey {
     accessible-checkable: true;
     accessible-checked: root.selected;
 
+    property <length> name-room: root.width - (root.width * 0.085 + 3px) - 8px;
+    property <length> name-size: root.width < 100px ? 14px : 17px;
+    word := Text {
+        visible: false;
+        text: root.pad.word;
+        font-size: root.name-size;
+        font-weight: Theme.heavy;
+        wrap: no-wrap;
+    }
     VerticalLayout {
         padding-left: root.width * 0.085 + 3px;
         padding-right: 8px;
@@ -32,7 +41,7 @@ export component PadFace inherits LitKey {
         if root.pad.present: Text {
             text: root.pad.name == "" ? @tr("Untitled") : root.pad.name;
             color: root.ink;
-            font-size: root.width < 100px ? 14px : 17px;
+            font-size: word.preferred-width > root.name-room ? max(9px, root.name-size * 0.97 * root.name-room / word.preferred-width) : root.name-size;
             font-weight: Theme.heavy;
             line-height-factor: 1.05;
             wrap: word-wrap;

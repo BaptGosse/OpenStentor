@@ -102,6 +102,7 @@ fn pad(p: &PadState) -> Pad {
     let rgb = p.colour.and_then(|i| PAD_PALETTE.get(usize::from(i))).copied().unwrap_or(0x4a4a4a);
     Pad {
         label: p.label.as_str().into(),
+        word: crate::pages::pads::longest_word(&p.label).into(),
         colour: Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         assigned: p.assigned,
         active: p.active,

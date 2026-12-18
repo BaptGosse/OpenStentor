@@ -48,6 +48,8 @@ export struct Strip {
 
 export struct Pad {
     label: string,
+    /// Longest word of the label, to make the label smaller rather than cut a word.
+    word: string,
     colour: color,
     assigned: bool,
     active: bool,

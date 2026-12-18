@@ -4,6 +4,8 @@ export struct PadInfo {
     index: int,
     present: bool,
     name: string,
+    /// Longest word of the name, to make the name smaller rather than cut a word.
+    word: string,
     kind: int,
     colour: color,
     colour-index: int,

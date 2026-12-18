@@ -84,6 +84,12 @@ fn empty_info(index: i32) -> PadInfo {
     PadInfo { index, colour: color(UNCOLOURED), colour_index: -1, ..PadInfo::default() }
 }
 
+/// The longest word of a pad name, which the tile measures to shrink the name instead of cutting it.
+pub fn longest_word(name: &str) -> &str {
+    name.split_whitespace()
+        .fold("", |best, w| if w.chars().count() > best.chars().count() { w } else { best })
+}
+
 /// The row shown for one pad slot.
 pub fn info(index: i32, pad: Option<&Pad>) -> PadInfo {
     let Some(p) = pad else { return empty_info(index) };
@@ -91,6 +97,7 @@ pub fn info(index: i32, pad: Option<&Pad>) -> PadInfo {
         index,
         present: true,
         name: p.name.as_str().into(),
+        word: longest_word(&p.name).into(),
         kind: p.kind.raw(),
         colour: pad_colour(p.colour),
         colour_index: p.colour,
@@ -783,5 +790,19 @@ pub fn show_transfer(ui: &AppWindow, update: &TransferUpdate) {
             .map(|row| row.file_path)
             .unwrap_or_default();
         page.invoke_inspect(update.pad_index, file_path);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::longest_word;
+
+    #[test]
+    fn the_longest_word_is_the_one_with_the_most_characters() {
+        assert_eq!(longest_word("Megaphone"), "Megaphone");
+        assert_eq!(longest_word("Voice Disguise"), "Disguise");
+        assert_eq!(longest_word("Grosse  Été"), "Grosse");
+        assert_eq!(longest_word("Applaudissements nourris"), "Applaudissements");
+        assert_eq!(longest_word(""), "");
     }
 }
