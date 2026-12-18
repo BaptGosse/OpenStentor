@@ -122,7 +122,10 @@ pub fn secret_in(dir: &Path, id: &str) -> Secret {
 type Stamp = Option<(SystemTime, u64)>;
 
 /// What is known of the secrets file of each folder.
-static KNOWN: Mutex<BTreeMap<PathBuf, (Stamp, BTreeMap<String, Stored>)>> = Mutex::new(BTreeMap::new());
+/// The secrets of each folder, with the stamp of the file they were read from.
+type Known = BTreeMap<PathBuf, (Stamp, BTreeMap<String, Stored>)>;
+
+static KNOWN: Mutex<Known> = Mutex::new(BTreeMap::new());
 
 fn stamp_of(dir: &Path) -> Stamp {
     let meta = fs::metadata(dir.join(SECRETS_FILE)).ok()?;
@@ -181,7 +184,7 @@ pub fn origin_of(base: &str) -> Option<String> {
         Some((h, p)) if !h.ends_with(':') && p.bytes().all(|b| b.is_ascii_digit()) && !p.is_empty() => {
             (h.to_string(), Some(p.parse::<u16>().ok()?))
         }
-        Some((_, p)) if p.is_empty() => return None,
+        Some((_, "")) => return None,
         _ => (hostport.clone(), None),
     };
     if host.is_empty() || host.contains(char::is_whitespace) {
