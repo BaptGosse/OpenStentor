@@ -7759,6 +7759,43 @@ msgid "The console's USB audio was not found. Connect the console with its USB 1
 msgstr ""
 
 #: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "What this computer plays"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays on {device}"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "Everything this Mac plays"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays through {device}"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "This computer has no sound output."
+msgstr ""
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr ""
+
+#: app/src/capture.rs
 #, rust-format
 msgid "there is nothing to record"
 msgstr ""
@@ -13159,16 +13196,6 @@ msgstr ""
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "What this computer plays"
-msgstr ""
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "the sound of this computer cannot be recorded here"
-msgstr ""
-
-#: app/src/pages/pads/record.rs
-#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr ""
 
@@ -15370,6 +15397,26 @@ msgstr ""
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer is not there"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of this computer uses {other}, which is not handled"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}. If macOS refused it, allow OpenStentor in System Settings, Privacy & Security, Screen & System Audio Recording, System Audio Recording Only."
 msgstr ""
 
 #: app/src/platform/audio.rs

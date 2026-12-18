@@ -24,7 +24,9 @@ use openstentor_device::transfer::free_space;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::{Sender, session};
-use crate::capture::{self, AudioSource, Demo, Ended, Feed, PipeWire, RESERVE, Recorder, Spec, TrackPlan};
+use crate::capture::{
+    self, AudioSource, ComputerOffer, Demo, Ended, Feed, RESERVE, Recorder, Spec, TrackPlan,
+};
 use crate::copies::{NOTE_FILE, OPEN_FILE};
 use crate::kept;
 use crate::library::{self, PreviewSettings};
@@ -62,7 +64,7 @@ pub const RECORDING: i32 = 2;
 pub const REVIEWING: i32 = 3;
 
 /// What the computer itself plays, as an audio source; `None` where it cannot be recorded.
-pub type Computer = Arc<dyn Fn() -> io::Result<Box<dyn AudioSource>> + Send + Sync>;
+pub type Computer = Arc<dyn Fn(Option<u64>) -> io::Result<Box<dyn AudioSource>> + Send + Sync>;
 
 /// What the panel needs from the computer, replaceable in tests.
 #[derive(Clone)]
@@ -70,6 +72,9 @@ pub struct Env {
     pub captures: files::Captures,
     pub sources: files::Sources,
     pub computer: Option<Computer>,
+    /// What the list says about the sound of the computer now; it can change while the page is open
+    /// (a virtual sound device is installed).
+    pub offer: Arc<dyn Fn() -> ComputerOffer + Send + Sync>,
     /// Where the takes live while they are cut: the cache folder of the application.
     pub folder: PathBuf,
     /// Whether the sound of the console can be recorded on this computer.
@@ -79,18 +84,17 @@ pub struct Env {
 }
 
 impl Env {
-    /// The real computer: the console's shared sound everywhere it is read, and what the computer plays on Linux.
+    /// The real computer: the console's shared sound everywhere it is read, and what the computer plays where the system offers a way.
     pub fn system(files: &files::Env) -> Env {
         let computer: Option<Computer> = capture::records_computer_sound().then(|| {
-            let make: Computer = Arc::new(|| -> io::Result<Box<dyn AudioSource>> {
-                Ok(Box::new(PipeWire::start_command(capture::computer_command())?))
-            });
+            let make: Computer = Arc::new(capture::open_computer);
             make
         });
         Env {
             captures: files.captures.clone(),
             sources: files.sources.clone(),
             computer,
+            offer: Arc::new(capture::computer_offer),
             folder: paths::cache_dir().join("pad-record"),
             records: crate::platform::RECORDS,
             room: room_needed(),
@@ -103,17 +107,27 @@ impl Env {
         let sources: files::Sources = Arc::new(|c: &Capture| -> io::Result<Box<dyn AudioSource>> {
             Ok(Box::new(Demo::new(c.channels, c.rate).after_silence(0.8)))
         });
-        let computer: Computer = Arc::new(|| -> io::Result<Box<dyn AudioSource>> {
+        let computer: Computer = Arc::new(|_| -> io::Result<Box<dyn AudioSource>> {
             Ok(Box::new(Demo::new(capture::COMPUTER_CHANNELS, capture::COMPUTER_RATE).after_silence(0.8)))
         });
         Env {
             captures: files.captures.clone(),
             sources,
             computer: Some(computer),
+            offer: Arc::new(|| ComputerOffer::Ready(vec![demo_source()])),
             folder: paths::cache_dir().join("pad-record"),
             records: true,
             room: room_needed(),
         }
+    }
+}
+
+/// The one source of the demo computer.
+fn demo_source() -> capture::ComputerSource {
+    capture::ComputerSource {
+        key: capture::computer_key(""),
+        name: String::new(),
+        kind: capture::ComputerKind::PipeWire,
     }
 }
 
@@ -122,8 +136,8 @@ impl Env {
 pub enum Origin {
     /// A track of the console's capture.
     Console(Track),
-    /// What the computer plays.
-    Computer,
+    /// What the computer plays, from the source of this number ([`capture::source_id`]).
+    Computer(u64),
 }
 
 /// One line of the list of what to record.
@@ -170,12 +184,12 @@ fn stereo(track: Track) -> Track {
 
 /// The sources to offer, in order. A source that cannot be recorded stays in the list, with what to
 /// change. `capture` is the console's main capture, `records` says whether this computer can
-/// record the console at all and `computer` whether it can record its own sound.
+/// record the console at all and `computer` what is offered for its own sound.
 pub fn choices(
     capture: Option<&Capture>,
     names: &HashMap<Source, Named>,
     records: bool,
-    computer: bool,
+    computer: &ComputerOffer,
 ) -> Vec<Choice> {
     let missing = if records {
         capture::console_not_found()
@@ -218,14 +232,22 @@ pub fn choices(
             why: String::new(),
         });
     }
-    if computer {
-        list.push(Choice {
+    match computer {
+        ComputerOffer::Absent => {}
+        ComputerOffer::Ready(sources) => list.extend(sources.iter().map(|source| Choice {
+            name: tr!("Sound of this computer"),
+            detail: capture::computer_detail(source),
+            colour: None,
+            origin: Some(Origin::Computer(capture::source_id(&source.key))),
+            why: String::new(),
+        })),
+        ComputerOffer::Missing(why) => list.push(Choice {
             name: tr!("Sound of this computer"),
             detail: tr!("What this computer plays"),
             colour: None,
-            origin: Some(Origin::Computer),
-            why: String::new(),
-        });
+            origin: None,
+            why: why.clone(),
+        }),
     }
     list
 }
@@ -453,7 +475,8 @@ fn refresh(ui: &AppWindow) {
     let captures = (env.captures)();
     let names = channel_names(ui);
     let capture = capture::choose_main(&captures).cloned();
-    let list = choices(capture.as_ref(), &names, env.records, env.computer.is_some());
+    let offer = if env.computer.is_some() { (env.offer)() } else { ComputerOffer::Absent };
+    let list = choices(capture.as_ref(), &names, env.records, &offer);
     with(ui, |s| {
         let before = s.choices.get(s.chosen).and_then(|c| c.origin);
         s.chosen = kept_choice(&list, before);
@@ -472,12 +495,12 @@ fn open_source(
         (Origin::Console(track), Some(capture)) => {
             Ok(((env.sources)(capture)?, capture.channels, capture.rate, track))
         }
-        (Origin::Computer, _) => {
+        (Origin::Computer(id), _) => {
             let make = env
                 .computer
                 .as_ref()
                 .ok_or_else(|| io::Error::other(tr!("the sound of this computer cannot be recorded here")))?;
-            let source = make()?;
+            let source = make(Some(id))?;
             Ok((source, capture::COMPUTER_CHANNELS, capture::COMPUTER_RATE, Track::stereo(Source::System, 0)))
         }
         (Origin::Console(_), None) => Err(io::Error::other("the console's sound was not found")),
@@ -860,9 +883,12 @@ pub fn choose(ui: &AppWindow, index: i32) {
         if ok {
             s.chosen = i;
         }
-        ok
+        ok.then(|| s.choices.get(i).and_then(|c| c.origin)).flatten()
     });
-    if usable {
+    if let Some(Origin::Computer(id)) = usable {
+        capture::remember_computer_source(id);
+    }
+    if usable.is_some() {
         ui.global::<PadsPage>().set_record_chosen(index);
         start_listener(ui);
     }
@@ -1130,14 +1156,14 @@ mod tests {
         ];
         assert_eq!(kept_choice(&list, Some(second)), 2);
         assert_eq!(kept_choice(&list, Some(first)), 1);
-        assert_eq!(kept_choice(&list, Some(Origin::Computer)), 0);
+        assert_eq!(kept_choice(&list, Some(Origin::Computer(capture::source_id("computer:")))), 0);
         assert_eq!(kept_choice(&list, None), 0);
         assert_eq!(kept_choice(&[line("Gone", None)], None), 0);
     }
 
     #[test]
     fn the_multitrack_lists_the_main_mix_each_channel_and_the_computer() {
-        let list = choices(Some(&capture(20)), &names(), true, true);
+        let list = choices(Some(&capture(20)), &names(), true, &ComputerOffer::Ready(vec![demo_source()]));
         assert_eq!(list.len(), 1 + 9 + 1);
         assert_eq!(list[0].name, "Everything you hear");
         assert!(list.iter().all(|c| c.origin.is_some()), "{list:?}");
@@ -1145,22 +1171,26 @@ mod tests {
         assert_eq!((bruno.name.as_str(), bruno.detail.as_str()), ("Bruno", "Fader 1"));
         assert!(bruno.colour.is_some());
         assert_eq!((list[2].name.as_str(), list[2].detail.as_str()), ("Fader 2", ""));
-        assert_eq!(list.last().and_then(|c| c.origin), Some(Origin::Computer));
+        assert_eq!(
+            list.last().and_then(|c| c.origin),
+            Some(Origin::Computer(capture::source_id("computer:")))
+        );
     }
 
     #[test]
     fn every_take_is_stereo_even_from_a_mono_input() {
-        let list = choices(Some(&capture(16)), &HashMap::new(), true, false);
+        let list = choices(Some(&capture(16)), &HashMap::new(), true, &ComputerOffer::Absent);
         let Some(Origin::Console(track)) = list.iter().filter_map(|c| c.origin).nth(1) else {
             panic!("no channel");
         };
         assert_eq!((track.source, track.right), (Source::Combo(1), Some(track.left)));
-        assert!(list.iter().all(|c| c.origin != Some(Origin::Computer)));
+        assert!(list.iter().all(|c| c.origin != Some(Origin::Computer(capture::source_id("computer:")))));
     }
 
     #[test]
     fn a_console_that_sends_only_its_main_mix_says_what_to_turn_on() {
-        let list = choices(Some(&capture(2)), &HashMap::new(), true, true);
+        let list =
+            choices(Some(&capture(2)), &HashMap::new(), true, &ComputerOffer::Ready(vec![demo_source()]));
         assert!(list[0].origin.is_some());
         let channels = &list[1];
         assert!(channels.origin.is_none() && channels.why.contains("multitrack"), "{channels:?}");
@@ -1168,12 +1198,30 @@ mod tests {
 
     #[test]
     fn without_the_console_only_the_computer_can_be_recorded_and_each_line_says_why() {
-        let list = choices(None, &HashMap::new(), true, true);
+        let list = choices(None, &HashMap::new(), true, &ComputerOffer::Ready(vec![demo_source()]));
         assert!(list[0].origin.is_none() && list[0].why.contains("USB 1"), "{:?}", list[0]);
         assert!(list[1].origin.is_none() && !list[1].why.is_empty());
-        assert_eq!(list[2].origin, Some(Origin::Computer));
-        let elsewhere = choices(None, &HashMap::new(), false, false);
+        assert_eq!(list[2].origin, Some(Origin::Computer(capture::source_id("computer:"))));
+        let elsewhere = choices(None, &HashMap::new(), false, &ComputerOffer::Absent);
         assert!(elsewhere.iter().all(|c| c.origin.is_none() && !c.why.is_empty()), "{elsewhere:?}");
+    }
+
+    #[test]
+    fn each_source_of_the_computer_is_a_line_and_a_missing_one_says_what_to_install() {
+        let sources = capture::macos_computer_sources(&["BlackHole 2ch".to_string()], Some("Speakers"), true);
+        let list = choices(None, &HashMap::new(), true, &ComputerOffer::Ready(sources));
+        assert_eq!(list.len(), 2 + 2);
+        assert_eq!(list[2].detail, "Everything this Mac plays");
+        assert_eq!(list[3].detail, "What plays through BlackHole 2ch");
+        assert_eq!(list[3].origin, Some(Origin::Computer(capture::source_id("computer:BlackHole 2ch"))));
+        let missing = ComputerOffer::Missing("Install BlackHole".into());
+        let list = choices(Some(&capture(2)), &HashMap::new(), true, &missing);
+        let line = list.last().expect("a line");
+        assert_eq!(
+            (line.name.as_str(), line.origin, line.why.as_str()),
+            ("Sound of this computer", None, "Install BlackHole")
+        );
+        assert_eq!(kept_choice(&list, Some(Origin::Computer(1))), 0);
     }
 
     #[test]

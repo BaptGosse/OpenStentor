@@ -54,7 +54,7 @@ not supported.
 | Pad storage and SD card; eject of the SD card | udisks | written | written | FreeBSD: the pad storage when it is mounted, not the card. The others: no |
 | Level meters | PipeWire | WASAPI, written | Core Audio, written | no |
 | Recording the console's sound on the computer (Recordings page, pads, every channel in its own file) | `pw-record` | the shared `cpal` stream, written | the same through Core Audio, written | no |
-| Recording what the computer plays (pads) | `pw-record` | no | no | no |
+| Recording what the computer plays (pads) | `pw-record`, the monitor of the default output | WASAPI loopback of any output through `cpal` (the default one first), no permission asked; converted to stereo 48 kHz | macOS 14.6 and later: a process tap on the default output through `cpal`, with the "System Audio Recording Only" permission (System Settings, Privacy & Security, Screen & System Audio Recording); virtual loopback devices (BlackHole, Loopback, Soundflower, recognised by name) are offered too, and are the way before 14.6 (they are inputs, so the microphone permission applies). The pad panel lists each source and remembers the last one chosen | no |
 | Playing recordings | `pw-play` | the application itself | the application itself | `pw-play` when installed |
 | Previews | `pw-play` | the application itself | `afplay` | `pw-play` when installed |
 | Moving applications between console channels | yes | Windows settings only | not offered by macOS | no |

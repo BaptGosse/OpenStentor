@@ -7760,6 +7760,43 @@ msgid "The console's USB audio was not found. Connect the console with its USB 1
 msgstr "L’audio USB de la console est introuvable. Branchez la console avec son câble USB 1 et vérifiez que PipeWire fonctionne."
 
 #: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "What this computer plays"
+msgstr "Ce que cet ordinateur joue"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays on {device}"
+msgstr "Ce qui joue sur {device}"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "Everything this Mac plays"
+msgstr "Tout ce que ce Mac joue"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays through {device}"
+msgstr "Ce qui passe par {device}"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+msgstr "Pour enregistrer le son de ce Mac, installez un périphérique audio virtuel comme BlackHole, puis choisissez-le comme sortie audio (ou ajoutez-le à un périphérique à sorties multiples dans Configuration audio et MIDI). macOS 14.6 ou plus récent peut aussi l’enregistrer sans cela."
+
+#: app/src/capture.rs
+#, rust-format
+msgid "This computer has no sound output."
+msgstr "Cet ordinateur n’a aucune sortie audio."
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr "le son de cet ordinateur ne peut pas être enregistré ici"
+
+#: app/src/capture.rs
 #, rust-format
 msgid "there is nothing to record"
 msgstr "il n’y a rien à enregistrer"
@@ -13163,16 +13200,6 @@ msgstr "Son de cet ordinateur"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "What this computer plays"
-msgstr "Ce que cet ordinateur joue"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "the sound of this computer cannot be recorded here"
-msgstr "le son de cet ordinateur ne peut pas être enregistré ici"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr "Le son n’a pas pu être ouvert : {error}"
 
@@ -15375,6 +15402,26 @@ msgstr "Annuler la modification du son"
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
 msgstr "Le son de la console ne peut pas être ouvert : {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}"
+msgstr "Le son de cet ordinateur ne peut pas être ouvert : {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer is not there"
+msgstr "Le son de cet ordinateur est introuvable"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of this computer uses {other}, which is not handled"
+msgstr "le son de cet ordinateur utilise {other}, qui n’est pas pris en charge"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}. If macOS refused it, allow OpenStentor in System Settings, Privacy & Security, Screen & System Audio Recording, System Audio Recording Only."
+msgstr "Le son de cet ordinateur ne peut pas être ouvert : {error}. Si macOS l’a refusé, autorisez OpenStentor dans Réglages Système, Confidentialité et sécurité, Enregistrement de l’écran et de l’audio système, Enregistrement de l’audio système uniquement."
 
 #: app/src/platform/audio.rs
 #, rust-format
@@ -19696,6 +19743,10 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup)."
+#~ msgstr "Pour enregistrer le son de ce Mac, installez un périphérique audio virtuel comme BlackHole, puis choisissez-le comme sortie audio (ou ajoutez-le à un périphérique à sorties multiples dans Configuration audio et MIDI)."
 
 #, rust-format
 #~ msgid "OpenStentor cannot press keys on Windows and macOS yet."

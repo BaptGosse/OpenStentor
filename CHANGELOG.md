@@ -8,7 +8,8 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
-- Recording the console's sound on this computer works on Windows and macOS: the Recordings page (main mix or every channel, one file each, one folder per take) and the recording of a pad read the console through the same shared stream as the network outputs and the radio. What the computer itself plays can still be recorded on Linux only.
+- What the computer itself plays can be recorded for a pad on Windows and macOS as it already was on Linux. Windows records an output through WASAPI loopback (the default output first, the others as choices), with nothing to install and no permission to give. macOS 14.6 and later records the default output with a process tap, after asking once for "System Audio Recording Only"; a virtual loopback device (BlackHole, Loopback or Soundflower) is offered as well, and is the way on older systems, where the list says in one sentence how to route the sound to it. When there are several sources the pad panel lists each, and remembers the last one used. A failure to open the sound of the computer now says so, instead of naming the console.
+- Recording the console's sound on this computer works on Windows and macOS: the Recordings page (main mix or every channel, one file each, one folder per take) and the recording of a pad read the console through the same shared stream as the network outputs and the radio.
 - Several sound files can be dropped from the file manager onto the Pads page. They are put in name order (numbers by
   value, so `kick 2` comes before `kick 10`, because file managers give no reliable order of a selection), and fill the
   pads of the open bank from the one under the pointer. A pad that already has a sound is skipped; when some are in the

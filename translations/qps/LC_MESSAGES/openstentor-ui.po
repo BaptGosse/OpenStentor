@@ -7760,6 +7760,43 @@ msgid "The console's USB audio was not found. Connect the console with its USB 1
 msgstr "[Thé çöñšölé'š ÜŠB áüdíö wáš ñöt föüñd. Çöññéçt thé çöñšölé wíth ítš ÜŠB 1 çáblé áñd çhéçk thát PípéWíré íš rüññíñg. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
 
 #: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "What this computer plays"
+msgstr "[Whát thíš çömpütér pláýš ñöñöé ñöÿ]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays on {device}"
+msgstr "[Whát pláýš öñ {device} ñöñöé ñö]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "Everything this Mac plays"
+msgstr "[Évérýthíñg thíš Máç pláýš ñöñöé ñöÿñ]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays through {device}"
+msgstr "[Whát pláýš thröügh {device} ñöñöé ñöÿñ]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+msgstr "[Tö réçörd thé šöüñd öf thíš Máç, íñštáll á vírtüál šöüñd dévíçé šüçh áš BláçkHölé, théñ šét ít áš thé šöüñd öütpüt (ör ádd ít tö á mültí-öütpüt dévíçé íñ Áüdíö MÍDÍ Šétüp). máçÖŠ 14.6 ör látér çáñ álšö réçörd ít wíthöüt öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "This computer has no sound output."
+msgstr "[Thíš çömpütér háš ñö šöüñd öütpüt. ñöñöé ñöÿñö ñ]"
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr "[thé šöüñd öf thíš çömpütér çáññöt bé réçördéd héré ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/capture.rs
 #, rust-format
 msgid "there is nothing to record"
 msgstr "[théré íš ñöthíñg tö réçörd ñöñöé ñöÿñ]"
@@ -13163,16 +13200,6 @@ msgstr "[Šöüñd öf thíš çömpütér ñöñöé ñöÿ]"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "What this computer plays"
-msgstr "[Whát thíš çömpütér pláýš ñöñöé ñöÿ]"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "the sound of this computer cannot be recorded here"
-msgstr "[thé šöüñd öf thíš çömpütér çáññöt bé réçördéd héré ñöñöé ñöÿñö ñöéñö ÿñ]"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr "[Thé šöüñd çöüld ñöt bé öpéñéd: {error} ñöñöé ñöÿñö ñö]"
 
@@ -15375,6 +15402,26 @@ msgstr "[Üñdö šöüñd çháñgé ñöñöé ñ]"
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
 msgstr "[Thé çöñšölé'š šöüñd çáññöt bé öpéñéd: {error} ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}"
+msgstr "[Thé šöüñd öf thíš çömpütér çáññöt bé öpéñéd: {error} ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer is not there"
+msgstr "[Thé šöüñd öf thíš çömpütér íš ñöt théré ñöñöé ñöÿñö ñöé]"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of this computer uses {other}, which is not handled"
+msgstr "[thé šöüñd öf thíš çömpütér üšéš {other}, whíçh íš ñöt háñdléd ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}. If macOS refused it, allow OpenStentor in System Settings, Privacy & Security, Screen & System Audio Recording, System Audio Recording Only."
+msgstr "[Thé šöüñd öf thíš çömpütér çáññöt bé öpéñéd: {error}. Íf máçÖŠ réfüšéd ít, állöw ÖpéñŠtéñtör íñ Šýštém Šéttíñgš, Príváçý & Šéçürítý, Šçrééñ & Šýštém Áüdíö Réçördíñg, Šýštém Áüdíö Réçördíñg Öñlý. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/platform/audio.rs
 #, rust-format

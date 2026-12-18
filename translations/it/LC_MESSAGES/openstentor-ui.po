@@ -7760,6 +7760,43 @@ msgid "The console's USB audio was not found. Connect the console with its USB 1
 msgstr "L’audio USB della console non è stato trovato. Collega la console con il cavo USB 1 e controlla che PipeWire sia in esecuzione."
 
 #: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "What this computer plays"
+msgstr "Ciò che questo computer riproduce"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays on {device}"
+msgstr "Ciò che suona su {device}"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "Everything this Mac plays"
+msgstr "Tutto ciò che questo Mac riproduce"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays through {device}"
+msgstr "Ciò che passa da {device}"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+msgstr "Per registrare l’audio di questo Mac, installa un dispositivo audio virtuale come BlackHole, poi sceglilo come uscita audio (oppure aggiungilo a un dispositivo a uscite multiple in Configurazione Audio MIDI). Da macOS 14.6 si può registrare anche senza."
+
+#: app/src/capture.rs
+#, rust-format
+msgid "This computer has no sound output."
+msgstr "Questo computer non ha un’uscita audio."
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr "il suono di questo computer non può essere registrato qui"
+
+#: app/src/capture.rs
 #, rust-format
 msgid "there is nothing to record"
 msgstr "non c’è nulla da registrare"
@@ -13163,16 +13200,6 @@ msgstr "Suono di questo computer"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "What this computer plays"
-msgstr "Ciò che questo computer riproduce"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "the sound of this computer cannot be recorded here"
-msgstr "il suono di questo computer non può essere registrato qui"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr "Non è stato possibile aprire il suono: {error}"
 
@@ -15375,6 +15402,26 @@ msgstr "Annulla la modifica del suono"
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
 msgstr "Il suono della console non può essere aperto: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}"
+msgstr "Impossibile aprire l’audio di questo computer: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer is not there"
+msgstr "L’audio di questo computer non c’è"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of this computer uses {other}, which is not handled"
+msgstr "l’audio di questo computer usa {other}, che non è supportato"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}. If macOS refused it, allow OpenStentor in System Settings, Privacy & Security, Screen & System Audio Recording, System Audio Recording Only."
+msgstr "Impossibile aprire l’audio di questo computer: {error}. Se macOS lo ha rifiutato, consenti OpenStentor in Impostazioni di Sistema, Privacy e sicurezza, Registrazione schermo e audio di sistema, Solo registrazione audio di sistema."
 
 #: app/src/platform/audio.rs
 #, rust-format
@@ -19696,6 +19743,10 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup)."
+#~ msgstr "Per registrare l’audio di questo Mac, installa un dispositivo audio virtuale come BlackHole, poi sceglilo come uscita audio (oppure aggiungilo a un dispositivo a uscite multiple in Configurazione Audio MIDI)."
 
 #, rust-format
 #~ msgid "OpenStentor cannot press keys on Windows and macOS yet."

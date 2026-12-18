@@ -7760,6 +7760,43 @@ msgid "The console's USB audio was not found. Connect the console with its USB 1
 msgstr "Konsollens USB-lyd blev ikke fundet. Tilslut konsollen med dens USB 1-kabel, og kontrollér, at PipeWire kører."
 
 #: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "What this computer plays"
+msgstr "Det, denne computer afspiller"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays on {device}"
+msgstr "Det, der afspilles på {device}"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "Everything this Mac plays"
+msgstr "Alt, hvad denne Mac afspiller"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays through {device}"
+msgstr "Det, der afspilles via {device}"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+msgstr "Hvis du vil optage lyden fra denne Mac, skal du installere en virtuel lydenhed som BlackHole og vælge den som lydudgang (eller føje den til en enhed med flere udgange i Audio MIDI-opsætning). Fra macOS 14.6 kan den også optages uden."
+
+#: app/src/capture.rs
+#, rust-format
+msgid "This computer has no sound output."
+msgstr "Denne computer har ingen lydudgang."
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr "lyden fra denne computer kan ikke optages her"
+
+#: app/src/capture.rs
 #, rust-format
 msgid "there is nothing to record"
 msgstr "der er intet at optage"
@@ -13163,16 +13200,6 @@ msgstr "Denne computers lyd"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "What this computer plays"
-msgstr "Det, denne computer afspiller"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "the sound of this computer cannot be recorded here"
-msgstr "lyden fra denne computer kan ikke optages her"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr "Lyden kunne ikke åbnes: {error}"
 
@@ -15375,6 +15402,26 @@ msgstr "Fortryd lydændring"
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
 msgstr "Konsollens lyd kan ikke åbnes: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}"
+msgstr "Lyden fra denne computer kan ikke åbnes: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer is not there"
+msgstr "Lyden fra denne computer er der ikke"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of this computer uses {other}, which is not handled"
+msgstr "lyden fra denne computer bruger {other}, hvilket ikke understøttes"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}. If macOS refused it, allow OpenStentor in System Settings, Privacy & Security, Screen & System Audio Recording, System Audio Recording Only."
+msgstr "Lyden fra denne computer kan ikke åbnes: {error}. Hvis macOS afviste det, så giv OpenStentor tilladelse i Systemindstillinger, Anonymitet og sikkerhed, Skærm- og systemlydoptagelse, Kun systemlydoptagelse."
 
 #: app/src/platform/audio.rs
 #, rust-format
@@ -19696,6 +19743,10 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup)."
+#~ msgstr "Hvis du vil optage lyden fra denne Mac, skal du installere en virtuel lydenhed som BlackHole og vælge den som lydudgang (eller føje den til en enhed med flere udgange i Audio MIDI-opsætning)."
 
 #, rust-format
 #~ msgid "OpenStentor cannot press keys on Windows and macOS yet."

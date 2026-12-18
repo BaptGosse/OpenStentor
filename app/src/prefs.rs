@@ -96,6 +96,8 @@ pub struct Preferences {
     pub update_daily: bool,
     /// Offers each channel of the console to other software as a microphone of its own. Off until chosen.
     pub offer_channels: bool,
+    /// Key of the source of the computer's sound chosen last in the pad recording panel; empty for the first.
+    pub computer_source: String,
 }
 
 impl Default for Preferences {
@@ -145,6 +147,7 @@ impl Default for Preferences {
             guide_seen: false,
             update_daily: false,
             offer_channels: false,
+            computer_source: String::new(),
         }
     }
 }

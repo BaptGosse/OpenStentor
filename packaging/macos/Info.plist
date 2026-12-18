@@ -32,5 +32,7 @@
   <string>OpenStentor contributors, MPL-2.0</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>OpenStentor reads the console's USB audio to show its levels, and to stream or share it only when you turn that on.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>OpenStentor records the sound this Mac plays only when you choose "Sound of this computer" to record a sound for a pad.</string>
 </dict>
 </plist>

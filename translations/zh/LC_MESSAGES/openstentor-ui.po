@@ -7744,6 +7744,43 @@ msgid "The console's USB audio was not found. Connect the console with its USB 1
 msgstr "没有找到调音台的 USB 音频。请用 USB 1 线连接调音台，并检查 PipeWire 是否在运行。"
 
 #: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "What this computer plays"
+msgstr "这台电脑正在播放的内容"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays on {device}"
+msgstr "在 {device} 上播放的声音"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "Everything this Mac plays"
+msgstr "这台 Mac 播放的所有声音"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays through {device}"
+msgstr "通过 {device} 播放的声音"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+msgstr "要录制这台 Mac 的声音，请安装 BlackHole 之类的虚拟声音设备，然后将它设为声音输出（或在“音频 MIDI 设置”中将它加入多输出设备）。macOS 14.6 及更高版本无需它也能录制。"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "This computer has no sound output."
+msgstr "这台电脑没有声音输出。"
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr "这里无法录制这台电脑的声音"
+
+#: app/src/capture.rs
 #, rust-format
 msgid "there is nothing to record"
 msgstr "没有可录制的内容"
@@ -13117,16 +13154,6 @@ msgstr "这台电脑的声音"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "What this computer plays"
-msgstr "这台电脑正在播放的内容"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "the sound of this computer cannot be recorded here"
-msgstr "这里无法录制这台电脑的声音"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr "无法打开声音：{error}"
 
@@ -15311,6 +15338,26 @@ msgstr "撤销声音更改"
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
 msgstr "无法打开控制台的声音：{error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}"
+msgstr "无法打开这台电脑的声音：{error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer is not there"
+msgstr "找不到这台电脑的声音"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of this computer uses {other}, which is not handled"
+msgstr "这台电脑的声音使用 {other}，不受支持"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}. If macOS refused it, allow OpenStentor in System Settings, Privacy & Security, Screen & System Audio Recording, System Audio Recording Only."
+msgstr "无法打开这台电脑的声音：{error}。如果 macOS 拒绝了，请在“系统设置”的“隐私与安全性”、“屏幕与系统音频录制”、“仅系统音频录制”中允许 OpenStentor。"
 
 #: app/src/platform/audio.rs
 #, rust-format
@@ -19628,6 +19675,10 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup)."
+#~ msgstr "要录制这台 Mac 的声音，请安装 BlackHole 之类的虚拟声音设备，然后将它设为声音输出（或在“音频 MIDI 设置”中将它加入多输出设备）。"
 
 #, rust-format
 #~ msgid "OpenStentor cannot press keys on Windows and macOS yet."
