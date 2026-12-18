@@ -386,6 +386,8 @@ jobs:
       - name: Build
         env:
           VERSION: ${{ needs.meta.outputs.version }}
+          # A container job gets no swap: one crate at a time keeps the interface within the memory.
+          CARGO_BUILD_JOBS: "1"
         run: |
           mkdir -p "$HOME/rpmbuild/SOURCES" "$HOME/rpmbuild/SPECS" dist
           cp -n "sources/openstentor-$VERSION.tar.gz" "sources/openstentor-$VERSION-vendor.tar.gz" "$HOME/rpmbuild/SOURCES/"
