@@ -18,6 +18,15 @@ All notable changes to this project are written here. The format follows
   names what it left out. Slint 1.18 does not receive drops from other applications on its own, so the application
   reads them from the window system; if a system sends no pointer position, the sounds go to the selected pad. The
   "Add sounds" key still takes several files at once.
+- The Recordings page says how the SD card is: "Card: 58 GB free of 64 GB, exFAT, healthy", or what is wrong and what
+  to do (the card was not ejected properly, it reports errors, its lock switch is on, the computer and the console
+  disagree on its size, it is almost full, the console cannot read it). What the computer can read of the card is
+  read without writing anything.
+- "Eject the card" on the Recordings page, when the console lends the card and no copy runs: the card is unmounted,
+  its disk switched off (udisks on Linux, `diskutil` on macOS, the Shell "Eject" on Windows), and given back to the
+  console. When a program keeps the card, nothing changes and the message names it where the system tells. Only the
+  SD card can be ejected, never the pad storage.
+
 - The automation interface reaches what leaves the application: `obs.state`, `obs.scene`, `obs.transition` and `obs.studio`
   (switch scenes, take the preview on air, studio mode), `streaming.state`, `streaming.start` and `streaming.stop` (go on
   air to the radio destinations, all or one), `lan.state`, `lan.share` and `lan.output` (the sharing of the sound on the

@@ -51,7 +51,7 @@ not supported.
 | Plugging and unplugging | told by the system | looked up every second | looked up every second | FreeBSD: looked up every two seconds. The others: no |
 | Freeze protection | guard or kernel, checked before opening | see [below](#freeze-protection) | see below | FreeBSD: see below. The others: no console |
 | Several consoles | yes | yes, storage refused while two are connected | same as Windows | FreeBSD: yes, storage refused while two are connected. The others: no |
-| Pad storage and SD card | udisks | written | written | FreeBSD: the pad storage when it is mounted, not the card. The others: no |
+| Pad storage and SD card; eject of the SD card | udisks | written | written | FreeBSD: the pad storage when it is mounted, not the card. The others: no |
 | Level meters | PipeWire | WASAPI, written | Core Audio, written | no |
 | Recording the console's sound on the computer (Recordings page, pads, every channel in its own file) | `pw-record` | the shared `cpal` stream, written | the same through Core Audio, written | no |
 | Recording what the computer plays (pads) | `pw-record` | no | no | no |
@@ -124,6 +124,29 @@ writable for the other programs during a copy, and OpenStentor only reads it.
 
 With two consoles connected, Windows and macOS refuse any storage until it has been tried there: see
 [architecture/consoles.md](architecture/consoles.md#what-each-system-provides).
+
+### Ejecting the SD card
+
+When the card is lent to the computer and no copy runs, the Recordings page offers "Eject the card". Only the SD
+card can be ejected: it comes through its own USB card reader. The pad storage never is, for the reason above.
+
+- Linux: `udisksctl unmount`, then `udisksctl power-off` on the whole disk that holds the card (`/dev/sdb` for
+  `/dev/sdb1`). When the system answers "busy", OpenStentor names the programs that have a file or their working
+  folder on the card, read from `/proc`, and changes nothing.
+- macOS: `diskutil eject` on the whole disk. The program that refuses, when `diskutil` names it, is told.
+- Windows: the Shell "Eject" verb of the drive, then a wait of ten seconds for the drive to go. A drive that stays
+  is reported as used by a program.
+
+Then the card is given back to the console as after a copy. Nothing is ever written to the card.
+
+### Card health
+
+The line above the recordings says how much room is left and, when the computer has the card, what it can read
+without writing: the file system, the size of its partition, the lock switch, and the "not closed properly" and
+"errors" flags of the FAT or exFAT boot sector. The boot sector is read only when the system lets this user
+read the disk and no program has the card mounted for writing, because Linux sets the flag itself while it
+writes; most desktops give the user no access, and the line then rests on what the console reports. The size seen by
+the computer is compared with the console's with a tolerance of 15 %.
 
 ## Level meters
 

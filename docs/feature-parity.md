@@ -146,6 +146,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Record to microSD (SDHC/SDXC) and to a USB-C drive, simultaneously | console | 1.0.0 | partial | Volumes, free space and destination are read. |
+| Card health and safe eject of the SD card | app | - | partial | A health line (free room, file system, errors the computer can read without writing) and "Eject the card" when the console lends it. Written, not tried on a real console. |
 | Format / erase a card or drive | console, app | 1.0.0 | no | Left out on purpose until each write is understood. |
 | Start, stop, pause with the REC button; two button modes (pause on short press, or stop on short press) | console | 1.0.0 | yes (sim) | Start, pause, resume and stop from the Console and Recordings pages. |
 | Minimum recording length 3 s | console | - | n/a | |

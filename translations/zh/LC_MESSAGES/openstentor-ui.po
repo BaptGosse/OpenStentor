@@ -5046,6 +5046,22 @@ msgid "Its recordings appear here once it is connected."
 msgstr "连接后，它的录音会出现在这里。"
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "Ejecting…"
+msgstr "正在弹出…"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card"
+msgstr "弹出存储卡"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card safely"
+msgstr "安全弹出存储卡"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Unmounts the card on this computer, switches it off, then gives it back to the console"
+msgstr "在此电脑上卸载存储卡并将其断电，然后还给调音台"
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"
 msgstr "复制到的文件夹"
 
@@ -8219,6 +8235,16 @@ msgstr "卸载意外中止"
 
 #: app/src/connection.rs
 #, rust-format
+msgid "The console is not lending its SD card to this computer."
+msgstr "调音台没有把它的 SD 卡借给这台电脑。"
+
+#: app/src/connection.rs
+#, rust-format
+msgid "ejecting stopped unexpectedly"
+msgstr "弹出意外中止"
+
+#: app/src/connection.rs
+#, rust-format
 msgid "the console is not connected"
 msgstr "调音台未连接"
 
@@ -11384,6 +11410,22 @@ msgstr "安装 ffmpeg 后才能导出 MP3、AAC、FLAC 和 Opus，或混合音�
 #, rust-format
 msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
 msgstr "此系统不支持在这台电脑上录制调音台的声音。调音台可以录制到它的卡上，文件会从那里复制过来。"
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was ejected safely and given back to the console."
+msgstr "存储卡已安全弹出并还给调音台。"
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was not ejected: {reason}"
+msgstr "存储卡未能弹出：{reason}"
+
+#: app/src/pages/files.rs
+#: app/src/transfers.rs
+#, rust-format
+msgid "A copy is running. Wait for it to end, then eject the card."
+msgstr "正在复制。请等待复制结束，再弹出存储卡。"
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -16684,6 +16726,71 @@ msgstr "在调音台的存储里没有找到 {file}"
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "{file} 不完整（{copied} / {count} 字节）"
 
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}, {filesystem}"
+msgstr "存储卡：{total} 中有 {free} 可用，{filesystem}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}"
+msgstr "存储卡：{total} 中有 {free} 可用"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}. {advice}"
+msgstr "{card}。{advice}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The console cannot read the card's file system. Copy what matters away if you can, then format it on the console."
+msgstr "调音台无法读取存储卡的文件系统。如有可能，请先复制重要内容，然后在调音台上格式化。"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card was not ejected properly. Let the console check it."
+msgstr "存储卡上次没有正确弹出。请让调音台检查它。"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card reports errors. Copy the recordings away, then let the console check it."
+msgstr "存储卡报告了错误。请先复制走录音，然后让调音台检查它。"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is write-protected. Slide its lock switch, or the console cannot record on it."
+msgstr "存储卡处于写保护状态。请拨动它的锁定开关，否则调音台无法在上面录音。"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "This computer sees {computer} but the console says {console}. Let the console check the card."
+msgstr "这台电脑看到的是 {computer}，而调音台显示为 {console}。请让调音台检查存储卡。"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is almost full. Copy recordings away, then free it on the console."
+msgstr "存储卡几乎已满。请复制走一些录音，然后在调音台上腾出空间。"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, healthy"
+msgstr "{card}，状态良好"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, no problem reported"
+msgstr "{card}，未报告问题"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by a program on this computer. Close it, then eject again."
+msgstr "这台电脑上仍有程序在使用存储卡。请关闭它，然后重新弹出。"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by {programs}. Close it, then eject again."
+msgstr "{programs} 仍在使用存储卡。请关闭它，然后重新弹出。"
+
 #: crates/device/src/channel_names.rs
 #, rust-format
 msgid "The name {name} belongs to {source}: it shows again with that source."
@@ -17089,6 +17196,17 @@ msgstr "这个系统无法访问调音台的 SD 卡"
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
 msgstr "这个系统无法访问调音台的存储"
+
+#: crates/device/src/platform/volumes.rs
+#, rust-format
+msgid "This system cannot eject the card from here"
+msgstr "此系统无法在这里弹出存储卡"
+
+#: crates/device/src/platform/volumes.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "Only the console's SD card can be ejected"
+msgstr "只能弹出调音台的 SD 卡"
 
 #: crates/device/src/platform/windows.rs
 #, rust-format

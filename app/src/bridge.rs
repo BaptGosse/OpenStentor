@@ -277,6 +277,8 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
         Update::Batch(update) => crate::pages::pads::session::on_batch(ui, update),
         Update::Board(update) => crate::pages::pads::boards::on_board(ui, update),
         Update::StorageLent(lent) => storage_lent(ui, lent.as_ref()),
+        Update::CardFacts(facts) => crate::pages::files::card_facts(ui, facts),
+        Update::CardEjected(result) => crate::pages::files::card_ejected(ui, result),
         Update::Refused(why) => say(ui, ToastKind::Warning, tr!("Not changed: {reason}.", reason = why)),
     }
 }

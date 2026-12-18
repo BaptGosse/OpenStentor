@@ -5055,6 +5055,22 @@ msgid "Its recordings appear here once it is connected."
 msgstr "[Ítš réçördíñgš áppéár héré öñçé ít íš çöññéçtéd. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "Ejecting…"
+msgstr "[Éjéçtíñg… ñöñöé ñ]"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card"
+msgstr "[Éjéçt thé çárd ñöñöé]"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card safely"
+msgstr "[Éjéçt thé çárd šáfélý ñöñöé ñö]"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Unmounts the card on this computer, switches it off, then gives it back to the console"
+msgstr "[Üñmöüñtš thé çárd öñ thíš çömpütér, šwítçhéš ít öff, théñ gívéš ít báçk tö thé çöñšölé ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"
 msgstr "[Földér för thé çöpíéš ñöñöé ñö]"
 
@@ -8233,6 +8249,16 @@ msgstr "[Á çöpý tö thé çöñšölé'š štörágé díd ñöt štöp íñ
 #, rust-format
 msgid "unmounting stopped unexpectedly"
 msgstr "[üñmöüñtíñg štöppéd üñéxpéçtédlý ñöñöé ñöÿñö ñö]"
+
+#: app/src/connection.rs
+#, rust-format
+msgid "The console is not lending its SD card to this computer."
+msgstr "[Thé çöñšölé íš ñöt léñdíñg ítš ŠD çárd tö thíš çömpütér. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/connection.rs
+#, rust-format
+msgid "ejecting stopped unexpectedly"
+msgstr "[éjéçtíñg štöppéd üñéxpéçtédlý ñöñöé ñöÿñö ñ]"
 
 #: app/src/connection.rs
 #, rust-format
@@ -11420,6 +11446,22 @@ msgstr "[Íñštáll ffmpég tö éxpört MP3, ÁÁÇ, FLÁÇ áñd Öpüš, ör
 #, rust-format
 msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
 msgstr "[Réçördíñg thé çöñšölé'š šöüñd öñ thíš çömpütér íš ñöt áváíláblé öñ thíš šýštém. Thé çöñšölé çáñ réçörd öñ ítš çárd, áñd thé fíléš áré çöpíéd fröm théré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñ]"
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was ejected safely and given back to the console."
+msgstr "[Thé çárd wáš éjéçtéd šáfélý áñd gívéñ báçk tö thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was not ejected: {reason}"
+msgstr "[Thé çárd wáš ñöt éjéçtéd: {reason} ñöñöé ñöÿñö]"
+
+#: app/src/pages/files.rs
+#: app/src/transfers.rs
+#, rust-format
+msgid "A copy is running. Wait for it to end, then eject the card."
+msgstr "[Á çöpý íš rüññíñg. Wáít för ít tö éñd, théñ éjéçt thé çárd. ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -16752,6 +16794,71 @@ msgstr "[{file} wáš ñöt föüñd öñ thé çöñšölé'š štörágé ñö
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "[{file} íš íñçömplété ({copied} öf {count} býtéš) ñöñöé ñöÿñö ñöéñ]"
 
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}, {filesystem}"
+msgstr "[Çárd: {free} fréé öf {total}, {filesystem} ñöñöé ñöÿñö ñö]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}"
+msgstr "[Çárd: {free} fréé öf {total} ñöñöé ñöÿ]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}. {advice}"
+msgstr "[{card}. {advice} ñöñöé ñöÿ]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The console cannot read the card's file system. Copy what matters away if you can, then format it on the console."
+msgstr "[Thé çöñšölé çáññöt réád thé çárd'š fílé šýštém. Çöpý whát máttérš áwáý íf ýöü çáñ, théñ förmát ít öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card was not ejected properly. Let the console check it."
+msgstr "[Thé çárd wáš ñöt éjéçtéd pröpérlý. Lét thé çöñšölé çhéçk ít. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card reports errors. Copy the recordings away, then let the console check it."
+msgstr "[Thé çárd répörtš érrörš. Çöpý thé réçördíñgš áwáý, théñ lét thé çöñšölé çhéçk ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is write-protected. Slide its lock switch, or the console cannot record on it."
+msgstr "[Thé çárd íš wríté-prötéçtéd. Šlídé ítš löçk šwítçh, ör thé çöñšölé çáññöt réçörd öñ ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "This computer sees {computer} but the console says {console}. Let the console check the card."
+msgstr "[Thíš çömpütér šééš {computer} büt thé çöñšölé šáýš {console}. Lét thé çöñšölé çhéçk thé çárd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is almost full. Copy recordings away, then free it on the console."
+msgstr "[Thé çárd íš álmöšt füll. Çöpý réçördíñgš áwáý, théñ fréé ít öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, healthy"
+msgstr "[{card}, héálthý ñöñö]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, no problem reported"
+msgstr "[{card}, ñö pröblém répörtéd ñöñöé ñöÿ]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by a program on this computer. Close it, then eject again."
+msgstr "[Thé çárd íš štíll íñ üšé bý á prögrám öñ thíš çömpütér. Çlöšé ít, théñ éjéçt ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by {programs}. Close it, then eject again."
+msgstr "[Thé çárd íš štíll íñ üšé bý {programs}. Çlöšé ít, théñ éjéçt ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
 #: crates/device/src/channel_names.rs
 #, rust-format
 msgid "The name {name} belongs to {source}: it shows again with that source."
@@ -17157,6 +17264,17 @@ msgstr "[réáçhíñg thé çöñšölé'š ŠD çárd íš ñöt áváílábl�
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
 msgstr "[réáçhíñg thé çöñšölé'š štörágé íš ñöt áváíláblé öñ thíš šýštém ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/device/src/platform/volumes.rs
+#, rust-format
+msgid "This system cannot eject the card from here"
+msgstr "[Thíš šýštém çáññöt éjéçt thé çárd fröm héré ñöñöé ñöÿñö ñöéñ]"
+
+#: crates/device/src/platform/volumes.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "Only the console's SD card can be ejected"
+msgstr "[Öñlý thé çöñšölé'š ŠD çárd çáñ bé éjéçtéd ñöñöé ñöÿñö ñöé]"
 
 #: crates/device/src/platform/windows.rs
 #, rust-format

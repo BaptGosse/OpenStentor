@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use jiff::tz::TimeZone;
 use openstentor_device::audio::{self, OVERVIEW_COLUMNS};
+use openstentor_device::cardcare::{self, Computer};
 use openstentor_device::recfiles::{self, Format, Track, free_name};
 use openstentor_device::recordings::{
     Player, RecordButton, Recorder as ConsoleRecorder, RecorderState, Recording, RecordingMultitrack,
@@ -478,6 +479,10 @@ struct State {
     timer: Timer,
     advanced: bool,
     detail: detail::Detail,
+    /// What this computer read of the lent card, once it was asked.
+    card_facts: Option<Computer>,
+    card_asked: bool,
+    ejecting: bool,
 }
 
 type Shared = Rc<RefCell<State>>;
@@ -528,6 +533,9 @@ impl State {
             recovered: Vec::new(),
             timer: Timer::default(),
             advanced: false,
+            card_facts: None,
+            card_asked: false,
+            ejecting: false,
             env,
         }
     }
@@ -578,6 +586,14 @@ impl State {
             .find(|v| v.present && v.kind == openstentor_device::recordings::VolumeKind::Sd)
     }
 
+    fn card_lent(&self) -> bool {
+        self.sd_volume().is_some_and(Volume::lent)
+    }
+
+    fn copy_runs(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| s.finished.is_none())
+    }
+
     fn copy_blocker(&self) -> String {
         if self.view.recorder.state.is_running() {
             return tr!(
@@ -625,7 +641,19 @@ fn notify(ui: &AppWindow, kind: ToastKind, text: String) {
     ui.global::<Ui>().invoke_notify(kind, text.into());
 }
 
+/// The health line of the card and the key that ejects it.
+fn push_card(ui: &AppWindow, st: &State) {
+    let page = ui.global::<RecordingsPage>();
+    let card = st.sd_volume().and_then(|v| v.state);
+    let health = card.and_then(|c| cardcare::health(&c, st.card_facts.as_ref()));
+    page.set_health_text(health.as_ref().map(|h| h.text.as_str()).unwrap_or_default().into());
+    page.set_health_kind(health.map_or(0, |h| h.level as i32));
+    page.set_can_eject(st.card_lent() && !st.copy_runs());
+    page.set_ejecting(st.ejecting);
+}
+
 fn push_console(ui: &AppWindow, st: &State) {
+    push_card(ui, st);
     let page = ui.global::<RecordingsPage>();
     let keys: Vec<RecKey> = key_help(st.view.options.key)
         .into_iter()
@@ -679,6 +707,7 @@ fn push_rows(ui: &AppWindow, st: &State) {
 }
 
 fn push_copy(ui: &AppWindow, st: &State) {
+    push_card(ui, st);
     let page = ui.global::<RecordingsPage>();
     let busy = st.session.as_ref().is_some_and(|s| s.finished.is_none());
     let finished = st.session.as_ref().is_some_and(|s| s.finished.is_some());
@@ -952,6 +981,15 @@ pub fn console_changed(ui: &AppWindow, view: ConsoleView) {
             st.selected.retain(|k| known.contains(k));
         }
         st.advanced = ui.global::<Ui>().get_advanced();
+        if st.card_lent() {
+            if !st.card_asked && !st.copy_runs() {
+                st.card_asked = true;
+                (st.env.sender)(Command::InspectCard);
+            }
+        } else {
+            st.card_asked = false;
+            st.card_facts = None;
+        }
         push_console(ui, &st);
         push_rows(ui, &st);
         if ui.global::<RecordingsPage>().get_copy_open() || st.session.is_some() {
@@ -962,6 +1000,54 @@ pub fn console_changed(ui: &AppWindow, view: ConsoleView) {
             }
             push_copy(ui, &st);
         }
+    });
+}
+
+/// What this computer read of the lent card arrived.
+pub fn card_facts(ui: &AppWindow, facts: Option<Computer>) {
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.card_facts = facts;
+        push_card(ui, &st);
+    });
+}
+
+/// The card was ejected and given back, or the system kept it.
+pub fn card_ejected(ui: &AppWindow, result: Result<(), String>) {
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.ejecting = false;
+        if result.is_ok() {
+            st.card_facts = None;
+            st.card_asked = false;
+        }
+        push_card(ui, &st);
+    });
+    match result {
+        Ok(()) => {
+            notify(ui, ToastKind::Success, tr!("The card was ejected safely and given back to the console."))
+        }
+        Err(why) => notify(ui, ToastKind::Warning, tr!("The card was not ejected: {reason}", reason = why)),
+    }
+}
+
+fn eject_card(ui: &AppWindow) {
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        if st.ejecting || !st.card_lent() {
+            return;
+        }
+        if st.copy_runs() {
+            notify(
+                ui,
+                ToastKind::Warning,
+                tr!("A copy is running. Wait for it to end, then eject the card."),
+            );
+            return;
+        }
+        st.ejecting = true;
+        (st.env.sender)(Command::EjectCard);
+        push_card(ui, &st);
     });
 }
 
@@ -1430,6 +1516,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
             }
         }
     };
+    page.on_eject_card(on_ui.clone()(eject_card));
     page.on_open_copy(on_ui.clone()(open_copy));
     page.on_close_copy(on_ui.clone()(close_copy));
     page.on_start_copy(on_ui.clone()(start_copy));

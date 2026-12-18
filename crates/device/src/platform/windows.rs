@@ -50,9 +50,9 @@ pub fn boot_env() -> BootEnv {
 /// The console's drive letter, found from its USB identity and released with the lock and
 /// dismount controls of the volume.
 ///
-/// Ejecting it the way the Explorer does is avoided on purpose: the storage belongs to the same
+/// Ejecting the pad storage the way the Explorer does is avoided on purpose: it belongs to the same
 /// USB device as the console's audio and control interfaces, and that command asks Windows to
-/// switch the whole device off.
+/// switch the whole device off. Only the SD card, which has its own USB card reader, is ejected.
 struct PowerShell;
 
 const FIND: &str = r#"
@@ -87,6 +87,17 @@ try {
   if (-not [OpenStentor.Volume]::DeviceIoControl($handle, 0x90018, $zero, 0, $zero, 0, [ref]$n, $zero)) { throw 'a program still uses the volume' }
   if (-not [OpenStentor.Volume]::DeviceIoControl($handle, 0x90020, $zero, 0, $zero, 0, [ref]$n, $zero)) { throw 'the volume cannot be dismounted' }
 } finally { $handle.Dispose() }
+"#;
+
+const EJECT: &str = r#"
+$ErrorActionPreference = 'Stop'
+$shell = New-Object -comObject Shell.Application
+$shell.Namespace(17).ParseName('DRIVE').InvokeVerb('Eject')
+for ($i = 0; $i -lt 40; $i++) {
+  if (-not (Test-Path 'DRIVE\')) { exit 0 }
+  Start-Sleep -Milliseconds 250
+}
+throw 'a program still uses the card'
 "#;
 
 const SOUND: &str = r#"
@@ -128,6 +139,16 @@ impl VolumeSystem for PowerShell {
             return Err(Error::Command(tr!("{device} is not a drive letter", device = volume.device)));
         }
         powershell(&RELEASE.replace("DRIVE", &volume.device)).map(|_| ())
+    }
+
+    fn eject(&self, volume: &Found) -> Result<(), Error> {
+        if !volumes::is_drive(&volume.device) {
+            return Err(Error::Command(tr!("{device} is not a drive letter", device = volume.device)));
+        }
+        powershell(&EJECT.replace("DRIVE", &volume.device)).map(|_| ()).map_err(|e| {
+            let busy = matches!(&e, Error::Command(why) if why.contains("still uses"));
+            if busy { Error::Refused(crate::cardcare::busy_text(&[])) } else { e }
+        })
     }
 }
 

@@ -356,7 +356,12 @@ pub(crate) fn decline(notify: &dyn Fn(Update), command: Command, why: &str) -> b
         | Command::EditGuarded(_)
         | Command::Press(_)
         | Command::TakeStorageBack { .. } => true,
-        Command::CancelTransfer
+        Command::EjectCard => {
+            notify(Update::CardEjected(Err(why.to_string())));
+            false
+        }
+        Command::InspectCard
+        | Command::CancelTransfer
         | Command::Job(_)
         | Command::Presence
         | Command::Diagnose
@@ -461,6 +466,40 @@ fn release<T: Transport>(
     unmounting
         .join()
         .unwrap_or_else(|_| Err(transfer::Error::Command(tr!("unmounting stopped unexpectedly"))))
+}
+
+/// Runs `work` on another thread while the console is still listened to: it freezes when nobody
+/// reads what it sends.
+pub(crate) fn listening_while<T: Transport, R: Send + 'static>(
+    backend: &mut Backend<T>,
+    work: impl FnOnce() -> R + Send + 'static,
+) -> Option<R> {
+    let running = std::thread::spawn(work);
+    while !running.is_finished() {
+        listen(backend);
+    }
+    running.join().ok()
+}
+
+/// Ejects the console's SD card from this computer, then gives it back to the console as
+/// [`take_back`] does. The outer error is the connection, the inner one the reason why the card was
+/// not ejected; the console is asked nothing then.
+pub(crate) fn eject_card<T: Transport>(
+    backend: &mut Backend<T>,
+    marker: Option<&TransferMarker>,
+    storage: StorageFactory,
+) -> Result<Result<Option<StorageLent>, String>, SessionError> {
+    let mode = backend.tree().and_then(transfer::transfer_mode).unwrap_or(transfer::TRANSFER_OFF);
+    if VolumeKind::of_mode(mode) != Some(VolumeKind::SdCard) {
+        return Ok(Err(tr!("The console is not lending its SD card to this computer.")));
+    }
+    let mut card = storage(VolumeKind::SdCard, true);
+    let ejected = listening_while(backend, move || card.eject())
+        .unwrap_or_else(|| Err(transfer::Error::Command(tr!("ejecting stopped unexpectedly"))));
+    if let Err(e) = ejected {
+        return Ok(Err(e.to_string()));
+    }
+    take_back(backend, marker, storage, false).map(Ok)
 }
 
 /// Reads what the console sends for a short while, whatever the state of the connection.

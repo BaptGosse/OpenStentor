@@ -1369,6 +1369,18 @@ pub trait Storage: Send {
     /// something else or by a previous run. `Ok` means that nothing here uses it any more, which is
     /// what allows the console to take it back. The volume of another console is left alone.
     fn release(&mut self) -> Result<(), Error>;
+    /// What this computer reads of the volume it was lent, without writing anything. `None` when
+    /// it reads nothing.
+    fn inspect(&mut self) -> Option<crate::cardcare::Computer> {
+        None
+    }
+    /// Ejects the volume the way the system does for a removable disk: unmounts it, then switches
+    /// the disk off. Only the SD card allows it, because the pad storage belongs to the same USB
+    /// device as the console itself. When programs keep the volume, nothing is changed and the
+    /// error says which ones.
+    fn eject(&mut self) -> Result<(), Error> {
+        Err(Error::Unsupported(tr_noop!("Only the console's SD card can be ejected")))
+    }
 }
 
 /// The console's filesystem as `lsblk` lists it.

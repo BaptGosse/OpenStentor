@@ -300,6 +300,8 @@ impl Hub {
             | Update::Batch(_)
             | Update::Board(_)
             | Update::Refused(_)
+            | Update::CardFacts(_)
+            | Update::CardEjected(_)
             | Update::Connection(_)
             | Update::Diagnostics(_) => {}
         }

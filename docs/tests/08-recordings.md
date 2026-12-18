@@ -33,6 +33,8 @@ recording 2, as real short WAV files made when the demo starts.
 | E08-13 | unit | `cargo test -p openstentor pages::recordings` | the waveform is drawn as 110 bars, each as high as the loudest sample it covers, silence still shows as a dot, a file of one column still draws; the order of the thirteen colours is the one of the Voice | to run |
 | E08-14 | unit | `cargo test -p openstentor --test connection bl1_` | a card mounted by the desktop is unmounted before the console takes it back: after the application was killed, and when the copy is cancelled before it began; a card in use is not withdrawn and the user is asked | to run |
 | E08-15 | unit | `cargo test -p openstentor-device --test simulator im5_` | "Pause" pauses and never stops, whatever the record key of the console is set to do; nothing is asked without storage | to run |
+| E08-16 | unit | `cargo test -p openstentor-device cardcare` | the health line says free room, file system and "healthy" with what the computer read, "no problem reported" with what the console says alone; a card not ejected properly, with errors, write-protected, of another size, almost full or unreadable gets its warning and what to do; the dirty and error flags are read where FAT12/16, FAT32 and exFAT keep them; `lsblk` is read in both of its styles; a partition is found on its whole disk; the busy answers of udisks and `diskutil` are recognised and the programs holding the card are named once | to run |
+| E08-17 | unit | `cargo test -p openstentor-device sdcard::tests::ejecting sdcard::tests::a_card_a_program sdcard::tests::nothing_is_ejected` | ejecting unmounts the card then switches its disk off; a card a program holds is not switched off and the program is named; no card is an error and nothing is switched off | to run |
 | E08-12 | static | `cargo clippy -p openstentor -p openstentor-device --all-targets` | no warning | to run |
 
 ## Demo mode scenarios
@@ -75,6 +77,23 @@ Read the notes first: **care** marks what lends the card to the computer.
 | E08-51 | hardware | **care** Open a terminal in the folder of the card during a copy and let the copy end | the console keeps lending the card and OpenStentor asks; close the terminal, "Give it back to the console": the card is unmounted, then the console comes back | to run |
 | E08-52 | hardware | with the record key set so that a short press stops ("What the record key does" in advanced mode), start a throwaway recording, press F12 twice, then Stop | F12 pauses then resumes, the recording goes on after it, Stop ends it; do it again with the other setting | to run |
 | E08-53 | hardware | **care** Copy a multitrack recording that takes more than 15 minutes | it goes on to the end and is verified; a copy that stops moving is cancelled after 15 minutes | to run |
+
+### Card health and eject
+
+Pictures of the page in the demo console are enough for the line; the eject needs a real console and card.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E08-70 | e2e | Recordings in the demo console, card in place | one line above the recordings reads "Card: N GB free of M GB, no problem reported", with the information icon, no eject key | to run |
+| E08-71 | hardware | **care** Linux: lend the card from the console's screen (transfer, SD card), open Recordings | the line gains the file system ("exFAT") and "healthy"; "Eject the card" is offered | to run |
+| E08-72 | hardware | **care** Linux: press "Eject the card" with nothing using the card | the card disappears from the file manager, `lsblk` no longer lists the reader, the console comes back to normal and a message says it was ejected safely; the console reads the card again | to run |
+| E08-73 | hardware | **care** Linux: open a terminal in the card's folder (or play a recording from it), then press "Eject the card" | nothing changes, the message names the program ("vlc", "bash"); close it, press again: ejected | to run |
+| E08-74 | hardware | **care** Start a copy: is "Eject the card" absent, and does the command refuse (send it from the automation or retry quickly) | no key during the copy; a copy that runs is never interrupted by an eject | to run |
+| E08-75 | hardware | **care** After E08-72 the console's other USB functions | the console's audio and control are still there: powering off the card reader did not drop the console | to run |
+| E08-76 | hardware | **care** macOS: lend the card, "Eject the card"; then again with a Finder window open on it | the first ejects and gives it back; the second says what holds it | to run |
+| E08-77 | hardware | **care** Windows: lend the card, "Eject the card"; then again with a file of the card open in a player | the first ejects and gives it back, with no extra dialog; the second says a program uses the card | to run |
+| E08-78 | hardware | **care** A card taken out of a camera or phone without ejecting, then put in the console | the line says "The card was not ejected properly. Let the console check it." when the computer can read the boot sector (disk group), otherwise it shows free room and size only | to run |
+| E08-79 | hardware | **care** The lock switch of the card on, in the console | "The card is write-protected" warning when lent | to run |
 
 ## Detail, cuts, export and names
 

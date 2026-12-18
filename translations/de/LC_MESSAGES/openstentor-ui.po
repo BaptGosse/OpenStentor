@@ -5055,6 +5055,22 @@ msgid "Its recordings appear here once it is connected."
 msgstr "Ihre Aufnahmen erscheinen hier, sobald sie verbunden ist."
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "Ejecting…"
+msgstr "Auswerfen…"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card"
+msgstr "Karte auswerfen"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card safely"
+msgstr "Karte sicher auswerfen"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Unmounts the card on this computer, switches it off, then gives it back to the console"
+msgstr "Hängt die Karte an diesem Computer aus, schaltet sie ab und gibt sie dann an die Konsole zurück"
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"
 msgstr "Ordner für die Kopien"
 
@@ -8233,6 +8249,16 @@ msgstr "Ein Kopiervorgang auf den Speicher der Konsole wurde nicht rechtzeitig b
 #, rust-format
 msgid "unmounting stopped unexpectedly"
 msgstr "das Aushängen wurde unerwartet abgebrochen"
+
+#: app/src/connection.rs
+#, rust-format
+msgid "The console is not lending its SD card to this computer."
+msgstr "Die Konsole stellt ihre SD-Karte diesem Computer nicht zur Verfügung."
+
+#: app/src/connection.rs
+#, rust-format
+msgid "ejecting stopped unexpectedly"
+msgstr "das Auswerfen wurde unerwartet beendet"
 
 #: app/src/connection.rs
 #, rust-format
@@ -11420,6 +11446,22 @@ msgstr "Installiere ffmpeg, um MP3, AAC, FLAC und Opus zu exportieren oder Spure
 #, rust-format
 msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
 msgstr "Die Aufnahme des Konsolentons auf diesem Computer ist auf diesem System nicht verfügbar. Die Konsole kann auf ihrer Karte aufnehmen, und die Dateien werden von dort kopiert."
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was ejected safely and given back to the console."
+msgstr "Die Karte wurde sicher ausgeworfen und an die Konsole zurückgegeben."
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was not ejected: {reason}"
+msgstr "Die Karte wurde nicht ausgeworfen: {reason}"
+
+#: app/src/pages/files.rs
+#: app/src/transfers.rs
+#, rust-format
+msgid "A copy is running. Wait for it to end, then eject the card."
+msgstr "Es läuft ein Kopiervorgang. Warten Sie, bis er endet, und werfen Sie die Karte dann aus."
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -16752,6 +16794,71 @@ msgstr "{file} wurde im Speicher der Konsole nicht gefunden"
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "{file} ist unvollständig ({copied} von {count} Bytes)"
 
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}, {filesystem}"
+msgstr "Karte: {free} frei von {total}, {filesystem}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}"
+msgstr "Karte: {free} frei von {total}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}. {advice}"
+msgstr "{card}. {advice}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The console cannot read the card's file system. Copy what matters away if you can, then format it on the console."
+msgstr "Die Konsole kann das Dateisystem der Karte nicht lesen. Kopieren Sie Wichtiges, falls möglich, und formatieren Sie die Karte dann an der Konsole."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card was not ejected properly. Let the console check it."
+msgstr "Die Karte wurde nicht ordnungsgemäß ausgeworfen. Lassen Sie sie von der Konsole prüfen."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card reports errors. Copy the recordings away, then let the console check it."
+msgstr "Die Karte meldet Fehler. Kopieren Sie die Aufnahmen weg und lassen Sie die Karte dann von der Konsole prüfen."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is write-protected. Slide its lock switch, or the console cannot record on it."
+msgstr "Die Karte ist schreibgeschützt. Schieben Sie den Schreibschutzschalter um, sonst kann die Konsole nicht darauf aufnehmen."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "This computer sees {computer} but the console says {console}. Let the console check the card."
+msgstr "Dieser Computer sieht {computer}, die Konsole meldet {console}. Lassen Sie die Karte von der Konsole prüfen."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is almost full. Copy recordings away, then free it on the console."
+msgstr "Die Karte ist fast voll. Kopieren Sie Aufnahmen weg und geben Sie dann Platz an der Konsole frei."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, healthy"
+msgstr "{card}, in Ordnung"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, no problem reported"
+msgstr "{card}, kein Problem gemeldet"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by a program on this computer. Close it, then eject again."
+msgstr "Die Karte wird noch von einem Programm auf diesem Computer verwendet. Schließen Sie es und werfen Sie erneut aus."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by {programs}. Close it, then eject again."
+msgstr "Die Karte wird noch von {programs} verwendet. Schließen Sie es und werfen Sie erneut aus."
+
 #: crates/device/src/channel_names.rs
 #, rust-format
 msgid "The name {name} belongs to {source}: it shows again with that source."
@@ -17157,6 +17264,17 @@ msgstr "der Zugriff auf die SD-Karte der Konsole ist auf diesem System nicht ver
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
 msgstr "der Zugriff auf den Speicher der Konsole ist auf diesem System nicht verfügbar"
+
+#: crates/device/src/platform/volumes.rs
+#, rust-format
+msgid "This system cannot eject the card from here"
+msgstr "Dieses System kann die Karte von hier aus nicht auswerfen"
+
+#: crates/device/src/platform/volumes.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "Only the console's SD card can be ejected"
+msgstr "Nur die SD-Karte der Konsole kann ausgeworfen werden"
 
 #: crates/device/src/platform/windows.rs
 #, rust-format

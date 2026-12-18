@@ -9,6 +9,7 @@ pub mod advice;
 pub mod arrange;
 pub mod audio;
 pub mod audio_cache;
+pub mod cardcare;
 pub mod channel_names;
 pub mod channel_state;
 pub mod codes;

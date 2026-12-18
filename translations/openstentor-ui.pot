@@ -5054,6 +5054,22 @@ msgid "Its recordings appear here once it is connected."
 msgstr ""
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "Ejecting…"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card safely"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Unmounts the card on this computer, switches it off, then gives it back to the console"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"
 msgstr ""
 
@@ -8231,6 +8247,16 @@ msgstr ""
 #: app/src/connection.rs
 #, rust-format
 msgid "unmounting stopped unexpectedly"
+msgstr ""
+
+#: app/src/connection.rs
+#, rust-format
+msgid "The console is not lending its SD card to this computer."
+msgstr ""
+
+#: app/src/connection.rs
+#, rust-format
+msgid "ejecting stopped unexpectedly"
 msgstr ""
 
 #: app/src/connection.rs
@@ -11418,6 +11444,22 @@ msgstr ""
 #: app/src/pages/files.rs
 #, rust-format
 msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
+msgstr ""
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was ejected safely and given back to the console."
+msgstr ""
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was not ejected: {reason}"
+msgstr ""
+
+#: app/src/pages/files.rs
+#: app/src/transfers.rs
+#, rust-format
+msgid "A copy is running. Wait for it to end, then eject the card."
 msgstr ""
 
 #: app/src/pages/files.rs
@@ -16748,6 +16790,71 @@ msgstr ""
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr ""
 
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}, {filesystem}"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}. {advice}"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The console cannot read the card's file system. Copy what matters away if you can, then format it on the console."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card was not ejected properly. Let the console check it."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card reports errors. Copy the recordings away, then let the console check it."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is write-protected. Slide its lock switch, or the console cannot record on it."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "This computer sees {computer} but the console says {console}. Let the console check the card."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is almost full. Copy recordings away, then free it on the console."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, healthy"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, no problem reported"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by a program on this computer. Close it, then eject again."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by {programs}. Close it, then eject again."
+msgstr ""
+
 #: crates/device/src/channel_names.rs
 #, rust-format
 msgid "The name {name} belongs to {source}: it shows again with that source."
@@ -17152,6 +17259,17 @@ msgstr ""
 #: crates/device/src/platform/other.rs
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
+msgstr ""
+
+#: crates/device/src/platform/volumes.rs
+#, rust-format
+msgid "This system cannot eject the card from here"
+msgstr ""
+
+#: crates/device/src/platform/volumes.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "Only the console's SD card can be ejected"
 msgstr ""
 
 #: crates/device/src/platform/windows.rs

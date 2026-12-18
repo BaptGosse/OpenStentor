@@ -120,6 +120,13 @@ export global RecordingsPage {
     in property <string> totals;
     in-out property <int> tab: 0;
     in property <[RecWarning]> warnings;
+    /// How the card is, such as `Card: 58 GB free of 64 GB, exFAT, healthy`; `health-kind` is as in
+    /// `RecWarning`. Empty when there is no card.
+    in property <string> health-text;
+    in property <int> health-kind;
+    /// The card is lent to this computer and no copy runs: it can be ejected.
+    in property <bool> can-eject;
+    in property <bool> ejecting;
     in property <[RecKey]> keys;
 
     // What the console records, how its key behaves (advanced).
@@ -251,6 +258,7 @@ export global RecordingsPage {
     in property <string> delete-status;
     in property <bool> delete-failed;
 
+    callback eject-card();
     callback record-pressed();
     callback marker-pressed();
     callback stop-pressed();

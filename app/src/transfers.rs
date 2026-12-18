@@ -741,6 +741,52 @@ impl Transfers {
         Ok(())
     }
 
+    /// Reads what this computer knows of the lent SD card, unless a copy has the storage.
+    pub(crate) fn inspect_card<T: Transport>(
+        &self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let lent = backend.tree().and_then(transfer::transfer_mode).and_then(VolumeKind::of_mode);
+        let facts = if self.active.is_none() && lent == Some(VolumeKind::SdCard) {
+            let mut card = storage(VolumeKind::SdCard, true);
+            connection::listening_while(backend, move || card.inspect()).flatten()
+        } else {
+            None
+        };
+        notify(Update::CardFacts(facts));
+    }
+
+    /// The user asked to eject the SD card: refused while a copy runs.
+    pub(crate) fn eject_card<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        if self.active.is_some() {
+            notify(Update::CardEjected(Err(tr!(
+                "A copy is running. Wait for it to end, then eject the card."
+            ))));
+            return Ok(());
+        }
+        self.answered = true;
+        match connection::eject_card(backend, self.marker.as_ref(), storage)? {
+            Err(why) => notify(Update::CardEjected(Err(why))),
+            Ok(None) => {
+                self.lent = None;
+                notify(Update::CardEjected(Ok(())));
+            }
+            Ok(Some(lent)) => {
+                let why = lent.question();
+                self.lent = Some(lent);
+                notify(Update::CardEjected(Err(why)));
+            }
+        }
+        Ok(())
+    }
+
     fn give_back<T: Transport>(
         &mut self,
         backend: &mut Backend<T>,

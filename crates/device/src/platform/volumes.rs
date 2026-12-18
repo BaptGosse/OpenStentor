@@ -85,6 +85,11 @@ pub trait VolumeSystem: Send {
     fn mount(&self, device: &str, read_only: bool) -> Result<(), Error>;
     /// Flushes the volume and lets the console take it back.
     fn release(&self, volume: &Found) -> Result<(), Error>;
+    /// Ejects the volume the way the system does for a removable disk: it is let go and its disk
+    /// switched off. A program that keeps it is named in the error.
+    fn eject(&self, _volume: &Found) -> Result<(), Error> {
+        Err(Error::Unsupported(openstentor_i18n::tr_noop!("This system cannot eject the card from here")))
+    }
 }
 
 /// One volume of one console, from the moment it appears until it is released.
@@ -304,6 +309,34 @@ impl<S: VolumeSystem> Storage for VolumeStorage<S> {
             std::thread::sleep(self.settle);
         }
         self.let_go(|| self.mounted())?;
+        (self.device, self.given) = (None, None);
+        Ok(())
+    }
+
+    fn inspect(&mut self) -> Option<crate::cardcare::Computer> {
+        if self.kind != VolumeKind::SdCard {
+            return None;
+        }
+        let own = self.own().ok()?;
+        let [card] = own.as_slice() else { return None };
+        card.mount.as_ref()?;
+        Some(crate::cardcare::Computer {
+            filesystem: Some(card.filesystem.clone()).filter(|f| !f.is_empty()),
+            ..Default::default()
+        })
+    }
+
+    fn eject(&mut self) -> Result<(), Error> {
+        if self.kind != VolumeKind::SdCard {
+            return Err(Error::Unsupported(openstentor_i18n::tr_noop!(
+                "Only the console's SD card can be ejected"
+            )));
+        }
+        let own = self.own()?;
+        if own.is_empty() {
+            return Err(Error::CardNotFound);
+        }
+        own.iter().try_for_each(|found| self.system.eject(found))?;
         (self.device, self.given) = (None, None);
         Ok(())
     }

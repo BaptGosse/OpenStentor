@@ -5064,6 +5064,22 @@ msgid "Its recordings appear here once it is connected."
 msgstr "Его записи появятся здесь после подключения."
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "Ejecting…"
+msgstr "Извлечение…"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card"
+msgstr "Извлечь карту"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card safely"
+msgstr "Безопасно извлечь карту"
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Unmounts the card on this computer, switches it off, then gives it back to the console"
+msgstr "Отключает карту на этом компьютере, выключает её питание и затем возвращает консоли"
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"
 msgstr "Папка для копий"
 
@@ -8250,6 +8266,16 @@ msgstr "Копирование на накопитель консоли не о�
 #, rust-format
 msgid "unmounting stopped unexpectedly"
 msgstr "отключение неожиданно прервалось"
+
+#: app/src/connection.rs
+#, rust-format
+msgid "The console is not lending its SD card to this computer."
+msgstr "Консоль не отдаёт свою SD-карту этому компьютеру."
+
+#: app/src/connection.rs
+#, rust-format
+msgid "ejecting stopped unexpectedly"
+msgstr "извлечение неожиданно прервалось"
 
 #: app/src/connection.rs
 #, rust-format
@@ -11456,6 +11482,22 @@ msgstr "Установите ffmpeg, чтобы экспортировать MP3
 #, rust-format
 msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
 msgstr "Запись звука консоли на этом компьютере недоступна в этой системе. Консоль может записывать на свою карту, а файлы копируются оттуда."
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was ejected safely and given back to the console."
+msgstr "Карта безопасно извлечена и возвращена консоли."
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was not ejected: {reason}"
+msgstr "Карта не извлечена: {reason}"
+
+#: app/src/pages/files.rs
+#: app/src/transfers.rs
+#, rust-format
+msgid "A copy is running. Wait for it to end, then eject the card."
+msgstr "Идёт копирование. Дождитесь его конца, затем извлеките карту."
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -16820,6 +16862,71 @@ msgstr "{file} не найден в памяти консоли"
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "{file} неполный ({copied} из {count} байт)"
 
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}, {filesystem}"
+msgstr "Карта: свободно {free} из {total}, {filesystem}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}"
+msgstr "Карта: свободно {free} из {total}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}. {advice}"
+msgstr "{card}. {advice}"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The console cannot read the card's file system. Copy what matters away if you can, then format it on the console."
+msgstr "Консоль не может прочитать файловую систему карты. Если можно, скопируйте важное, затем отформатируйте карту на консоли."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card was not ejected properly. Let the console check it."
+msgstr "Карта была извлечена неправильно. Пусть консоль её проверит."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card reports errors. Copy the recordings away, then let the console check it."
+msgstr "Карта сообщает об ошибках. Скопируйте записи в другое место, затем пусть консоль проверит карту."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is write-protected. Slide its lock switch, or the console cannot record on it."
+msgstr "Карта защищена от записи. Сдвиньте её переключатель блокировки, иначе консоль не сможет на неё записывать."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "This computer sees {computer} but the console says {console}. Let the console check the card."
+msgstr "Этот компьютер видит {computer}, а консоль сообщает {console}. Пусть консоль проверит карту."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is almost full. Copy recordings away, then free it on the console."
+msgstr "Карта почти заполнена. Скопируйте часть записей в другое место, затем освободите место на консоли."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, healthy"
+msgstr "{card}, в порядке"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, no problem reported"
+msgstr "{card}, проблем не обнаружено"
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by a program on this computer. Close it, then eject again."
+msgstr "Карту всё ещё использует программа на этом компьютере. Закройте её и извлеките снова."
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by {programs}. Close it, then eject again."
+msgstr "Карту всё ещё использует {programs}. Закройте её и извлеките снова."
+
 #: crates/device/src/channel_names.rs
 #, rust-format
 msgid "The name {name} belongs to {source}: it shows again with that source."
@@ -17225,6 +17332,17 @@ msgstr "доступ к SD-карте консоли в этой системе 
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
 msgstr "доступ к памяти консоли в этой системе недоступен"
+
+#: crates/device/src/platform/volumes.rs
+#, rust-format
+msgid "This system cannot eject the card from here"
+msgstr "Эта система не может извлечь карту отсюда"
+
+#: crates/device/src/platform/volumes.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "Only the console's SD card can be ejected"
+msgstr "Можно извлечь только SD-карту консоли"
 
 #: crates/device/src/platform/windows.rs
 #, rust-format
