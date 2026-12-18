@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use openstentor_app::api::exec::Access;
 use openstentor_app::api::osc::{self, Arg, OscConfig, OscServer};
 use openstentor_app::api::socket::{self, BindError, Client};
 use openstentor_app::api::types::{
@@ -573,5 +574,52 @@ fn osc_names_a_console_in_the_address() {
         }
     }
     server.stop();
+    rig.finish();
+}
+
+/// Whether channel 3 of the console called `console` is muted.
+fn third_muted(rig: &Rig, console: &str) -> bool {
+    let state = rig.client().call_on(Some(console), &Command::State).expect("state");
+    state["channels"][2]["muted"] == json!(true)
+}
+
+#[test]
+fn a_command_line_that_reads_then_writes_stays_on_the_console_it_read() {
+    let rig = rig_of(&[Source::Demo, Source::DemoDuo]);
+    let roster = rig.service.api().roster().clone();
+    let keys: Vec<String> =
+        roster.entries().iter().map(|e| e.remote.seat().key().expect("a key").to_hex()).collect();
+    let mut client = rig.client();
+    let pinned = client.shown_console().expect("consoles").expect("one is shown");
+    assert_eq!(pinned, keys[0]);
+    let was = third_muted(&rig, &pinned);
+    let other = third_muted(&rig, &keys[1]);
+
+    roster.show(roster.entries()[1].remote.id());
+    let toggle = Command::ChannelMute { channel: ChannelRef::Number(3), muted: !was };
+    client.call_on(Some(&pinned), &toggle).expect("toggle");
+    wait_until("the console read to change", || third_muted(&rig, &keys[0]) != was);
+    assert_eq!(third_muted(&rig, &keys[1]), other, "the console shown meanwhile was left alone");
+    rig.finish();
+}
+
+#[test]
+fn a_shortcut_acts_on_the_console_it_was_pressed_for_even_after_a_switch() {
+    let rig = rig_of(&[Source::Demo, Source::DemoDuo]);
+    let api = rig.service.api().clone();
+    let roster = api.roster().clone();
+    let keys: Vec<String> =
+        roster.entries().iter().map(|e| e.remote.seat().key().expect("a key").to_hex()).collect();
+    let first = roster.entries()[0].remote.id();
+    let (was, other) = (third_muted(&rig, &keys[0]), third_muted(&rig, &keys[1]));
+
+    roster.show(roster.entries()[1].remote.id());
+    let toggle = Command::ChannelMute { channel: ChannelRef::Number(3), muted: !was };
+    api.execute_at(first, toggle, Access::Local).expect("toggle");
+    wait_until("the first console to change", || third_muted(&rig, &keys[0]) != was);
+    assert_eq!(third_muted(&rig, &keys[1]), other, "the console shown meanwhile was left alone");
+
+    let refused = api.execute_at(first, Command::RecorderStart, Access::Local);
+    assert_eq!(error_code(refused), ErrorCode::AmbiguousConsole, "the recorder still needs a name");
     rig.finish();
 }

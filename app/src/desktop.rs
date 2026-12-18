@@ -17,9 +17,7 @@ use crate::api::hub::{Filter, Whose};
 use crate::api::types::Event;
 use crate::api::{Api, Roster};
 use crate::background::{Tray, TrayAction, TrayState};
-use crate::cli::Page;
 use crate::notices::{Finished, Kind, Notice, Offer, Policy, Switches, presence};
-use crate::pages::files;
 use crate::platform::{self, Shortcut, ShortcutEvent, Toast};
 use crate::prefs::Preferences;
 use crate::shortcuts::{self, Action, Emergency};
@@ -437,17 +435,9 @@ pub fn tray_action(action: TrayAction) {
 fn perform(offer: &Offer) {
     match offer {
         Offer::CopyRecording { console } => desk::with(|desk| {
-            if let Some(inner) = ACTIVE.get()
-                && !console.is_empty()
-                && let Some(entry) = inner.roster_find(console)
-            {
-                desk.choose(entry);
-            }
-            desk.raise();
-            if let Some(ui) = desk.main_window() {
-                ui.set_page(Page::Recordings.index());
-                files::offer_latest(&ui);
-            }
+            let id =
+                ACTIVE.get().filter(|_| !console.is_empty()).and_then(|inner| inner.roster_find(console));
+            desk.offer_latest_recording(id);
         }),
     }
 }

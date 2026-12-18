@@ -6153,12 +6153,20 @@ msgid "Undo the restore of {}"
 msgstr "[Üñdö thé réštöré öf {} ñöñöé ñ]"
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "Undo the restore of {} on {}"
+msgstr "[Üñdö thé réštöré öf {} öñ {} ñöñöé ñö]"
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore a show"
 msgstr "[Réštöré á šhöw ñöñöé]"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore {}"
 msgstr "[Réštöré {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/shows/restore.slint
+msgid "Restore {} to {}"
+msgstr "[Réštöré {} tö {} ñöñöé ñö]"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "What changed since {}"
@@ -6217,6 +6225,10 @@ msgid "The console is saved first, so this can be undone."
 msgstr "[Thé çöñšölé íš šávéd fíršt, šö thíš çáñ bé üñdöñé. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "{} is saved first, so this can be undone."
+msgstr "[{} íš šávéd fíršt, šö thíš çáñ bé üñdöñé. ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Nothing to restore"
 msgstr "[Ñöthíñg tö réštöré ñöñöé ñ]"
 
@@ -6242,6 +6254,10 @@ msgstr "[Gö báçk tö höw ít wáš… ñöñöé ñ]"
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore"
 msgstr "[Üñdö thé réštöré ñöñöé ñ]"
+
+#: crates/ui/ui/pages/shows.slint
+msgid "Undo the restore on {}?"
+msgstr "[Üñdö thé réštöré öñ {}? ñöñöé ñ]"
 
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore?"

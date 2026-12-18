@@ -6153,12 +6153,20 @@ msgid "Undo the restore of {}"
 msgstr "Fortryd gendannelsen af {}"
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "Undo the restore of {} on {}"
+msgstr "Fortryd gendannelsen af {} på {}"
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore a show"
 msgstr "Gendan et show"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore {}"
 msgstr "Gendan {}"
+
+#: crates/ui/ui/pages/shows/restore.slint
+msgid "Restore {} to {}"
+msgstr "Gendan {} på {}"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "What changed since {}"
@@ -6217,6 +6225,10 @@ msgid "The console is saved first, so this can be undone."
 msgstr "Konsollen gemmes først, så det kan fortrydes."
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "{} is saved first, so this can be undone."
+msgstr "{} gemmes først, så det kan fortrydes."
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Nothing to restore"
 msgstr "Intet at gendanne"
 
@@ -6242,6 +6254,10 @@ msgstr "Gå tilbage til, som det var…"
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore"
 msgstr "Fortryd gendannelsen"
+
+#: crates/ui/ui/pages/shows.slint
+msgid "Undo the restore on {}?"
+msgstr "Skal gendannelsen på {} fortrydes?"
 
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore?"

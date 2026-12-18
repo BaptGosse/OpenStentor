@@ -6153,12 +6153,20 @@ msgid "Undo the restore of {}"
 msgstr "Annulla il ripristino di {}"
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "Undo the restore of {} on {}"
+msgstr "Annulla il ripristino di {} su {}"
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore a show"
 msgstr "Ripristina uno show"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore {}"
 msgstr "Ripristina {}"
+
+#: crates/ui/ui/pages/shows/restore.slint
+msgid "Restore {} to {}"
+msgstr "Ripristina {} su {}"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "What changed since {}"
@@ -6217,6 +6225,10 @@ msgid "The console is saved first, so this can be undone."
 msgstr "La console viene salvata prima, così si può annullare."
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "{} is saved first, so this can be undone."
+msgstr "Lo stato di {} viene salvato prima, così si può annullare."
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Nothing to restore"
 msgstr "Niente da ripristinare"
 
@@ -6242,6 +6254,10 @@ msgstr "Torna a com’era…"
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore"
 msgstr "Annulla il ripristino"
+
+#: crates/ui/ui/pages/shows.slint
+msgid "Undo the restore on {}?"
+msgstr "Annullare il ripristino su {}?"
 
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore?"

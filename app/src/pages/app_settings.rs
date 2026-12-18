@@ -599,7 +599,9 @@ impl Panel {
         if self.learning.borrow().is_some() {
             return;
         }
-        let owner = self.ui().and_then(|ui| ui.session().seat()?.owner());
+        let session = self.ui().map(|ui| ui.session());
+        let owner = session.as_ref().and_then(|s| s.seat()?.owner());
+        let from = session.as_ref().and_then(|s| s.seat()?.key());
         let Some(path) = midi::find_device(owner.as_ref()) else {
             self.with_ui(|ui| {
                 ui.global::<PrefsPage>()
@@ -635,7 +637,6 @@ impl Panel {
                 if let Some(ui) = this.ui() {
                     let mut draft = this.read_draft(&ui);
                     draft.learn(&message);
-                    let from = ui.session().seat().and_then(|seat| seat.key());
                     if let Some(b) = this.editor.borrow_mut().original.as_mut()
                         && b.source.is_some()
                     {
@@ -764,6 +765,25 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
     })
 }
 
+/// Connects what the settings of the application answer in the globals of a console: the desk
+/// silences them when another console comes in the window, and connects them again here.
+pub fn connect_console(ui: &AppWindow, shared: &Rc<Shared>) {
+    let component: &Component = ui;
+    wire_console(ui, &Panel { shared: shared.clone(), window: component.as_weak() });
+}
+
+fn wire_console(ui: &AppWindow, panel: &Panel) {
+    pad_link::wire(ui, panel);
+    updates::wire(ui, panel);
+    let s = panel.clone();
+    ui.global::<GuidePage>().on_seen(move || {
+        if !s.prefs.borrow().guide_seen {
+            s.prefs.borrow_mut().guide_seen = true;
+            s.save();
+        }
+    });
+}
+
 /// Connects the page of one window, once for as long as the window exists.
 pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     let component: &Component = ui;
@@ -777,8 +797,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.set_notices(paths::notices().map(|f| f.display().to_string()).unwrap_or_default().into());
     show_protection(ui, None, None);
     shared.show();
-    pad_link::wire(ui, &shared);
-    updates::wire(ui, &shared);
+    wire_console(ui, &shared);
     page.set_tray_ok(false);
 
     let s = shared.clone();
@@ -808,13 +827,6 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         crate::desk::with(|desk| desk.set_size(percent));
         s.change(|p| p.size = percent);
         s.show();
-    });
-    let s = shared.clone();
-    ui.global::<GuidePage>().on_seen(move || {
-        if !s.prefs.borrow().guide_seen {
-            s.prefs.borrow_mut().guide_seen = true;
-            s.save();
-        }
     });
     let s = shared.clone();
     page.on_language_selected(move |i| {

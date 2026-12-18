@@ -341,7 +341,7 @@ impl Runner {
             }
         };
         for command in commands {
-            api.execute(command, None, Access::Local).map_err(|e| e.message)?;
+            api.execute_at(console.remote.id(), command, Access::Local).map_err(|e| e.message)?;
         }
         Ok(())
     }

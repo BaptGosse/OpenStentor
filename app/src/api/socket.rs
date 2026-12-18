@@ -20,7 +20,7 @@ use serde_json::{Value as Json, json};
 use super::dispatch::{Api, Outbox};
 use super::error::{ApiError, ErrorCode};
 use super::exec::Access;
-use super::types::Command;
+use super::types::{Command, ConsoleEntry};
 use crate::cli::DemoModel;
 use crate::platform::ipc::{self, Stream};
 use crate::{paths, portable};
@@ -276,6 +276,14 @@ impl Client {
     pub fn other_copy(&mut self) -> Option<String> {
         let version = self.call(&Command::Version).ok()?;
         other_copy(&version, &paths::data_dir(), portable::root().is_some())
+    }
+
+    /// What names the console shown now in later requests: its key, or its number when the key is not
+    /// given. `None` while no console is known.
+    pub fn shown_console(&mut self) -> Result<Option<String>, ApiError> {
+        let list: Vec<ConsoleEntry> = serde_json::from_value(self.call(&Command::Consoles)?)
+            .map_err(|e| ApiError::new(ErrorCode::Internal, format!("unreadable answer: {e}")))?;
+        Ok(list.into_iter().find(|c| c.shown).map(|c| c.key.unwrap_or_else(|| c.number.to_string())))
     }
 
     /// Sends a command for the console shown and waits for its result.

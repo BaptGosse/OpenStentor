@@ -15,6 +15,7 @@ use super::hub::{Feed, Filter, Whose};
 use super::midi::MidiOut;
 use super::roster::{Entry, Roster};
 use super::types::Command;
+use crate::fleet::SessionId;
 use crate::pad_save;
 use crate::shows;
 use crate::worker::Command as WorkerCommand;
@@ -224,6 +225,37 @@ impl Api {
         let every = console == Some(EVERY_CONSOLE) && matches!(command, Command::Subscribe(_));
         let console = console.filter(|_| !every);
         let entry = self.roster.target(&command, console)?;
+        let whose = match console {
+            _ if every => Whose::All,
+            Some(_) => Whose::One(entry.remote.id()),
+            None => Whose::Shown,
+        };
+        self.run_on(&entry, whose, command, session, access)
+    }
+
+    /// Runs a command on the console of the session `id`, which was chosen before: never on another one
+    /// shown meanwhile. What cannot be taken back is refused, as for a command that names no console,
+    /// while several consoles are connected.
+    pub fn execute_at(&self, id: SessionId, command: Command, access: Access) -> Result<Json, ApiError> {
+        if let Some(answer) = super::tiles::answer(&command, access) {
+            return answer;
+        }
+        self.roster.refuse_unnamed(&command)?;
+        let entry = self
+            .roster
+            .entry(id)
+            .ok_or_else(|| ApiError::new(ErrorCode::NotConnected, "this console is no longer known"))?;
+        self.run_on(&entry, Whose::One(id), command, None, access)
+    }
+
+    fn run_on(
+        &self,
+        entry: &Arc<Entry>,
+        whose: Whose,
+        command: Command,
+        session: Option<&Session>,
+        access: Access,
+    ) -> Result<Json, ApiError> {
         let snap = entry.hub.snapshot();
         let ctx = Context { access, shows_dir: &self.shows_dir };
         match exec::run(&command, &snap, &ctx)? {
@@ -265,11 +297,6 @@ impl Api {
             }
             Outcome::Subscribe(filter) => {
                 let session = session.ok_or_else(subscription_needs_connection)?;
-                let whose = match console {
-                    _ if every => Whose::All,
-                    Some(_) => Whose::One(entry.remote.id()),
-                    None => Whose::Shown,
-                };
                 session.feed.set_filter(session.id, Filter { whose, ..filter });
                 Ok(json!({ "subscribed": true }))
             }

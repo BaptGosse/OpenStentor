@@ -4,6 +4,7 @@ import { ShowPictureStrip, ShowPicturePad, StripMark, PadMark } from "shows/pict
 import { LibraryView } from "shows/library.slint";
 import { RestoreView } from "shows/restore.slint";
 import { PrefsPage } from "settings/state.slint";
+import { Consoles } from "../state.slint";
 
 export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreTouch, RestoreHand, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad, StripMark, PadMark }
 
@@ -19,7 +20,7 @@ export component ShowsView inherits Rectangle {
     if ShowRestore.ask-undo: Dialog {
         width: 100%;
         height: 100%;
-        title: @tr("Undo the restore?");
+        title: Consoles.list.length > 1 && Consoles.current >= 0 ? @tr("Undo the restore on {}?", Consoles.list[Consoles.current].name) : @tr("Undo the restore?");
         message: @tr("Everything the restore touched goes back to how it was before, including levels, mutes and 48 V phantom power, and what was changed there since is lost. Turn the speakers down if they were open.");
         confirm-text: @tr("Undo the restore");
         confirm-label: @tr("Confirm the undo");

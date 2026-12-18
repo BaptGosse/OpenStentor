@@ -6143,12 +6143,20 @@ msgid "Undo the restore of {}"
 msgstr "撤销 {} 的还原"
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "Undo the restore of {} on {}"
+msgstr "撤销 {} 在 {} 上的还原"
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore a show"
 msgstr "还原一个 Show"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore {}"
 msgstr "还原 {}"
+
+#: crates/ui/ui/pages/shows/restore.slint
+msgid "Restore {} to {}"
+msgstr "将 {} 还原到 {}"
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "What changed since {}"
@@ -6207,6 +6215,10 @@ msgid "The console is saved first, so this can be undone."
 msgstr "会先保存调音台的状态，所以可以撤销。"
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "{} is saved first, so this can be undone."
+msgstr "会先保存 {} 的状态，所以可以撤销。"
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Nothing to restore"
 msgstr "没有需要还原的内容"
 
@@ -6231,6 +6243,10 @@ msgstr "回到之前的样子…"
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore"
 msgstr "撤销还原"
+
+#: crates/ui/ui/pages/shows.slint
+msgid "Undo the restore on {}?"
+msgstr "撤销 {} 上的这次还原？"
 
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore?"

@@ -639,6 +639,9 @@ impl Desk {
             pads::sounds::scan_at_start(ui);
         }
         self.wire_computer(id, ui);
+        if let Some(settings) = self.settings() {
+            pages::app_settings::connect_console(ui, &settings);
+        }
         pages::on_toast_action(ui, ToastOwner::Desk, |_| with(Desk::follow));
     }
 
@@ -743,6 +746,27 @@ impl Desk {
             }
             None => self.change(id, None),
         }
+    }
+
+    /// Shows the recordings of a console and offers to copy its latest one, on that console in whatever
+    /// window it ends up: the main window only takes it two turns later. Without a console, on the one
+    /// shown.
+    pub fn offer_latest_recording(&self, id: Option<SessionId>) {
+        if let Some(id) = id {
+            self.choose(id);
+        }
+        self.raise();
+        let Some(id) = id.or_else(|| self.shown()) else { return };
+        let Some(ui) = self.window_of(id) else { return };
+        let page = cli::Page::Recordings.index();
+        if !self.is_visible(id)
+            && let Some(main) = self.main_window()
+        {
+            main.set_page(page);
+        }
+        ui.set_page(page);
+        self.catch_up(id);
+        files::offer_latest(&ui);
     }
 
     /// Shows the console the message on screen is about.

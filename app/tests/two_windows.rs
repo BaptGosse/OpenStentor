@@ -16,8 +16,8 @@ use openstentor_app::pages::{self, ToastOwner};
 use openstentor_app::shows::{self, RestoreJob};
 use openstentor_app::worker::{Command, SaveShow, Source};
 use openstentor_app::{
-    AppWindow, ChannelsPage, Connection, Consoles, MixesPage, PadsPage, RecordingsPage, Selection,
-    ShowRestore, ShowsPage, ToastKind, Ui,
+    AppWindow, ChannelsPage, Connection, Consoles, MixesPage, PadsComputer, PadsPage, RecordingsPage,
+    Selection, ShowRestore, ShowsPage, ToastKind, Ui,
 };
 use openstentor_device::pads::{self, PadType};
 use slint::platform::{Key, WindowEvent};
@@ -577,4 +577,48 @@ fn leaving_a_name_by_the_keyboard_never_renames_the_show_of_the_other() {
     assert_eq!(rig.desk.shown(), Some(rig.id(1)));
     turn();
     assert_eq!(names(), ["Evening", "Morning"]);
+}
+
+#[test]
+fn the_copy_offered_by_a_notification_is_the_one_of_the_console_it_names() {
+    let rig = Rig::new(&[Source::Demo, Source::Demo]);
+    rig.main().set_page(Page::Channels.index());
+    rig.desk.offer_latest_recording(Some(rig.id(1)));
+    turn();
+    assert_eq!(rig.desk.shown(), Some(rig.id(1)));
+    let main = rig.main();
+    assert_eq!(main.get_page(), Page::Recordings.index());
+    assert!(main.global::<RecordingsPage>().get_copy_open(), "the copy of the console named");
+    assert!(!rig.ui(0).global::<RecordingsPage>().get_copy_open(), "nothing of the other one");
+}
+
+#[test]
+fn a_restore_and_its_undo_name_the_console_they_go_to() {
+    let rig = Rig::pro_and_duo();
+    let main = rig.main();
+    main.set_page(Page::Shows.index());
+    main.global::<openstentor_app::UnderTest>().set_restore(true);
+    let panel = main.global::<ShowRestore>();
+    panel.set_show_name("Evening".into());
+    panel.set_can_apply(true);
+    panel.set_open(true);
+    let name = rig.tabs()[0].name.clone();
+    let says = |label: &str| ElementHandle::find_by_accessible_label(&*rig.main(), label).next().is_some();
+    assert!(says(&format!("Restore Evening to {name}")));
+    assert!(says(&format!("{name} is saved first, so this can be undone.")));
+    panel.set_ask_undo(true);
+    assert!(says(&format!("Undo the restore on {name}?")));
+}
+
+#[test]
+fn what_the_settings_connect_still_answers_after_a_switch() {
+    let rig = Rig::pro_and_duo();
+    let path = rig.dir.path().join("settings.json");
+    let settings = pages::app_settings::open(path, Rc::new(std::cell::RefCell::new(None)));
+    rig.desk.set_settings(settings);
+    rig.choose(1);
+    let main = rig.main();
+    main.global::<PadsComputer>().invoke_refresh(3);
+    assert_eq!(main.global::<PadsComputer>().get_pad(), 3, "the editor of a pad answers");
+    assert!(main.global::<Ui>().invoke_level_db(0.2) < -1.0, "levels are still read in decibels");
 }

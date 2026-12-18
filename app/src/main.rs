@@ -290,6 +290,15 @@ impl Caller {
         }
     }
 
+    /// Names the console shown now in every later request of a command that reads a console before it
+    /// writes: the write never reaches another console shown meanwhile.
+    fn pin(&mut self) -> Result<(), String> {
+        if let Caller::Remote { client, console: console @ None } = self {
+            *console = Some(client.shown_console().map_err(hint)?.ok_or("no console is known yet")?);
+        }
+        Ok(())
+    }
+
     fn report(&self) -> &str {
         match self {
             Caller::Remote { .. } => "",
@@ -597,6 +606,7 @@ fn execute(run: Run) -> Result<(), String> {
         }
         Task::Toggle { channel, what } => {
             let mut caller = Caller::open(&Wanted::of(run))?;
+            caller.pin()?;
             let channels: Vec<ChannelInfo> = typed(&caller.call(&Command::Channels).map_err(hint)?)?;
             let current =
                 find_channel(&channels, channel).ok_or_else(|| format!("no channel matches {channel}"))?;
@@ -622,6 +632,7 @@ fn execute(run: Run) -> Result<(), String> {
         }
         Task::MuteAll(state) => {
             let mut caller = Caller::open(&Wanted::of(run))?;
+            caller.pin()?;
             let channels: Vec<ChannelInfo> = typed(&caller.call(&Command::Channels).map_err(hint)?)?;
             let muted = match state {
                 cli::Switch::On => true,
@@ -643,6 +654,7 @@ fn execute(run: Run) -> Result<(), String> {
         }
         Task::PressShown { pad } => {
             let mut caller = Caller::open(&Wanted::of(run))?;
+            caller.pin()?;
             let state: StateInfo = typed(&caller.call(&Command::State).map_err(hint)?)?;
             let command = Command::PadPress { bank: state.pads.bank, pad: *pad };
             let value = caller.call(&command).map_err(hint)?;
