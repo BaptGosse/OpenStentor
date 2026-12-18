@@ -265,9 +265,36 @@ jobs:
           ls -l new previous
           docker run --rm -v "$PWD:/work:ro" -w /work "$IMAGE" sh packaging/linux/trial/upgrade.sh "$FAMILY" "$VERSION" previous new
 
+  companion:
+    name: Package the Companion module
+    needs: [decide, gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build, test and attach the module to the draft
+        working-directory: integrations/companion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.decide.outputs.version }}
+        run: |
+          npm ci
+          npm test
+          npm run package
+          for file in ./*.tgz; do cp "$file" "$RUNNER_TEMP/openstentor-companion-module.tgz"; break; done
+          gh release upload "v$VERSION" "$RUNNER_TEMP/openstentor-companion-module.tgz" --clobber
+
   publish:
     name: Publish the release
-    needs: [decide, gate, trial]
+    needs: [decide, gate, trial, companion]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
