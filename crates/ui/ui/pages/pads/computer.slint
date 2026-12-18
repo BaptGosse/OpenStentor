@@ -1,6 +1,7 @@
 import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, Icons, Select, Segmented, Slider, TextField, NumberField, Legend, Note, Heading, Field } from "../../components.slint";
 import { PadInfo, PadsPage, PadsComputer } from "model.slint";
 import { SettingsPage } from "../settings/state.slint";
+import { BroadcastPage } from "../broadcast/state.slint";
 
 /// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
 component KeyRecorder inherits FocusScope {
@@ -563,7 +564,7 @@ export component ComputerActions inherits VerticalLayout {
             }
         }
         Legend {
-            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS.");
+            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS.");
             wrap: word-wrap;
         }
 
@@ -574,8 +575,9 @@ export component ComputerActions inherits VerticalLayout {
                 kind: ButtonKind.quiet;
                 text: @tr("Open the OBS settings");
                 clicked => {
-                    SettingsPage.open-setting("obs-address");
-                    Ui.page = Pages.settings;
+                    BroadcastPage.tab = 3;
+                    SettingsPage.highlight = "obs-address";
+                    Ui.page = Pages.broadcast;
                 }
             }
         }

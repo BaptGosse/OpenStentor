@@ -256,6 +256,629 @@ msgstr ""
 msgid "Report a problem"
 msgstr ""
 
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays sound now"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Not playing now"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/console/display.slint
+#, rust-format
+msgid "Stop"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use for the call"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Stop the call with {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use {} for the call"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "VDO.Ninja link"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "My own call app"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Invite a guest"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link for your guest"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Copy"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link copied"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "New room"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Your own call application"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Send the call to the console"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "On"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "Off"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+msgid "A password is set"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "No password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+msgid "Address copied"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pad_actions.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Control OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Connection"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS address"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Apply"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A password is saved"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Forget it"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bank of the switcher"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "On air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Preview"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Off air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Takes the preview on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Test"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Take pad"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Transition"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Cut"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Duration of the fade"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
+#, rust-format
+msgid "Pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Set up the pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make the empty pads trigger pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Where do you stream?"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "AzuraCast"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Icecast"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "SHOUTcast"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Paste the address you were given"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Fill in"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast address"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast API key"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A key is saved"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "No key"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Your stations"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Find my stations"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Station"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Format"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The mount points of the station. The stream takes the format of the one you choose."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ account"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the DJ account"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Server address"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mount point"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The password the server gives to a source. Kept in a file that only you can read."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Stream number"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Test the connection"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Testing…"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Sent to the server as what is playing."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Audio format"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bit rate"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Source user"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Almost every Icecast server uses “source”."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "How to connect"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Automatic"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast version"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Found out from the server when you test the connection. Choose it here if that fails."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Not known"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Administrator password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the server"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Radio name"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Description"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Genre"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Website"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "List in the public directory"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "This server"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Add another server"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Remove"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What is streamed"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The main mix of the console, or a mix made on this computer from its channels."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Where does the sound go on the radio?"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "What does the network see?"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Which mixes does this computer make?"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "What does OBS follow?"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Who is on the call?"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Radio"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Local network"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+#, rust-format
+msgid "Mixes"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Guests"
+msgstr ""
+
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
@@ -279,12 +902,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Name of the arrangement"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-msgid "Save"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
@@ -352,12 +969,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Start again"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-msgid "Apply"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
@@ -443,13 +1054,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{} on"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/chain.slint
-#: crates/ui/ui/pages/mixes/matrix.slint
-#: crates/ui/ui/pages/mixes/outputs.slint
-#, rust-format
-msgid "Off"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/colour.slint
@@ -883,11 +1487,6 @@ msgid "Undo"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Remove"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/capture.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Remove {}"
 msgstr ""
@@ -1070,112 +1669,6 @@ msgstr ""
 msgid "Open the sound settings"
 msgstr ""
 
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Plays on Chat and listens to USB 1 chat"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Plays sound now"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Not playing now"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#, rust-format
-msgid "Stop"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Use for the call"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Stop the call with {}"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Use {} for the call"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "VDO.Ninja link"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "My own call app"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Invite a guest"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Link for your guest"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Copy"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Link copied"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "New room"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Your own call application"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Send the call to the console"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Several browsers have sound. Choose the one that has your link."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "No application has sound yet. Start your call: it appears here."
-msgstr ""
-
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -1274,11 +1767,6 @@ msgid "A preset sends each kind of application to its own channel. You see the r
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Preview"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Preview {}"
 msgstr ""
 
@@ -1319,13 +1807,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Remove background noise from the microphones"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/pages/pads/tiles.slint
-#, rust-format
-msgid "Pads"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -1441,19 +1922,11 @@ msgid "What does each application hear?"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Who is on the call?"
-msgstr ""
-
-#: crates/ui/ui/pages/computer.slint
 msgid "What stands in the way?"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Playback"
-msgstr ""
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Guests"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
@@ -2188,13 +2661,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/guide.slint
 msgid "Shape each voice: gain, compressor and equaliser."
-msgstr ""
-
-#: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/shell/navigation.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Mixes"
 msgstr ""
 
 #: crates/ui/ui/pages/guide.slint
@@ -3124,7 +3590,7 @@ msgid "Hide"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
@@ -3509,13 +3975,6 @@ msgstr ""
 msgid "to be confirmed"
 msgstr ""
 
-#: crates/ui/ui/pages/pads/options.slint
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#, rust-format
-msgid "On"
-msgstr ""
-
 #: crates/ui/ui/pages/pads/presentation.slint
 msgid "Exit full screen"
 msgstr ""
@@ -3843,11 +4302,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "New page"
-msgstr ""
-
-#: crates/ui/ui/pages/pads/soundboard.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Edit"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/soundboard.slint
@@ -4279,11 +4733,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Every sound of this bank as the console holds it."
-msgstr ""
-
-#: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Cut"
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
@@ -5362,142 +5811,6 @@ msgstr ""
 msgid "Open RØDE Central"
 msgstr ""
 
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/pad_actions.rs
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Control OBS"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Connection"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS address"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS password"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A password is saved"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "No password"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Forget it"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Bank of the switcher"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/api/remote.rs
-#, rust-format
-msgid "On air"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Off air"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Takes the preview on air"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Test"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Take pad"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Transition"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Duration of the fade"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Set up the pads"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Make the empty pads trigger pads"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Light the pads as the scene on air"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
-msgstr ""
-
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
@@ -5737,11 +6050,6 @@ msgid "Choose the keys"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "No key"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Command line"
 msgstr ""
 
@@ -5760,11 +6068,7 @@ msgid "Copied"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A password is set"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Address copied"
+msgid "Open Broadcast"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5900,6 +6204,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Forget the paired devices"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Sharing on the local network and the software mixes moved to the Broadcast page."
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -6155,289 +6463,6 @@ msgstr ""
 msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
 msgstr ""
 
-#: crates/ui/ui/pages/settings/streaming.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Streaming"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Go on air"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Where do you stream?"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "AzuraCast"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/streaming/azuracast.rs
-#: app/src/streaming/mod.rs
-#, rust-format
-msgid "Icecast"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/streaming/azuracast.rs
-#, rust-format
-msgid "SHOUTcast"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Paste the address you were given"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Fill in"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "AzuraCast address"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "AzuraCast API key"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A key is saved"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Your stations"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Find my stations"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Station"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Format"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "DJ account"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Name of the DJ account"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "DJ password"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Server address"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Mount point"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Password"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The password the server gives to a source. Kept in a file that only you can read."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Stream number"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Test the connection"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Testing…"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show name"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Audio format"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Bit rate"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Source user"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Almost every Icecast server uses “source”."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "How to connect"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Automatic"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "SHOUTcast version"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Found out from the server when you test the connection. Choose it here if that fails."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Not known"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Administrator password"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Name of the server"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Radio name"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Description"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Genre"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Website"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "List in the public directory"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "This server"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Add another server"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "What is streamed"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The main mix of the console, or a mix made on this computer from its channels."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Go on air when the console starts recording"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show the name of the sound that plays"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
-msgstr ""
-
 #: crates/ui/ui/pages/settings/update.slint
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -6476,11 +6501,25 @@ msgid "OpenStentor"
 msgstr ""
 
 #: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Streaming"
+msgstr ""
+
+#: crates/ui/ui/pages/settings.slint
 msgid "Its settings appear here once it is connected. The settings of OpenStentor are in the list, below the console."
 msgstr ""
 
 #: crates/ui/ui/pages/settings.slint
 msgid "Open the settings of OpenStentor"
+msgstr ""
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Scene switching and tally moved to the OBS tab of the Broadcast page."
+msgstr ""
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Radio streaming moved to the Radio tab of the Broadcast page."
 msgstr ""
 
 #: crates/ui/ui/pages/settings.slint
@@ -7271,6 +7310,11 @@ msgid "Shows"
 msgstr ""
 
 #: crates/ui/ui/shell/navigation.slint
+msgctxt "Sidebar page"
+msgid "Broadcast"
+msgstr ""
+
+#: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
 msgstr ""
 
@@ -7351,12 +7395,12 @@ msgstr ""
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS asks for a password. Enter it in Settings, OBS."
+msgid "OBS asks for a password. Enter it in Broadcast, OBS."
 msgstr ""
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS refused the password. Check it in Settings, OBS."
+msgid "OBS refused the password. Check it in Broadcast, OBS."
 msgstr ""
 
 #: app/src/api/obs.rs

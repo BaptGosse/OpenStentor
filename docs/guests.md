@@ -1,7 +1,7 @@
 # Remote guests
 
 RØDE's CallMe lets a guest join from a browser link through RØDE's cloud, with the console registered on RØDE's portal. OpenStentor does not
-reproduce that. It offers the same experience with open tools, from the **Guests** tab of the Computer page and from the command line.
+reproduce that. It offers the same experience with open tools, from the **Guests** tab of the Broadcast page and from the command line.
 Status: written, not yet run (see tests E12-83 to E12-93).
 
 ## Invite a guest
@@ -47,7 +47,7 @@ that application:
 - it plays on the console's **Chat** channel, so the guest is heard on the console like any other voice;
 - it listens to the console's **USB 1 chat** return, which is a mix-minus: everything except the guest, so the guest hears everyone but themselves.
 
-Both are remembered as rules of the Computer page (so a new window of the same browser follows) until "Stop", which removes them and puts
+Both are remembered as rules of the Broadcast page (so a new window of the same browser follows) until "Stop", which removes them and puts
 back what they replaced. If several browsers have sound, the tab asks which one holds the link. No other application is moved. Routing needs
 the console in dynamic multitrack mode, like the rest of the page.
 

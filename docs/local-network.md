@@ -1,6 +1,6 @@
 # Local network: listen and intercom
 
-Settings, Remote control, at the end of the page. Everything is **off by default**, listens on the local network only
+Broadcast, Local network tab (the phone remote and the API stay in Settings, Remote control). Everything is **off by default**, listens on the local network only
 when turned on, never sends anything to the internet, and writes nothing to the console. The code is in `app/src/lan/`.
 
 One capture of the console (`bus.rs`; `pw-record` on the capture node the meters use, or the shared `cpal` stream on Windows and macOS) feeds every output that runs; it is
@@ -141,7 +141,7 @@ number is silence.
 
 ## Mixes on this computer
 
-Settings, Remote control, under the network outputs. OpenStentor can make mixes of its own from the console's multitrack
+Broadcast, Mixes tab. OpenStentor can make mixes of its own from the console's multitrack
 channels, to send exactly what each output needs and to leave channels out. This is **not** the Mixes page of the console:
 nothing is written to the console, the mixes only exist on this computer. Code: `app/src/softmix/`.
 

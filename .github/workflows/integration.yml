@@ -77,7 +77,7 @@ jobs:
             timeout 60 target/fast/openstentor "--demo=${MODEL:-pro-ii}" "$@" --screenshot "pictures/$name.png" || echo "no picture: $name"
           }
           for theme in light dark; do
-            for page in console channels pads mixes recordings shows computer settings about; do
+            for page in console channels pads mixes recordings shows computer broadcast settings about; do
               for size in 1280x800 900x600; do
                 name="$theme-$page-${size%%x*}"
                 shot "$name" --theme "$theme" --page="$page" --size="$size"
@@ -96,6 +96,10 @@ jobs:
             shot "$theme-shows-plan" --theme "$theme" --page=shows --size=1280x800 --shows-state plan
             shot "$theme-shows-result" --theme "$theme" --page=shows --size=1280x800 --shows-state result
             shot "$theme-computer-tools" --theme "$theme" --page=computer --size=1280x800 --computer-state tools
+            shot "$theme-broadcast-radio" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=0
+            shot "$theme-broadcast-network" --theme "$theme" --page=broadcast --size=1280x800 --advanced --state broadcast-tab=1
+            shot "$theme-broadcast-obs" --theme "$theme" --page=broadcast --size=1280x800 --advanced --state broadcast-tab=3
+            shot "$theme-broadcast-guests" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=4
             shot "$theme-settings-appearance" --theme "$theme" --page=settings --size=1280x800 --state section=8
             shot "$theme-settings-remote" --theme "$theme" --page=settings --size=1280x800 --advanced --state section=10
             shot "$theme-settings-binding" --theme "$theme" --page=settings --size=1280x800 --state section=11 --state editor

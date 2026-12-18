@@ -2,7 +2,7 @@
 
 Issue #49. Code: `app/src/streaming/` (`icecast.rs`, `shoutcast1.rs`, `shoutcast2.rs`, `icy.rs`, `azuracast.rs`,
 `address.rs`, `encoder.rs`, `session.rs`, `engine.rs`, `backoff.rs`, `store.rs`), `app/src/pages/app_settings/streaming_page.rs`
-and `crates/ui/ui/pages/settings/streaming.slint` (the page). Reference: [streaming.md](../streaming.md).
+and `crates/ui/ui/pages/broadcast/streaming.slint` (the page). Reference: [streaming.md](../streaming.md).
 
 Protocol facts that were not checked on a real server when this was written are marked **check**.
 

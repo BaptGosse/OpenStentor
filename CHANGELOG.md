@@ -9,6 +9,7 @@ All notable changes to this project are written here. The format follows
 ### Changed
 
 - Settings, Firmware no longer offers "Open RØDE Central" on Linux and BSD, where it does not exist. Every system now says to update on the console itself (Settings, System, Firmware update, with the console on Wi-Fi or Ethernet, and where to set a network up); Windows and macOS keep the link to RØDE Central. The page still shows "Update … available" when the console says so. Nothing is written to the console.
+- A new page, Broadcast (after Computer), gathers what leaves the computer, in five tabs: Radio (streaming to a radio server), Local network (sharing the sound on the network), Mixes (the software mixes), OBS and Guests. They are no longer buried in Settings, Remote control, OBS and Streaming, nor in the Computer page. Settings keeps one line with "Open Broadcast" in each old place, and its search leads to the new page. The phone remote and the API stay as they were. `--page broadcast` and `--state broadcast-tab=N` open it from the command line.
 - Moving around in a recording the console plays (the bar and the keys of 10 seconds) and deleting recordings from the console passed on a real RØDECaster Pro II, so they leave Settings, "Under test" and are always there. Deleting still asks first, naming the recordings and saying it cannot be undone. `recording.seek` and `recording.delete` and their command line forms need no switch any more (`recording delete` keeps `--yes`); the old names `player-seek` and `delete-recordings` are ignored.
 
 ### Added

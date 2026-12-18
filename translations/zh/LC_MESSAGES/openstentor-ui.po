@@ -257,6 +257,629 @@ msgstr "设置向导"
 msgid "Report a problem"
 msgstr "报告问题"
 
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr "在 Chat 上播放，并收听 USB 1 chat"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays sound now"
+msgstr "正在播放声音"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Not playing now"
+msgstr "当前没有播放"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/console/display.slint
+#, rust-format
+msgid "Stop"
+msgstr "停止"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use for the call"
+msgstr "用于通话"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr "需要调音台处于动态多轨模式，见“检查”标签页"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Stop the call with {}"
+msgstr "结束与 {} 的通话"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use {} for the call"
+msgstr "将 {} 用于通话"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "VDO.Ninja link"
+msgstr "VDO.Ninja 链接"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "My own call app"
+msgstr "我自己的通话应用"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Invite a guest"
+msgstr "邀请嘉宾"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "VDO.Ninja 是一项免费开源的服务，让两个浏览器互相连接。嘉宾只需要链接：无需账号，也无需安装。声音直接在浏览器之间传输，VDO.Ninja 的服务器只负责让它们互相找到对方。不使用 RØDE CallMe。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "房间名是唯一的秘密：任何拿到链接的人都能加入。请只把它发给嘉宾，需要新链接时按“新房间”。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link for your guest"
+msgstr "给嘉宾的链接"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Copy"
+msgstr "复制"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link copied"
+msgstr "链接已复制"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "New room"
+msgstr "新房间"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr "你自己的链接已在浏览器中打开。请允许它使用麦克风，然后把该浏览器发送到下方的调音台。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Your own call application"
+msgstr "你自己的通话应用"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "Discord、Zoom、Jitsi，或通过蓝牙连接的手机：请在下方选择应用。OpenStentor 只负责路由，通话本身仍在该应用中进行。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Send the call to the console"
+msgstr "把通话发送到调音台"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "该应用在 Chat 通道上播放，所以嘉宾的声音会出现在调音台上；它收听 USB 1 chat，也就是除嘉宾以外的所有声音。嘉宾能听到所有人，唯独听不到自己。其他应用不会被移动。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr "还没有浏览器发出声音。请打开你的链接并允许麦克风：浏览器会出现在这里。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr "有多个浏览器在发出声音。请选择带有你链接的那个。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr "还没有应用发出声音。请开始通话：它会出现在这里。"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "On"
+msgstr "开"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "Off"
+msgstr "关闭"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+msgid "A password is set"
+msgstr "已设置密码"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "No password"
+msgstr "没有密码"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+msgid "Address copied"
+msgstr "地址已复制"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pad_actions.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Control OBS"
+msgstr "控制 OBS"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
+msgstr "pad 可切换 OBS 的场景，OpenStentor 会跟随 OBS 的状态。在 OBS 中：工具，WebSocket 服务器设置。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Connection"
+msgstr "连接"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS address"
+msgstr "OBS 地址"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr "OBS 的 WebSocket 服务器。在 OBS 中：工具，WebSocket 服务器设置。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Apply"
+msgstr "应用"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr "OBS 密码"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr "保存在只有您能读取的文件中。如果 OBS 的服务器没有密码，请留空。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A password is saved"
+msgstr "已保存密码"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Forget it"
+msgstr "忘记密码"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bank of the switcher"
+msgstr "切换台的组"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
+msgstr "此组的 pad 用于切换 OBS 的场景。播出中的 pad 亮起，在工作室模式下，预览中的 pad 为绿色。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "On air"
+msgstr "播出中"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Preview"
+msgstr "预览"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Off air"
+msgstr "未播出"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Takes the preview on air"
+msgstr "将预览切到播出"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Test"
+msgstr "测试"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Take pad"
+msgstr "Take pad"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
+msgstr "在工作室模式下，一个 pad 将场景放入预览，此 pad 则将预览切到播出。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Transition"
+msgstr "转场"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Cut"
+msgstr "裁剪"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr "淡入淡出"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Duration of the fade"
+msgstr "渐变时长"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
+#, rust-format
+msgid "Pads"
+msgstr "音效垫"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Set up the pads"
+msgstr "设置 pad"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make the empty pads trigger pads"
+msgstr "将空 pad 设为触发 pad"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr "按播出的场景点亮 pad"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr "播出中的 pad 变红，预览中的变绿。关闭此项或退出时，颜色会恢复。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
+msgstr "此虚拟推子的音量会控制 OBS 中来源的音量。控制台上的推子绝不会被移动。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
+msgstr "按下此键之前不会发送任何内容。控制台的主混音会在这台电脑上编码后发送到服务器。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air"
+msgstr "开始直播"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Where do you stream?"
+msgstr "你要推流到哪里？"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "AzuraCast"
+msgstr "AzuraCast"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Icecast"
+msgstr "Icecast"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "SHOUTcast"
+msgstr "SHOUTcast"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Paste the address you were given"
+msgstr "粘贴你拿到的地址"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
+msgstr "例如 icecast://source:密码@radio.example:8000/live、shoutcast://radio.example:8000，或你的 AzuraCast 电台地址。下面的栏位会自动填好。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Fill in"
+msgstr "填入"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast address"
+msgstr "AzuraCast 地址"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast API key"
+msgstr "AzuraCast API 密钥"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
+msgstr "在 AzuraCast 的账户里，“API 密钥”处创建。保存在只有你能读取的文件中。它只用来列出你的电台。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A key is saved"
+msgstr "已保存密钥"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "No key"
+msgstr "无按键"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Your stations"
+msgstr "你的电台"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Find my stations"
+msgstr "查找我的电台"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Station"
+msgstr "电台"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Format"
+msgstr "格式"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The mount points of the station. The stream takes the format of the one you choose."
+msgstr "电台的挂载点。音频流会采用你所选挂载点的格式。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ account"
+msgstr "DJ 账户"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
+msgstr "在 AzuraCast 中打开电台，进入“Streamers/DJs”，添加一个账户。把它的名称和密码填在这里：AzuraCast 不允许任何人读回密码。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the DJ account"
+msgstr "DJ 账户名称"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ password"
+msgstr "DJ 密码"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Server address"
+msgstr "服务器地址"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr "端口"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mount point"
+msgstr "挂载点"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Password"
+msgstr "密码"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The password the server gives to a source. Kept in a file that only you can read."
+msgstr "服务器给音源的密码。保存在只有你能读取的文件中。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Stream number"
+msgstr "流编号"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
+msgstr "SHOUTcast 2 服务器可以承载多个流。第一个流的编号是 1。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Test the connection"
+msgstr "测试连接"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
+msgstr "与服务器建立连接后立即断开。不会播出任何内容。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Testing…"
+msgstr "正在测试…"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr "节目名称"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Sent to the server as what is playing."
+msgstr "作为正在播放的内容发送给服务器。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Audio format"
+msgstr "音频格式"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
+msgstr "MP3 到处都能播放，所有服务器都接受。Opus 在低码率下音质更好，但只有 Icecast 接受。AAC 需要服务器支持。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bit rate"
+msgstr "码率"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Source user"
+msgstr "音源用户"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Almost every Icecast server uses “source”."
+msgstr "几乎所有 Icecast 服务器都使用“source”。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "How to connect"
+msgstr "连接方式"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
+msgstr "“自动”会先尝试 Icecast 2.4 及以后版本的方式，再尝试旧方式。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Automatic"
+msgstr "自动"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast version"
+msgstr "SHOUTcast 版本"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Found out from the server when you test the connection. Choose it here if that fails."
+msgstr "测试连接时会向服务器查询。如果失败，请在此手动选择。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Not known"
+msgstr "未知"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Administrator password"
+msgstr "管理员密码"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
+msgstr "SHOUTcast 2 将它与音源密码分开保存。发送正在播放的内容时需要它。留空则使用音源密码。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the server"
+msgstr "服务器名称"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Radio name"
+msgstr "电台名称"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Description"
+msgstr "描述"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Genre"
+msgstr "类型"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Website"
+msgstr "网站"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "List in the public directory"
+msgstr "列入公开目录"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "This server"
+msgstr "此服务器"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "保存"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Add another server"
+msgstr "添加另一台服务器"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr "编辑"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Remove"
+msgstr "移除"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What is streamed"
+msgstr "推流内容"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The main mix of the console, or a mix made on this computer from its channels."
+msgstr "控制台的主混音,或用此电脑从其声道制作的混音。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr "控制台开始录音时开始直播"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr "显示正在播放的音效名称"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr "音效板上正在播放的音效名称会作为正在播放的内容发送，之后恢复为节目名称。"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Where does the sound go on the radio?"
+msgstr "声音在电台里送到哪里？"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "What does the network see?"
+msgstr "网络能看到什么？"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Which mixes does this computer make?"
+msgstr "这台电脑制作哪些混音？"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "What does OBS follow?"
+msgstr "OBS 跟随什么？"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Who is on the call?"
+msgstr "谁在通话中？"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Radio"
+msgstr "电台"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Local network"
+msgstr "本地网络"
+
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+#, rust-format
+msgid "Mixes"
+msgstr "混音"
+
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS"
+msgstr "OBS"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Guests"
+msgstr "嘉宾"
+
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
@@ -281,12 +904,6 @@ msgstr "把当前的推子布局保存成一个名称，以后可以调回来。
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Name of the arrangement"
 msgstr "布局名称"
-
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-msgid "Save"
-msgstr "保存"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "As on a new console"
@@ -354,12 +971,6 @@ msgstr "暂时没有任何更改。"
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Start again"
 msgstr "重新开始"
-
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-msgid "Apply"
-msgstr "应用"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels.slint
@@ -445,13 +1056,6 @@ msgstr "效果"
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{} on"
 msgstr "{} 已开启"
-
-#: crates/ui/ui/pages/channels/chain.slint
-#: crates/ui/ui/pages/mixes/matrix.slint
-#: crates/ui/ui/pages/mixes/outputs.slint
-#, rust-format
-msgid "Off"
-msgstr "关闭"
 
 #: crates/ui/ui/pages/channels/colour.slint
 msgid "Colour of channel {}"
@@ -884,11 +1488,6 @@ msgid "Undo"
 msgstr "撤销"
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Remove"
-msgstr "移除"
-
-#: crates/ui/ui/pages/computer/capture.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Remove {}"
 msgstr "移除 {}"
@@ -1071,112 +1670,6 @@ msgstr "来源文件夹"
 msgid "Open the sound settings"
 msgstr "打开声音设置"
 
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Plays on Chat and listens to USB 1 chat"
-msgstr "在 Chat 上播放，并收听 USB 1 chat"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Plays sound now"
-msgstr "正在播放声音"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Not playing now"
-msgstr "当前没有播放"
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#, rust-format
-msgid "Stop"
-msgstr "停止"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Use for the call"
-msgstr "用于通话"
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
-msgstr "需要调音台处于动态多轨模式，见“检查”标签页"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Stop the call with {}"
-msgstr "结束与 {} 的通话"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Use {} for the call"
-msgstr "将 {} 用于通话"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "VDO.Ninja link"
-msgstr "VDO.Ninja 链接"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "My own call app"
-msgstr "我自己的通话应用"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Invite a guest"
-msgstr "邀请嘉宾"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
-msgstr "VDO.Ninja 是一项免费开源的服务，让两个浏览器互相连接。嘉宾只需要链接：无需账号，也无需安装。声音直接在浏览器之间传输，VDO.Ninja 的服务器只负责让它们互相找到对方。不使用 RØDE CallMe。"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
-msgstr "房间名是唯一的秘密：任何拿到链接的人都能加入。请只把它发给嘉宾，需要新链接时按“新房间”。"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Link for your guest"
-msgstr "给嘉宾的链接"
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Copy"
-msgstr "复制"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Link copied"
-msgstr "链接已复制"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "New room"
-msgstr "新房间"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
-msgstr "你自己的链接已在浏览器中打开。请允许它使用麦克风，然后把该浏览器发送到下方的调音台。"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Your own call application"
-msgstr "你自己的通话应用"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
-msgstr "Discord、Zoom、Jitsi，或通过蓝牙连接的手机：请在下方选择应用。OpenStentor 只负责路由，通话本身仍在该应用中进行。"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Send the call to the console"
-msgstr "把通话发送到调音台"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
-msgstr "该应用在 Chat 通道上播放，所以嘉宾的声音会出现在调音台上；它收听 USB 1 chat，也就是除嘉宾以外的所有声音。嘉宾能听到所有人，唯独听不到自己。其他应用不会被移动。"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
-msgstr "还没有浏览器发出声音。请打开你的链接并允许麦克风：浏览器会出现在这里。"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Several browsers have sound. Choose the one that has your link."
-msgstr "有多个浏览器在发出声音。请选择带有你链接的那个。"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "No application has sound yet. Start your call: it appears here."
-msgstr "还没有应用发出声音。请开始通话：它会出现在这里。"
-
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -1275,11 +1768,6 @@ msgid "A preset sends each kind of application to its own channel. You see the r
 msgstr "预设会把每一类应用送到各自的通道。在任何东西移动之前，你会先看到结果。"
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Preview"
-msgstr "预览"
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Preview {}"
 msgstr "预览 {}"
 
@@ -1321,13 +1809,6 @@ msgstr "调音台上没有可以取麦克风的推子。"
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Remove background noise from the microphones"
 msgstr "去除麦克风的背景噪声"
-
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/pages/pads/tiles.slint
-#, rust-format
-msgid "Pads"
-msgstr "音效垫"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Add the sound pads, without cleaning them"
@@ -1442,20 +1923,12 @@ msgid "What does each application hear?"
 msgstr "每个应用听到什么？"
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Who is on the call?"
-msgstr "谁在通话中？"
-
-#: crates/ui/ui/pages/computer.slint
 msgid "What stands in the way?"
 msgstr "是什么挡住了路？"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Playback"
 msgstr "播放"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Guests"
-msgstr "嘉宾"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Details"
@@ -2187,13 +2660,6 @@ msgstr "接下来去哪里"
 #: crates/ui/ui/pages/guide.slint
 msgid "Shape each voice: gain, compressor and equaliser."
 msgstr "塑造每个人的声音：增益、压缩器和均衡器。"
-
-#: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/shell/navigation.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Mixes"
-msgstr "混音"
 
 #: crates/ui/ui/pages/guide.slint
 msgid "Choose what each person hears."
@@ -3120,8 +3586,8 @@ msgid "Hide"
 msgstr "隐藏"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
-msgstr "OBS 必须已打开，并开启其 WebSocket 服务器。地址和密码在“设置”的 OBS 中。"
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
+msgstr "OBS 必须已打开，并启用其 WebSocket 服务器。地址和密码在“广播”的 OBS 标签中。"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
@@ -3505,13 +3971,6 @@ msgstr "第 {} 组，音效垫 {}"
 msgid "to be confirmed"
 msgstr "待确认"
 
-#: crates/ui/ui/pages/pads/options.slint
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#, rust-format
-msgid "On"
-msgstr "开"
-
 #: crates/ui/ui/pages/pads/presentation.slint
 msgid "Exit full screen"
 msgstr "退出全屏"
@@ -3840,11 +4299,6 @@ msgstr "移除音效键"
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "New page"
 msgstr "新建页面"
-
-#: crates/ui/ui/pages/pads/soundboard.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Edit"
-msgstr "编辑"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Edit tiles"
@@ -4276,11 +4730,6 @@ msgstr "保存这一组的声音（完整）"
 #: crates/ui/ui/pages/pads.slint
 msgid "Every sound of this bank as the console holds it."
 msgstr "这一组的每个声音，保持调音台里的原样。"
-
-#: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Cut"
-msgstr "裁剪"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Save the sounds of this bank, cut at their limits"
@@ -5354,142 +5803,6 @@ msgstr "在调音台上更新：设置、系统、固件更新，并让调音台
 msgid "Open RØDE Central"
 msgstr "打开 RØDE Central"
 
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS"
-msgstr "OBS"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/pad_actions.rs
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Control OBS"
-msgstr "控制 OBS"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
-msgstr "pad 可切换 OBS 的场景，OpenStentor 会跟随 OBS 的状态。在 OBS 中：工具，WebSocket 服务器设置。"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Connection"
-msgstr "连接"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS address"
-msgstr "OBS 地址"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
-msgstr "OBS 的 WebSocket 服务器。在 OBS 中：工具，WebSocket 服务器设置。"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS password"
-msgstr "OBS 密码"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
-msgstr "保存在只有您能读取的文件中。如果 OBS 的服务器没有密码，请留空。"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A password is saved"
-msgstr "已保存密码"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "No password"
-msgstr "没有密码"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Forget it"
-msgstr "忘记密码"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Bank of the switcher"
-msgstr "切换台的组"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
-msgstr "此组的 pad 用于切换 OBS 的场景。播出中的 pad 亮起，在工作室模式下，预览中的 pad 为绿色。"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/api/remote.rs
-#, rust-format
-msgid "On air"
-msgstr "播出中"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Off air"
-msgstr "未播出"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Takes the preview on air"
-msgstr "将预览切到播出"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Test"
-msgstr "测试"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Take pad"
-msgstr "Take pad"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
-msgstr "在工作室模式下，一个 pad 将场景放入预览，此 pad 则将预览切到播出。"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Transition"
-msgstr "转场"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade"
-msgstr "淡入淡出"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Duration of the fade"
-msgstr "渐变时长"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Set up the pads"
-msgstr "设置 pad"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Make the empty pads trigger pads"
-msgstr "将空 pad 设为触发 pad"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Light the pads as the scene on air"
-msgstr "按播出的场景点亮 pad"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
-msgstr "播出中的 pad 变红，预览中的变绿。关闭此项或退出时，颜色会恢复。"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
-msgstr "此虚拟推子的音量会控制 OBS 中来源的音量。控制台上的推子绝不会被移动。"
-
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
@@ -5729,11 +6042,6 @@ msgid "Choose the keys"
 msgstr "选择按键"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "No key"
-msgstr "无按键"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Command line"
 msgstr "命令行"
 
@@ -5752,12 +6060,8 @@ msgid "Copied"
 msgstr "已复制"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A password is set"
-msgstr "已设置密码"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Address copied"
-msgstr "地址已复制"
+msgid "Open Broadcast"
+msgstr "打开广播"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5893,6 +6197,10 @@ msgstr "已配对的设备"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Forget the paired devices"
 msgstr "忘记已配对的设备"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Sharing on the local network and the software mixes moved to the Broadcast page."
+msgstr "本地网络共享和软件混音已移到“广播”页面。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/shows/library.slint
@@ -6147,289 +6455,6 @@ msgstr "92 小时"
 msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
 msgstr "只会向 openstentor.baptgosse.eu 发送一个普通请求，每天最多一次。只有出现新版本时才会提示。"
 
-#: crates/ui/ui/pages/settings/streaming.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Streaming"
-msgstr "直播推流"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
-msgstr "按下此键之前不会发送任何内容。控制台的主混音会在这台电脑上编码后发送到服务器。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Go on air"
-msgstr "开始直播"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Where do you stream?"
-msgstr "你要推流到哪里？"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "AzuraCast"
-msgstr "AzuraCast"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/streaming/azuracast.rs
-#: app/src/streaming/mod.rs
-#, rust-format
-msgid "Icecast"
-msgstr "Icecast"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/streaming/azuracast.rs
-#, rust-format
-msgid "SHOUTcast"
-msgstr "SHOUTcast"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Paste the address you were given"
-msgstr "粘贴你拿到的地址"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
-msgstr "例如 icecast://source:密码@radio.example:8000/live、shoutcast://radio.example:8000，或你的 AzuraCast 电台地址。下面的栏位会自动填好。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Fill in"
-msgstr "填入"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "AzuraCast address"
-msgstr "AzuraCast 地址"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "AzuraCast API key"
-msgstr "AzuraCast API 密钥"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
-msgstr "在 AzuraCast 的账户里，“API 密钥”处创建。保存在只有你能读取的文件中。它只用来列出你的电台。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A key is saved"
-msgstr "已保存密钥"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Your stations"
-msgstr "你的电台"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Find my stations"
-msgstr "查找我的电台"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Station"
-msgstr "电台"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Format"
-msgstr "格式"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
-msgstr "电台的挂载点。音频流会采用你所选挂载点的格式。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "DJ account"
-msgstr "DJ 账户"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
-msgstr "在 AzuraCast 中打开电台，进入“Streamers/DJs”，添加一个账户。把它的名称和密码填在这里：AzuraCast 不允许任何人读回密码。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Name of the DJ account"
-msgstr "DJ 账户名称"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "DJ password"
-msgstr "DJ 密码"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Server address"
-msgstr "服务器地址"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr "端口"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Mount point"
-msgstr "挂载点"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Password"
-msgstr "密码"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The password the server gives to a source. Kept in a file that only you can read."
-msgstr "服务器给音源的密码。保存在只有你能读取的文件中。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Stream number"
-msgstr "流编号"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
-msgstr "SHOUTcast 2 服务器可以承载多个流。第一个流的编号是 1。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Test the connection"
-msgstr "测试连接"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
-msgstr "与服务器建立连接后立即断开。不会播出任何内容。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Testing…"
-msgstr "正在测试…"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show name"
-msgstr "节目名称"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "作为正在播放的内容发送给服务器。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Audio format"
-msgstr "音频格式"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
-msgstr "MP3 到处都能播放，所有服务器都接受。Opus 在低码率下音质更好，但只有 Icecast 接受。AAC 需要服务器支持。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Bit rate"
-msgstr "码率"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Source user"
-msgstr "音源用户"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Almost every Icecast server uses “source”."
-msgstr "几乎所有 Icecast 服务器都使用“source”。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "How to connect"
-msgstr "连接方式"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
-msgstr "“自动”会先尝试 Icecast 2.4 及以后版本的方式，再尝试旧方式。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Automatic"
-msgstr "自动"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "SHOUTcast version"
-msgstr "SHOUTcast 版本"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Found out from the server when you test the connection. Choose it here if that fails."
-msgstr "测试连接时会向服务器查询。如果失败，请在此手动选择。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Not known"
-msgstr "未知"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Administrator password"
-msgstr "管理员密码"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
-msgstr "SHOUTcast 2 将它与音源密码分开保存。发送正在播放的内容时需要它。留空则使用音源密码。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Name of the server"
-msgstr "服务器名称"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Radio name"
-msgstr "电台名称"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Description"
-msgstr "描述"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Genre"
-msgstr "类型"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Website"
-msgstr "网站"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "List in the public directory"
-msgstr "列入公开目录"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "This server"
-msgstr "此服务器"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Add another server"
-msgstr "添加另一台服务器"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "What is streamed"
-msgstr "推流内容"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The main mix of the console, or a mix made on this computer from its channels."
-msgstr "控制台的主混音,或用此电脑从其声道制作的混音。"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Go on air when the console starts recording"
-msgstr "控制台开始录音时开始直播"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show the name of the sound that plays"
-msgstr "显示正在播放的音效名称"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
-msgstr "音效板上正在播放的音效名称会作为正在播放的内容发送，之后恢复为节目名称。"
-
 #: crates/ui/ui/pages/settings/update.slint
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -6467,12 +6492,26 @@ msgid "OpenStentor"
 msgstr "OpenStentor"
 
 #: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Streaming"
+msgstr "直播推流"
+
+#: crates/ui/ui/pages/settings.slint
 msgid "Its settings appear here once it is connected. The settings of OpenStentor are in the list, below the console."
 msgstr "连接后，它的设置会出现在这里。OpenStentor 的设置在列表里，位于调音台下方。"
 
 #: crates/ui/ui/pages/settings.slint
 msgid "Open the settings of OpenStentor"
 msgstr "打开 OpenStentor 的设置"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Scene switching and tally moved to the OBS tab of the Broadcast page."
+msgstr "场景切换和提示灯已移到“广播”页面的 OBS 标签。"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Radio streaming moved to the Radio tab of the Broadcast page."
+msgstr "电台推流已移到“广播”页面的“电台”标签。"
 
 #: crates/ui/ui/pages/settings.slint
 msgid "No setting found"
@@ -7258,6 +7297,11 @@ msgid "Shows"
 msgstr "Show"
 
 #: crates/ui/ui/shell/navigation.slint
+msgctxt "Sidebar page"
+msgid "Broadcast"
+msgstr "广播"
+
+#: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
 msgstr "界面"
 
@@ -7338,13 +7382,13 @@ msgstr "OBS 在 {address} 没有响应。请在 OBS 的“工具”，“WebSock
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS asks for a password. Enter it in Settings, OBS."
-msgstr "OBS 需要密码。请在“设置”的 OBS 中输入。"
+msgid "OBS asks for a password. Enter it in Broadcast, OBS."
+msgstr "OBS 需要密码。请在“广播”的 OBS 标签中输入。"
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS refused the password. Check it in Settings, OBS."
-msgstr "OBS 拒绝了密码。请在“设置”的 OBS 中检查。"
+msgid "OBS refused the password. Check it in Broadcast, OBS."
+msgstr "OBS 拒绝了密码。请在“广播”的 OBS 标签中检查。"
 
 #: app/src/api/obs.rs
 #, rust-format
@@ -19641,6 +19685,17 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
+#~ msgstr "OBS 必须已打开，并开启其 WebSocket 服务器。地址和密码在“设置”的 OBS 中。"
+
+#, rust-format
+#~ msgid "OBS asks for a password. Enter it in Settings, OBS."
+#~ msgstr "OBS 需要密码。请在“设置”的 OBS 中输入。"
+
+#, rust-format
+#~ msgid "OBS refused the password. Check it in Settings, OBS."
+#~ msgstr "OBS 拒绝了密码。请在“设置”的 OBS 中检查。"
 
 #~ msgid "Deleting is done on the console."
 #~ msgstr "删除要在调音台上进行。"

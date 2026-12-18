@@ -6,7 +6,6 @@ import { OfferSection } from "computer/offer.slint";
 import { ChecksTab } from "computer/checks.slint";
 import { PresetsSheet, CombinedSheet } from "computer/sheets.slint";
 import { ElsewhereView } from "computer/elsewhere.slint";
-import { GuestsTab } from "computer/guests.slint";
 
 export { ComputerPage } from "computer/data.slint";
 
@@ -98,7 +97,7 @@ export component ComputerView inherits Rectangle {
             height: Ui.compact ? 40px : 52px;
             vertical-stretch: 0;
             Text {
-                text: ComputerPage.tab == 0 ? @tr("Where does each application play?") : ComputerPage.tab == 1 ? @tr("What does each application hear?") : ComputerPage.tab == 3 ? @tr("Who is on the call?") : @tr("What stands in the way?");
+                text: ComputerPage.tab == 0 ? @tr("Where does each application play?") : ComputerPage.tab == 1 ? @tr("What does each application hear?") : @tr("What stands in the way?");
                 color: Theme.legend;
                 font-size: root.title-size;
                 font-weight: Theme.heavy;
@@ -113,7 +112,7 @@ export component ComputerView inherits Rectangle {
                 alignment: end;
                 horizontal-stretch: 0;
                 Tabs {
-                    options: [@tr("Playback"), @tr("Microphones"), @tr("Checks"), @tr("Guests")];
+                    options: [@tr("Playback"), @tr("Microphones"), @tr("Checks")];
                     current: ComputerPage.tab;
                     selected(i) => {
                         ComputerPage.tab = i;
@@ -159,11 +158,6 @@ export component ComputerView inherits Rectangle {
                     OfferSection { }
                 }
             }
-        }
-        if ComputerPage.phase != 4 && ComputerPage.tab == 3: ScrollArea {
-            limit: Theme.content-width;
-            space-below: Theme.s8;
-            GuestsTab { }
         }
         if ComputerPage.phase != 4 && ComputerPage.tab == 2: ScrollArea {
             limit: Theme.content-width;

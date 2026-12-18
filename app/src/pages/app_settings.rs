@@ -305,13 +305,14 @@ fn kernel_list(list: &str) -> String {
 }
 
 /// Puts the page in a state named on the command line, for screenshots: `section=N`,
-/// `search=TEXT`, `editor`, `report`, and `mixes-tab=N` for the tab of the Mixes page.
+/// `search=TEXT`, `editor`, `report`, and `mixes-tab=N` for the tab of the Mixes page and `broadcast-tab=N` for the one of the Broadcast page.
 pub fn apply_state(ui: &AppWindow, states: &[String]) {
     let page = ui.global::<crate::SettingsPage>();
     let prefs = ui.global::<PrefsPage>();
     for state in states {
         match state.split_once('=') {
             Some(("section", n)) => page.set_section(n.parse().unwrap_or(0)),
+            Some(("broadcast-tab", n)) => ui.global::<crate::BroadcastPage>().set_tab(n.parse().unwrap_or(0)),
             Some(("mixes-tab", n)) => ui.global::<crate::MixesPage>().set_tab(n.parse().unwrap_or(0)),
             Some(("search", text)) => {
                 page.set_query(text.into());

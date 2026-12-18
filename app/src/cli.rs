@@ -148,6 +148,7 @@ pub enum Page {
     Settings,
     Recordings,
     Computer,
+    Broadcast,
     /// Every component in every state, for screenshots
     #[value(hide = true)]
     Gallery,
@@ -167,6 +168,7 @@ impl Page {
             Page::Settings => 6,
             Page::Recordings => 7,
             Page::Computer => 8,
+            Page::Broadcast => 9,
             Page::Gallery => 100,
             Page::Guide => 101,
         }

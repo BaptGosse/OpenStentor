@@ -14,8 +14,8 @@ must be MIT. What the module does is described in `companion/HELP.md`, which Com
 2. In Companion, add the connection "OpenStentor (RØDECaster)": host `127.0.0.1`, port, and the token from
    `~/.config/openstentor/api-token`. The status turns green once the application answers.
 3. Open Presets, pick Channels, Pads, Recorder, Banks, OBS, On air, Network or Mixes, drag keys onto a page.
-   For the OBS keys, turn on "Control OBS" in Settings, OBS (the application then knows the scenes); for On air, set up a
-   destination in Settings, Streaming.
+   For the OBS keys, turn on "Control OBS" in Broadcast, OBS (the application then knows the scenes); for On air, set up a
+   destination in Broadcast, Radio.
 
 ### Installing the module today
 

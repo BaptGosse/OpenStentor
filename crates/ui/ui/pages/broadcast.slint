@@ -1,0 +1,93 @@
+import { Theme, Ui, Tabs, ScrollArea } from "../components.slint";
+import { SettingsPage, PrefsPage } from "settings/state.slint";
+import { BroadcastPage } from "broadcast/state.slint";
+import { StreamingSection } from "broadcast/streaming.slint";
+import { ObsSection } from "broadcast/obs.slint";
+import { GuestsTab } from "broadcast/guests.slint";
+import { LanLine } from "broadcast/lanline.slint";
+
+export { BroadcastPage }
+
+/// What leaves the computer: the radio stream, the local network, the software mixes, OBS and the guests.
+export component BroadcastView inherits Rectangle {
+    property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+    Timer {
+        interval: 3500ms;
+        running: SettingsPage.highlight != "";
+        triggered => {
+            SettingsPage.highlight = "";
+        }
+    }
+
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 14px : 22px;
+        padding-bottom: Ui.compact ? 12px : 24px;
+        spacing: Theme.s3;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            height: Ui.compact ? 40px : 52px;
+            vertical-stretch: 0;
+            Text {
+                text: BroadcastPage.tab == 0 ? @tr("Where does the sound go on the radio?") : BroadcastPage.tab == 1 ? @tr("What does the network see?") : BroadcastPage.tab == 2 ? @tr("Which mixes does this computer make?") : BroadcastPage.tab == 3 ? @tr("What does OBS follow?") : @tr("Who is on the call?");
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                accessible-role: text;
+            }
+
+            VerticalLayout {
+                alignment: end;
+                horizontal-stretch: 0;
+                Tabs {
+                    options: [@tr("Radio"), @tr("Local network"), @tr("Mixes"), @tr("OBS"), @tr("Guests")];
+                    current: BroadcastPage.tab;
+                    selected(i) => {
+                        BroadcastPage.tab = i;
+                    }
+                }
+            }
+        }
+
+        if BroadcastPage.tab == 0: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            StreamingSection { }
+        }
+        if BroadcastPage.tab == 1: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            VerticalLayout {
+                alignment: start;
+                for entry in PrefsPage.lan-rows: LanLine {
+                    line: entry;
+                }
+            }
+        }
+        if BroadcastPage.tab == 2: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            VerticalLayout {
+                alignment: start;
+                for entry in PrefsPage.mix-rows: LanLine {
+                    line: entry;
+                }
+            }
+        }
+        if BroadcastPage.tab == 3: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            ObsSection { }
+        }
+        if BroadcastPage.tab == 4: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            GuestsTab { }
+        }
+    }
+}

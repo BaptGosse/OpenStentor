@@ -122,17 +122,17 @@ supported.
 | `sounds.list` | none | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` on the local socket only |
 | `sound.play` | `name` | `{ok}`: presses the tile of the soundboard called `name`; no console is needed |
 | `sound.stop` | `name` (every sound without it) | `{ok, stopped}` |
-| `obs.state` | none | `{state, connected, detail?, scenes[], program, preview, studio, recording, streaming}`; `state` is `off` (the application does not follow OBS: turn on "Control OBS" in Settings, OBS), `connecting`, `connected` or `down` (`detail` says why); no password, ever |
+| `obs.state` | none | `{state, connected, detail?, scenes[], program, preview, studio, recording, streaming}`; `state` is `off` (the application does not follow OBS: turn on "Control OBS" in Broadcast, OBS), `connecting`, `connected` or `down` (`detail` says why); no password, ever |
 | `obs.scene` | `scene` | `{ok}`: puts the scene on air, or in preview when studio mode is on (the switcher of the OBS pads); `invalid_params` for a scene OBS does not have, `not_connected` when OBS does not answer |
-| `obs.transition` | none | `{ok}`: studio mode, takes the preview on air with the transition chosen in Settings, OBS; `wrong_state` when studio mode is off |
+| `obs.transition` | none | `{ok}`: studio mode, takes the preview on air with the transition chosen in Broadcast, OBS; `wrong_state` when studio mode is off |
 | `obs.studio` | `on` | `{ok}`: turns studio mode on or off |
 | `streaming.state` | none | `{code, state, running, on_air, destinations[]}`; `code` is `off`, `starting`, `on` or `ended`, `state` the same in words; each destination is `{index, name, kind, code, state, live, trouble, server?}` with `code` one of `off`, `incomplete`, `connecting`, `live`, `retrying`, `failed`, `stopped`; `server` (address without any password) on the local socket only |
 | `streaming.start` | optional `destination` | `{ok}`: starts the radio stream and returns at once (`code` goes `starting`, then `on`). `destination` is the number from `streaming.state` or a name and starts that one alone; `wrong_state` when a stream already runs or no destination is set up |
 | `streaming.stop` | optional `destination` | `{ok}`: stops all of it, or one destination while the others stay on air (the stream ends with the last one); `wrong_state` when nothing runs |
 | `lan.state` | none | `{sharing, outputs[]}`, one entry for each of `http`, `rtp`, `rtsp`, `ndi`, `vban-send`, `vban-receive`: `{name, label, on, running, text, address?, who, private, listeners?, packets?}`; `on` is the switch, `running` whether it serves now (`text` says why not); `address` is left out when it holds the private key of the HTTP stream (`private`), on the network |
-| `lan.share` | `on` | `{ok, output}`: the HTTP stream of Simple mode, as its switch in Settings, Remote control; `output` is its entry as in `lan.state`, so a refusal (no ffmpeg, a port in use) shows in `text` |
+| `lan.share` | `on` | `{ok, output}`: the HTTP stream of Simple mode, as its switch in Broadcast, Local network; `output` is its entry as in `lan.state`, so a refusal (no ffmpeg, a port in use) shows in `text` |
 | `lan.output` | `name`, `on` | `{ok, output}`: one output by name, as its switch does; `invalid_params` for another name; turning `vban-receive` on is `not_allowed` from the network |
-| `mixes.list` | none | `{mixes: [{id, name, stereo, limiter, offer, channels: [{channel, source, name, in, muted, level_db, pan}]}]}`: the mixes of this computer (Settings, Remote control) for the console shown; `channel` is the position in the mix from 1, `source` is `main`, `fader-1`, `chat`… |
+| `mixes.list` | none | `{mixes: [{id, name, stereo, limiter, offer, channels: [{channel, source, name, in, muted, level_db, pan}]}]}`: the mixes of this computer (Broadcast, Mixes) for the console shown; `channel` is the position in the mix from 1, `source` is `main`, `fader-1`, `chat`… |
 | `mix.strip` | `mix`, `channel`, and `level_db` (-90 to 10), `muted`, `in` (at least one) | `{ok, mix, strip}`: changes one channel of a mix and returns it as `mixes.list` does. `mix` is the number or the name of a mix, `channel` its position, its source or its name; the outputs that read the mix follow at once |
 | `events.subscribe` / `events.unsubscribe` | see Events | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | local socket only |
@@ -170,14 +170,14 @@ These methods are about the application, not a console: they take no `console`, 
 consoles connected, and the command line answers `not_running` when the application is not running.
 
 - **OBS.** `obs.scene`, `obs.transition` and `obs.studio` ask OBS through its WebSocket server, with the address and
-  password of Settings, OBS (the password is never in an answer). They work whether or not "Control OBS" is on; `obs.state`
+  password of Broadcast, OBS (the password is never in an answer). They work whether or not "Control OBS" is on; `obs.state`
   and the `obs` topic tell what the application knows of OBS, which it only follows while "Control OBS" is on.
-- **Going on air.** `streaming.*` drive the radio destinations of Settings, Streaming, exactly as its Start and Stop
+- **Going on air.** `streaming.*` drive the radio destinations of Broadcast, Radio, exactly as its Start and Stop
   buttons do (same encoder, same "follow the recording" rule). They need the application window to exist (it may be
   hidden in the tray); `timeout` means it did not answer.
-- **The network.** `lan.share` and `lan.output` are the switches of Settings, Remote control, with the same checks: what a
+- **The network.** `lan.share` and `lan.output` are the switches of Broadcast, Local network, with the same checks: what a
   switch refuses (no ffmpeg, a port in use, a password to choose) is told in the `text` of the answer.
-- **Mixes.** `mixes.list` and `mix.strip` read and change the mixes of Settings, Remote control, "Mixes on this computer":
+- **Mixes.** `mixes.list` and `mix.strip` read and change the mixes of Broadcast, Mixes, "Mixes on this computer":
   they never write to the console.
 
 ```
@@ -395,7 +395,7 @@ Off by default. Turn it on in the preferences (`websocket_enabled`); it listens 
 A page served by the application, for a phone or tablet on the same network (Android and iOS alike, no
 app to install). It shows the recorder (start, stop, marker, time), the nine faders (mute and listen keys,
 a slider on the virtual ones, the level of the physical ones read-only) and the pads of the bank with their
-colours, with the previous and next bank, and, once radio destinations are set up (Settings, Streaming), an "On air"
+colours, with the previous and next bank, and, once radio destinations are set up (Broadcast, Radio), an "On air"
 key that starts and stops the stream and says how it goes. A pad that plays only while held plays while the finger is on it.
 The page follows the colours of the system (light or dark) and speaks the language of the application.
 
@@ -604,7 +604,7 @@ where to turn the server on. The binding is an ordinary one of this list, and ca
 - `obs_scene` sends `SetCurrentProgramScene` with `sceneName`; `obs_recording` and `obs_streaming` send
   `ToggleRecord` and `ToggleStream`: the same pad starts, then stops.
 - The address is `obs_address` in the preferences, `host:port` (this computer, port 4455, when empty), and the
-  password is kept in Settings, OBS, in the file `obs-password` of the configuration folder, readable
+  password is kept in Broadcast, OBS, in the file `obs-password` of the configuration folder, readable
   by you only, like the access token. It is never written to a log or to an error message, and it is not in
   `preferences.json`.
 - OpenStentor connects when a pad runs, with a timeout of two seconds, identifies itself (the password goes through
@@ -618,7 +618,7 @@ where to turn the server on. The binding is an ordinary one of this list, and ca
 
 ### Running a show with OBS
 
-The page Settings, OBS turns the console into a small video switcher. Turn on "Control OBS" (off by default): OpenStentor
+The OBS tab of the Broadcast page turns the console into a small video switcher. Turn on "Control OBS" (off by default): OpenStentor
 then keeps a second connection to OBS open, on its own thread, which asks for the events of OBS (the categories
 General, Scenes, Inputs, Outputs and Ui of obs-websocket 5) and keeps a small state: the scenes, the scene on air and the
 one in preview, the studio mode, the recording, the stream, and the audio inputs with their mute and volume. The page

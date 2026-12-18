@@ -1,6 +1,6 @@
 import { Theme, Ui, Button, ButtonKind, Segmented, Select, NumberField, TextField, Lamp, Legend } from "../../components.slint";
-import { PrefsPage } from "state.slint";
-import { Row, ToggleRow, SectionTitle } from "parts.slint";
+import { PrefsPage } from "../settings/state.slint";
+import { Row, ToggleRow } from "../settings/parts.slint";
 
 /// A pad of the bank that switches scenes: the scene it holds and whether OBS shows it on air.
 export struct ObsSlot {
@@ -57,10 +57,6 @@ export component ObsSection inherits VerticalLayout {
     in-out property <string> obs-address-draft: PrefsPage.obs-address;
     in-out property <string> obs-password-draft;
     spacing: 0px;
-    SectionTitle {
-        text: @tr("OBS");
-    }
-
     ToggleRow {
         key: "obs-control";
         text: @tr("Control OBS");

@@ -4,7 +4,7 @@ OpenStentor sends the main mix of the console to a radio server: Icecast, SHOUTc
 (which is an Icecast or a SHOUTcast server underneath). The mix is read from the console's USB audio on this
 computer, encoded here, and sent from here. Nothing goes through RØDE's cloud and nothing is written to the console.
 
-Where: Settings, Streaming. It is off until you press **Go on air**.
+Where: Broadcast, Radio tab. It is off until you press **Go on air**.
 
 ## What you need
 
@@ -44,7 +44,7 @@ every destination that uses it reads the same encoded stream: two Icecast server
 
 ## Streaming a mix of this computer
 
-Settings, Streaming, Advanced: "What is streamed". By default it is the main mix of the console. It can be one of the mixes
+Broadcast, Radio, Advanced: "What is streamed". By default it is the main mix of the console. It can be one of the mixes
 made on this computer (docs/local-network.md, "Mixes on this computer"): for example a radio mix without the fader that
 carries the chat, with the music a little lower. The mix is computed in Rust from the console's multitrack channels, as
 stereo at 48 kHz (a mono mix is sent on both sides), and read by the same encoders and destinations as the main mix, so

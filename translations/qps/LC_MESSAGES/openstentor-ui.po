@@ -257,6 +257,629 @@ msgstr "[Šétüp güídé ñöñöé ñöÿ]"
 msgid "Report a problem"
 msgstr "[Répört á pröblém ñöñöé ñ]"
 
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr "[Pláýš öñ Çhát áñd líštéñš tö ÜŠB 1 çhát ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays sound now"
+msgstr "[Pláýš šöüñd ñöw ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Not playing now"
+msgstr "[Ñöt pláýíñg ñöw ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/console/display.slint
+#, rust-format
+msgid "Stop"
+msgstr "[Štöp ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use for the call"
+msgstr "[Üšé för thé çáll ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr "[Ñéédš thé çöñšölé íñ dýñámíç mültítráçk mödé, šéé thé Çhéçkš táb ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Stop the call with {}"
+msgstr "[Štöp thé çáll wíth {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use {} for the call"
+msgstr "[Üšé {} för thé çáll ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "VDO.Ninja link"
+msgstr "[VDÖ.Ñíñjá líñk ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "My own call app"
+msgstr "[Mý öwñ çáll ápp ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Invite a guest"
+msgstr "[Íñvíté á güéšt ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "[VDÖ.Ñíñjá íš á fréé áñd öpéñ šöürçé šérvíçé thát pütš twö bröwšérš íñ çöñtáçt. Ýöür güéšt öñlý ñéédš thé líñk: ñö áççöüñt, ñöthíñg tö íñštáll. Thé vöíçéš gö fröm bröwšér tö bröwšér, VDÖ.Ñíñjá'š šérvérš öñlý hélp thém fíñd éáçh öthér. RØDÉ'š ÇállMé íš ñöt üšéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "[Thé ñámé öf thé rööm íš thé öñlý šéçrét: áñýöñé whö háš thé líñk çáñ jöíñ. Šháré ít öñlý wíth ýöür güéšt, áñd préšš Ñéw rööm för áñöthér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link for your guest"
+msgstr "[Líñk för ýöür güéšt ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Copy"
+msgstr "[Çöpý ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link copied"
+msgstr "[Líñk çöpíéd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "New room"
+msgstr "[Ñéw rööm ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr "[Ýöür öwñ líñk íš öpéñ íñ ýöür bröwšér. Állöw ítš míçröphöñé, théñ šéñd thát bröwšér tö thé çöñšölé bélöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Your own call application"
+msgstr "[Ýöür öwñ çáll ápplíçátíöñ ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "[Díšçörd, Žööm, Jítší, ör á phöñé çöññéçtéd thröügh Blüétööth: çhööšé thé ápplíçátíöñ bélöw. ÖpéñŠtéñtör öñlý döéš thé röütíñg; thé çáll ítšélf štáýš íñ thát ápplíçátíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Send the call to the console"
+msgstr "[Šéñd thé çáll tö thé çöñšölé ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "[Thé ápplíçátíöñ pláýš öñ thé Çhát çháññél, šö thé güéšt íš héárd öñ thé çöñšölé, áñd ít líštéñš tö ÜŠB 1 çhát, whíçh íš évérýthíñg éxçépt thé güéšt. Thé güéšt héárš évérýöñé büt thémšélvéš. Öthér ápplíçátíöñš áré ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr "[Ñö bröwšér háš šöüñd ýét. Öpéñ ýöür líñk áñd állöw ítš míçröphöñé: thé bröwšér áppéárš héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr "[Šévérál bröwšérš hávé šöüñd. Çhööšé thé öñé thát háš ýöür líñk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr "[Ñö ápplíçátíöñ háš šöüñd ýét. Štárt ýöür çáll: ít áppéárš héré. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "On"
+msgstr "[Öñ ñö]"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "Off"
+msgstr "[Öff ñö]"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+msgid "A password is set"
+msgstr "[Á páššwörd íš šét ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "No password"
+msgstr "[Ñö páššwörd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+msgid "Address copied"
+msgstr "[Áddréšš çöpíéd ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pad_actions.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Control OBS"
+msgstr "[Çöñtröl ÖBŠ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
+msgstr "[Thé pádš šwítçh thé šçéñéš öf ÖBŠ áñd ÖpéñŠtéñtör föllöwš whát ÖBŠ döéš. Íñ ÖBŠ: Töölš, WébŠöçkét Šérvér Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Connection"
+msgstr "[Çöññéçtíöñ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS address"
+msgstr "[ÖBŠ áddréšš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr "[Thé WébŠöçkét šérvér öf ÖBŠ. Íñ ÖBŠ: Töölš, WébŠöçkét Šérvér Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Apply"
+msgstr "[Ápplý ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr "[ÖBŠ páššwörd ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr "[Képt íñ á fílé thát öñlý ýöü çáñ réád. Léávé ít émptý íf thé šérvér öf ÖBŠ háš ñö páššwörd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A password is saved"
+msgstr "[Á páššwörd íš šávéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Forget it"
+msgstr "[Förgét ít ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bank of the switcher"
+msgstr "[Báñk öf thé šwítçhér ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
+msgstr "[Thé pádš öf thíš báñk šwítçh thé šçéñéš öf ÖBŠ. Á pád öñ áír íš lít, íñ štüdíö mödé á pád íñ prévíéw íš grééñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "On air"
+msgstr "[Öñ áír ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Preview"
+msgstr "[Prévíéw ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Off air"
+msgstr "[Öff áír ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Takes the preview on air"
+msgstr "[Tákéš thé prévíéw öñ áír ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Test"
+msgstr "[Téšt ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Take pad"
+msgstr "[Táké pád ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
+msgstr "[Íñ štüdíö mödé á pád pütš á šçéñé íñ prévíéw, áñd thíš pád pütš thé prévíéw öñ áír. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Transition"
+msgstr "[Tráñšítíöñ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Cut"
+msgstr "[Çüt ñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr "[Fádé ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Duration of the fade"
+msgstr "[Dürátíöñ öf thé fádé ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
+#, rust-format
+msgid "Pads"
+msgstr "[Pádš ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Set up the pads"
+msgstr "[Šét üp thé pádš ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make the empty pads trigger pads"
+msgstr "[Máké thé émptý pádš tríggér pádš ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr "[Líght thé pádš áš thé šçéñé öñ áír ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr "[Thé pád öñ áír türñš réd áñd thé öñé íñ prévíéw grééñ. Thé çölöürš çömé báçk whéñ ýöü türñ thíš öff ör qüít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
+msgstr "[Thé völümé öf thíš vírtüál fádér mövéš thé völümé öf thé íñpüt öf ÖBŠ. Á fádér öf thé çöñšölé íš ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
+msgstr "[Ñöthíñg íš šéñt üñtíl ýöü préšš thíš kéý. Thé máíñ míx öf thé çöñšölé göéš tö thé šérvér, éñçödéd öñ thíš çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air"
+msgstr "[Gö öñ áír ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Where do you stream?"
+msgstr "[Whéré dö ýöü štréám? ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "AzuraCast"
+msgstr "[ÁžüráÇášt ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Icecast"
+msgstr "[Íçéçášt ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "SHOUTcast"
+msgstr "[ŠHÖÜTçášt ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Paste the address you were given"
+msgstr "[Pášté thé áddréšš ýöü wéré gívéñ ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
+msgstr "[För éxámplé íçéçášt://šöürçé:páššwörd@rádíö.éxámplé:8000/lívé, šhöütçášt://rádíö.éxámplé:8000 ör thé áddréšš öf ýöür ÁžüráÇášt štátíöñ. Thé fíéldš bélöw áré fílléd íñ för ýöü. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Fill in"
+msgstr "[Fíll íñ ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast address"
+msgstr "[ÁžüráÇášt áddréšš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast API key"
+msgstr "[ÁžüráÇášt ÁPÍ kéý ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
+msgstr "[Mádé íñ ÁžüráÇášt, üñdér ýöür áççöüñt, ÁPÍ kéýš. Képt íñ á fílé thát öñlý ýöü çáñ réád. Ít líštš ýöür štátíöñš áñd ñöthíñg möré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A key is saved"
+msgstr "[Á kéý íš šávéd ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "No key"
+msgstr "[Ñö kéý ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Your stations"
+msgstr "[Ýöür štátíöñš ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Find my stations"
+msgstr "[Fíñd mý štátíöñš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Station"
+msgstr "[Štátíöñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Format"
+msgstr "[Förmát ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The mount points of the station. The stream takes the format of the one you choose."
+msgstr "[Thé möüñt pöíñtš öf thé štátíöñ. Thé štréám tákéš thé förmát öf thé öñé ýöü çhööšé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ account"
+msgstr "[DJ áççöüñt ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
+msgstr "[Íñ ÁžüráÇášt, öpéñ thé štátíöñ, théñ Štréámérš/DJš, áñd ádd áñ áççöüñt. Ítš ñámé áñd páššwörd gö héré: ÁžüráÇášt döéš ñöt lét áñýöñé réád thé páššwörd báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the DJ account"
+msgstr "[Ñámé öf thé DJ áççöüñt ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ password"
+msgstr "[DJ páššwörd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Server address"
+msgstr "[Šérvér áddréšš ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr "[Pört ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mount point"
+msgstr "[Möüñt pöíñt ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Password"
+msgstr "[Páššwörd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The password the server gives to a source. Kept in a file that only you can read."
+msgstr "[Thé páššwörd thé šérvér gívéš tö á šöürçé. Képt íñ á fílé thát öñlý ýöü çáñ réád. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Stream number"
+msgstr "[Štréám ñümbér ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
+msgstr "[Á ŠHÖÜTçášt 2 šérvér çáñ höld šévérál štréámš. Thé fíršt öñé íš ñümbér 1. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Test the connection"
+msgstr "[Téšt thé çöññéçtíöñ ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
+msgstr "[Öpéñš thé çöññéçtíöñ tö thé šérvér áñd çlöšéš ít át öñçé. Ñöthíñg íš bröádçášt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Testing…"
+msgstr "[Téštíñg… ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr "[Šhöw ñámé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Sent to the server as what is playing."
+msgstr "[Šéñt tö thé šérvér áš whát íš pláýíñg. ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Audio format"
+msgstr "[Áüdíö förmát ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
+msgstr "[MP3 pláýš évérýwhéré áñd évérý šérvér tákéš ít. Öpüš šöüñdš béttér át á löw bít ráté büt öñlý Íçéçášt tákéš ít. ÁÁÇ ñéédš á šérvér thát tákéš ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bit rate"
+msgstr "[Bít ráté ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Source user"
+msgstr "[Šöürçé üšér ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Almost every Icecast server uses “source”."
+msgstr "[Álmöšt évérý Íçéçášt šérvér üšéš “šöürçé”. ñöñöé ñöÿñö ñöéñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "How to connect"
+msgstr "[Höw tö çöññéçt ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
+msgstr "[Áütömátíç tríéš thé wáý öf Íçéçášt 2.4 áñd látér, théñ thé öldér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Automatic"
+msgstr "[Áütömátíç ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast version"
+msgstr "[ŠHÖÜTçášt véršíöñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Found out from the server when you test the connection. Choose it here if that fails."
+msgstr "[Föüñd öüt fröm thé šérvér whéñ ýöü téšt thé çöññéçtíöñ. Çhööšé ít héré íf thát fáílš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Not known"
+msgstr "[Ñöt kñöwñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Administrator password"
+msgstr "[Ádmíñíštrátör páššwörd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
+msgstr "[ŠHÖÜTçášt 2 kéépš ít ápárt fröm thé šöürçé páššwörd. Ít íš ñéédéd tö šéñd whát íš pláýíñg. Léávé ít émptý tö üšé thé šöürçé páššwörd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the server"
+msgstr "[Ñámé öf thé šérvér ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Radio name"
+msgstr "[Rádíö ñámé ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Description"
+msgstr "[Déšçríptíöñ ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Genre"
+msgstr "[Géñré ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Website"
+msgstr "[Wébšíté ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "List in the public directory"
+msgstr "[Líšt íñ thé püblíç díréçtörý ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "This server"
+msgstr "[Thíš šérvér ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "[Šávé ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Add another server"
+msgstr "[Ádd áñöthér šérvér ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr "[Édít ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Remove"
+msgstr "[Rémövé ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What is streamed"
+msgstr "[Whát íš štréáméd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The main mix of the console, or a mix made on this computer from its channels."
+msgstr "[Thé máíñ míx öf thé çöñšölé, ör á míx mádé öñ thíš çömpütér fröm ítš çháññélš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr "[Gö öñ áír whéñ thé çöñšölé štártš réçördíñg ñöñöé ñöÿñö ñöéñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr "[Šhöw thé ñámé öf thé šöüñd thát pláýš ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr "[Thé ñámé öf thé šöüñd öf thé šöüñdböárd thát pláýš íš šéñt áš whát íš pláýíñg, théñ thé šhöw ñámé çöméš báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Where does the sound go on the radio?"
+msgstr "[Whéré döéš thé šöüñd gö öñ thé rádíö? ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "What does the network see?"
+msgstr "[Whát döéš thé ñétwörk šéé? ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Which mixes does this computer make?"
+msgstr "[Whíçh míxéš döéš thíš çömpütér máké? ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "What does OBS follow?"
+msgstr "[Whát döéš ÖBŠ föllöw? ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Who is on the call?"
+msgstr "[Whö íš öñ thé çáll? ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Radio"
+msgstr "[Rádíö ñöñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Local network"
+msgstr "[Löçál ñétwörk ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+#, rust-format
+msgid "Mixes"
+msgstr "[Míxéš ñöñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS"
+msgstr "[ÖBŠ ñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Guests"
+msgstr "[Güéštš ñöñöé]"
+
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
@@ -281,12 +904,6 @@ msgstr "[Kéép thé fádérš áš théý áré árráñgéd ñöw üñdér á 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Name of the arrangement"
 msgstr "[Ñámé öf thé árráñgéméñt ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-msgid "Save"
-msgstr "[Šávé ñöñ]"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "As on a new console"
@@ -354,12 +971,6 @@ msgstr "[Ñöthíñg çháñgéš ýét. ñöñöé ñö]"
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Start again"
 msgstr "[Štárt ágáíñ ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-msgid "Apply"
-msgstr "[Ápplý ñöñö]"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels.slint
@@ -445,13 +1056,6 @@ msgstr "[Éfféçtš ñöñöé ñ]"
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{} on"
 msgstr "[{} öñ ñö]"
-
-#: crates/ui/ui/pages/channels/chain.slint
-#: crates/ui/ui/pages/mixes/matrix.slint
-#: crates/ui/ui/pages/mixes/outputs.slint
-#, rust-format
-msgid "Off"
-msgstr "[Öff ñö]"
 
 #: crates/ui/ui/pages/channels/colour.slint
 msgid "Colour of channel {}"
@@ -884,11 +1488,6 @@ msgid "Undo"
 msgstr "[Üñdö ñöñ]"
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Remove"
-msgstr "[Rémövé ñöñöé]"
-
-#: crates/ui/ui/pages/computer/capture.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Remove {}"
 msgstr "[Rémövé {} ñöñöé]"
@@ -1071,112 +1670,6 @@ msgstr "[Šöürçéš földér ñöñöé]"
 msgid "Open the sound settings"
 msgstr "[Öpéñ thé šöüñd šéttíñgš ñöñöé ñöÿ]"
 
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Plays on Chat and listens to USB 1 chat"
-msgstr "[Pláýš öñ Çhát áñd líštéñš tö ÜŠB 1 çhát ñöñöé ñöÿñö ñö]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Plays sound now"
-msgstr "[Pláýš šöüñd ñöw ñöñöé]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Not playing now"
-msgstr "[Ñöt pláýíñg ñöw ñöñöé]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#, rust-format
-msgid "Stop"
-msgstr "[Štöp ñöñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Use for the call"
-msgstr "[Üšé för thé çáll ñöñöé]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
-msgstr "[Ñéédš thé çöñšölé íñ dýñámíç mültítráçk mödé, šéé thé Çhéçkš táb ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Stop the call with {}"
-msgstr "[Štöp thé çáll wíth {} ñöñöé ñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Use {} for the call"
-msgstr "[Üšé {} för thé çáll ñöñöé]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "VDO.Ninja link"
-msgstr "[VDÖ.Ñíñjá líñk ñöñöé]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "My own call app"
-msgstr "[Mý öwñ çáll ápp ñöñöé]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Invite a guest"
-msgstr "[Íñvíté á güéšt ñöñöé]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
-msgstr "[VDÖ.Ñíñjá íš á fréé áñd öpéñ šöürçé šérvíçé thát pütš twö bröwšérš íñ çöñtáçt. Ýöür güéšt öñlý ñéédš thé líñk: ñö áççöüñt, ñöthíñg tö íñštáll. Thé vöíçéš gö fröm bröwšér tö bröwšér, VDÖ.Ñíñjá'š šérvérš öñlý hélp thém fíñd éáçh öthér. RØDÉ'š ÇállMé íš ñöt üšéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
-msgstr "[Thé ñámé öf thé rööm íš thé öñlý šéçrét: áñýöñé whö háš thé líñk çáñ jöíñ. Šháré ít öñlý wíth ýöür güéšt, áñd préšš Ñéw rööm för áñöthér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Link for your guest"
-msgstr "[Líñk för ýöür güéšt ñöñöé ñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Copy"
-msgstr "[Çöpý ñöñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Link copied"
-msgstr "[Líñk çöpíéd ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "New room"
-msgstr "[Ñéw rööm ñöñöé ñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
-msgstr "[Ýöür öwñ líñk íš öpéñ íñ ýöür bröwšér. Állöw ítš míçröphöñé, théñ šéñd thát bröwšér tö thé çöñšölé bélöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Your own call application"
-msgstr "[Ýöür öwñ çáll ápplíçátíöñ ñöñöé ñöÿñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
-msgstr "[Díšçörd, Žööm, Jítší, ör á phöñé çöññéçtéd thröügh Blüétööth: çhööšé thé ápplíçátíöñ bélöw. ÖpéñŠtéñtör öñlý döéš thé röütíñg; thé çáll ítšélf štáýš íñ thát ápplíçátíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Send the call to the console"
-msgstr "[Šéñd thé çáll tö thé çöñšölé ñöñöé ñöÿñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
-msgstr "[Thé ápplíçátíöñ pláýš öñ thé Çhát çháññél, šö thé güéšt íš héárd öñ thé çöñšölé, áñd ít líštéñš tö ÜŠB 1 çhát, whíçh íš évérýthíñg éxçépt thé güéšt. Thé güéšt héárš évérýöñé büt thémšélvéš. Öthér ápplíçátíöñš áré ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
-msgstr "[Ñö bröwšér háš šöüñd ýét. Öpéñ ýöür líñk áñd állöw ítš míçröphöñé: thé bröwšér áppéárš héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "Several browsers have sound. Choose the one that has your link."
-msgstr "[Šévérál bröwšérš hávé šöüñd. Çhööšé thé öñé thát háš ýöür líñk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
-
-#: crates/ui/ui/pages/computer/guests.slint
-msgid "No application has sound yet. Start your call: it appears here."
-msgstr "[Ñö ápplíçátíöñ háš šöüñd ýét. Štárt ýöür çáll: ít áppéárš héré. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
-
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -1275,11 +1768,6 @@ msgid "A preset sends each kind of application to its own channel. You see the r
 msgstr "[Á préšét šéñdš éáçh kíñd öf ápplíçátíöñ tö ítš öwñ çháññél. Ýöü šéé thé réšült béföré áñýthíñg mövéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Preview"
-msgstr "[Prévíéw ñöñöé ñ]"
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Preview {}"
 msgstr "[Prévíéw {} ñöñöé ñ]"
 
@@ -1321,13 +1809,6 @@ msgstr "[Thé çöñšölé háš ñö fádér tö táké á míçröphöñé fr
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Remove background noise from the microphones"
 msgstr "[Rémövé báçkgröüñd ñöíšé fröm thé míçröphöñéš ñöñöé ñöÿñö ñöéñö ÿ]"
-
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/pages/pads/tiles.slint
-#, rust-format
-msgid "Pads"
-msgstr "[Pádš ñöñ]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Add the sound pads, without cleaning them"
@@ -1442,20 +1923,12 @@ msgid "What does each application hear?"
 msgstr "[Whát döéš éáçh ápplíçátíöñ héár? ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Who is on the call?"
-msgstr "[Whö íš öñ thé çáll? ñöñöé ñ]"
-
-#: crates/ui/ui/pages/computer.slint
 msgid "What stands in the way?"
 msgstr "[Whát štáñdš íñ thé wáý? ñöñöé ñö]"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Playback"
 msgstr "[Pláýbáçk ñöñöé ñ]"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Guests"
-msgstr "[Güéštš ñöñöé]"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Details"
@@ -2190,13 +2663,6 @@ msgstr "[Whéré tö gö ñéxt ñöñöé]"
 #: crates/ui/ui/pages/guide.slint
 msgid "Shape each voice: gain, compressor and equaliser."
 msgstr "[Šhápé éáçh vöíçé: gáíñ, çömpréššör áñd éqüálíšér. ñöñöé ñöÿñö ñöéñö ÿ]"
-
-#: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/shell/navigation.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Mixes"
-msgstr "[Míxéš ñöñö]"
 
 #: crates/ui/ui/pages/guide.slint
 msgid "Choose what each person hears."
@@ -3125,8 +3591,8 @@ msgid "Hide"
 msgstr "[Hídé ñöñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
-msgstr "[ÖBŠ háš tö bé öpéñ, wíth ítš WébŠöçkét šérvér öñ. Thé áddréšš áñd thé páššwörd áré íñ Šéttíñgš, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ ö]"
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
+msgstr "[ÖBŠ háš tö bé öpéñ, wíth ítš WébŠöçkét šérvér öñ. Thé áddréšš áñd thé páššwörd áré íñ Bröádçášt, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
@@ -3510,13 +3976,6 @@ msgstr "[Báñk {} pád {} ñöñöé ñ]"
 msgid "to be confirmed"
 msgstr "[tö bé çöñfírméd ñöñöé]"
 
-#: crates/ui/ui/pages/pads/options.slint
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#, rust-format
-msgid "On"
-msgstr "[Öñ ñö]"
-
 #: crates/ui/ui/pages/pads/presentation.slint
 msgid "Exit full screen"
 msgstr "[Éxít füll šçrééñ ñöñöé ñ]"
@@ -3845,11 +4304,6 @@ msgstr "[Rémövé tílé ñöñöé ñöÿ]"
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "New page"
 msgstr "[Ñéw págé ñöñöé ñ]"
-
-#: crates/ui/ui/pages/pads/soundboard.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Edit"
-msgstr "[Édít ñöñ]"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Edit tiles"
@@ -4281,11 +4735,6 @@ msgstr "[Šávé thé šöüñdš öf thíš báñk, whölé ñöñöé ñöÿñ
 #: crates/ui/ui/pages/pads.slint
 msgid "Every sound of this bank as the console holds it."
 msgstr "[Évérý šöüñd öf thíš báñk áš thé çöñšölé höldš ít. ñöñöé ñöÿñö ñöéñö ÿ]"
-
-#: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Cut"
-msgstr "[Çüt ñö]"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Save the sounds of this bank, cut at their limits"
@@ -5363,142 +5812,6 @@ msgstr "[Tö üpdáté fröm thé çöñšölé: Šéttíñgš, Šýštém, Fír
 msgid "Open RØDE Central"
 msgstr "[Öpéñ RØDÉ Çéñtrál ñöñöé ñ]"
 
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS"
-msgstr "[ÖBŠ ñö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/pad_actions.rs
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Control OBS"
-msgstr "[Çöñtröl ÖBŠ ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
-msgstr "[Thé pádš šwítçh thé šçéñéš öf ÖBŠ áñd ÖpéñŠtéñtör föllöwš whát ÖBŠ döéš. Íñ ÖBŠ: Töölš, WébŠöçkét Šérvér Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Connection"
-msgstr "[Çöññéçtíöñ ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS address"
-msgstr "[ÖBŠ áddréšš ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
-msgstr "[Thé WébŠöçkét šérvér öf ÖBŠ. Íñ ÖBŠ: Töölš, WébŠöçkét Šérvér Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS password"
-msgstr "[ÖBŠ páššwörd ñöñö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
-msgstr "[Képt íñ á fílé thát öñlý ýöü çáñ réád. Léávé ít émptý íf thé šérvér öf ÖBŠ háš ñö páššwörd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A password is saved"
-msgstr "[Á páššwörd íš šávéd ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "No password"
-msgstr "[Ñö páššwörd ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Forget it"
-msgstr "[Förgét ít ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Bank of the switcher"
-msgstr "[Báñk öf thé šwítçhér ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
-msgstr "[Thé pádš öf thíš báñk šwítçh thé šçéñéš öf ÖBŠ. Á pád öñ áír íš lít, íñ štüdíö mödé á pád íñ prévíéw íš grééñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/api/remote.rs
-#, rust-format
-msgid "On air"
-msgstr "[Öñ áír ñöñö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Off air"
-msgstr "[Öff áír ñöñöé]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Takes the preview on air"
-msgstr "[Tákéš thé prévíéw öñ áír ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Test"
-msgstr "[Téšt ñöñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Take pad"
-msgstr "[Táké pád ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
-msgstr "[Íñ štüdíö mödé á pád pütš á šçéñé íñ prévíéw, áñd thíš pád pütš thé prévíéw öñ áír. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Transition"
-msgstr "[Tráñšítíöñ ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade"
-msgstr "[Fádé ñöñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Duration of the fade"
-msgstr "[Dürátíöñ öf thé fádé ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Set up the pads"
-msgstr "[Šét üp thé pádš ñöñöé]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "Make the empty pads trigger pads"
-msgstr "[Máké thé émptý pádš tríggér pádš ñöñöé ñöÿñö ñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Light the pads as the scene on air"
-msgstr "[Líght thé pádš áš thé šçéñé öñ áír ñöñöé ñöÿñö ñ]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
-msgstr "[Thé pád öñ áír türñš réd áñd thé öñé íñ prévíéw grééñ. Thé çölöürš çömé báçk whéñ ýöü türñ thíš öff ör qüít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
-
-#: crates/ui/ui/pages/settings/obs.slint
-msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
-msgstr "[Thé völümé öf thíš vírtüál fádér mövéš thé völümé öf thé íñpüt öf ÖBŠ. Á fádér öf thé çöñšölé íš ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
-
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
@@ -5738,11 +6051,6 @@ msgid "Choose the keys"
 msgstr "[Çhööšé thé kéýš ñöñöé]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "No key"
-msgstr "[Ñö kéý ñöñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Command line"
 msgstr "[Çömmáñd líñé ñöñö]"
 
@@ -5761,12 +6069,8 @@ msgid "Copied"
 msgstr "[Çöpíéd ñöñöé]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A password is set"
-msgstr "[Á páššwörd íš šét ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Address copied"
-msgstr "[Áddréšš çöpíéd ñöñöé]"
+msgid "Open Broadcast"
+msgstr "[Öpéñ Bröádçášt ñöñöé]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5902,6 +6206,10 @@ msgstr "[Páíréd dévíçéš ñöñöé]"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Forget the paired devices"
 msgstr "[Förgét thé páíréd dévíçéš ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Sharing on the local network and the software mixes moved to the Broadcast page."
+msgstr "[Šháríñg öñ thé löçál ñétwörk áñd thé šöftwáré míxéš mövéd tö thé Bröádçášt págé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/shows/library.slint
@@ -6156,289 +6464,6 @@ msgstr "[92 h léft ñöñö]"
 msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
 msgstr "[Šéñdš ñöthíñg büt áñ ördíñárý réqüéšt tö öpéñštéñtör.báptgöššé.éü, öñçé á dáý át möšt. Šáýš šöméthíñg öñlý whéñ théré íš á ñéw véršíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
 
-#: crates/ui/ui/pages/settings/streaming.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Streaming"
-msgstr "[Štréámíñg ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
-msgstr "[Ñöthíñg íš šéñt üñtíl ýöü préšš thíš kéý. Thé máíñ míx öf thé çöñšölé göéš tö thé šérvér, éñçödéd öñ thíš çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Go on air"
-msgstr "[Gö öñ áír ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Where do you stream?"
-msgstr "[Whéré dö ýöü štréám? ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "AzuraCast"
-msgstr "[ÁžüráÇášt ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/streaming/azuracast.rs
-#: app/src/streaming/mod.rs
-#, rust-format
-msgid "Icecast"
-msgstr "[Íçéçášt ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/streaming/azuracast.rs
-#, rust-format
-msgid "SHOUTcast"
-msgstr "[ŠHÖÜTçášt ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Paste the address you were given"
-msgstr "[Pášté thé áddréšš ýöü wéré gívéñ ñöñöé ñöÿñö ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
-msgstr "[För éxámplé íçéçášt://šöürçé:páššwörd@rádíö.éxámplé:8000/lívé, šhöütçášt://rádíö.éxámplé:8000 ör thé áddréšš öf ýöür ÁžüráÇášt štátíöñ. Thé fíéldš bélöw áré fílléd íñ för ýöü. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöé]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Fill in"
-msgstr "[Fíll íñ ñöñöé]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "AzuraCast address"
-msgstr "[ÁžüráÇášt áddréšš ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "AzuraCast API key"
-msgstr "[ÁžüráÇášt ÁPÍ kéý ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
-msgstr "[Mádé íñ ÁžüráÇášt, üñdér ýöür áççöüñt, ÁPÍ kéýš. Képt íñ á fílé thát öñlý ýöü çáñ réád. Ít líštš ýöür štátíöñš áñd ñöthíñg möré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A key is saved"
-msgstr "[Á kéý íš šávéd ñöñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Your stations"
-msgstr "[Ýöür štátíöñš ñöñöé]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Find my stations"
-msgstr "[Fíñd mý štátíöñš ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Station"
-msgstr "[Štátíöñ ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Format"
-msgstr "[Förmát ñöñöé]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
-msgstr "[Thé möüñt pöíñtš öf thé štátíöñ. Thé štréám tákéš thé förmát öf thé öñé ýöü çhööšé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "DJ account"
-msgstr "[DJ áççöüñt ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
-msgstr "[Íñ ÁžüráÇášt, öpéñ thé štátíöñ, théñ Štréámérš/DJš, áñd ádd áñ áççöüñt. Ítš ñámé áñd páššwörd gö héré: ÁžüráÇášt döéš ñöt lét áñýöñé réád thé páššwörd báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Name of the DJ account"
-msgstr "[Ñámé öf thé DJ áççöüñt ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "DJ password"
-msgstr "[DJ páššwörd ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Server address"
-msgstr "[Šérvér áddréšš ñöñöé]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr "[Pört ñöñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Mount point"
-msgstr "[Möüñt pöíñt ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Password"
-msgstr "[Páššwörd ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The password the server gives to a source. Kept in a file that only you can read."
-msgstr "[Thé páššwörd thé šérvér gívéš tö á šöürçé. Képt íñ á fílé thát öñlý ýöü çáñ réád. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Stream number"
-msgstr "[Štréám ñümbér ñöñöé]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
-msgstr "[Á ŠHÖÜTçášt 2 šérvér çáñ höld šévérál štréámš. Thé fíršt öñé íš ñümbér 1. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Test the connection"
-msgstr "[Téšt thé çöññéçtíöñ ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
-msgstr "[Öpéñš thé çöññéçtíöñ tö thé šérvér áñd çlöšéš ít át öñçé. Ñöthíñg íš bröádçášt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Testing…"
-msgstr "[Téštíñg… ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show name"
-msgstr "[Šhöw ñámé ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "[Šéñt tö thé šérvér áš whát íš pláýíñg. ñöñöé ñöÿñö ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Audio format"
-msgstr "[Áüdíö förmát ñöñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
-msgstr "[MP3 pláýš évérýwhéré áñd évérý šérvér tákéš ít. Öpüš šöüñdš béttér át á löw bít ráté büt öñlý Íçéçášt tákéš ít. ÁÁÇ ñéédš á šérvér thát tákéš ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Bit rate"
-msgstr "[Bít ráté ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Source user"
-msgstr "[Šöürçé üšér ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Almost every Icecast server uses “source”."
-msgstr "[Álmöšt évérý Íçéçášt šérvér üšéš “šöürçé”. ñöñöé ñöÿñö ñöéñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "How to connect"
-msgstr "[Höw tö çöññéçt ñöñöé]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
-msgstr "[Áütömátíç tríéš thé wáý öf Íçéçášt 2.4 áñd látér, théñ thé öldér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Automatic"
-msgstr "[Áütömátíç ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "SHOUTcast version"
-msgstr "[ŠHÖÜTçášt véršíöñ ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Found out from the server when you test the connection. Choose it here if that fails."
-msgstr "[Föüñd öüt fröm thé šérvér whéñ ýöü téšt thé çöññéçtíöñ. Çhööšé ít héré íf thát fáílš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Not known"
-msgstr "[Ñöt kñöwñ ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Administrator password"
-msgstr "[Ádmíñíštrátör páššwörd ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
-msgstr "[ŠHÖÜTçášt 2 kéépš ít ápárt fröm thé šöürçé páššwörd. Ít íš ñéédéd tö šéñd whát íš pláýíñg. Léávé ít émptý tö üšé thé šöürçé páššwörd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Name of the server"
-msgstr "[Ñámé öf thé šérvér ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Radio name"
-msgstr "[Rádíö ñámé ñöñöé ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Description"
-msgstr "[Déšçríptíöñ ñöñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Genre"
-msgstr "[Géñré ñöñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Website"
-msgstr "[Wébšíté ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "List in the public directory"
-msgstr "[Líšt íñ thé püblíç díréçtörý ñöñöé ñöÿñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "This server"
-msgstr "[Thíš šérvér ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "Add another server"
-msgstr "[Ádd áñöthér šérvér ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "What is streamed"
-msgstr "[Whát íš štréáméd ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The main mix of the console, or a mix made on this computer from its channels."
-msgstr "[Thé máíñ míx öf thé çöñšölé, ör á míx mádé öñ thíš çömpütér fröm ítš çháññélš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Go on air when the console starts recording"
-msgstr "[Gö öñ áír whéñ thé çöñšölé štártš réçördíñg ñöñöé ñöÿñö ñöéñ]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show the name of the sound that plays"
-msgstr "[Šhöw thé ñámé öf thé šöüñd thát pláýš ñöñöé ñöÿñö ñö]"
-
-#: crates/ui/ui/pages/settings/streaming.slint
-msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
-msgstr "[Thé ñámé öf thé šöüñd öf thé šöüñdböárd thát pláýš íš šéñt áš whát íš pláýíñg, théñ thé šhöw ñámé çöméš báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
-
 #: crates/ui/ui/pages/settings/update.slint
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -6477,12 +6502,26 @@ msgid "OpenStentor"
 msgstr "[ÖpéñŠtéñtör ñöñö]"
 
 #: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Streaming"
+msgstr "[Štréámíñg ñöñöé ñö]"
+
+#: crates/ui/ui/pages/settings.slint
 msgid "Its settings appear here once it is connected. The settings of OpenStentor are in the list, below the console."
 msgstr "[Ítš šéttíñgš áppéár héré öñçé ít íš çöññéçtéd. Thé šéttíñgš öf ÖpéñŠtéñtör áré íñ thé líšt, bélöw thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
 
 #: crates/ui/ui/pages/settings.slint
 msgid "Open the settings of OpenStentor"
 msgstr "[Öpéñ thé šéttíñgš öf ÖpéñŠtéñtör ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Scene switching and tally moved to the OBS tab of the Broadcast page."
+msgstr "[Šçéñé šwítçhíñg áñd tállý mövéd tö thé ÖBŠ táb öf thé Bröádçášt págé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Radio streaming moved to the Radio tab of the Broadcast page."
+msgstr "[Rádíö štréámíñg mövéd tö thé Rádíö táb öf thé Bröádçášt págé. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
 #: crates/ui/ui/pages/settings.slint
 msgid "No setting found"
@@ -7272,6 +7311,11 @@ msgid "Shows"
 msgstr "[Šhöwš ñöñö]"
 
 #: crates/ui/ui/shell/navigation.slint
+msgctxt "Sidebar page"
+msgid "Broadcast"
+msgstr "[Bröádçášt ñöñöé ñö]"
+
+#: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
 msgstr "[Íñtérfáçé ñöñöé ñö]"
 
@@ -7352,13 +7396,13 @@ msgstr "[ÖBŠ íš ñöt áñšwéríñg át {address}. Íñ ÖBŠ, Töölš, W
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS asks for a password. Enter it in Settings, OBS."
-msgstr "[ÖBŠ áškš för á páššwörd. Éñtér ít íñ Šéttíñgš, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿ]"
+msgid "OBS asks for a password. Enter it in Broadcast, OBS."
+msgstr "[ÖBŠ áškš för á páššwörd. Éñtér ít íñ Bröádçášt, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS refused the password. Check it in Settings, OBS."
-msgstr "[ÖBŠ réfüšéd thé páššwörd. Çhéçk ít íñ Šéttíñgš, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿ]"
+msgid "OBS refused the password. Check it in Broadcast, OBS."
+msgstr "[ÖBŠ réfüšéd thé páššwörd. Çhéçk ít íñ Bröádçášt, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñ]"
 
 #: app/src/api/obs.rs
 #, rust-format

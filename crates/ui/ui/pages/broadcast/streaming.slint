@@ -1,5 +1,5 @@
 import { Theme, Ui, Button, ButtonKind, Segmented, Select, TextField, Lamp, Legend } from "../../components.slint";
-import { Row, ToggleRow, SectionTitle } from "parts.slint";
+import { Row, ToggleRow } from "../settings/parts.slint";
 
 /// A server the stream goes to, and what it is doing.
 export struct StreamRow {
@@ -105,10 +105,6 @@ component FieldRow inherits Row {
 /// Sending the main mix of the console to a radio server: Icecast, SHOUTcast or AzuraCast.
 export component StreamingSection inherits VerticalLayout {
     spacing: 0px;
-    SectionTitle {
-        text: @tr("Streaming");
-    }
-
     Row {
         key: "streaming-go";
         label: @tr("On air");

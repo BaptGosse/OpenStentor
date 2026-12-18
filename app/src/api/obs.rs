@@ -288,10 +288,10 @@ impl Failure {
                 address = address
             ),
             Failure::PasswordNeeded => {
-                tr!("OBS asks for a password. Enter it in Settings, OBS.")
+                tr!("OBS asks for a password. Enter it in Broadcast, OBS.")
             }
             Failure::WrongPassword => {
-                tr!("OBS refused the password. Check it in Settings, OBS.")
+                tr!("OBS refused the password. Check it in Broadcast, OBS.")
             }
             Failure::SceneMissing(scene) => {
                 tr!("OBS has no scene called “{scene}”.", scene = scene)

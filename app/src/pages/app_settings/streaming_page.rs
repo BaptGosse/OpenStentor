@@ -448,7 +448,7 @@ pub fn api_start(destination: Option<&Pick>, local: bool) -> Result<(), ApiError
             return Err(wrong_state("the stream is already running; stop it first"));
         }
         if e.setup.destinations.is_empty() {
-            return Err(wrong_state("no destination is set up: add a server in Settings, Streaming"));
+            return Err(wrong_state("no destination is set up: add a server in Broadcast, Radio"));
         }
         e.start_only(only.as_deref());
         if e.streamer.is_none() {
