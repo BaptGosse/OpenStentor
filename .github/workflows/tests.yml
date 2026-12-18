@@ -21,7 +21,7 @@ jobs:
   static:
     name: Static checks
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,7 +50,7 @@ jobs:
       - name: Add swap, clippy on the interface needs more memory than the machine has
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
-          size=$(( free / 2 > 10 ? 10 : free / 2 ))
+          size=$(( free / 2 > 14 ? 14 : free / 2 ))
           sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
           sudo mkswap /more-swap && sudo swapon /more-swap
       - run: bun install --frozen-lockfile
@@ -104,7 +104,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
-          size=$(( free / 2 > 10 ? 10 : free / 2 ))
+          size=$(( free / 2 > 14 ? 14 : free / 2 ))
           sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
           sudo mkswap /more-swap && sudo swapon /more-swap
       - name: Run the tests with coverage
@@ -172,7 +172,8 @@ jobs:
   e2e:
     name: Demo mode
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The first build of the application without a cache takes most of an hour.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,6 +191,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
+      - name: Add swap, the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 14 ? 14 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
       - run: cargo build -p openstentor --locked
       - run: bun install --frozen-lockfile
         working-directory: site

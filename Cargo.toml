@@ -47,6 +47,10 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# The interface is generated code: its debug information made the test builds run out of memory.
+[profile.dev.package.openstentor-ui]
+debug = false
+
 [profile.fast]
 inherits = "release"
 lto = false
