@@ -147,10 +147,8 @@ fn title(show: &ShowInfo) -> String {
         ShowKind::ConnectionBackup => tr!("{name}, when connected", name = show.name),
         ShowKind::SafetyBackup => {
             let restored = show.notes.split('"').nth(1);
-            restored.map_or_else(
-                || tr!("Before a restore"),
-                |name| tr!("Before restoring {name}", name = name),
-            )
+            restored
+                .map_or_else(|| tr!("Before a restore"), |name| tr!("Before restoring {name}", name = name))
         }
     }
 }

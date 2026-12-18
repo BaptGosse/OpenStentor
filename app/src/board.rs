@@ -698,9 +698,10 @@ impl Board {
     }
 
     fn extract(&self, member: &str, staging: &Path) -> Result<PathBuf, BoardError> {
-        let entry = self.manifest.files.iter().find(|f| f.member == member).ok_or_else(|| {
-            BoardError::Format(tr!("a pad refers to a sound that the board does not list"))
-        })?;
+        let entry =
+            self.manifest.files.iter().find(|f| f.member == member).ok_or_else(|| {
+                BoardError::Format(tr!("a pad refers to a sound that the board does not list"))
+            })?;
         let file = File::open(&self.path).map_err(|e| io_error(Doing::Open, &self.path, &e))?;
         let mut zip = zip::ZipArchive::new(io::BufReader::new(file))
             .map_err(|_| BoardError::Format(tr!("the board file cannot be read")))?;

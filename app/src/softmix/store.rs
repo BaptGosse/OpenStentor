@@ -86,11 +86,7 @@ impl Saved {
             .into_iter()
             .filter_map(|entry| {
                 let name = clean_name(&entry.name);
-                if name.is_empty()
-                    || entry.id == 0
-                    || entry.id > MOST_MIX_ID
-                    || seen.contains(&entry.id)
-                {
+                if name.is_empty() || entry.id == 0 || entry.id > MOST_MIX_ID || seen.contains(&entry.id) {
                     return None;
                 }
                 seen.push(entry.id);
