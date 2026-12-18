@@ -5375,7 +5375,7 @@ msgstr "[Thé pádš öf thíš báñk šwítçh thé šçéñéš öf ÖBŠ. Á
 
 #: crates/ui/ui/pages/settings/obs.slint
 #: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "On air"
 msgstr "[Öñ áír ñöñö]"
@@ -7700,6 +7700,16 @@ msgstr "[Thé šöüñd öf thé çöñšölé çáññöt bé réád: PípéWí
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that this computer lists it among its sound devices."
+msgstr "[Thé çöñšölé'š ÜŠB áüdíö wáš ñöt föüñd. Çöññéçt thé çöñšölé wíth ítš ÜŠB 1 çáblé áñd çhéçk thát thíš çömpütér líštš ít ámöñg ítš šöüñd dévíçéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+msgstr "[Thé çöñšölé'š ÜŠB áüdíö wáš ñöt föüñd. Çöññéçt thé çöñšölé wíth ítš ÜŠB 1 çáblé áñd çhéçk thát PípéWíré íš rüññíñg. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "[théré íš ñöthíñg tö réçörd ñöñöé ñöÿñ]"
 
@@ -9582,6 +9592,11 @@ msgstr "[Ádd á šérvér fíršt: fíll íñ thé áddréšš áñd thé páš
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Not on air"
+msgstr "[Ñöt öñ áír ñöñöé ñ]"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Find your stations and choose one first."
 msgstr "[Fíñd ýöür štátíöñš áñd çhööšé öñé fíršt. ñöñöé ñöÿñö ñöé]"
 
@@ -9606,11 +9621,6 @@ msgstr[1] "[{n} štátíöñš föüñd. ñöñöé ñ]"
 #, rust-format
 msgid "An Opus stream carries its own title: the server cannot be told what is playing while it runs."
 msgstr "[Áñ Öpüš štréám çárríéš ítš öwñ títlé: thé šérvér çáññöt bé töld whát íš pláýíñg whílé ít rüñš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
-
-#: app/src/pages/app_settings/streaming_page.rs
-#, rust-format
-msgid "Not on air"
-msgstr "[Ñöt öñ áír ñöñöé ñ]"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -9778,6 +9788,11 @@ msgstr "[Íçöñ šhöwñ íñ thé ñötífíçátíöñ áréá ñöñöé ñ
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr "[Thé kéýš çöüld ñöt bé šávéd: {error} ñöñöé ñöÿñö ñ]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Looking for the notification area"
 msgstr "[Löökíñg för thé ñötífíçátíöñ áréá ñöñöé ñöÿñö ñö]"
 
@@ -9827,11 +9842,6 @@ msgstr "[Thé çöñšölé'š MÍDÍ pört wáš ñöt föüñd. Íš ít plüg
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "[Ñöthíñg wáš réçéívéd. Šét á pád öf thé çöñšölé tö šéñd á MÍDÍ ñöté, théñ trý ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The keys could not be saved: {error}"
-msgstr "[Thé kéýš çöüld ñöt bé šávéd: {error} ñöñöé ñöÿñö ñ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -11383,14 +11393,8 @@ msgstr "[Íñštáll ffmpég tö éxpört MP3, ÁÁÇ, FLÁÇ áñd Öpüš, ör
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
-msgstr "[Réçördíñg thé çöñšölé'š šöüñd öñ thíš çömpütér ñéédš PípéWíré: ÖpéñŠtéñtör döéš ít öñ Líñüx öñlý för ñöw. Thé çöñšölé çáñ réçörd öñ ítš çárd, áñd thé fíléš áré çöpíéd fröm théré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñ]"
-
-#: app/src/pages/files.rs
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
-msgstr "[Thé çöñšölé'š ÜŠB áüdíö wáš ñöt föüñd. Çöññéçt thé çöñšölé wíth ítš ÜŠB 1 çáblé áñd çhéçk thát PípéWíré íš rüññíñg. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
+msgstr "[Réçördíñg thé çöñšölé'š šöüñd öñ thíš çömpütér íš ñöt áváíláblé öñ thíš šýštém. Thé çöñšölé çáñ réçörd öñ ítš çárd, áñd thé fíléš áré çöpíéd fröm théré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñ]"
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -12981,8 +12985,8 @@ msgstr "[Šýštém ñöñöé]"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now."
-msgstr "[Réçördíñg thé çöñšölé'š šöüñd ñéédš PípéWíré: ÖpéñŠtéñtör döéš ít öñ Líñüx öñlý för ñöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+msgid "Recording the console's sound is not available on this system."
+msgstr "[Réçördíñg thé çöñšölé'š šöüñd íš ñöt áváíláblé öñ thíš šýštém. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -13085,8 +13089,8 @@ msgstr "[Thé šöüñd çöüld ñöt bé çüt: {error} ñöñöé ñöÿñö]
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds."
-msgstr "[Réçördíñg ñéédš PípéWíré: ÖpéñŠtéñtör döéš ít öñ Líñüx öñlý för ñöw. Üñtíl théñ, réçörd íñ áñöthér prögrám áñd ádd thé fílé wíth Ádd šöüñdš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé]"
+msgid "Recording is not available on this system. Record in another program and add the file with Add sounds."
+msgstr "[Réçördíñg íš ñöt áváíláblé öñ thíš šýštém. Réçörd íñ áñöthér prögrám áñd ádd thé fílé wíth Ádd šöüñdš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -15844,6 +15848,11 @@ msgstr "[Lívé för {time} át {kbps} kbít/š ñöñöé ñöÿñ]"
 #, rust-format
 msgid "{reason}. Trying again in {seconds} s"
 msgstr "[{reason}. Trýíñg ágáíñ íñ {seconds} š ñöñöé ñöÿñö ñ]"
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Connected: the server accepted the stream. Nothing was broadcast."
+msgstr "[Çöññéçtéd: thé šérvér áççéptéd thé štréám. Ñöthíñg wáš bröádçášt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/theme.rs
 #, rust-format

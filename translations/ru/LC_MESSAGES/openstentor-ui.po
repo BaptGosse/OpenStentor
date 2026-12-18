@@ -5382,7 +5382,7 @@ msgstr "Пэды этого банка переключают сцены OBS. П
 
 #: crates/ui/ui/pages/settings/obs.slint
 #: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "On air"
 msgstr "В эфире"
@@ -7714,6 +7714,16 @@ msgstr "Не удаётся прочитать звук консоли: PipeWire
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that this computer lists it among its sound devices."
+msgstr "Звук USB консоли не найден. Подключите консоль кабелем в порт USB 1 и проверьте, что этот компьютер показывает её среди звуковых устройств."
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+msgstr "Звук USB консоли не найден. Подключите консоль кабелем в порт USB 1 и проверьте, что PipeWire запущен."
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "нечего записывать"
 
@@ -9601,6 +9611,11 @@ msgstr "Сначала добавьте сервер: введите адрес 
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Not on air"
+msgstr "Не в эфире"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Find your stations and choose one first."
 msgstr "Сначала найдите свои станции и выберите одну."
 
@@ -9626,11 +9641,6 @@ msgstr[2] "Найдено {n} станций."
 #, rust-format
 msgid "An Opus stream carries its own title: the server cannot be told what is playing while it runs."
 msgstr "Поток Opus несёт собственное название: во время трансляции серверу нельзя сообщить, что звучит."
-
-#: app/src/pages/app_settings/streaming_page.rs
-#, rust-format
-msgid "Not on air"
-msgstr "Не в эфире"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -9798,6 +9808,11 @@ msgstr "Значок в области уведомлений"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr "Не удалось сохранить ключи: {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Looking for the notification area"
 msgstr "Поиск области уведомлений"
 
@@ -9848,11 +9863,6 @@ msgstr "Порт MIDI консоли не найден. Она подключе�
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "Ничего не получено. Настройте пэд консоли на отправку ноты MIDI и повторите."
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The keys could not be saved: {error}"
-msgstr "Не удалось сохранить ключи: {error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -11417,14 +11427,8 @@ msgstr "Установите ffmpeg, чтобы экспортировать MP3
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
-msgstr "Для записи звука консоли на этом компьютере нужен PipeWire: пока OpenStentor умеет это только в Linux. Консоль может записывать на свою карту, а файлы копируются оттуда."
-
-#: app/src/pages/files.rs
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
-msgstr "Звук USB консоли не найден. Подключите консоль кабелем в порт USB 1 и проверьте, что PipeWire запущен."
+msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
+msgstr "Запись звука консоли на этом компьютере недоступна в этой системе. Консоль может записывать на свою карту, а файлы копируются оттуда."
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -13023,8 +13027,8 @@ msgstr "Система"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now."
-msgstr "Для записи звука консоли нужен PipeWire: пока OpenStentor умеет это только в Linux."
+msgid "Recording the console's sound is not available on this system."
+msgstr "Запись звука консоли недоступна в этой системе."
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -13128,8 +13132,8 @@ msgstr "Не удалось обрезать звук: {error}"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds."
-msgstr "Для записи нужен PipeWire: пока OpenStentor умеет это только в Linux. До тех пор записывайте в другой программе и добавляйте файл кнопкой «Добавить звуки»."
+msgid "Recording is not available on this system. Record in another program and add the file with Add sounds."
+msgstr "Запись недоступна в этой системе. Запишите в другой программе и добавьте файл через «Добавить звуки»."
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -15907,6 +15911,11 @@ msgstr "В эфире {time}, {kbps} кбит/с"
 #, rust-format
 msgid "{reason}. Trying again in {seconds} s"
 msgstr "{reason}. Повтор через {seconds} с"
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Connected: the server accepted the stream. Nothing was broadcast."
+msgstr "Подключено: сервер принял поток. Ничего не транслировалось."
 
 #: app/src/theme.rs
 #, rust-format
@@ -19477,6 +19486,18 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
+#~ msgstr "Для записи звука консоли на этом компьютере нужен PipeWire: пока OpenStentor умеет это только в Linux. Консоль может записывать на свою карту, а файлы копируются оттуда."
+
+#, rust-format
+#~ msgid "Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now."
+#~ msgstr "Для записи звука консоли нужен PipeWire: пока OpenStentor умеет это только в Linux."
+
+#, rust-format
+#~ msgid "Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds."
+#~ msgstr "Для записи нужен PipeWire: пока OpenStentor умеет это только в Linux. До тех пор записывайте в другой программе и добавляйте файл кнопкой «Добавить звуки»."
 
 #, rust-format
 #~ msgid "Playing the intercom into the console is not available on this system yet"

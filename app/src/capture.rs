@@ -213,6 +213,24 @@ pub fn cannot_read() -> String {
     }
 }
 
+/// What a page says when the console's USB audio is not among the computer's sound devices.
+pub fn console_not_found() -> String {
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        tr!(
+            "The console's USB audio was not found. Connect the console with its USB 1 cable and check that this computer lists it among its sound devices."
+        )
+    } else {
+        tr!(
+            "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+        )
+    }
+}
+
+/// Whether what this computer plays can be recorded: only PipeWire can capture it for now.
+pub const fn records_computer_sound() -> bool {
+    cfg!(not(any(target_os = "macos", target_os = "windows"))) && crate::platform::RECORDS
+}
+
 /// One step of an audio source.
 pub enum Feed {
     Data(Vec<u8>),
@@ -766,6 +784,65 @@ mod tests {
             .is_err(),
             "a folder that exists is never reused"
         );
+    }
+
+    struct Feeder;
+
+    impl crate::capture_hub::Opener for Feeder {
+        fn open(
+            &self,
+            _device: &str,
+            fanout: Arc<crate::capture_hub::Fanout>,
+        ) -> Result<Box<dyn Send>, String> {
+            let stop = Arc::new(AtomicBool::new(false));
+            let flag = stop.clone();
+            let worker = thread::spawn(move || {
+                let mut frame = 0usize;
+                while !flag.load(Ordering::SeqCst) && !fanout.ended() {
+                    let mut block = Vec::with_capacity(480 * 20);
+                    for _ in 0..480 {
+                        block.extend((0..20).map(|c| 0.01 * (c + 1) as f32 + (frame % 7) as f32 * 1e-4));
+                        frame += 1;
+                    }
+                    fanout.push(&block);
+                    thread::sleep(Duration::from_millis(5));
+                }
+            });
+            struct Stream(Arc<AtomicBool>, Option<JoinHandle<()>>);
+            impl Drop for Stream {
+                fn drop(&mut self) {
+                    self.0.store(true, Ordering::SeqCst);
+                    if let Some(h) = self.1.take() {
+                        let _ = h.join();
+                    }
+                }
+            }
+            Ok(Box::new(Stream(stop, Some(worker))))
+        }
+    }
+
+    #[test]
+    fn every_channel_is_recorded_from_the_shared_reader_in_step_with_the_mix() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let hub = crate::capture_hub::Hub::new(Arc::new(Feeder));
+        let c = capture(20, CaptureKind::Multitrack);
+        let reader = hub.read("console").expect("reader");
+        let spec = Spec {
+            name: "Take".into(),
+            folder: base.path().join("take"),
+            channels: 20,
+            rate: 48_000,
+            tracks: plan_tracks(&c, Mode::EveryChannel, &HashMap::new()),
+        };
+        let mut recorder = Recorder::start(spec, Box::new(reader)).expect("start");
+        thread::sleep(Duration::from_millis(500));
+        let done = recorder.stop();
+        assert_eq!(done.ended, Some(Ended::Stopped));
+        assert_eq!(done.files.len(), 10);
+        let frames: Vec<u64> = done.files.iter().map(|f| audio::info(f).expect("valid").frames()).collect();
+        assert!(frames[0] > 10_000, "{frames:?}");
+        assert!(frames.iter().all(|n| *n == frames[0]), "every file has the same length: {frames:?}");
+        assert_eq!(hub.streams(), 0, "the stream closes with the last reader");
     }
 
     struct Dies(u32);

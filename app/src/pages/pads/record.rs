@@ -79,9 +79,9 @@ pub struct Env {
 }
 
 impl Env {
-    /// The real computer: PipeWire on Linux, nothing to record from elsewhere.
+    /// The real computer: the console's shared sound everywhere it is read, and what the computer plays on Linux.
     pub fn system(files: &files::Env) -> Env {
-        let computer: Option<Computer> = crate::platform::RECORDS.then(|| {
+        let computer: Option<Computer> = capture::records_computer_sound().then(|| {
             let make: Computer = Arc::new(|| -> io::Result<Box<dyn AudioSource>> {
                 Ok(Box::new(PipeWire::start_command(capture::computer_command())?))
             });
@@ -178,11 +178,9 @@ pub fn choices(
     computer: bool,
 ) -> Vec<Choice> {
     let missing = if records {
-        tr!(
-            "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
-        )
+        capture::console_not_found()
     } else {
-        tr!("Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now.")
+        tr!("Recording the console's sound is not available on this system.")
     };
     let tracks = capture.map(Capture::tracks).unwrap_or_default();
     let main = tracks.iter().find(|t| t.source == Source::MainMix).copied();
@@ -1015,7 +1013,7 @@ pub fn wire_with(ui: &AppWindow, send_command: Sender, env: Env) {
         if env.records {
             SharedString::new()
         } else {
-            tr!("Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds.").into()
+            tr!("Recording is not available on this system. Record in another program and add the file with Add sounds.").into()
         },
     );
     page.set_record_max_text(
@@ -1175,7 +1173,7 @@ mod tests {
         assert!(list[1].origin.is_none() && !list[1].why.is_empty());
         assert_eq!(list[2].origin, Some(Origin::Computer));
         let elsewhere = choices(None, &HashMap::new(), false, false);
-        assert!(elsewhere.iter().all(|c| c.origin.is_none() && c.why.contains("PipeWire")), "{elsewhere:?}");
+        assert!(elsewhere.iter().all(|c| c.origin.is_none() && !c.why.is_empty()), "{elsewhere:?}");
     }
 
     #[test]

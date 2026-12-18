@@ -23,7 +23,7 @@ use openstentor_device::recordings::{
 use openstentor_device::transfer::find_program;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
-use crate::capture::{self, AudioSource, Demo, Ended, Mode, PipeWire, Recorder, Spec};
+use crate::capture::{self, AudioSource, Demo, Ended, Mode, Recorder, Spec};
 use crate::copies::{self, ID_BASE, Plan, RowState, Session, Settings, Status};
 use crate::dialogs::{Picker, Request};
 use crate::local::{self, LocalRecording, Playback};
@@ -70,7 +70,7 @@ pub struct Env {
 }
 
 impl Env {
-    /// The real computer: PipeWire, the programs found in the path, the system time zone. The
+    /// The real computer: the console's shared sound, the programs found in the path, the system time zone. The
     /// options are kept in `config`; `captures` finds the sound card of the console.
     pub fn system(sender: Sender, config: &Path, captures: Captures) -> Env {
         Env {
@@ -82,7 +82,9 @@ impl Env {
             ffmpeg: find_program("ffmpeg"),
             tz: TimeZone::system(),
             captures,
-            sources: Arc::new(|c| Ok(Box::new(PipeWire::start(c)?) as Box<dyn AudioSource>)),
+            sources: Arc::new(|c| {
+                capture::open_shared(c, capture::record_command, false).map_err(std::io::Error::other)
+            }),
             background: true,
             cache: Some(paths::cache_dir().join("waveforms")),
             demo: false,
@@ -896,9 +898,11 @@ fn push_computer(ui: &AppWindow, st: &State) {
     } else if !st.computer_blocker.is_empty() {
         st.computer_blocker.clone()
     } else if capture.is_none() && !platform::RECORDS {
-        tr!("Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there.")
+        tr!(
+            "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
+        )
     } else if capture.is_none() {
-        tr!("The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running.")
+        capture::console_not_found()
     } else {
         String::new()
     };

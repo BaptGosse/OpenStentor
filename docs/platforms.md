@@ -53,7 +53,8 @@ not supported.
 | Several consoles | yes | yes, storage refused while two are connected | same as Windows | FreeBSD: yes, storage refused while two are connected. The others: no |
 | Pad storage and SD card | udisks | written | written | FreeBSD: the pad storage when it is mounted, not the card. The others: no |
 | Level meters | PipeWire | WASAPI, written | Core Audio, written | no |
-| Recording the console's sound on the computer | PipeWire | no | no | no |
+| Recording the console's sound on the computer (Recordings page, pads, every channel in its own file) | `pw-record` | the shared `cpal` stream, written | the same through Core Audio, written | no |
+| Recording what the computer plays (pads) | `pw-record` | no | no | no |
 | Playing recordings | `pw-play` | the application itself | the application itself | `pw-play` when installed |
 | Previews | `pw-play` | the application itself | `afplay` | `pw-play` when installed |
 | Moving applications between console channels | yes | Windows settings only | not offered by macOS | no |

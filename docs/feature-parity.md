@@ -119,7 +119,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Sound pad: Replay or Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Sound pad: trim start and end, fade in and out, scrubber | both | 1.0.0 | yes (sim) | Own page. |
 | Sound pad: per-pad trim (gain) | both | 1.3.2 | yes (sim) | Trim kept across reboots since 1.4.4. |
-| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. Linux first. |
+| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. The main mix and the channels are recorded on Linux, Windows and macOS (written, to try on hardware); the computer’s own sound on Linux only. |
 | Sound pad: back-channel routing, including CallMe | both | 1.6.4 | no | |
 | Effects pad: choose one microphone channel (one per pad since 1.1.1) | both | 1.1.1 | yes (sim) | Four microphones and two wireless channels can be chosen. |
 | Effects pad: Latching or momentary | both | 1.0.0 | yes (sim) | |

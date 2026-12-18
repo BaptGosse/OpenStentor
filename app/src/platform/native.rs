@@ -16,7 +16,7 @@ pub mod midi;
 pub mod tray;
 
 /// Whether the console's USB audio can be recorded to files on this computer.
-pub const RECORDS: bool = false;
+pub const RECORDS: bool = true;
 
 /// The family the system uses for Simplified Chinese.
 pub fn chinese_font() -> Option<String> {

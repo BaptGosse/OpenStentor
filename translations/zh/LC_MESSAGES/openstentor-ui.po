@@ -5368,7 +5368,7 @@ msgstr "此组的 pad 用于切换 OBS 的场景。播出中的 pad 亮起，在
 
 #: crates/ui/ui/pages/settings/obs.slint
 #: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "On air"
 msgstr "播出中"
@@ -7686,6 +7686,16 @@ msgstr "无法读取控制台的声音：PipeWire 没有响应"
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that this computer lists it among its sound devices."
+msgstr "没有找到调音台的 USB 音频。请用 USB 1 线连接调音台，并检查这台电脑的声音设备中是否列出了它。"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+msgstr "没有找到调音台的 USB 音频。请用 USB 1 线连接调音台，并检查 PipeWire 是否在运行。"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "没有可录制的内容"
 
@@ -9563,6 +9573,11 @@ msgstr "请先添加服务器：填写地址和密码。"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Not on air"
+msgstr "未直播"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Find your stations and choose one first."
 msgstr "请先查找你的电台并选择一个。"
 
@@ -9586,11 +9601,6 @@ msgstr[0] "找到 {n} 个电台。"
 #, rust-format
 msgid "An Opus stream carries its own title: the server cannot be told what is playing while it runs."
 msgstr "Opus 流自带标题：播放期间无法告诉服务器当前播放的内容。"
-
-#: app/src/pages/app_settings/streaming_page.rs
-#, rust-format
-msgid "Not on air"
-msgstr "未直播"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -9758,6 +9768,11 @@ msgstr "在通知区域显示图标"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr "无法保存密钥：{error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Looking for the notification area"
 msgstr "正在寻找通知区域"
 
@@ -9806,11 +9821,6 @@ msgstr "没有找到调音台的 MIDI 端口。它插好了吗？"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "没有收到任何信号。请把调音台的一个音效垫设为发送 MIDI 音符，然后再试一次。"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The keys could not be saved: {error}"
-msgstr "无法保存密钥：{error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -11349,14 +11359,8 @@ msgstr "安装 ffmpeg 后才能导出 MP3、AAC、FLAC 和 Opus，或混合音�
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
-msgstr "在这台电脑上录制调音台的声音需要 PipeWire：目前 OpenStentor 只在 Linux 上支持。调音台可以录在它的存储卡上，再从那里复制文件。"
-
-#: app/src/pages/files.rs
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
-msgstr "没有找到调音台的 USB 音频。请用 USB 1 线连接调音台，并检查 PipeWire 是否在运行。"
+msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
+msgstr "此系统不支持在这台电脑上录制调音台的声音。调音台可以录制到它的卡上，文件会从那里复制过来。"
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -12939,8 +12943,8 @@ msgstr "系统"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now."
-msgstr "录制调音台的声音需要 PipeWire：目前 OpenStentor 只在 Linux 上支持。"
+msgid "Recording the console's sound is not available on this system."
+msgstr "此系统不支持录制调音台的声音。"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -13042,8 +13046,8 @@ msgstr "无法裁剪声音：{error}"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds."
-msgstr "录音需要 PipeWire：目前 OpenStentor 只在 Linux 上支持。在此之前，请用其他程序录音，再用“添加声音”添加文件。"
+msgid "Recording is not available on this system. Record in another program and add the file with Add sounds."
+msgstr "此系统不支持录音。请在其他程序中录音，然后用“添加声音”添加文件。"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -15781,6 +15785,11 @@ msgstr "已直播 {time}，{kbps} kbit/s"
 #, rust-format
 msgid "{reason}. Trying again in {seconds} s"
 msgstr "{reason}。{seconds} 秒后重试"
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Connected: the server accepted the stream. Nothing was broadcast."
+msgstr "已连接：服务器接受了该流。没有广播任何内容。"
 
 #: app/src/theme.rs
 #, rust-format
@@ -19349,6 +19358,18 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
+#~ msgstr "在这台电脑上录制调音台的声音需要 PipeWire：目前 OpenStentor 只在 Linux 上支持。调音台可以录在它的存储卡上，再从那里复制文件。"
+
+#, rust-format
+#~ msgid "Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now."
+#~ msgstr "录制调音台的声音需要 PipeWire：目前 OpenStentor 只在 Linux 上支持。"
+
+#, rust-format
+#~ msgid "Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds."
+#~ msgstr "录音需要 PipeWire：目前 OpenStentor 只在 Linux 上支持。在此之前，请用其他程序录音，再用“添加声音”添加文件。"
 
 #, rust-format
 #~ msgid "Playing the intercom into the console is not available on this system yet"

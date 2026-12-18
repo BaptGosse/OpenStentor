@@ -5374,7 +5374,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/obs.slint
 #: crates/ui/ui/pages/settings/streaming.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "On air"
 msgstr ""
@@ -7699,6 +7699,16 @@ msgstr ""
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that this computer lists it among its sound devices."
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr ""
 
@@ -9581,6 +9591,11 @@ msgstr ""
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Not on air"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Find your stations and choose one first."
 msgstr ""
 
@@ -9604,11 +9619,6 @@ msgstr[1] ""
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "An Opus stream carries its own title: the server cannot be told what is playing while it runs."
-msgstr ""
-
-#: app/src/pages/app_settings/streaming_page.rs
-#, rust-format
-msgid "Not on air"
 msgstr ""
 
 #: app/src/pages/app_settings/streaming_page.rs
@@ -9777,6 +9787,11 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Looking for the notification area"
 msgstr ""
 
@@ -9825,11 +9840,6 @@ msgstr ""
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
-msgstr ""
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The keys could not be saved: {error}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -11382,13 +11392,7 @@ msgstr ""
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
-msgstr ""
-
-#: app/src/pages/files.rs
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
 msgstr ""
 
 #: app/src/pages/files.rs
@@ -12977,7 +12981,7 @@ msgstr ""
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now."
+msgid "Recording the console's sound is not available on this system."
 msgstr ""
 
 #: app/src/pages/pads/record.rs
@@ -13081,7 +13085,7 @@ msgstr ""
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds."
+msgid "Recording is not available on this system. Record in another program and add the file with Add sounds."
 msgstr ""
 
 #: app/src/pages/pads/record.rs
@@ -15839,6 +15843,11 @@ msgstr ""
 #: app/src/streaming/session.rs
 #, rust-format
 msgid "{reason}. Trying again in {seconds} s"
+msgstr ""
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Connected: the server accepted the stream. Nothing was broadcast."
 msgstr ""
 
 #: app/src/theme.rs
