@@ -297,8 +297,33 @@ def script_load(settings):
 - Simplest: the **System, Open** action with `openstentor channel 3 mute toggle`, or
   `openstentor pad press 1 4`. Each press starts a short command that talks to the running
   application.
-- With feedback (a key that shows the mute state): Bitfocus Companion with a generic OSC or
-  WebSocket connection, using the addresses and messages below.
+- With feedback (a key that shows the mute state), levels, pad colours and the recorder time: the
+  Bitfocus Companion module, described next.
+
+### Stream Deck and control surfaces (Companion)
+
+`integrations/companion/` holds a module for [Bitfocus Companion](https://bitfocus.io/companion), which turns a Stream
+Deck (and Stream Deck+, Stream Deck Pedal, Loupedeck, X-keys, a phone or tablet, MIDI or OSC controllers) into a control
+surface for the console. It talks to the application's WebSocket, so the application must run and the WebSocket must be on
+(Settings, Remote control). Add a connection of type "OpenStentor (RØDECaster)" in Companion with the host, the port
+(9171) and the token of `~/.config/openstentor/api-token`; the console number is only needed to pin one console when
+several are connected.
+
+- **Actions**: mute and listen of a channel (on, off, toggle), the level of a virtual fader (set, step up or down; a
+  rotary key turns it), a pad (press, or hold while the key is down), the pad bank (select, next, previous), the recorder
+  (start, pause, resume, stop, marker, or one key that picks start, pause or resume), the recording player and the
+  soundboard of the computer.
+- **Feedbacks**: channel muted or listening, pad playing, bank shown, recording, paused, connected; the colour of the pad as
+  the console shows it; a level bar (peak, RMS or fader) drawn along the key.
+- **Variables**: console name, connection state, recorder state and time (`mm:ss`), current bank, and the name and mute
+  state of each channel and the name of each pad of the bank shown.
+- **Presets**: pages for Channels, Pads, Recorder and Banks to drag onto a page.
+
+The status in Companion says whether the application is reachable, whether the token was refused, and what the console is
+doing. The module reconnects by itself (1 second, doubling up to 30 seconds) and forgets what it showed while the link
+is down. What the API does not offer cannot be a key: OBS scenes, going on air, sharing the sound on the network and
+loading a show are settings of the application, not API methods. Installation and the list of what is available:
+[integrations/companion/README.md](../integrations/companion/README.md).
 
 ## WebSocket
 

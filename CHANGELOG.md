@@ -8,6 +8,11 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- A Bitfocus Companion module (`integrations/companion/`, MIT licensed) for the Stream Deck and other control surfaces: mute,
+  listen, virtual fader levels, pads (press and hold), banks and the recorder as actions; muted, listening, playing, bank,
+  recording and connection state, the pad's own colour and a level bar as feedbacks; names, mute states and the recording
+  time as variables; ready-made preset pages. It follows the application's WebSocket and reconnects by itself. See
+  docs/automation.md.
 - The network outputs, radio streaming, software mixes and the VBAN intercom work on Windows and macOS: the console's sound
   devices are read and played through the sound system, one stream shared by every output and closed with the last. The
   intercom plays into the console's output that carries the channel's name. Console devices at 44.1 kHz are said plainly (radio

@@ -1,0 +1,27 @@
+{
+	"$schema": "../node_modules/@companion-module/base/assets/manifest.schema.json",
+	"type": "connection",
+	"id": "openstentor-rodecaster",
+	"name": "openstentor-rodecaster",
+	"shortname": "OpenStentor",
+	"description": "Control a RØDECaster Pro II through OpenStentor: mutes, faders, pads, banks and recorder, with live feedback",
+	"version": "0.1.0",
+	"license": "MIT",
+	"repository": "git+https://github.com/BaptGosse/OpenStentor.git",
+	"bugs": "https://github.com/BaptGosse/OpenStentor/issues",
+	"maintainers": [
+		{
+			"name": "Baptiste Gosselin"
+		}
+	],
+	"runtime": {
+		"type": "node26",
+		"api": "nodejs-ipc",
+		"apiVersion": "0.0.0",
+		"entrypoint": "../dist/main.js"
+	},
+	"legacyIds": [],
+	"manufacturer": "RØDE",
+	"products": ["RØDECaster Pro II", "RØDECaster Duo"],
+	"keywords": ["audio", "mixer", "podcast", "streaming", "RØDECaster", "OpenStentor"]
+}

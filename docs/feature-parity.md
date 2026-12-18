@@ -274,6 +274,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream Deck control through MIDI | none (help article) | - | partial | A Stream Deck can run OpenStentor commands; it does not go through MIDI. |
+| Stream Deck plugin for the console (RØDE's own plugin) | app | - | partial | OpenStentor's Bitfocus Companion module drives mutes, virtual faders, pads, banks and the recorder with live feedback and level bars. Not covered: anything the API does not expose (OBS, streaming, shows). RØDE's own plugin was not examined, and nothing was tried on a real console. |
 | Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands, sounds and shortcuts through MIDI bindings, set from the Pads page or from Settings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
 | Command line: `save-show`, `info` | none | - | yes (sim) | Not an official feature. |
 | System tray, start at login, disconnect notifications | none | - | yes (sim) | Notifications each have their switch. GNOME shows no tray icon without its extension. |

@@ -185,7 +185,7 @@ Every control of the console can be scripted: `openstentor channel 3 mute`, `ope
 machine-readable output. A local socket (JSON-RPC) is always there for your own programs. WebSocket and OSC are
 off until you turn them on and listen on `127.0.0.1` by default, and the console's MIDI pads can start any
 command. Completions and a manual page come with it (`openstentor completions bash`, `openstentor man`).
-Everything is in [docs/automation.md](docs/automation.md), with OBS and Bitfocus Companion (Stream Deck) examples.
+Everything is in [docs/automation.md](docs/automation.md), with OBS examples and a [Bitfocus Companion module](integrations/companion/README.md) for the Stream Deck.
 
 ## Privacy
 
