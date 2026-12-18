@@ -262,7 +262,6 @@ impl Drop for Sender {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Instant;
 
     fn text(args: &[OsString]) -> String {
         args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ")
