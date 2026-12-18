@@ -26,7 +26,10 @@ pub fn offered() -> bool {
 /// Whether the keys are chosen in OpenStentor. False until [`offered`] has found the way, which never
 /// waits here.
 pub fn own_keys() -> bool {
-    ROUTE.get() == Some(&Route::Native) && native::own_keys()
+    match ROUTE.get() {
+        Some(Route::Native) => native::own_keys(),
+        _ => portal::own_keys(),
+    }
 }
 
 /// The shortcuts, in the way found.

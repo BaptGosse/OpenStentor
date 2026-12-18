@@ -5,7 +5,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::Duration;
 
-use openstentor_app::capture::{AudioSource, Demo};
+use openstentor_app::capture::{
+    AudioSource, ComputerKind, ComputerOffer, ComputerSource, Demo, computer_key,
+};
 use openstentor_app::meters::{Capture, CaptureKind};
 use openstentor_app::pages::pads::record::{self, CHOOSING, CLOSED, Env, RECORDING, REVIEWING};
 use openstentor_app::pages::pads::session;
@@ -86,9 +88,16 @@ fn window(channels: usize, folder: &Path, with_sound: bool) -> (AppWindow, Recei
         sources: Arc::new(|c: &Capture| -> std::io::Result<Box<dyn AudioSource>> {
             Ok(Box::new(Demo::new(c.channels, c.rate).after_silence(0.3)))
         }),
-        computer: Some(Arc::new(|| -> std::io::Result<Box<dyn AudioSource>> {
+        computer: Some(Arc::new(|_: Option<u64>| -> std::io::Result<Box<dyn AudioSource>> {
             Ok(Box::new(Demo::new(2, 48_000)))
         })),
+        offer: Arc::new(|| {
+            ComputerOffer::Ready(vec![ComputerSource {
+                key: computer_key(""),
+                name: String::new(),
+                kind: ComputerKind::PipeWire,
+            }])
+        }),
         folder: folder.join("takes"),
         records: true,
         room: 0,

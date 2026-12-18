@@ -1489,7 +1489,7 @@ mod tests {
                     },
                 ),
             ] {
-                state.clients.push(Client {
+                state.clients.push(super::Client {
                     id: id.into(),
                     peer: address,
                     owner: 1,
