@@ -1,0 +1,32 @@
+date: 2026-12-18
+tester: BaptGosse
+console: RØDECaster Pro II
+firmware: 1.7.7
+results:
+  - id: E14-29
+    result: passed
+    note: After a restart with the kernel parameter, `openstentor info` says "active (kernel parameter)".
+  - id: E09-30
+    result: passed
+    note: 495 ms, identical state.
+  - id: E13-30
+    result: passed
+    note: "`info` and `channels` match the console: nine faders, their sources, mutes and listening."
+  - id: E13-31
+    result: passed
+    note: Channel 3 muted then unmuted; `channels` follows both.
+  - id: E13-32
+    result: passed
+    note: V2 from 0.693 to 0.504, then back to 0.693.
+  - id: E13-33
+    result: passed
+    note: Refused with "only virtual faders (channels 7 to 9) can be moved by a program"; channel 1 unchanged.
+  - id: E13-34
+    result: passed
+    note: Bank 1, pad 2 (Applause) played; `watch --topic pad` printed active, then idle.
+  - id: E07-116
+    result: passed
+    note: "`padActive` became true while the sound played and false after it. `padProgress` was not printed by `watch`."
+  - id: E13-36
+    result: skipped
+    note: "Half done: `midi devices` finds the port of the console (/dev/snd/midiC0D0); `midi monitor` with a pad sending a note was not run."
