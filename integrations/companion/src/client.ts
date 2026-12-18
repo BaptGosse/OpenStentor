@@ -96,7 +96,8 @@ interface Pending {
 	timer: ReturnType<typeof setTimeout>
 }
 
-const TOPICS: Topic[] = ['connection', 'channel', 'pad', 'bank', 'recorder']
+const CONSOLE_TOPICS: Topic[] = ['connection', 'channel', 'pad', 'bank', 'recorder']
+const TOPICS: Topic[] = [...CONSOLE_TOPICS, 'obs', 'streaming', 'lan', 'mixes']
 
 /** One WebSocket to the application: requests with answers, events, and reconnection with backoff. */
 export class Client extends EventEmitter<ClientEvents> {
@@ -216,10 +217,18 @@ export class Client extends EventEmitter<ClientEvents> {
 
 	private async subscribe(): Promise<void> {
 		try {
-			const topics: Topic[] = this.options.metersHz > 0 ? [...TOPICS, 'meters'] : TOPICS
-			const params: Params = { topics }
-			if (this.options.metersHz > 0) params.meters_hz = Math.min(30, Math.max(1, Math.round(this.options.metersHz)))
-			await this.call('events.subscribe', params)
+			const meters = this.options.metersHz > 0
+			const params = (topics: Topic[]): Params => {
+				const all: Params = { topics: meters ? [...topics, 'meters'] : topics }
+				if (meters) all.meters_hz = Math.min(30, Math.max(1, Math.round(this.options.metersHz)))
+				return all
+			}
+			try {
+				await this.call('events.subscribe', params(TOPICS))
+			} catch (error) {
+				if (!(error instanceof ApiError) || error.dataCode !== 'invalid_params') throw error
+				await this.call('events.subscribe', params(CONSOLE_TOPICS))
+			}
 			this.emit('link', 'open', '')
 			this.emit('ready')
 		} catch (error) {

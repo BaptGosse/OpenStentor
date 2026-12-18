@@ -70,6 +70,8 @@ struct Entry {
     bitrate: u32,
     missing: Option<Missing>,
     link: Arc<Mutex<Link>>,
+    /// Stops this destination alone.
+    stop: Arc<AtomicBool>,
 }
 
 struct Inner {
@@ -85,6 +87,8 @@ struct Inner {
 pub struct DestinationView {
     pub id: String,
     pub label: String,
+    /// The state as a word that never changes: `incomplete` or what [`Link::code`] says.
+    pub code: &'static str,
     pub words: String,
     pub live: bool,
     pub trouble: bool,
@@ -116,6 +120,7 @@ impl Streamer {
                 bitrate: d.bitrate,
                 missing: d.missing(s),
                 link: Arc::new(Mutex::new(Link::Idle)),
+                stop: Arc::new(AtomicBool::new(false)),
             })
             .collect();
         let inner = Arc::new(Inner {
@@ -136,6 +141,26 @@ impl Streamer {
     /// Asks everything to stop; the supervisor ends within a second or so.
     pub fn request_stop(&self) {
         self.inner.stop.store(true, Ordering::SeqCst);
+    }
+
+    /// Stops one destination and leaves the others on air; the whole stream ends with the last one.
+    /// False when this stream has no destination with this identity.
+    pub fn stop_destination(&self, id: &str) -> bool {
+        let entries = self.inner.entries.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(entry) = entries.iter().find(|e| e.id == id) else { return false };
+        entry.stop.store(true, Ordering::SeqCst);
+        let over = |e: &Entry| {
+            let link = *e.link.lock().unwrap_or_else(PoisonError::into_inner);
+            e.stop.load(Ordering::SeqCst)
+                || e.missing.is_some()
+                || matches!(link, Link::Failed(_) | Link::Stopped)
+        };
+        let all_stopped = entries.iter().all(over);
+        drop(entries);
+        if all_stopped {
+            self.request_stop();
+        }
+        true
     }
 
     /// The supervisor has ended.
@@ -174,6 +199,7 @@ impl Streamer {
                 DestinationView {
                     id: e.id.clone(),
                     label: e.label.clone(),
+                    code: if e.missing.is_some() { "incomplete" } else { link.code() },
                     words: e.missing.map_or_else(|| session::words(link, now, e.bitrate), Missing::words),
                     live: link.is_live(),
                     trouble: e.missing.is_some() || link.is_failed(),
@@ -268,7 +294,7 @@ fn supervise(inner: &Arc<Inner>, destinations: Vec<(Destination, Secret)>, input
             packets: shared.subscribe(),
             shared,
             link,
-            stop: inner.stop.clone(),
+            stop: stop_of(inner, position),
             title: inner.title.clone(),
             sent: inner.sent.clone(),
         }));
@@ -279,12 +305,20 @@ fn supervise(inner: &Arc<Inner>, destinations: Vec<(Destination, Secret)>, input
     *inner.phase.lock().unwrap_or_else(PoisonError::into_inner) = Phase::On;
     let problem = pump(inner, &mut console, &running);
     inner.stop.store(true, Ordering::SeqCst);
+    for entry in inner.entries.lock().unwrap_or_else(PoisonError::into_inner).iter() {
+        entry.stop.store(true, Ordering::SeqCst);
+    }
     drop(console);
     for worker in workers {
         let _ = worker.join();
     }
     drop(running);
     problem
+}
+
+fn stop_of(inner: &Inner, position: usize) -> Arc<AtomicBool> {
+    let entries = inner.entries.lock().unwrap_or_else(PoisonError::into_inner);
+    entries.get(position).map(|e| e.stop.clone()).unwrap_or_default()
 }
 
 fn pump(inner: &Inner, console: &mut Console, encoders: &BTreeMap<Key, Encoder>) -> Option<Problem> {

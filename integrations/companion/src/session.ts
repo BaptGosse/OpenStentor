@@ -1,6 +1,16 @@
 import { EventEmitter } from 'node:events'
 import { Client, type ClientOptions, type Link } from './client.js'
-import type { ApiEvent, ConsoleEntry, PadListEntry, RecordingEntry, StateInfo } from './protocol.js'
+import type {
+	ApiEvent,
+	ConsoleEntry,
+	LanInfo,
+	MixesInfo,
+	ObsInfo,
+	PadListEntry,
+	RecordingEntry,
+	StateInfo,
+	StreamingInfo,
+} from './protocol.js'
 import { ConsoleModel, type Change, type LinkState } from './state.js'
 
 export type SessionChange = Change | 'link' | 'recordings' | 'refreshed'
@@ -62,13 +72,17 @@ export class Session extends EventEmitter<SessionEvents> {
 		return this.client.call(method, params)
 	}
 
-	/** Reads everything again: state, pads of every bank, consoles and recordings. */
+	/** Reads everything again: state, pads of every bank, consoles, recordings, OBS, going on air, sharing and mixes. */
 	async refresh(): Promise<void> {
-		const [state, pads, consoles, recordings] = await Promise.allSettled([
+		const [state, pads, consoles, recordings, obs, streaming, lan, mixes] = await Promise.allSettled([
 			this.client.call('state.get'),
 			this.client.call('pads.list'),
 			this.client.call('consoles.list'),
 			this.client.call('recordings.list'),
+			this.client.call('obs.state'),
+			this.client.call('streaming.state'),
+			this.client.call('lan.state'),
+			this.client.call('mixes.list'),
 		])
 		if (this.stopped) return
 		if (state.status === 'fulfilled') this.model.applyState(state.value as StateInfo)
@@ -79,6 +93,10 @@ export class Session extends EventEmitter<SessionEvents> {
 			const value = recordings.value as { recordings?: RecordingEntry[] } | null
 			this.model.recordings = asArray<RecordingEntry>(value?.recordings)
 		}
+		if (obs.status === 'fulfilled') this.model.obs = obs.value as ObsInfo
+		if (streaming.status === 'fulfilled') this.model.streaming = streaming.value as StreamingInfo
+		if (lan.status === 'fulfilled') this.model.lan = lan.value as LanInfo
+		if (mixes.status === 'fulfilled') this.model.mixes = asArray((mixes.value as MixesInfo | null)?.mixes)
 		this.emit(
 			'changed',
 			new Set<SessionChange>([
@@ -90,6 +108,10 @@ export class Session extends EventEmitter<SessionEvents> {
 				'bank',
 				'recorder',
 				'recordings',
+				'obs',
+				'streaming',
+				'lan',
+				'mixes',
 			]),
 		)
 	}

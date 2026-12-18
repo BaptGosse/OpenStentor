@@ -57,6 +57,9 @@ pub const ALLOWED: &[&str] = &[
     "recorder.start",
     "recorder.stop",
     "recorder.marker",
+    "streaming.state",
+    "streaming.start",
+    "streaming.stop",
     "events.subscribe",
     "events.unsubscribe",
 ];
@@ -416,6 +419,7 @@ pub fn strings() -> Json {
         "start": tr!("Start"),
         "stop": tr!("Stop"),
         "marker": tr!("Marker"),
+        "onAir": tr!("On air"),
         "idle": tr!("Ready"),
         "recording": tr!("Recording"),
         "paused": tr!("Paused"),
@@ -880,9 +884,23 @@ mod tests {
     #[test]
     fn the_strings_are_there() {
         let strings = strings();
-        for key in ["title", "pairTitle", "pair", "start", "stop", "marker", "mute", "listen", "bank"] {
+        for key in
+            ["title", "pairTitle", "pair", "start", "stop", "marker", "onAir", "mute", "listen", "bank"]
+        {
             assert!(strings[key].as_str().is_some_and(|t| !t.is_empty()), "{key}");
         }
         assert_eq!(strings["palette"].as_array().map(Vec::len), Some(12));
+    }
+
+    #[test]
+    fn the_page_has_an_on_air_key_that_stays_inside_the_scope() {
+        for method in ["streaming.state", "streaming.start", "streaming.stop"] {
+            assert!(ALLOWED.contains(&method), "{method}");
+            assert!(PAGE.contains(method), "{method}");
+        }
+        for method in ["lan.output", "obs.scene", "mix.strip"] {
+            assert!(!ALLOWED.contains(&method), "{method}");
+        }
+        assert!(PAGE.contains(r#""streaming"]"#) && PAGE.contains(r#"id="airBtn""#));
     }
 }

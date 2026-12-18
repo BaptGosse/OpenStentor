@@ -7,7 +7,7 @@ import {
 import type { Env } from './env.js'
 import type { ModuleSchema } from './main.js'
 import { padColour } from './protocol.js'
-import { BANK_COUNT, CHANNEL_COUNT, PAD_COUNT } from './state.js'
+import { BANK_COUNT, CHANNEL_COUNT, LAN_OUTPUTS, PAD_COUNT } from './state.js'
 
 type Presets = CompanionPresetDefinitions<ModuleSchema>
 type Section = CompanionPresetSection<ModuleSchema>
@@ -18,6 +18,18 @@ const DARK = combineRgb(24, 24, 30)
 const RED = combineRgb(200, 30, 30)
 const BLUE = combineRgb(0, 71, 255)
 const VIOLET = combineRgb(112, 0, 255)
+const GREEN = combineRgb(0, 140, 60)
+const ORANGE = combineRgb(255, 122, 0)
+
+const MOST_SCENES = 32
+const MOST_DESTINATIONS = 8
+const MOST_MIXES = 4
+const MOST_STRIPS = 12
+
+/** Text of a key that comes from the application: Companion would read `$(…)` in it as a variable. */
+function plain(text: string): string {
+	return text.replaceAll('$(', '$ (')
+}
 
 function style(
 	text: string,
@@ -264,6 +276,162 @@ export function buildPresets(env: Env): { structure: Section[]; presets: Presets
 		feedbacks: [{ feedbackId: 'connected', options: {}, style: { bgcolor: combineRgb(0, 140, 60), color: WHITE } }],
 	}
 
+	const obs: string[] = []
+	const scenes: string[] = []
+	model.obs.scenes.slice(0, MOST_SCENES).forEach((scene, i) => {
+		const id = `obs_scene_${i + 1}`
+		scenes.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `OBS scene: ${plain(scene)}`,
+			keywords: ['obs', 'scene', 'tally'],
+			style: style(plain(scene), DARK, WHITE, '14'),
+			steps: [{ down: [{ actionId: 'obs_scene', options: { scene } }], up: [] }],
+			feedbacks: [
+				{ feedbackId: 'obs_preview', options: { scene }, style: { bgcolor: GREEN, color: WHITE } },
+				{ feedbackId: 'obs_program', options: { scene }, style: { bgcolor: RED, color: WHITE } },
+			],
+		}
+	})
+	presets.obs_take = {
+		type: 'simple',
+		name: 'OBS: take the preview on air',
+		keywords: ['obs', 'take', 'transition'],
+		style: style(`Take\\n${v('obs_preview')}`, DARK, WHITE, '14'),
+		steps: [{ down: [{ actionId: 'obs_take', options: {} }], up: [] }],
+		feedbacks: [{ feedbackId: 'obs_studio', options: {}, style: { bgcolor: VIOLET, color: WHITE } }],
+	}
+	presets.obs_studio = {
+		type: 'simple',
+		name: 'OBS: studio mode',
+		keywords: ['obs', 'studio'],
+		style: style(`Studio\\n${v('obs_studio')}`),
+		steps: [{ down: [{ actionId: 'obs_studio', options: { mode: 'toggle' } }], up: [] }],
+		feedbacks: [{ feedbackId: 'obs_studio', options: {}, style: { bgcolor: VIOLET, color: WHITE } }],
+	}
+	presets.obs_status = {
+		type: 'simple',
+		name: 'OBS: connection and scene on air',
+		keywords: ['obs', 'status'],
+		style: style(`OBS ${v('obs_state')}\\n${v('obs_program')}`, DARK, WHITE, '14'),
+		steps: [{ down: [], up: [] }],
+		feedbacks: [{ feedbackId: 'obs_connected', options: {}, style: { bgcolor: GREEN, color: WHITE } }],
+	}
+	obs.push('obs_take', 'obs_studio', 'obs_status')
+
+	const onair: string[] = []
+	const starting = () => ({
+		feedbackId: 'onair_starting' as const,
+		options: {} as Record<string, never>,
+		style: { bgcolor: ORANGE, color: BLACK },
+	})
+	const trouble = (destination: number) => ({
+		feedbackId: 'onair_trouble' as const,
+		options: { destination },
+		style: { bgcolor: ORANGE, color: BLACK },
+	})
+	const live = (destination: number) => ({
+		feedbackId: 'onair_live' as const,
+		options: { destination },
+		style: { bgcolor: RED, color: WHITE },
+	})
+	const onairFeedbacks = (destination: number) => [starting(), trouble(destination), live(destination)]
+	presets.onair_toggle = {
+		type: 'simple',
+		name: 'On air: start or stop the radio stream',
+		keywords: ['on air', 'stream', 'radio'],
+		style: style(`ON AIR\\n${v('onair_state')}`, DARK, WHITE, '14'),
+		steps: [{ down: [{ actionId: 'onair_toggle', options: { destination: 0 } }], up: [] }],
+		feedbacks: onairFeedbacks(0),
+	}
+	presets.onair_start = {
+		type: 'simple',
+		name: 'On air: start',
+		keywords: ['on air', 'stream', 'radio'],
+		style: style('Go on\\nair'),
+		steps: [{ down: [{ actionId: 'onair_start', options: { destination: 0 } }], up: [] }],
+		feedbacks: onairFeedbacks(0),
+	}
+	presets.onair_stop = {
+		type: 'simple',
+		name: 'On air: stop',
+		keywords: ['on air', 'stream', 'radio'],
+		style: style('Off\\nair'),
+		steps: [{ down: [{ actionId: 'onair_stop', options: { destination: 0 } }], up: [] }],
+		feedbacks: [],
+	}
+	onair.push('onair_toggle', 'onair_start', 'onair_stop')
+	const destinations: string[] = []
+	for (const destination of model.streaming.destinations.slice(0, MOST_DESTINATIONS)) {
+		const id = `onair_destination_${destination.index}`
+		destinations.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `On air: destination ${destination.index}`,
+			keywords: ['on air', 'destination'],
+			style: style(`${plain(destination.name)}\\nstop`, DARK, WHITE, '14'),
+			steps: [{ down: [{ actionId: 'onair_stop', options: { destination: destination.index } }], up: [] }],
+			feedbacks: [trouble(destination.index), live(destination.index)],
+		}
+	}
+
+	const network: string[] = []
+	presets.share_toggle = {
+		type: 'simple',
+		name: 'Share the sound on the network',
+		keywords: ['share', 'network', 'stream', 'lan'],
+		style: style(`Share\\n${v('share_state')}`, DARK, WHITE, '14'),
+		steps: [{ down: [{ actionId: 'share_set', options: { mode: 'toggle' } }], up: [] }],
+		feedbacks: [{ feedbackId: 'share_on', options: { output: 'http' }, style: { bgcolor: VIOLET, color: WHITE } }],
+	}
+	network.push('share_toggle')
+	for (const output of LAN_OUTPUTS.filter((o) => o.id !== 'http')) {
+		const id = `lan_${output.id.replace('-', '_')}`
+		network.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `Network output: ${output.label}`,
+			keywords: ['network', 'lan', output.id],
+			style: style(output.label, DARK, WHITE, '14'),
+			steps: [{ down: [{ actionId: 'lan_output', options: { output: output.id, mode: 'toggle' } }], up: [] }],
+			feedbacks: [{ feedbackId: 'share_on', options: { output: output.id }, style: { bgcolor: VIOLET, color: WHITE } }],
+		}
+	}
+
+	const mixGroups: { id: string; name: string; presets: string[] }[] = []
+	for (const mix of model.mixes.slice(0, MOST_MIXES)) {
+		const list: string[] = []
+		for (const strip of mix.channels.slice(0, MOST_STRIPS)) {
+			const id = `mix_${mix.id}_mute_${strip.channel}`
+			list.push(id)
+			presets[id] = {
+				type: 'simple',
+				name: `Mute ${plain(strip.name)} in ${plain(mix.name)}`,
+				keywords: ['mix', 'mute', 'channel'],
+				style: style(`${plain(strip.name)}\\n${plain(mix.name)}`, DARK, WHITE, '14'),
+				steps: [
+					{
+						down: [{ actionId: 'mix_strip_mute', options: { mix: mix.id, channel: strip.channel, mode: 'toggle' } }],
+						up: [],
+					},
+				],
+				feedbacks: [
+					{
+						feedbackId: 'mix_strip_out',
+						options: { mix: mix.id, channel: strip.channel },
+						style: { bgcolor: combineRgb(60, 60, 70), color: combineRgb(150, 150, 160) },
+					},
+					{
+						feedbackId: 'mix_strip_muted',
+						options: { mix: mix.id, channel: strip.channel },
+						style: { bgcolor: RED, color: WHITE },
+					},
+				],
+			}
+		}
+		mixGroups.push({ id: `mix_${mix.id}`, name: plain(mix.name), presets: list })
+	}
+
 	const group = (id: string, name: string, list: string[]) => ({ id, type: 'simple' as const, name, presets: list })
 	const structure: Section[] = [
 		{
@@ -290,6 +458,26 @@ export function buildPresets(env: Env): { structure: Section[]; presets: Presets
 			definitions: [group('recorder', 'Recorder', recorder), group('player', 'Recording player', player)],
 		},
 		{ id: 'banks', name: 'Banks', definitions: [group('banks', 'Pad banks', banks)] },
+		{
+			id: 'obs',
+			name: 'OBS',
+			definitions: [
+				...(scenes.length > 0 ? [group('obs_scenes', 'Scenes (red on air, green in preview)', scenes)] : []),
+				group('obs_controls', 'Studio mode', obs),
+			],
+		},
+		{
+			id: 'onair',
+			name: 'On air',
+			definitions: [
+				group('onair', 'Radio stream', onair),
+				...(destinations.length > 0 ? [group('onair_destinations', 'Stop one destination', destinations)] : []),
+			],
+		},
+		{ id: 'network', name: 'Network', definitions: [group('network', 'Sharing the sound', network)] },
+		...(mixGroups.length > 0
+			? [{ id: 'mixes', name: 'Mixes', definitions: mixGroups.map((g) => group(g.id, g.name, g.presets)) }]
+			: []),
 		{ id: 'status', name: 'Status', definitions: [group('status', 'Status', ['connection_status'])] },
 	]
 	return { structure, presets }

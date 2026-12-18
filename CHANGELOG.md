@@ -8,6 +8,19 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- The automation interface reaches what leaves the application: `obs.state`, `obs.scene`, `obs.transition` and `obs.studio`
+  (switch scenes, take the preview on air, studio mode), `streaming.state`, `streaming.start` and `streaming.stop` (go on
+  air to the radio destinations, all or one), `lan.state`, `lan.share` and `lan.output` (the sharing of the sound on the
+  network, each output), and `mixes.list` and `mix.strip` (mute, level and in or out of a channel of a mix on this
+  computer). The topics `obs`, `streaming`, `lan` and `mixes` push their changes; they are asked for by name and are not
+  part of "everything". The private link of the HTTP stream and the address of a radio server stay on the local socket,
+  passwords and keys are never in an answer, and the network cannot turn on the intercom that plays into the console. A
+  radio destination can be stopped alone. See docs/automation.md.
+- The phone remote page has an "On air" key that starts and stops the radio stream and says how it goes, once a destination
+  is set up.
+- The Companion module drives them: OBS scene keys with tally (red on air, green in preview), take and studio mode, an "On
+  air" key with its feedback, a "Share on the network" key, a mute key for each channel of a mix, with the matching
+  variables and presets. An older OpenStentor without these methods still works with it.
 - A Bitfocus Companion module (`integrations/companion/`, MIT licensed) for the Stream Deck and other control surfaces: mute,
   listen, virtual fader levels, pads (press and hold), banks and the recorder as actions; muted, listening, playing, bank,
   recording and connection state, the pad's own colour and a level bar as feedbacks; names, mute states and the recording

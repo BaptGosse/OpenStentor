@@ -90,6 +90,13 @@ footer button{background:none;border:0;color:var(--soft);text-decoration:underli
 <button id="recStop"></button>
 <button id="recMark"></button>
 </div>
+<div id="airBox" hidden>
+<h2 id="airTitle"></h2>
+<div class="card rec" id="air">
+<span class="state" id="airState"></span>
+<button id="airBtn" aria-pressed="false"></button>
+</div>
+</div>
 <h2 id="chTitle"></h2>
 <div class="faders" id="faders"></div>
 <h2 id="padTitle"></h2>
@@ -111,7 +118,7 @@ const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const KEY="openstentor-remote-token";
 let token=null;try{token=localStorage.getItem(KEY)}catch(e){}
 let ws=null,open=false,nextId=1,pending=new Map(),retry=0,everOpen=false,failures=0;
-let state=null,channels=[],recorder=null,recAt=0,refreshTimer=0,liveTimer=0;
+let state=null,channels=[],recorder=null,air=null,recAt=0,refreshTimer=0,liveTimer=0;
 const dragging=new Set(),held=new Map();
 
 function text(){
@@ -169,7 +176,7 @@ function connect(){
   ws=new WebSocket(proto+location.host+"/remote/ws?token="+encodeURIComponent(token));
   ws.onopen=()=>{
     open=true;everOpen=true;retry=0;failures=0;setStatus();
-    call("events.subscribe",{topics:["connection","channel","pad","bank","recorder"]}).catch(()=>{});
+    call("events.subscribe",{topics:["connection","channel","pad","bank","recorder","streaming"]}).catch(()=>{});
     refresh();
   };
   ws.onmessage=ev=>{
@@ -197,6 +204,7 @@ function refresh(){
   clearTimeout(refreshTimer);
   refreshTimer=setTimeout(()=>{
     call("state.get").then(s=>{state=s;channels=s.channels||[];setRecorder(s.recorder);draw()}).catch(()=>{});
+    call("streaming.state").then(a=>{air=a;drawAir()}).catch(()=>{air=null;drawAir()});
   },60);
 }
 function onEvent(e){
@@ -206,6 +214,7 @@ function onEvent(e){
       if(i<0)refresh();else{channels[i]=Object.assign({},channels[i],e);drawChannel(channels[i])}
       break}
     case"recorder":setRecorder(e);drawRecorder();break;
+    case"streaming":air=e;drawAir();break;
     default:refresh();
   }
 }
@@ -234,6 +243,17 @@ function drawRecorder(){
   $("recMark").disabled=r.state!=="recording";
 }
 setInterval(()=>{if(recorder&&recorder.state==="recording")drawRecorder()},500);
+function drawAir(){
+  const none=!air||!air.destinations||!air.destinations.length;
+  $("airBox").hidden=none;
+  if(none)return;
+  const on=!!air.running;
+  $("air").classList.toggle("on",on);
+  $("airTitle").textContent=S.onAir;
+  $("airState").textContent=air.state||"";
+  $("airBtn").textContent=on?S.stop:S.start;
+  $("airBtn").setAttribute("aria-pressed",on?"true":"false");
+}
 
 function label(c){return c.title||c.name||c.label}
 const cards=new Map();
@@ -348,7 +368,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAll(
 
 function draw(){
   $("console").textContent=state&&state.console&&state.console.device?state.console.device:"OpenStentor";
-  setStatus();drawRecorder();drawChannels();drawPads();
+  setStatus();drawRecorder();drawAir();drawChannels();drawPads();
 }
 
 $("pairForm").addEventListener("submit",pair);
@@ -356,6 +376,7 @@ $("unpair").onclick=forget;
 $("recStart").onclick=()=>act("recorder.start");
 $("recStop").onclick=()=>act("recorder.stop");
 $("recMark").onclick=()=>act("recorder.marker");
+$("airBtn").onclick=()=>act(air&&air.running?"streaming.stop":"streaming.start");
 $("bankPrev").onclick=()=>act("bank.step",{step:-1});
 $("bankNext").onclick=()=>act("bank.step",{step:1});
 text();start();

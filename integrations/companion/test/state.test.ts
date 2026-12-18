@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ConsoleModel, formatClock } from '../src/state.js'
-import { sampleState } from './helpers.js'
+import { sampleLan, sampleMixes, sampleObs, sampleState, sampleStreaming } from './helpers.js'
 
 function loaded(): ConsoleModel {
 	const model = new ConsoleModel()
@@ -155,5 +155,68 @@ describe('variables', () => {
 		expect(model.variables().connection_state).toBe('bad token')
 		expect(model.variables().channel_1_name).toBe('')
 		expect(model.consoleConnected).toBe(false)
+	})
+})
+
+describe('OBS, going on air, sharing and mixes', () => {
+	function withApplication(): ConsoleModel {
+		const model = loaded()
+		model.applyEvent({ topic: 'obs', ...sampleObs() })
+		model.applyEvent({ topic: 'streaming', ...sampleStreaming() })
+		model.applyEvent({ topic: 'lan', ...sampleLan() })
+		model.applyEvent({ topic: 'mixes', ...sampleMixes() })
+		return model
+	}
+
+	it('keeps what each event says and flags the group that changed', () => {
+		const model = loaded()
+		expect(model.obs.state).toBe('off')
+		expect(model.applyEvent({ topic: 'obs', ...sampleObs() }).has('obs')).toBe(true)
+		expect(model.applyEvent({ topic: 'streaming', ...sampleStreaming() }).has('streaming')).toBe(true)
+		expect(model.applyEvent({ topic: 'lan', ...sampleLan() }).has('lan')).toBe(true)
+		expect(model.applyEvent({ topic: 'mixes', ...sampleMixes() }).has('mixes')).toBe(true)
+		expect(model.obs.scenes).toEqual(['Intro', 'Interview', 'Outro'])
+		expect(model.obs).not.toHaveProperty('topic')
+		expect(model.liveDestinations()).toBe(1)
+		expect(model.output('http')?.running).toBe(true)
+	})
+
+	it('reads a muted or left-out channel of a mix by its position', () => {
+		const model = withApplication()
+		expect(model.stripMuted(3, 2)).toBe(true)
+		expect(model.stripMuted(3, 3)).toBe(false)
+		expect(model.stripMuted(9, 2)).toBe(false)
+		expect(model.stripIn(3, 1)).toBe(false)
+		expect(model.stripIn(3, 2)).toBe(true)
+	})
+
+	it('has variables for them, and forgets them with the link', () => {
+		const model = withApplication()
+		expect(model.variables()).toMatchObject({
+			obs_state: 'connected',
+			obs_program: 'Intro',
+			obs_preview: 'Interview',
+			obs_studio: 'STUDIO',
+			onair_state: 'On air',
+			onair_code: 'on',
+			onair_live: 1,
+			share_state: 'ON',
+			share_address: 'http://192.168.1.20:9174/listen',
+			mix_1_name: 'Radio',
+			mix_2_name: '',
+		})
+		model.clear()
+		expect(model.variables()).toMatchObject({ obs_state: 'off', onair_code: 'off', share_state: 'OFF', mix_1_name: '' })
+	})
+
+	it('has signatures that move with the scenes, the mixes and the destinations', () => {
+		const model = withApplication()
+		const before = [model.obsSignature(), model.mixSignature(), model.destinationSignature()]
+		model.applyEvent({ topic: 'obs', ...sampleObs(), scenes: ['Intro'] })
+		expect(model.obsSignature()).not.toBe(before[0])
+		model.applyEvent({ topic: 'mixes', mixes: [] })
+		expect(model.mixSignature()).not.toBe(before[1])
+		model.applyEvent({ topic: 'streaming', ...sampleStreaming(), destinations: [] })
+		expect(model.destinationSignature()).not.toBe(before[2])
 	})
 })

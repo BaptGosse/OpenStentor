@@ -5,6 +5,7 @@ use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use super::broadcast::Watch;
 use super::dispatch::Api;
 use super::midi::MidiService;
 use super::obs_show::Show;
@@ -26,6 +27,7 @@ pub struct Service {
     lan: crate::lan::Lan,
     midi: Option<MidiService>,
     show: Show,
+    watch: Watch,
     applied: Bridges,
     /// Things that could not be started, in words for the user.
     pub warnings: Vec<String>,
@@ -122,6 +124,7 @@ impl Service {
         let api = Api::new(roster, shows_dir, show_window);
         let socket = socket.map(|(listener, path)| SocketServer::start(listener, path, api.clone()));
         let show = Show::new(api.clone());
+        let watch = Watch::start(api.roster().feed().clone());
         let mut service = Service {
             api,
             socket,
@@ -132,6 +135,7 @@ impl Service {
             lan: crate::lan::Lan::new(crate::lan::access::secrets_path()),
             midi: None,
             show,
+            watch,
             applied: Bridges::of(&Preferences {
                 websocket_enabled: false,
                 osc_enabled: false,
@@ -285,6 +289,7 @@ impl Service {
             s.stop();
         }
         self.show.stop();
+        self.watch.stop();
         super::sounds::board().stop_all();
     }
 }

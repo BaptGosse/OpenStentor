@@ -7,12 +7,16 @@ import { buildPresets } from '../src/presets.js'
 import type { Session } from '../src/session.js'
 import { ConsoleModel } from '../src/state.js'
 import { variableDefinitions } from '../src/variables.js'
-import { sampleState } from './helpers.js'
+import { sampleLan, sampleMixes, sampleObs, sampleState, sampleStreaming } from './helpers.js'
 
 function envWith(call = vi.fn().mockResolvedValue({ ok: true })): { env: Env; call: typeof call; model: ConsoleModel } {
 	const model = new ConsoleModel()
 	model.setLink('ok')
 	model.applyState(sampleState())
+	model.applyEvent({ topic: 'obs', ...sampleObs() })
+	model.applyEvent({ topic: 'streaming', ...sampleStreaming() })
+	model.applyEvent({ topic: 'lan', ...sampleLan() })
+	model.applyEvent({ topic: 'mixes', ...sampleMixes() })
 	const session = { model, call } as unknown as Session
 	return { env: { session, label: 'rode' }, call, model }
 }
@@ -125,6 +129,149 @@ describe('actions', () => {
 	})
 })
 
+describe('OBS, going on air, sharing and mixes', () => {
+	it('sends the right methods for OBS', async () => {
+		const { env, call, model } = envWith()
+		const actions = buildActions(env)
+		await run(actions, 'obs_scene', { scene: 'Interview' })
+		await run(actions, 'obs_take', {})
+		await run(actions, 'obs_studio', { mode: 'toggle' })
+		model.obs.studio = false
+		await run(actions, 'obs_studio', { mode: 'toggle' })
+		await run(actions, 'obs_studio', { mode: 'off' })
+		expect(call.mock.calls).toEqual([
+			['obs.scene', { scene: 'Interview' }],
+			['obs.transition', undefined],
+			['obs.studio', { on: false }],
+			['obs.studio', { on: true }],
+			['obs.studio', { on: false }],
+		])
+	})
+
+	it('goes on air and stops, for all the destinations or one', async () => {
+		const { env, call, model } = envWith()
+		const actions = buildActions(env)
+		await run(actions, 'onair_toggle', { destination: 0 })
+		model.streaming.running = false
+		await run(actions, 'onair_toggle', { destination: 2 })
+		await run(actions, 'onair_start', { destination: 0 })
+		await run(actions, 'onair_stop', { destination: 1 })
+		expect(call.mock.calls).toEqual([
+			['streaming.stop', undefined],
+			['streaming.start', { destination: 2 }],
+			['streaming.start', undefined],
+			['streaming.stop', { destination: 1 }],
+		])
+		const choices = (actions.onair_start as { options: { choices: { id: number }[] }[] }).options[0].choices
+		expect(choices.map((c) => c.id)).toEqual([0, 1, 2])
+	})
+
+	it('shares the sound from the state the application reported', async () => {
+		const { env, call, model } = envWith()
+		const actions = buildActions(env)
+		await run(actions, 'share_set', { mode: 'toggle' })
+		model.lan.sharing = false
+		await run(actions, 'share_set', { mode: 'toggle' })
+		await run(actions, 'lan_output', { output: 'rtsp', mode: 'toggle' })
+		await run(actions, 'lan_output', { output: 'http', mode: 'toggle' })
+		expect(call.mock.calls).toEqual([
+			['lan.share', { on: false }],
+			['lan.share', { on: true }],
+			['lan.output', { name: 'rtsp', on: true }],
+			['lan.output', { name: 'http', on: false }],
+		])
+	})
+
+	it('changes a channel of a mix, by the number of the mix or by its name', async () => {
+		const { env, call } = envWith()
+		const actions = buildActions(env)
+		await run(actions, 'mix_strip_mute', { mix: 3, channel: 2, mode: 'toggle' })
+		await run(actions, 'mix_strip_mute', { mix: 'radio', channel: 3, mode: 'toggle' })
+		await run(actions, 'mix_strip_in', { mix: 3, channel: 1, mode: 'toggle' })
+		await run(actions, 'mix_strip_level', { mix: 3, channel: 3, level: -12 })
+		expect(call.mock.calls).toEqual([
+			['mix.strip', { mix: 3, channel: 2, muted: false }],
+			['mix.strip', { mix: 'radio', channel: 3, muted: true }],
+			['mix.strip', { mix: 3, channel: 1, in: true }],
+			['mix.strip', { mix: 3, channel: 3, level_db: -12 }],
+		])
+	})
+
+	it('tells the program scene from the preview scene, going on air from trouble, and a muted mix channel', () => {
+		const { env, model } = envWith()
+		const feedbacks = buildFeedbacks(env)
+		const check = (id: keyof typeof feedbacks, options: Record<string, unknown>) =>
+			(feedbacks[id] as { callback: (e: never, c: never) => unknown }).callback({ options } as never, context)
+		expect(check('obs_program', { scene: 'Intro' })).toBe(true)
+		expect(check('obs_program', { scene: 'Interview' })).toBe(false)
+		expect(check('obs_preview', { scene: 'Interview' })).toBe(true)
+		expect(check('obs_preview', { scene: 'Intro' })).toBe(false)
+		model.obs.studio = false
+		expect(check('obs_preview', { scene: 'Interview' })).toBe(false)
+		expect(check('obs_studio', {})).toBe(false)
+		expect(check('obs_connected', {})).toBe(true)
+		expect(check('onair_live', { destination: 0 })).toBe(true)
+		expect(check('onair_live', { destination: 2 })).toBe(false)
+		expect(check('onair_trouble', { destination: 0 })).toBe(true)
+		expect(check('onair_trouble', { destination: 1 })).toBe(false)
+		expect(check('onair_starting', {})).toBe(false)
+		expect(check('share_on', { output: 'http' })).toBe(true)
+		expect(check('share_on', { output: 'rtsp' })).toBe(false)
+		expect(check('mix_strip_muted', { mix: 3, channel: 2 })).toBe(true)
+		expect(check('mix_strip_muted', { mix: '3', channel: 3 })).toBe(false)
+		expect(check('mix_strip_out', { mix: 3, channel: 1 })).toBe(true)
+		expect(check('mix_strip_out', { mix: 3, channel: 2 })).toBe(false)
+	})
+
+	it('makes a key for each scene, red on air and green in preview', () => {
+		const { env } = envWith()
+		const { presets } = buildPresets(env)
+		const key = presets.obs_scene_2 as {
+			style: { text: string }
+			steps: { down: { actionId: string; options: { scene: string } }[] }[]
+			feedbacks: { feedbackId: string; style: { bgcolor: number } }[]
+		}
+		expect(key.style.text).toBe('Interview')
+		expect(key.steps[0].down[0]).toMatchObject({ actionId: 'obs_scene', options: { scene: 'Interview' } })
+		const colours = Object.fromEntries(key.feedbacks.map((f) => [f.feedbackId, f.style.bgcolor]))
+		expect(colours).toEqual({ obs_program: 0xc81e1e, obs_preview: 0x008c3c })
+		expect(Object.keys(presets).filter((id) => id.startsWith('obs_scene_'))).toHaveLength(3)
+	})
+
+	it('has an on air key, a sharing key and a mute key for each channel of a mix', () => {
+		const { env } = envWith()
+		const { presets } = buildPresets(env)
+		const feedbackIds = (id: string) =>
+			(presets[id] as { feedbacks: { feedbackId: string }[] }).feedbacks.map((f) => f.feedbackId)
+		expect(feedbackIds('onair_toggle')).toEqual(['onair_starting', 'onair_trouble', 'onair_live'])
+		expect(feedbackIds('share_toggle')).toEqual(['share_on'])
+		expect(Object.keys(presets).filter((id) => id.startsWith('mix_3_mute_'))).toEqual([
+			'mix_3_mute_1',
+			'mix_3_mute_2',
+			'mix_3_mute_3',
+		])
+		expect(feedbackIds('mix_3_mute_2')).toEqual(['mix_strip_out', 'mix_strip_muted'])
+		expect(Object.keys(presets)).toContain('onair_destination_2')
+	})
+
+	it('leaves out the scene keys and the mixes when there are none', () => {
+		const { env, model } = envWith()
+		model.applyEvent({ topic: 'obs', ...sampleObs(), scenes: [] })
+		model.applyEvent({ topic: 'mixes', mixes: [] })
+		const { structure, presets } = buildPresets(env)
+		expect(structure.map((s) => s.name)).not.toContain('Mixes')
+		expect(Object.keys(presets).some((id) => id.startsWith('obs_scene_'))).toBe(false)
+		expect(Object.keys(presets)).toContain('obs_take')
+	})
+
+	it('does not let a scene name become a variable', () => {
+		const { env, model } = envWith()
+		model.applyEvent({ topic: 'obs', ...sampleObs(), scenes: ['$(rode:console_name)'] })
+		const key = buildPresets(env).presets.obs_scene_1 as { style: { text: string } }
+		expect(key.style.text).not.toContain('$(')
+	})
+})
+
 describe('feedbacks', () => {
 	it('answers from the model', () => {
 		const { env, model } = envWith()
@@ -176,7 +323,17 @@ describe('presets and variables', () => {
 		)
 		expect(new Set(listed).size).toBe(listed.length)
 		expect(listed.toSorted()).toEqual(Object.keys(presets).toSorted())
-		expect(structure.map((s) => s.name)).toEqual(['Channels', 'Pads', 'Recorder', 'Banks', 'Status'])
+		expect(structure.map((s) => s.name)).toEqual([
+			'Channels',
+			'Pads',
+			'Recorder',
+			'Banks',
+			'OBS',
+			'On air',
+			'Network',
+			'Mixes',
+			'Status',
+		])
 		for (const preset of Object.values(presets)) {
 			if (preset?.type !== 'simple') throw new Error('expected simple presets')
 			for (const step of preset.steps) {

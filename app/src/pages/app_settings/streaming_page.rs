@@ -14,10 +14,12 @@ use std::time::Duration;
 use openstentor_i18n::{tr, trn};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
+use crate::api::types::{DestinationInfo, Pick, StreamingInfo};
+use crate::api::{ApiError, ErrorCode};
 use crate::capture::Demo;
 use crate::streaming::address::{self, Address};
 use crate::streaming::azuracast::{self, Station, Trouble};
-use crate::streaming::engine::{Input, Streamer};
+use crate::streaming::engine::{Input, Phase, Streamer};
 use crate::streaming::session::{self, Link};
 use crate::streaming::store::{self, Setup};
 use crate::streaming::{Codec, Destination, Failure, Kind, Method, Secret, output};
@@ -265,11 +267,21 @@ impl Engine {
     }
 
     fn start(&mut self) {
+        self.start_only(None);
+    }
+
+    /// Starts the stream to every destination, or to the one called `only` by its identity.
+    fn start_only(&mut self, only: Option<&str>) {
         if self.streamer.is_some() {
             return;
         }
-        let all: Vec<(Destination, Secret)> =
-            self.setup.destinations.iter().map(|d| (d.clone(), store::secret(&d.id))).collect();
+        let all: Vec<(Destination, Secret)> = self
+            .setup
+            .destinations
+            .iter()
+            .filter(|d| only.is_none_or(|id| d.id == id))
+            .map(|d| (d.clone(), store::secret(&d.id)))
+            .collect();
         if all.is_empty() {
             self.message = tr!("Add a server first: fill in the address and the password.");
             return;
@@ -300,6 +312,167 @@ pub fn shutdown() {
     if let Some(mut streamer) = streamer {
         streamer.stop_and_wait();
     }
+}
+
+fn kind_code(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Icecast => "icecast",
+        Kind::Shoutcast1 => "shoutcast1",
+        Kind::Shoutcast2 => "shoutcast2",
+    }
+}
+
+/// The destination that `pick` names: its position from 1, its name, its address or its identity.
+fn destination_named(setup: &Setup, pick: &Pick) -> Result<String, ApiError> {
+    let count = setup.destinations.len();
+    let by_number = |n: u32| match usize::try_from(n).ok().and_then(|n| n.checked_sub(1)) {
+        Some(i) if i < count => Ok(setup.destinations[i].id.clone()),
+        _ => Err(ApiError::new(
+            ErrorCode::InvalidParams,
+            format!("destination {n} does not exist; destinations are numbered 1 to {count}"),
+        )),
+    };
+    let name = match pick {
+        Pick::Number(n) => return by_number(*n),
+        Pick::Name(name) => name.trim(),
+    };
+    if let Ok(n) = name.parse::<u32>() {
+        return by_number(n);
+    }
+    let wanted = name.to_lowercase();
+    let found: Vec<&Destination> = setup
+        .destinations
+        .iter()
+        .filter(|d| {
+            [d.label(), d.name.clone(), d.id.clone()]
+                .iter()
+                .any(|n| !n.is_empty() && n.to_lowercase() == wanted)
+        })
+        .collect();
+    match found.as_slice() {
+        [one] => Ok(one.id.clone()),
+        [] => Err(ApiError::new(
+            ErrorCode::InvalidParams,
+            format!("no destination is called \"{name}\"; use its number from streaming.state or its name"),
+        )),
+        _ => Err(ApiError::new(
+            ErrorCode::InvalidParams,
+            format!("\"{name}\" names several destinations; use the number"),
+        )),
+    }
+}
+
+/// Radio streaming as the automation interface tells it. Runs on the interface thread. The address
+/// of a server is given on the local socket only.
+pub fn api_report(local: bool) -> StreamingInfo {
+    with(|e| {
+        e.load();
+        e.retire();
+        let view = e.streamer.as_ref().map(Streamer::view);
+        let now = std::time::Instant::now();
+        let destinations: Vec<DestinationInfo> = e
+            .setup
+            .destinations
+            .iter()
+            .enumerate()
+            .map(|(i, d)| {
+                let live = view.as_ref().and_then(|v| v.destinations.iter().find(|x| x.id == d.id));
+                let (code, state, is_live, trouble) = match live {
+                    Some(l) => (l.code, l.words.clone(), l.live, l.trouble),
+                    None => {
+                        let missing = d.missing(&store::secret(&d.id));
+                        let words =
+                            missing.map_or_else(|| session::words(Link::Idle, now, d.bitrate), |m| m.words());
+                        (if missing.is_some() { "incomplete" } else { "off" }, words, false, false)
+                    }
+                };
+                let server = format!(
+                    "{}:{}{}",
+                    d.host.trim(),
+                    d.port,
+                    if d.kind == Kind::Icecast { d.mount.as_str() } else { "" }
+                );
+                DestinationInfo {
+                    index: u32::try_from(i + 1).unwrap_or(u32::MAX),
+                    name: d.label(),
+                    kind: kind_code(d.kind).into(),
+                    code: code.into(),
+                    state,
+                    live: is_live,
+                    trouble,
+                    server: local.then_some(server),
+                }
+            })
+            .collect();
+        let (code, state) = match (&e.streamer, &view) {
+            (Some(s), Some(v)) => (
+                match s.phase() {
+                    Phase::Starting => "starting",
+                    Phase::On => "on",
+                    Phase::Ended(_) => "ended",
+                },
+                v.words.clone(),
+            ),
+            _ => ("off", tr!("Not on air")),
+        };
+        StreamingInfo {
+            code: code.into(),
+            state,
+            running: view.as_ref().is_some_and(|v| v.running),
+            on_air: destinations.iter().any(|d| d.live),
+            destinations,
+        }
+    })
+}
+
+fn wrong_state(why: &str) -> ApiError {
+    ApiError::new(ErrorCode::WrongState, why)
+}
+
+/// Starts radio streaming for the automation interface: every destination, or one.
+pub fn api_start(destination: Option<&Pick>) -> Result<(), ApiError> {
+    with(|e| {
+        e.load();
+        e.retire();
+        let only = destination.map(|pick| destination_named(&e.setup, pick)).transpose()?;
+        if e.streamer.is_some() {
+            return Err(wrong_state("the stream is already running; stop it first"));
+        }
+        if e.setup.destinations.is_empty() {
+            return Err(wrong_state("no destination is set up: add a server in Settings, Streaming"));
+        }
+        e.start_only(only.as_deref());
+        if e.streamer.is_none() {
+            let why = if e.message.is_empty() {
+                "the stream could not start".to_string()
+            } else {
+                e.message.clone()
+            };
+            return Err(ApiError::new(ErrorCode::Failed, why));
+        }
+        Ok(())
+    })
+}
+
+/// Stops radio streaming for the automation interface: all of it, or one destination.
+pub fn api_stop(destination: Option<&Pick>) -> Result<(), ApiError> {
+    with(|e| {
+        e.load();
+        e.retire();
+        let only = destination.map(|pick| destination_named(&e.setup, pick)).transpose()?;
+        if e.streamer.is_none() {
+            return Err(wrong_state("no stream is running"));
+        }
+        match only {
+            None => e.stop(),
+            Some(id) => {
+                if !e.streamer.as_ref().is_some_and(|s| s.stop_destination(&id)) {
+                    return Err(wrong_state("this destination is not part of the stream that runs"));
+                }
+            }
+        }
+        Ok(())
+    })
 }
 
 fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
@@ -936,5 +1109,40 @@ mod tests {
         assert_eq!(back.kind, Kind::Shoutcast2);
         assert_eq!((back.stream_id, back.codec, back.bitrate, back.port), (3, Codec::Aac, 96, 8100));
         assert_eq!((back.id.as_str(), back.name.as_str(), back.genre.as_str()), ("d4", "Main", "Talk"));
+    }
+
+    fn setup_of(names: &[&str]) -> Setup {
+        let mut setup = Setup::default();
+        for (i, name) in names.iter().enumerate() {
+            setup.put(Destination {
+                name: (*name).into(),
+                host: format!("radio{i}.example"),
+                ..Destination::default()
+            });
+        }
+        setup
+    }
+
+    #[test]
+    fn a_destination_is_named_by_position_name_or_identity() {
+        let setup = setup_of(&["Main", "Backup"]);
+        let named = |pick: Pick| destination_named(&setup, &pick);
+        assert_eq!(named(Pick::Number(2)), Ok("d2".to_string()));
+        assert_eq!(named(Pick::from("backup")), Ok("d2".to_string()));
+        assert_eq!(named(Pick::from("2")), Ok("d2".to_string()));
+        assert_eq!(named(Pick::from("D1")), Ok("d1".to_string()));
+        for wrong in [Pick::Number(0), Pick::Number(3), Pick::from("nothing")] {
+            assert_eq!(named(wrong).map_err(|e| e.code), Err(ErrorCode::InvalidParams));
+        }
+    }
+
+    #[test]
+    fn two_destinations_with_one_name_need_the_number() {
+        let setup = setup_of(&["Radio", "Radio"]);
+        assert_eq!(
+            destination_named(&setup, &Pick::from("radio")).map_err(|e| e.code),
+            Err(ErrorCode::InvalidParams)
+        );
+        assert_eq!(destination_named(&setup, &Pick::Number(1)), Ok("d1".to_string()));
     }
 }

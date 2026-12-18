@@ -734,6 +734,30 @@ fn format_event(event: &Event) -> String {
             m.main.peak_db,
             m.channels.iter().map(|c| format!("{:.0}", c.peak_db)).collect::<Vec<_>>().join(" ")
         ),
+        Event::Obs(o) => format!(
+            "obs {} program {} preview {}{}\n",
+            o.state,
+            o.program.as_deref().unwrap_or("-"),
+            o.preview.as_deref().unwrap_or("-"),
+            if o.studio { " studio" } else { "" }
+        ),
+        Event::Streaming(s) => format!(
+            "streaming {}: {}\n",
+            s.code,
+            s.destinations.iter().map(|d| format!("{} {}", d.name, d.code)).collect::<Vec<_>>().join(", ")
+        ),
+        Event::Lan(l) => format!(
+            "lan {}\n",
+            l.outputs
+                .iter()
+                .filter(|o| o.on)
+                .map(|o| format!("{} {}", o.name, if o.running { "running" } else { "not running" }))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        Event::Mixes(m) => {
+            format!("mixes {}\n", m.mixes.iter().map(|x| x.name.as_str()).collect::<Vec<_>>().join(", "))
+        }
     }
 }
 

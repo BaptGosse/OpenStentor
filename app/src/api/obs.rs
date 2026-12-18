@@ -94,6 +94,8 @@ pub enum Do {
     Switch(String),
     /// Takes the preview on air with the transition chosen.
     Take,
+    /// Turns studio mode on or off.
+    Studio(bool),
     Source {
         scene: String,
         source: String,
@@ -423,6 +425,7 @@ pub fn request_for(what: &Do) -> Option<(&'static str, Option<Value>)> {
         Do::ToggleStreaming => ("ToggleStream", None),
         Do::SaveReplay => ("SaveReplayBuffer", None),
         Do::VirtualCam => ("ToggleVirtualCam", None),
+        Do::Studio(on) => ("SetStudioModeEnabled", Some(json!({ "studioModeEnabled": on }))),
         _ => return None,
     })
 }
@@ -815,7 +818,12 @@ impl Obs {
 
     fn carry_out(&self, settings: &Settings, what: &Do) -> Result<(), Failure> {
         match what {
-            Do::Scene(_) | Do::ToggleRecording | Do::ToggleStreaming | Do::SaveReplay | Do::VirtualCam => {
+            Do::Scene(_)
+            | Do::ToggleRecording
+            | Do::ToggleStreaming
+            | Do::SaveReplay
+            | Do::VirtualCam
+            | Do::Studio(_) => {
                 let (kind, data) = request_for(what).ok_or(Failure::Lost)?;
                 self.ask(settings, kind, data).map(|_| ())
             }
@@ -1220,6 +1228,10 @@ mod tests {
         assert_eq!(request_for(&Do::SaveReplay), Some(("SaveReplayBuffer", None)));
         assert_eq!(request_for(&Do::VirtualCam), Some(("ToggleVirtualCam", None)));
         assert_eq!(request_for(&Do::Take), None);
+        assert_eq!(
+            request_for(&Do::Studio(true)),
+            Some(("SetStudioModeEnabled", Some(json!({ "studioModeEnabled": true }))))
+        );
         assert!(value(request("ToggleRecord", "1", None))["d"].get("requestData").is_none());
     }
 

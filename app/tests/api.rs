@@ -186,6 +186,42 @@ fn mistakes_get_stable_error_codes() {
 }
 
 #[test]
+fn what_leaves_the_application_is_checked_before_it_is_done() {
+    use openstentor_app::api::types::Pick;
+    let rig = rig();
+    let mut client = rig.client();
+    let obs = client.call(&Command::ObsState).expect("obs state");
+    assert_eq!(obs["connected"], json!(false));
+    assert!(obs["scenes"].as_array().is_some());
+    assert_eq!(error_code(client.call(&Command::ObsScene { scene: "  ".into() })), ErrorCode::InvalidParams);
+    let mixes = client.call(&Command::Mixes).expect("mixes");
+    assert!(mixes["mixes"].as_array().is_some());
+    let strip = |mix: Pick| Command::MixStrip {
+        mix,
+        channel: ChannelRef::Number(1),
+        level_db: Some(-3.0),
+        muted: None,
+        in_mix: None,
+    };
+    assert_eq!(error_code(client.call(&strip(Pick::Name("no such mix".into())))), ErrorCode::InvalidParams);
+    let nothing = Command::MixStrip {
+        mix: Pick::Number(1),
+        channel: ChannelRef::Number(1),
+        level_db: None,
+        muted: None,
+        in_mix: None,
+    };
+    assert_eq!(error_code(client.call(&nothing)), ErrorCode::InvalidParams);
+    let unknown = Command::LanOutput { name: "airplay".into(), on: true };
+    assert_eq!(error_code(client.call(&unknown)), ErrorCode::InvalidParams);
+    let api = rig.service.api();
+    let network = Command::LanOutput { name: "vban-receive".into(), on: true };
+    let refused = api.execute(network, None, Access::Network).expect_err("refused");
+    assert_eq!(refused.code, ErrorCode::NotAllowed);
+    rig.finish();
+}
+
+#[test]
 fn named_parameters_read_and_write() {
     let rig = rig();
     let mut client = rig.client();
@@ -527,7 +563,15 @@ fn the_remote_page_pairs_a_phone_and_keeps_it_to_its_scope() {
     let answer: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
     assert_eq!(answer["result"]["connection"]["state"], "demo");
     assert!(answer["result"]["pads"]["slots"][0].get("hold").is_some());
-    for (id, method) in [(2, "raw.get"), (3, "param.set"), (4, "show.save"), (5, "pad.save")] {
+    for (id, method) in [
+        (2, "raw.get"),
+        (3, "param.set"),
+        (4, "show.save"),
+        (5, "pad.save"),
+        (7, "obs.scene"),
+        (8, "lan.output"),
+        (9, "mix.strip"),
+    ] {
         let line = format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{}}}}"#);
         stream.write_all(&masked_text(&line)).expect("send");
         let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");

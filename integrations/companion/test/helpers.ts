@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import type { SocketLike } from '../src/client.js'
-import type { StateInfo } from '../src/protocol.js'
+import type { LanInfo, MixesInfo, ObsInfo, StateInfo, StreamingInfo } from '../src/protocol.js'
 
 export class FakeSocket extends EventEmitter implements SocketLike {
 	sent: string[] = []
@@ -59,5 +59,90 @@ export function sampleState(): StateInfo {
 			],
 		},
 		recorder: { state: 'idle', elapsed_ms: 0, destination: 'SD card', remaining_s: 7200 },
+	}
+}
+
+export function sampleObs(): ObsInfo {
+	return {
+		state: 'connected',
+		connected: true,
+		scenes: ['Intro', 'Interview', 'Outro'],
+		program: 'Intro',
+		preview: 'Interview',
+		studio: true,
+		recording: false,
+		streaming: false,
+	}
+}
+
+export function sampleStreaming(): StreamingInfo {
+	return {
+		code: 'on',
+		state: 'On air',
+		running: true,
+		on_air: true,
+		destinations: [
+			{
+				index: 1,
+				name: 'Main radio',
+				kind: 'icecast',
+				code: 'live',
+				state: 'Live for 1:05',
+				live: true,
+				trouble: false,
+			},
+			{
+				index: 2,
+				name: 'Backup',
+				kind: 'icecast',
+				code: 'retrying',
+				state: 'Trying again',
+				live: false,
+				trouble: true,
+			},
+		],
+	}
+}
+
+export function sampleLan(): LanInfo {
+	const output = (name: string, label: string, on: boolean, address = '') => ({
+		name,
+		label,
+		on,
+		running: on,
+		text: '',
+		address: address || undefined,
+		who: '',
+		private: false,
+	})
+	return {
+		sharing: true,
+		outputs: [
+			output('http', 'HTTP stream', true, 'http://192.168.1.20:9174/listen'),
+			output('rtp', 'RTP stream', false),
+			output('rtsp', 'RTSP stream', false),
+			output('ndi', 'NDI audio', false),
+			output('vban-send', 'VBAN intercom, send', false),
+			output('vban-receive', 'VBAN intercom, receive', false),
+		],
+	}
+}
+
+export function sampleMixes(): MixesInfo {
+	return {
+		mixes: [
+			{
+				id: 3,
+				name: 'Radio',
+				stereo: true,
+				limiter: true,
+				offer: false,
+				channels: [
+					{ channel: 1, source: 'main', name: 'Main mix', in: false, muted: false, level_db: 0, pan: 0 },
+					{ channel: 2, source: 'fader-1', name: 'Alice', in: true, muted: true, level_db: -6, pan: 0 },
+					{ channel: 3, source: 'fader-2', name: 'Bob', in: true, muted: false, level_db: 0, pan: 0 },
+				],
+			},
+		],
 	}
 }

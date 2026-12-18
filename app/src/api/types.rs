@@ -40,6 +40,31 @@ impl From<&str> for ChannelRef {
     }
 }
 
+/// Something that is picked in a list: by number, or by name (case does not matter). What a number
+/// means depends on the list: the position from 1 for a destination of radio streaming, the identity
+/// of a mix for a mix. A number always means that, never a name made of digits.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Pick {
+    Number(u32),
+    Name(String),
+}
+
+impl std::fmt::Display for Pick {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Pick::Number(n) => write!(f, "{n}"),
+            Pick::Name(s) => f.write_str(s),
+        }
+    }
+}
+
+impl From<&str> for Pick {
+    fn from(text: &str) -> Self {
+        text.trim().parse().map_or_else(|_| Pick::Name(text.trim().to_string()), Pick::Number)
+    }
+}
+
 fn default_velocity() -> u8 {
     100
 }
@@ -204,6 +229,57 @@ pub enum Command {
         #[serde(default)]
         name: Option<String>,
     },
+    /// OBS: the connection, the scenes, the one on air and the one in preview, studio mode.
+    #[serde(rename = "obs.state")]
+    ObsState,
+    /// Puts `scene` on air, or in preview when studio mode is on.
+    #[serde(rename = "obs.scene")]
+    ObsScene { scene: String },
+    /// Studio mode: takes the preview on air with the transition chosen in the settings.
+    #[serde(rename = "obs.transition")]
+    ObsTransition,
+    #[serde(rename = "obs.studio")]
+    ObsStudio { on: bool },
+    /// Radio streaming: every destination, in words and as a code.
+    #[serde(rename = "streaming.state")]
+    StreamingState,
+    /// Starts the stream to every destination, or to one when none is on air yet.
+    #[serde(rename = "streaming.start")]
+    StreamingStart {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        destination: Option<Pick>,
+    },
+    /// Stops the stream to every destination, or to one.
+    #[serde(rename = "streaming.stop")]
+    StreamingStop {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        destination: Option<Pick>,
+    },
+    /// The outputs that share the sound on the local network.
+    #[serde(rename = "lan.state")]
+    LanState,
+    /// The HTTP stream of Simple mode.
+    #[serde(rename = "lan.share")]
+    LanShare { on: bool },
+    /// One output by name: `http`, `rtp`, `rtsp`, `ndi`, `vban-send` or `vban-receive`.
+    #[serde(rename = "lan.output")]
+    LanOutput { name: String, on: bool },
+    /// The mixes made on this computer, with their channels.
+    #[serde(rename = "mixes.list")]
+    Mixes,
+    /// Changes one channel of a mix: `channel` is its position in the mix (from 1), its source
+    /// (`fader-1`) or its name. At least one of the three values is needed.
+    #[serde(rename = "mix.strip")]
+    MixStrip {
+        mix: Pick,
+        channel: ChannelRef,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        level_db: Option<f32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        muted: Option<bool>,
+        #[serde(default, rename = "in", skip_serializing_if = "Option::is_none")]
+        in_mix: Option<bool>,
+    },
     #[serde(rename = "events.subscribe")]
     Subscribe(SubscribeParams),
     #[serde(rename = "events.unsubscribe")]
@@ -224,6 +300,10 @@ impl Command {
                 | Command::Shows
                 | Command::Recorder
                 | Command::Sounds
+                | Command::ObsState
+                | Command::StreamingState
+                | Command::LanState
+                | Command::Mixes
                 | Command::ParamList
                 | Command::ParamGet { .. }
                 | Command::RawGet { .. }
@@ -288,11 +368,41 @@ pub enum Topic {
     Bank,
     Recorder,
     Meters,
+    Obs,
+    Streaming,
+    Lan,
+    Mixes,
 }
 
 impl Topic {
-    pub const ALL: [Topic; 6] =
-        [Topic::Connection, Topic::Channel, Topic::Pad, Topic::Bank, Topic::Recorder, Topic::Meters];
+    pub const ALL: [Topic; 10] = [
+        Topic::Connection,
+        Topic::Channel,
+        Topic::Pad,
+        Topic::Bank,
+        Topic::Recorder,
+        Topic::Meters,
+        Topic::Obs,
+        Topic::Streaming,
+        Topic::Lan,
+        Topic::Mixes,
+    ];
+
+    /// True for the topics about the application and not about a console: they must be asked for,
+    /// and are never part of "everything".
+    pub fn is_application(self) -> bool {
+        matches!(self, Topic::Obs | Topic::Streaming | Topic::Lan | Topic::Mixes)
+    }
+
+    /// The topics about a console, meters included.
+    pub fn console_bits() -> u16 {
+        Topic::ALL.iter().filter(|t| !t.is_application()).fold(0, |mask, t| mask | t.bit())
+    }
+
+    /// The topics a subscription gets when it names none: those of the console, without the meters.
+    pub fn default_bits() -> u16 {
+        Topic::console_bits() & !Topic::Meters.bit()
+    }
 
     pub fn name(self) -> &'static str {
         match self {
@@ -302,6 +412,10 @@ impl Topic {
             Topic::Bank => "bank",
             Topic::Recorder => "recorder",
             Topic::Meters => "meters",
+            Topic::Obs => "obs",
+            Topic::Streaming => "streaming",
+            Topic::Lan => "lan",
+            Topic::Mixes => "mixes",
         }
     }
 
@@ -309,7 +423,7 @@ impl Topic {
         Topic::ALL.into_iter().find(|t| t.name() == name)
     }
 
-    pub fn bit(self) -> u8 {
+    pub fn bit(self) -> u16 {
         1 << (self as u8)
     }
 }
@@ -444,6 +558,116 @@ pub struct MetersInfo {
     pub main: MeterInfo,
 }
 
+/// Where OBS stands, as `obs.state` and the `obs` topic tell it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ObsInfo {
+    /// `off` (the application does not follow OBS), `connecting`, `connected` or `down`.
+    pub state: String,
+    pub connected: bool,
+    /// Why OBS cannot be reached, when `state` is `down`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub detail: String,
+    pub scenes: Vec<String>,
+    pub program: Option<String>,
+    pub preview: Option<String>,
+    pub studio: bool,
+    pub recording: bool,
+    pub streaming: bool,
+}
+
+/// One destination of radio streaming.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DestinationInfo {
+    /// Position from 1, the number `streaming.stop` takes.
+    pub index: u32,
+    pub name: String,
+    /// `icecast`, `shoutcast1` or `shoutcast2`.
+    pub kind: String,
+    /// `off`, `incomplete`, `connecting`, `live`, `retrying`, `failed` or `stopped`.
+    pub code: String,
+    /// The same, in words.
+    pub state: String,
+    pub live: bool,
+    pub trouble: bool,
+    /// Address of the server, without any password; only given on the local socket.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server: Option<String>,
+}
+
+/// Radio streaming, as `streaming.state` and the `streaming` topic tell it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StreamingInfo {
+    /// `off`, `starting`, `on` or `ended`.
+    pub code: String,
+    pub state: String,
+    /// The stream is starting or on.
+    pub running: bool,
+    /// At least one destination is live.
+    pub on_air: bool,
+    pub destinations: Vec<DestinationInfo>,
+}
+
+/// One output that shares the sound on the local network.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LanOutputInfo {
+    pub name: String,
+    pub label: String,
+    /// Turned on in the settings.
+    pub on: bool,
+    /// Serving or sending now; an output that is on can fail to start, `text` says why.
+    pub running: bool,
+    pub text: String,
+    /// Where to listen; absent when there is none, or when it holds the private key (local socket only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
+    pub who: String,
+    /// The address holds a private key: it is left out on the network.
+    #[serde(default)]
+    pub private: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listeners: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub packets: Option<u64>,
+}
+
+/// Sharing on the local network, as `lan.state` and the `lan` topic tell it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LanInfo {
+    /// The HTTP stream of Simple mode is on.
+    pub sharing: bool,
+    pub outputs: Vec<LanOutputInfo>,
+}
+
+/// One channel of a mix on this computer.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MixStripInfo {
+    /// Position in the mix, from 1.
+    pub channel: u32,
+    /// `fader-1`, `main`, `chat`…
+    pub source: String,
+    pub name: String,
+    #[serde(rename = "in")]
+    pub in_mix: bool,
+    pub muted: bool,
+    pub level_db: f32,
+    pub pan: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MixInfo {
+    pub id: u32,
+    pub name: String,
+    pub stereo: bool,
+    pub limiter: bool,
+    pub offer: bool,
+    pub channels: Vec<MixStripInfo>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MixesInfo {
+    pub mixes: Vec<MixInfo>,
+}
+
 /// Something that happened, pushed to subscribers as the `event` notification.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "topic", rename_all = "snake_case")]
@@ -462,6 +686,11 @@ pub enum Event {
     },
     Recorder(RecorderInfo),
     Meters(MetersInfo),
+    /// Sent with the whole state of OBS when any part of it changes.
+    Obs(ObsInfo),
+    Streaming(StreamingInfo),
+    Lan(LanInfo),
+    Mixes(MixesInfo),
 }
 
 impl Event {
@@ -473,6 +702,10 @@ impl Event {
             Event::Bank { .. } => Topic::Bank,
             Event::Recorder(_) => Topic::Recorder,
             Event::Meters(_) => Topic::Meters,
+            Event::Obs(_) => Topic::Obs,
+            Event::Streaming(_) => Topic::Streaming,
+            Event::Lan(_) => Topic::Lan,
+            Event::Mixes(_) => Topic::Mixes,
         }
     }
 
@@ -535,9 +768,85 @@ mod tests {
 
     #[test]
     fn topic_bits_are_distinct() {
-        let all = Topic::ALL.iter().fold(0u8, |m, t| m | t.bit());
+        let all = Topic::ALL.iter().fold(0u16, |m, t| m | t.bit());
         assert_eq!(all.count_ones() as usize, Topic::ALL.len());
         assert_eq!(Topic::from_name("meters"), Some(Topic::Meters));
+        assert_eq!(Topic::from_name("streaming"), Some(Topic::Streaming));
         assert_eq!(Topic::from_name("nothing"), None);
+    }
+
+    #[test]
+    fn the_topics_of_the_application_are_not_in_everything() {
+        let console = Topic::default_bits();
+        for topic in Topic::ALL {
+            let wanted = !topic.is_application() && topic != Topic::Meters;
+            assert_eq!(console & topic.bit() != 0, wanted, "{}", topic.name());
+        }
+    }
+
+    #[test]
+    fn the_commands_of_the_broadcast_side_use_their_names() {
+        let command = |text: &str| serde_json::from_str::<Command>(text).expect("parse");
+        assert_eq!(command(r#"{"method":"obs.state"}"#), Command::ObsState);
+        assert_eq!(
+            command(r#"{"method":"obs.scene","params":{"scene":"Intro"}}"#),
+            Command::ObsScene { scene: "Intro".into() }
+        );
+        assert_eq!(
+            command(r#"{"method":"obs.studio","params":{"on":true}}"#),
+            Command::ObsStudio { on: true }
+        );
+        assert_eq!(
+            command(r#"{"method":"streaming.stop","params":{}}"#),
+            Command::StreamingStop { destination: None }
+        );
+        assert_eq!(
+            command(r#"{"method":"streaming.start","params":{"destination":2}}"#),
+            Command::StreamingStart { destination: Some(Pick::Number(2)) }
+        );
+        assert_eq!(
+            command(r#"{"method":"lan.output","params":{"name":"rtsp","on":false}}"#),
+            Command::LanOutput { name: "rtsp".into(), on: false }
+        );
+        let strip =
+            command(r#"{"method":"mix.strip","params":{"mix":"Radio","channel":"fader-1","in":false}}"#);
+        assert_eq!(
+            strip,
+            Command::MixStrip {
+                mix: Pick::Name("Radio".into()),
+                channel: ChannelRef::Name("fader-1".into()),
+                level_db: None,
+                muted: None,
+                in_mix: Some(false),
+            }
+        );
+        assert_eq!(
+            serde_json::to_value(&strip).expect("serialize"),
+            json!({ "method": "mix.strip", "params": { "mix": "Radio", "channel": "fader-1", "in": false } })
+        );
+        assert!(!Command::ObsState.is_write() && !Command::Mixes.is_write());
+        assert!(Command::ObsTransition.is_write() && Command::LanShare { on: true }.is_write());
+    }
+
+    #[test]
+    fn a_pick_is_a_number_or_a_name() {
+        assert_eq!(Pick::from("2"), Pick::Number(2));
+        assert_eq!(Pick::from(" Main radio "), Pick::Name("Main radio".into()));
+    }
+
+    #[test]
+    fn the_events_of_the_application_carry_their_topic() {
+        let event = Event::Mixes(MixesInfo::default());
+        assert_eq!(
+            serde_json::to_value(&event).expect("serialize"),
+            json!({ "topic": "mixes", "mixes": [] })
+        );
+        assert_eq!(event.topic(), Topic::Mixes);
+        let obs: Event = serde_json::from_value(json!({
+            "topic": "obs", "state": "connected", "connected": true, "scenes": ["A"], "program": "A",
+            "preview": null, "studio": false, "recording": false, "streaming": false
+        }))
+        .expect("parse");
+        assert_eq!(obs.topic(), Topic::Obs);
     }
 }

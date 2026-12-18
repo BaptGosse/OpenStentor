@@ -720,7 +720,7 @@ pub const DEFAULT_METERS_HZ: u8 = 10;
 
 fn filter_for(params: &SubscribeParams, snap: &Snapshot) -> Result<Filter, ApiError> {
     let topics = if params.topics.is_empty() {
-        Topic::ALL.iter().filter(|t| **t != Topic::Meters).fold(0, |m, t| m | t.bit())
+        Topic::default_bits()
     } else {
         params.topics.iter().fold(0, |m, t| m | t.bit())
     };

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Session, type SessionChange } from '../src/session.js'
-import { FakeSocket, sampleState } from './helpers.js'
+import { FakeSocket, sampleLan, sampleMixes, sampleObs, sampleState, sampleStreaming } from './helpers.js'
 
 let sockets: FakeSocket[]
 
@@ -26,6 +26,10 @@ async function answerAll(socket: FakeSocket, from: number): Promise<void> {
 			'pads.list': [{ bank: 1, pad: 1, kind: 'sound', name: 'Intro', active: false, file: '' }],
 			'consoles.list': [{ number: 1, name: 'Studio', model: 'Pro II', state: 'connected', shown: true }],
 			'recordings.list': { volumes: [], recorder: {}, recordings: [{ uid: 12, name: 'Take 1', duration_s: 3 }] },
+			'obs.state': sampleObs(),
+			'streaming.state': sampleStreaming(),
+			'lan.state': sampleLan(),
+			'mixes.list': sampleMixes(),
 		}
 		socket.answer(request.id, results[request.method])
 	}
@@ -65,6 +69,51 @@ describe('Session', () => {
 		expect(model.pad(1, 1)?.name).toBe('Intro')
 		expect(model.pad(0, 2)?.name).toBe('Horn')
 		expect(model.recordings).toEqual([{ uid: 12, name: 'Take 1', duration_s: 3 }])
+		expect(model.obs.program).toBe('Intro')
+		expect(model.streaming.destinations).toHaveLength(2)
+		expect(model.lan.sharing).toBe(true)
+		expect(model.mixes[0].name).toBe('Radio')
+		session.stop()
+	})
+
+	it('keeps going on air, OBS, sharing and mixes up to date from their events', async () => {
+		const session = makeSession()
+		const socket = await connected(session)
+		const seen: Set<SessionChange>[] = []
+		session.on('changed', (changes) => seen.push(changes))
+		socket.event({ topic: 'obs', ...sampleObs(), program: 'Outro' })
+		socket.event({ topic: 'streaming', ...sampleStreaming(), code: 'off', running: false, on_air: false })
+		socket.event({ topic: 'lan', ...sampleLan(), sharing: false })
+		socket.event({ topic: 'mixes', mixes: [] })
+		expect(session.model.obs.program).toBe('Outro')
+		expect(session.model.streaming.running).toBe(false)
+		expect(session.model.lan.sharing).toBe(false)
+		expect(session.model.mixes).toEqual([])
+		expect(seen.map((c) => [...c][0])).toEqual(['obs', 'streaming', 'lan', 'mixes'])
+		session.stop()
+	})
+
+	it('still works with an application that does not know the new methods', async () => {
+		const session = makeSession()
+		session.start()
+		const socket = sockets[0]
+		socket.emit('open')
+		await vi.advanceTimersByTimeAsync(0)
+		const answer = async (from: number) => {
+			for (const request of socket.requests().slice(from)) {
+				if (request.method === 'state.get') socket.answer(request.id, sampleState())
+				else if (request.method === 'events.subscribe') socket.answer(request.id, { subscribed: true })
+				else if (request.method.includes('.') && /^(obs|streaming|lan|mixes)\./.test(request.method))
+					socket.fail(request.id, -32601, 'method_not_found')
+				else socket.answer(request.id, request.method === 'consoles.list' ? [] : {})
+			}
+			await vi.advanceTimersByTimeAsync(0)
+		}
+		await answer(0)
+		await answer(socket.requests().findIndex((r) => r.method === 'state.get'))
+		expect(session.model.link).toBe('ok')
+		expect(session.model.channel(1)?.title).toBe('Alice')
+		expect(session.model.obs.state).toBe('off')
 		session.stop()
 	})
 

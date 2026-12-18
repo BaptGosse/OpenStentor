@@ -45,6 +45,12 @@ impl<T: Transport> Local<T> {
                 "the sounds of the soundboard play from the application, and it is not running: open OpenStentor first",
             ));
         }
+        if super::broadcast::is_broadcast_command(command) {
+            return Err(ApiError::new(
+                ErrorCode::NotRunning,
+                "OBS, radio streaming, the local network and the mixes belong to the application, and it is not running: open OpenStentor first",
+            ));
+        }
         if let Some(answer) = super::tiles::answer(command, Access::Local) {
             return answer;
         }

@@ -275,7 +275,7 @@ pub enum GuestAction {
 
 #[derive(Args, Debug)]
 pub struct WatchArgs {
-    /// Only these topics: connection, channel, pad, bank, recorder, meters (repeatable)
+    /// Only these topics: connection, channel, pad, bank, recorder, meters, obs, streaming, lan, mixes (repeatable; the last four only when asked for)
     #[arg(long = "topic", short, value_name = "TOPIC", value_parser = parse_topic)]
     pub topics: Vec<Topic>,
     /// Only events about these channels (repeatable)

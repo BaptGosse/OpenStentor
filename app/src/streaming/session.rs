@@ -51,6 +51,19 @@ impl Link {
     pub fn is_failed(self) -> bool {
         matches!(self, Link::Failed(_) | Link::Retry { .. })
     }
+
+    /// The state as a word that never changes: `off`, `connecting`, `live`, `retrying`, `failed`
+    /// or `stopped`.
+    pub fn code(self) -> &'static str {
+        match self {
+            Link::Idle => "off",
+            Link::Connecting => "connecting",
+            Link::Live { .. } => "live",
+            Link::Retry { .. } => "retrying",
+            Link::Failed(_) => "failed",
+            Link::Stopped => "stopped",
+        }
+    }
 }
 
 /// `1:05` or `1:02:03`.
@@ -328,6 +341,22 @@ pub fn spawn(params: Params) -> JoinHandle<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_state_has_a_code() {
+        use super::*;
+        let now = Instant::now();
+        let codes = [
+            Link::Idle,
+            Link::Connecting,
+            Link::Live { since: now },
+            Link::Retry { at: now, why: Failure::Closed },
+            Link::Failed(Failure::WrongPassword),
+            Link::Stopped,
+        ]
+        .map(Link::code);
+        assert_eq!(codes, ["off", "connecting", "live", "retrying", "failed", "stopped"]);
+    }
+
     use super::*;
 
     #[test]

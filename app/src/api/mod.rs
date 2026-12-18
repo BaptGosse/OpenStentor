@@ -5,6 +5,7 @@
 //! [`socket`], [`ws`], [`osc`] and [`remote`] carry it, and [`local`] lets the command line run the same
 //! commands on a console it opens itself when the application is not running.
 
+pub mod broadcast;
 pub mod dispatch;
 pub mod error;
 pub mod exec;

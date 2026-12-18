@@ -91,13 +91,14 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		const env = this.env()
 		if (!env) return
 		const model = env.session.model
-		const choices = `${model.channelSignature()}|${model.recordings.map((r) => `${r.uid}:${r.name}`).join(',')}|${env.label}`
+		const applicationSignature = `${model.obsSignature()}|${model.mixSignature()}|${model.destinationSignature()}`
+		const choices = `${model.channelSignature()}|${model.recordings.map((r) => `${r.uid}:${r.name}`).join(',')}|${env.label}|${applicationSignature}`
 		if (force || choices !== this.choicesSignature) {
 			this.choicesSignature = choices
 			this.setActionDefinitions(buildActions(env))
 			this.setFeedbackDefinitions(buildFeedbacks(env))
 		}
-		const presets = `${model.padLayoutSignature()}|${env.label}`
+		const presets = `${model.padLayoutSignature()}|${env.label}|${applicationSignature}`
 		if (force || presets !== this.presetSignature) {
 			this.presetSignature = presets
 			const built = buildPresets(env)

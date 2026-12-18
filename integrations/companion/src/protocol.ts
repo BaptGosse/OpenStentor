@@ -79,6 +79,80 @@ export interface MeterInfo {
 	clip: boolean
 }
 
+export type ObsLinkState = 'off' | 'connecting' | 'connected' | 'down' | string
+
+export interface ObsInfo {
+	state: ObsLinkState
+	connected: boolean
+	detail?: string
+	scenes: string[]
+	program: string | null
+	preview: string | null
+	studio: boolean
+	recording: boolean
+	streaming: boolean
+}
+
+export interface DestinationInfo {
+	index: number
+	name: string
+	kind: string
+	code: string
+	state: string
+	live: boolean
+	trouble: boolean
+	server?: string
+}
+
+export interface StreamingInfo {
+	code: string
+	state: string
+	running: boolean
+	on_air: boolean
+	destinations: DestinationInfo[]
+}
+
+export interface LanOutputInfo {
+	name: string
+	label: string
+	on: boolean
+	running: boolean
+	text: string
+	address?: string
+	who: string
+	private: boolean
+	listeners?: number
+	packets?: number
+}
+
+export interface LanInfo {
+	sharing: boolean
+	outputs: LanOutputInfo[]
+}
+
+export interface MixStripInfo {
+	channel: number
+	source: string
+	name: string
+	in: boolean
+	muted: boolean
+	level_db: number
+	pan: number
+}
+
+export interface MixInfo {
+	id: number
+	name: string
+	stereo: boolean
+	limiter: boolean
+	offer: boolean
+	channels: MixStripInfo[]
+}
+
+export interface MixesInfo {
+	mixes: MixInfo[]
+}
+
 export type ApiEvent =
 	| { topic: 'connection'; state: ConnectionState; detail: string; console?: string }
 	| ({ topic: 'channel'; console?: string } & ChannelInfo)
@@ -86,8 +160,13 @@ export type ApiEvent =
 	| { topic: 'bank'; bank: number; console?: string }
 	| ({ topic: 'recorder'; console?: string } & RecorderInfo)
 	| { topic: 'meters'; channels: MeterInfo[]; main: MeterInfo; console?: string }
+	| ({ topic: 'obs'; console?: string } & ObsInfo)
+	| ({ topic: 'streaming'; console?: string } & StreamingInfo)
+	| ({ topic: 'lan'; console?: string } & LanInfo)
+	| ({ topic: 'mixes'; console?: string } & MixesInfo)
 
-export type Topic = 'connection' | 'channel' | 'pad' | 'bank' | 'recorder' | 'meters'
+export type Topic =
+	'connection' | 'channel' | 'pad' | 'bank' | 'recorder' | 'meters' | 'obs' | 'streaming' | 'lan' | 'mixes'
 
 export interface ApiErrorInfo {
 	code: number
@@ -112,7 +191,18 @@ export function encodeRequest(id: number, method: string, params?: Params, conso
 	return JSON.stringify(body)
 }
 
-const TOPICS: readonly string[] = ['connection', 'channel', 'pad', 'bank', 'recorder', 'meters']
+const TOPICS: readonly string[] = [
+	'connection',
+	'channel',
+	'pad',
+	'bank',
+	'recorder',
+	'meters',
+	'obs',
+	'streaming',
+	'lan',
+	'mixes',
+]
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)

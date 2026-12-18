@@ -51,7 +51,24 @@ describe('Client', () => {
 		await openAndSubscribe(sockets[0])
 		const subscribe = sockets[0].requests()[0]
 		expect(subscribe.method).toBe('events.subscribe')
-		expect(subscribe.params).toEqual({ topics: ['connection', 'channel', 'pad', 'bank', 'recorder'] })
+		expect(subscribe.params).toEqual({
+			topics: ['connection', 'channel', 'pad', 'bank', 'recorder', 'obs', 'streaming', 'lan', 'mixes'],
+		})
+		expect(links.at(-1)).toEqual(['open', ''])
+		client.stop()
+	})
+
+	it('falls back to the topics of the console for an application that does not know the others', async () => {
+		const client = makeClient()
+		client.start()
+		sockets[0].emit('open')
+		await vi.advanceTimersByTimeAsync(0)
+		sockets[0].fail(sockets[0].requests()[0].id, -32602, 'invalid_params')
+		await vi.advanceTimersByTimeAsync(0)
+		const second = sockets[0].requests()[1]
+		expect(second.params).toEqual({ topics: ['connection', 'channel', 'pad', 'bank', 'recorder'] })
+		sockets[0].answer(second.id, { subscribed: true })
+		await vi.advanceTimersByTimeAsync(0)
 		expect(links.at(-1)).toEqual(['open', ''])
 		client.stop()
 	})

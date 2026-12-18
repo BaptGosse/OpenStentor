@@ -1,6 +1,11 @@
-import type { CompanionActionDefinitions, CompanionInputFieldDropdown, DropdownChoice } from '@companion-module/base'
+import type {
+	CompanionActionDefinitions,
+	CompanionInputFieldDropdown,
+	CompanionInputFieldNumber,
+	DropdownChoice,
+} from '@companion-module/base'
 import type { Env } from './env.js'
-import { channelDisplayName, BANK_COUNT, CHANNEL_COUNT, PAD_COUNT, type ConsoleModel } from './state.js'
+import { channelDisplayName, BANK_COUNT, CHANNEL_COUNT, LAN_OUTPUTS, PAD_COUNT, type ConsoleModel } from './state.js'
 
 type Switch = 'on' | 'off' | 'toggle'
 
@@ -26,6 +31,17 @@ export type ActionsSchema = {
 	recording_stop: { options: Record<string, never> }
 	sound_play: { options: { name: string } }
 	sound_stop: { options: { name: string } }
+	obs_scene: { options: { scene: string } }
+	obs_take: { options: Record<string, never> }
+	obs_studio: { options: { mode: Switch } }
+	onair_toggle: { options: { destination: number } }
+	onair_start: { options: { destination: number } }
+	onair_stop: { options: { destination: number } }
+	share_set: { options: { mode: Switch } }
+	lan_output: { options: { output: string; mode: Switch } }
+	mix_strip_mute: { options: { mix: number; channel: number; mode: Switch } }
+	mix_strip_in: { options: { mix: number; channel: number; mode: Switch } }
+	mix_strip_level: { options: { mix: number; channel: number; level: number } }
 }
 
 export function channelChoices(model: ConsoleModel, only?: 'physical' | 'virtual'): DropdownChoice[] {
@@ -58,6 +74,41 @@ const SWITCH_CHOICES: DropdownChoice[] = [
 	{ id: 'off', label: 'Off' },
 ]
 
+export function sceneChoices(model: ConsoleModel): DropdownChoice[] {
+	return model.obs.scenes.map((scene) => ({ id: scene, label: scene }))
+}
+
+export function destinationChoices(model: ConsoleModel): DropdownChoice[] {
+	return [
+		{ id: 0, label: 'Every destination' },
+		...model.streaming.destinations.map((d) => ({ id: d.index, label: `${d.index}. ${d.name}` })),
+	]
+}
+
+export function mixChoices(model: ConsoleModel): DropdownChoice[] {
+	return model.mixes.map((m) => ({ id: m.id, label: m.name }))
+}
+
+export function lanChoices(): DropdownChoice[] {
+	return LAN_OUTPUTS.map((o) => ({ id: o.id, label: o.label }))
+}
+
+function mixFields(model: ConsoleModel): [CompanionInputFieldDropdown<'mix'>, CompanionInputFieldNumber<'channel'>] {
+	const choices = mixChoices(model)
+	return [
+		{ id: 'mix', type: 'dropdown', label: 'Mix', choices, default: choices[0]?.id ?? 1, allowCustom: true },
+		{
+			id: 'channel',
+			type: 'number',
+			label: 'Channel (position in the mix, 1 is the first)',
+			min: 1,
+			max: 64,
+			default: 1,
+			clampValues: true,
+		},
+	]
+}
+
 function channelField(model: ConsoleModel, only?: 'physical' | 'virtual'): CompanionInputFieldDropdown<'channel'> {
 	const choices = channelChoices(model, only)
 	return { id: 'channel', type: 'dropdown', label: 'Channel', choices, default: choices[0]?.id ?? 1 }
@@ -68,6 +119,24 @@ function padFields(): [CompanionInputFieldDropdown<'bank'>, CompanionInputFieldD
 		{ id: 'bank', type: 'dropdown', label: 'Bank', choices: bankChoices(true), default: 0 },
 		{ id: 'pad', type: 'dropdown', label: 'Pad', choices: padChoices(), default: 1 },
 	]
+}
+
+function destinationField(model: ConsoleModel): CompanionInputFieldDropdown<'destination'> {
+	return { id: 'destination', type: 'dropdown', label: 'Destination', choices: destinationChoices(model), default: 0 }
+}
+
+/** The parameters that name one destination, none for all of them. */
+function destinationParams(destination: number): Record<string, unknown> | undefined {
+	return destination > 0 ? { destination } : undefined
+}
+
+/** The number of a mix from what an action holds: its number, or its name typed by hand. */
+export function mixId(model: ConsoleModel, value: number | string): number {
+	if (typeof value === 'number') return value
+	const number = Number(value)
+	if (value.trim() !== '' && Number.isInteger(number)) return number
+	const wanted = value.trim().toLowerCase()
+	return model.mixes.find((m) => m.name.toLowerCase() === wanted)?.id ?? 0
 }
 
 function resolveBank(env: Env, bank: number): number {
@@ -245,6 +314,106 @@ export function buildActions(env: Env): CompanionActionDefinitions<ActionsSchema
 			name: 'Soundboard of this computer: stop a tile (all when empty)',
 			options: [{ id: 'name', type: 'textinput', label: 'Tile name', default: '' }],
 			callback: async ({ options }) => send('sound.stop', options.name ? { name: options.name } : {}),
+		},
+		obs_scene: {
+			name: 'OBS: put a scene on air (in preview in studio mode)',
+			options: [
+				{
+					id: 'scene',
+					type: 'dropdown',
+					label: 'Scene',
+					choices: sceneChoices(model),
+					default: model.obs.scenes[0] ?? '',
+					allowCustom: true,
+				},
+			],
+			callback: async ({ options }) => send('obs.scene', { scene: String(options.scene) }),
+		},
+		obs_take: {
+			name: 'OBS: take the preview on air (studio mode)',
+			options: [],
+			callback: async () => send('obs.transition'),
+		},
+		obs_studio: {
+			name: 'OBS: studio mode',
+			options: [{ id: 'mode', type: 'dropdown', label: 'Studio mode', choices: SWITCH_CHOICES, default: 'toggle' }],
+			callback: async ({ options }) => send('obs.studio', { on: resolveSwitch(options.mode, model.obs.studio) }),
+		},
+		onair_toggle: {
+			name: 'On air: start or stop the radio stream',
+			description: 'Stops when the stream runs, starts otherwise. A destination only counts for the start.',
+			options: [destinationField(model)],
+			callback: async ({ options }) => {
+				if (model.streaming.running) return send('streaming.stop')
+				return send('streaming.start', destinationParams(options.destination))
+			},
+		},
+		onair_start: {
+			name: 'On air: start the radio stream',
+			options: [destinationField(model)],
+			callback: async ({ options }) => send('streaming.start', destinationParams(options.destination)),
+		},
+		onair_stop: {
+			name: 'On air: stop the radio stream (or one destination)',
+			options: [destinationField(model)],
+			callback: async ({ options }) => send('streaming.stop', destinationParams(options.destination)),
+		},
+		share_set: {
+			name: 'Share the sound on the network (HTTP stream)',
+			options: [{ id: 'mode', type: 'dropdown', label: 'Sharing', choices: SWITCH_CHOICES, default: 'toggle' }],
+			callback: async ({ options }) => send('lan.share', { on: resolveSwitch(options.mode, model.lan.sharing) }),
+		},
+		lan_output: {
+			name: 'Network output: turn one on or off',
+			options: [
+				{ id: 'output', type: 'dropdown', label: 'Output', choices: lanChoices(), default: 'http' },
+				{ id: 'mode', type: 'dropdown', label: 'Turn', choices: SWITCH_CHOICES, default: 'toggle' },
+			],
+			callback: async ({ options }) =>
+				send('lan.output', { name: options.output, on: resolveSwitch(options.mode, model.output(options.output)?.on) }),
+		},
+		mix_strip_mute: {
+			name: 'Mix on this computer: mute a channel',
+			options: [
+				...mixFields(model),
+				{ id: 'mode', type: 'dropdown', label: 'Mute', choices: SWITCH_CHOICES, default: 'toggle' },
+			],
+			callback: async ({ options }) =>
+				send('mix.strip', {
+					mix: options.mix,
+					channel: options.channel,
+					muted: resolveSwitch(options.mode, model.stripMuted(mixId(model, options.mix), options.channel)),
+				}),
+		},
+		mix_strip_in: {
+			name: 'Mix on this computer: put a channel in or out of the mix',
+			options: [
+				...mixFields(model),
+				{ id: 'mode', type: 'dropdown', label: 'In the mix', choices: SWITCH_CHOICES, default: 'toggle' },
+			],
+			callback: async ({ options }) =>
+				send('mix.strip', {
+					mix: options.mix,
+					channel: options.channel,
+					in: resolveSwitch(options.mode, model.stripIn(mixId(model, options.mix), options.channel)),
+				}),
+		},
+		mix_strip_level: {
+			name: 'Mix on this computer: set the level of a channel',
+			options: [
+				...mixFields(model),
+				{
+					id: 'level',
+					type: 'number',
+					label: 'Level (dB, -90 is off)',
+					min: -90,
+					max: 10,
+					default: 0,
+					clampValues: true,
+				},
+			],
+			callback: async ({ options }) =>
+				send('mix.strip', { mix: options.mix, channel: options.channel, level_db: options.level }),
 		},
 	}
 }

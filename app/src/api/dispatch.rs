@@ -232,6 +232,9 @@ impl Api {
         if let Some(answer) = super::tiles::answer(&command, access) {
             return answer;
         }
+        if let Some(answer) = super::broadcast::answer(&command, access) {
+            return answer;
+        }
         let every = console == Some(EVERY_CONSOLE) && matches!(command, Command::Subscribe(_));
         let console = console.filter(|_| !every);
         let entry = self.roster.target(&command, console)?;
@@ -248,6 +251,9 @@ impl Api {
     /// while several consoles are connected.
     pub fn execute_at(&self, id: SessionId, command: Command, access: Access) -> Result<Json, ApiError> {
         if let Some(answer) = super::tiles::answer(&command, access) {
+            return answer;
+        }
+        if let Some(answer) = super::broadcast::answer(&command, access) {
             return answer;
         }
         self.roster.refuse_unnamed(&command)?;

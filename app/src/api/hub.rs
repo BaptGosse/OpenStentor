@@ -40,7 +40,7 @@ pub enum Whose {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Filter {
     /// Bit set of [`Topic::bit`].
-    pub topics: u8,
+    pub topics: u16,
     pub channels: Option<Vec<u8>>,
     pub meters_interval: Duration,
     pub whose: Whose,
@@ -57,8 +57,7 @@ impl Filter {
     }
 
     pub fn all() -> Filter {
-        let topics = Topic::ALL.iter().filter(|t| **t != Topic::Meters).fold(0, |m, t| m | t.bit());
-        Filter { topics, ..Filter::none() }
+        Filter { topics: Topic::default_bits(), ..Filter::none() }
     }
 
     pub fn wants(&self, event: &Event) -> bool {
@@ -162,6 +161,24 @@ impl Feed {
             }
             (s.sink)(&notice)
         });
+    }
+
+    /// Whether anyone listens to the topic `topic`.
+    pub fn wanted(&self, topic: Topic) -> bool {
+        lock(&self.subscribers).iter().any(|s| s.filter.topics & topic.bit() != 0)
+    }
+
+    /// Sends an event about the application, not about a console, to those who want its topic,
+    /// whichever console they follow.
+    pub fn emit_application(&self, event: Event) {
+        let mut subscribers = lock(&self.subscribers);
+        if !subscribers.iter().any(|s| s.filter.wants(&event)) {
+            return;
+        }
+        let params = serde_json::to_value(&event).unwrap_or_default();
+        let body = json!({ "jsonrpc": "2.0", "method": "event", "params": params });
+        let notice = Arc::new(Notice { json: body.to_string().into(), event, console: String::new() });
+        subscribers.retain_mut(|s| !s.filter.wants(&notice.event) || (s.sink)(&notice));
     }
 
     pub fn subscribe(&self, filter: Filter, sink: Sink) -> u64 {
@@ -289,7 +306,7 @@ impl Hub {
     }
 
     fn has_listeners(&self) -> bool {
-        self.feed.any(self.id, |f| f.topics != 0)
+        self.feed.any(self.id, |f| f.topics & Topic::console_bits() != 0)
     }
 
     fn wants_meters(&self) -> bool {

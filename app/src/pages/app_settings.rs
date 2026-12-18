@@ -44,7 +44,10 @@ use crate::{
 };
 pub use obs_page::wire as wire_obs;
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
-pub use streaming_page::{shutdown as shutdown_streaming, wire as wire_streaming};
+pub use streaming_page::{
+    api_report as streaming_report, api_start as streaming_start, api_stop as streaming_stop,
+    shutdown as shutdown_streaming, wire as wire_streaming,
+};
 
 /// Longest wait for a pad press while the editor learns a trigger.
 const LEARN_TIMEOUT: Duration = Duration::from_secs(20);
@@ -944,6 +947,23 @@ impl Panel {
         }
     }
 
+    /// The same change as a switch of the page, for the automation interface: checked, kept,
+    /// applied. The reason is told when the change is refused.
+    fn lan_switch_from_api(&self, key: &str, on: bool) -> Result<(), String> {
+        use crate::lan::rows::{self, Change};
+        let mut prefs = self.prefs.borrow().clone();
+        let path = crate::lan::access::secrets_path();
+        let mut secrets = crate::lan::access::Secrets::load(&path);
+        let secrets_changed = rows::change(&mut prefs.lan, &mut secrets, key, Change::Switch(on))?;
+        if secrets_changed {
+            secrets.save(&path).map_err(|e| tr!("The keys could not be saved: {error}", error = e))?;
+        }
+        let lan = prefs.lan;
+        *self.lan_error.borrow_mut() = Default::default();
+        self.change(|p| p.lan = lan);
+        Ok(())
+    }
+
     fn bad_input(&self, text: &str) {
         self.with_ui(|ui| notify(ui, ToastKind::Warning, text));
     }
@@ -957,7 +977,7 @@ fn binding_name(b: &Binding) -> String {
 /// window with [`wire`].
 pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> {
     let prefs = Preferences::load(&path);
-    Rc::new(Shared {
+    let shared = Rc::new(Shared {
         language: RefCell::new(prefs.language.clone()),
         path,
         keep: Cell::new(prefs.keep_in_background),
@@ -974,6 +994,53 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         mix_timer: slint::Timer::default(),
         mix_listen: Cell::new(true),
         mix_monitor: RefCell::default(),
+    });
+    CURRENT.with(|current| *current.borrow_mut() = Rc::downgrade(&shared));
+    shared
+}
+
+thread_local! {
+    static CURRENT: RefCell<std::rc::Weak<Shared>> = const { RefCell::new(std::rc::Weak::new()) };
+}
+
+/// Runs `f` with the settings of the application. Only on the interface thread; `None` while they
+/// are not open.
+fn with_current<R>(f: impl FnOnce(&Shared) -> R) -> Option<R> {
+    let shared = CURRENT.with(|current| current.borrow().upgrade())?;
+    Some(f(&shared))
+}
+
+/// The sharing on the local network, for the automation interface. Only on the interface thread.
+pub fn lan_report(access: crate::api::exec::Access) -> Option<crate::api::types::LanInfo> {
+    with_current(|shared| {
+        let prefs = shared.prefs.borrow();
+        let service = shared.service.borrow();
+        let state = |id: &str| service.as_ref().map(|s| s.lan().state(id)).unwrap_or_default();
+        crate::api::broadcast::lan_info(&prefs.lan, &state, access)
+    })
+}
+
+/// Turns the output `name` on or off as its switch in the settings does, for the automation
+/// interface, and says what it does then. Only on the interface thread.
+pub fn lan_switch(
+    name: &str,
+    on: bool,
+    access: crate::api::exec::Access,
+) -> Option<Result<crate::api::types::LanOutputInfo, crate::api::ApiError>> {
+    use crate::api::{ApiError, ErrorCode};
+    with_current(|shared| {
+        let key = crate::api::broadcast::lan_switch_key(name).ok_or_else(|| {
+            ApiError::new(ErrorCode::InvalidParams, format!("no output is called \"{name}\""))
+        })?;
+        shared.lan_switch_from_api(key, on).map_err(|why| ApiError::new(ErrorCode::Failed, why))?;
+        let prefs = shared.prefs.borrow();
+        let service = shared.service.borrow();
+        let state = |id: &str| service.as_ref().map(|s| s.lan().state(id)).unwrap_or_default();
+        crate::api::broadcast::lan_info(&prefs.lan, &state, access)
+            .outputs
+            .into_iter()
+            .find(|o| o.name == name)
+            .ok_or_else(|| ApiError::new(ErrorCode::Internal, "the output is not listed"))
     })
 }
 

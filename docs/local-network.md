@@ -157,6 +157,13 @@ application quits.
 Storage: `software-mixes.json` in the settings folder of each console, next to the layouts and the mix profiles. A file that
 cannot be read is left alone and nothing is written over it. The mixes shown are those of the console in the window.
 
+## From a program
+
+The switches of this page, and the mixes, can be driven by the automation interface (`lan.state`, `lan.share`, `lan.output`,
+`mixes.list`, `mix.strip`, see [automation.md](automation.md)). `lan.state` says for each output whether it is on, whether it
+runs and why not, where to listen and how many listen. Over the network it leaves out the address of a private HTTP link,
+and turning on the intercom that plays into the console is refused there.
+
 ## Systems
 
 The RTSP server is the same on every system; GStreamer and its NDI plugin exist on Windows and macOS too.

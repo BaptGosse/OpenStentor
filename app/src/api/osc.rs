@@ -301,7 +301,9 @@ pub fn feedback(event: &Event) -> Vec<Message> {
             at("recorder/state".into(), vec![Arg::Text(r.state.clone())]),
             at("recorder/elapsed".into(), vec![Arg::Int(i32::try_from(r.elapsed_ms).unwrap_or(i32::MAX))]),
         ],
-        Event::Meters(_) => Vec::new(),
+        Event::Meters(_) | Event::Obs(_) | Event::Streaming(_) | Event::Lan(_) | Event::Mixes(_) => {
+            Vec::new()
+        }
     }
 }
 

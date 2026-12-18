@@ -122,6 +122,18 @@ supported.
 | `sounds.list` | none | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` on the local socket only |
 | `sound.play` | `name` | `{ok}`: presses the tile of the soundboard called `name`; no console is needed |
 | `sound.stop` | `name` (every sound without it) | `{ok, stopped}` |
+| `obs.state` | none | `{state, connected, detail?, scenes[], program, preview, studio, recording, streaming}`; `state` is `off` (the application does not follow OBS: turn on "Control OBS" in Settings, OBS), `connecting`, `connected` or `down` (`detail` says why); no password, ever |
+| `obs.scene` | `scene` | `{ok}`: puts the scene on air, or in preview when studio mode is on (the switcher of the OBS pads); `invalid_params` for a scene OBS does not have, `not_connected` when OBS does not answer |
+| `obs.transition` | none | `{ok}`: studio mode, takes the preview on air with the transition chosen in Settings, OBS; `wrong_state` when studio mode is off |
+| `obs.studio` | `on` | `{ok}`: turns studio mode on or off |
+| `streaming.state` | none | `{code, state, running, on_air, destinations[]}`; `code` is `off`, `starting`, `on` or `ended`, `state` the same in words; each destination is `{index, name, kind, code, state, live, trouble, server?}` with `code` one of `off`, `incomplete`, `connecting`, `live`, `retrying`, `failed`, `stopped`; `server` (address without any password) on the local socket only |
+| `streaming.start` | optional `destination` | `{ok}`: starts the radio stream and returns at once (`code` goes `starting`, then `on`). `destination` is the number from `streaming.state` or a name and starts that one alone; `wrong_state` when a stream already runs or no destination is set up |
+| `streaming.stop` | optional `destination` | `{ok}`: stops all of it, or one destination while the others stay on air (the stream ends with the last one); `wrong_state` when nothing runs |
+| `lan.state` | none | `{sharing, outputs[]}`, one entry for each of `http`, `rtp`, `rtsp`, `ndi`, `vban-send`, `vban-receive`: `{name, label, on, running, text, address?, who, private, listeners?, packets?}`; `on` is the switch, `running` whether it serves now (`text` says why not); `address` is left out when it holds the private key of the HTTP stream (`private`), on the network |
+| `lan.share` | `on` | `{ok, output}`: the HTTP stream of Simple mode, as its switch in Settings, Remote control; `output` is its entry as in `lan.state`, so a refusal (no ffmpeg, a port in use) shows in `text` |
+| `lan.output` | `name`, `on` | `{ok, output}`: one output by name, as its switch does; `invalid_params` for another name; turning `vban-receive` on is `not_allowed` from the network |
+| `mixes.list` | none | `{mixes: [{id, name, stereo, limiter, offer, channels: [{channel, source, name, in, muted, level_db, pan}]}]}`: the mixes of this computer (Settings, Remote control) for the console shown; `channel` is the position in the mix from 1, `source` is `main`, `fader-1`, `chat`… |
+| `mix.strip` | `mix`, `channel`, and `level_db` (-90 to 10), `muted`, `in` (at least one) | `{ok, mix, strip}`: changes one channel of a mix and returns it as `mixes.list` does. `mix` is the number or the name of a mix, `channel` its position, its source or its name; the outputs that read the mix follow at once |
 | `events.subscribe` / `events.unsubscribe` | see Events | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | local socket only |
 
@@ -151,6 +163,29 @@ their effect on a real console has not been checked yet.
 (firmware 1.7.7): pause keeps the position and play on a paused recording goes on from it. Moving around and deleting
 write requests that were never seen on a real console, so they stay off until their behaviour under test is on (see
 below); `recording.delete` also refuses to run without `confirm`, because a deleted recording is gone for good.
+
+### OBS, going on air, the network and the mixes
+
+These methods are about the application, not a console: they take no `console`, they are answered the same with two
+consoles connected, and the command line answers `not_running` when the application is not running.
+
+- **OBS.** `obs.scene`, `obs.transition` and `obs.studio` ask OBS through its WebSocket server, with the address and
+  password of Settings, OBS (the password is never in an answer). They work whether or not "Control OBS" is on; `obs.state`
+  and the `obs` topic tell what the application knows of OBS, which it only follows while "Control OBS" is on.
+- **Going on air.** `streaming.*` drive the radio destinations of Settings, Streaming, exactly as its Start and Stop
+  buttons do (same encoder, same "follow the recording" rule). They need the application window to exist (it may be
+  hidden in the tray); `timeout` means it did not answer.
+- **The network.** `lan.share` and `lan.output` are the switches of Settings, Remote control, with the same checks: what a
+  switch refuses (no ffmpeg, a port in use, a password to choose) is told in the `text` of the answer.
+- **Mixes.** `mixes.list` and `mix.strip` read and change the mixes of Settings, Remote control, "Mixes on this computer":
+  they never write to the console.
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"streaming.stop","params":{"destination":"Backup"}}
+<- {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+-> {"jsonrpc":"2.0","id":2,"method":"mix.strip","params":{"mix":"Radio","channel":"fader-2","muted":true}}
+<- {"jsonrpc":"2.0","id":2,"result":{"ok":true,"mix":1,"strip":{"channel":3,"source":"fader-2","name":"Combo 2","in":true,"muted":true,"level_db":0.0,"pan":0.0}}}
+```
 
 ### Several consoles
 
@@ -184,7 +219,7 @@ shown: after a switch, its whole state is sent. With `"console": "studio"` it fo
 
 ### Events
 
-`events.subscribe` with `topics` (empty: everything but meters), `channels` (empty: all) and
+`events.subscribe` with `topics` (empty: every topic of the console but meters), `channels` (empty: all) and
 `meters_hz` (1 to 30, default 10) turns the connection into an event stream. Events are
 notifications `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
 
@@ -196,6 +231,15 @@ notifications `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
 | `bank` | `bank` | the bank shown on the console changes |
 | `recorder` | as `recorder.get` | state change, and every second while recording |
 | `meters` | `channels[9]` and `main`, each `{peak_db, rms_db, clip}` | only when asked, at most `meters_hz` per second |
+| `obs` | as `obs.state` | anything it tells changes (connection, scenes, scene on air or in preview, studio mode, recording, streaming); only when the application follows OBS |
+| `streaming` | as `streaming.state` | a destination or the stream changes state; the time "live for" is not an event |
+| `lan` | as `lan.state`, without the private link | an output is turned on or off, starts, fails, or its listeners change |
+| `mixes` | as `mixes.list` | a mix or one of its channels changes, from the application or from `mix.strip` |
+
+`obs`, `streaming`, `lan` and `mixes` are about the application, not about a console: they are never part of "everything", a
+subscription gets them only when it names them, they carry no `console` and ignore `channels`. The first event of
+`streaming`, `lan` and `mixes` comes within a second of subscribing, then one for each change. `watch` prints them too
+(`openstentor watch --topic streaming`).
 
 Meters come from the application's audio capture of the console; `watch` without the
 application cannot show them.
@@ -311,18 +355,23 @@ several are connected.
 
 - **Actions**: mute and listen of a channel (on, off, toggle), the level of a virtual fader (set, step up or down; a
   rotary key turns it), a pad (press, or hold while the key is down), the pad bank (select, next, previous), the recorder
-  (start, pause, resume, stop, marker, or one key that picks start, pause or resume), the recording player and the
-  soundboard of the computer.
+  (start, pause, resume, stop, marker, or one key that picks start, pause or resume), the recording player, the
+  soundboard of the computer, OBS (scene, take, studio mode), going on air (start, stop, toggle, one destination or all),
+  sharing the sound on the network (on, off, toggle; each output) and a channel of a mix on the computer (mute, in or out,
+  level).
 - **Feedbacks**: channel muted or listening, pad playing, bank shown, recording, paused, connected; the colour of the pad as
-  the console shows it; a level bar (peak, RMS or fader) drawn along the key.
-- **Variables**: console name, connection state, recorder state and time (`mm:ss`), current bank, and the name and mute
-  state of each channel and the name of each pad of the bank shown.
-- **Presets**: pages for Channels, Pads, Recorder and Banks to drag onto a page.
+  the console shows it; a level bar (peak, RMS or fader) drawn along the key; OBS scene on air (red) or in preview
+  (green), studio mode; on air, a destination live or in trouble; sharing on the network; a mix channel muted or out.
+- **Variables**: console name, connection state, recorder state and time (`mm:ss`), current bank, the name and mute
+  state of each channel and the name of each pad of the bank shown, the scenes of OBS, the state of going on air and
+  of the sharing.
+- **Presets**: pages for Channels, Pads, Recorder, Banks, OBS (a key for each scene, take), On air, Network and Mixes to
+  drag onto a page.
 
 The status in Companion says whether the application is reachable, whether the token was refused, and what the console is
 doing. The module reconnects by itself (1 second, doubling up to 30 seconds) and forgets what it showed while the link
-is down. What the API does not offer cannot be a key: OBS scenes, going on air, sharing the sound on the network and
-loading a show are settings of the application, not API methods. Installation and the list of what is available:
+is down. What the API does not offer cannot be a key: loading a show, for instance. Installation and the list of what is
+available:
 [integrations/companion/README.md](../integrations/companion/README.md).
 
 ## WebSocket
@@ -337,14 +386,17 @@ Off by default. Turn it on in the preferences (`websocket_enabled`); it listens 
   restart to change it.
 - A request with an `Origin` header (a web page) is refused unless the host is `localhost`,
   `127.0.0.1` or `[::1]`, or the origin is in `websocket_origins`.
-- Not available from the network: `raw.*`, `show.save` with `output`, file paths in answers.
+- Not available from the network: `raw.*`, `show.save` with `output`, file paths in answers, the private link of the HTTP
+  stream and the address of a radio server (`lan.state`, `streaming.state`), turning on `vban-receive`
+  (`lan.output`). No method of any interface returns a password, a key or an API token.
 
 ## Remote from a phone
 
 A page served by the application, for a phone or tablet on the same network (Android and iOS alike, no
 app to install). It shows the recorder (start, stop, marker, time), the nine faders (mute and listen keys,
 a slider on the virtual ones, the level of the physical ones read-only) and the pads of the bank with their
-colours, with the previous and next bank. A pad that plays only while held plays while the finger is on it.
+colours, with the previous and next bank, and, once radio destinations are set up (Settings, Streaming), an "On air"
+key that starts and stops the stream and says how it goes. A pad that plays only while held plays while the finger is on it.
 The page follows the colours of the system (light or dark) and speaks the language of the application.
 
 Off by default. Turn on **Remote control from a phone or tablet** in the Settings, under Remote control; the
@@ -360,7 +412,8 @@ choice, and it leaves `bridge_listen` and the WebSocket on `127.0.0.1` for every
 - **Scope.** A paired token is not the API token. Its WebSocket (`/remote/ws?token=...`) answers `state.get`,
   `consoles.list`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `channel.listen`,
   `channel.level`, `pad.press`, `pad.hold`, `bank.select`, `bank.step`, `recorder.start`, `recorder.stop`,
-  `recorder.marker` and the events; any other method is `not_allowed`. The requests go through the same code as
+  `recorder.marker`, `streaming.state`, `streaming.start`, `streaming.stop` and the events; any other method is
+  `not_allowed`. The requests go through the same code as
   the other bridges, so the same guards apply (a physical fader's level is refused, a recorder command needs
   the right state, two consoles need a name for what cannot be taken back).
 - **Origin.** The page and its WebSocket accept only their own origin, and the page is only served to a request
@@ -375,7 +428,7 @@ choice, and it leaves `bridge_listen` and the WebSocket on `127.0.0.1` for every
 ## Sharing the sound on the local network
 
 The mix of the console can be served on the local network as an HTTP stream, an RTP stream or a VBAN stream. It is a
-setting, not an API method: see [local-network.md](local-network.md). The phone remote page shows a "Listen to the mix"
+setting, and also `lan.state`, `lan.share` and `lan.output` below: see [local-network.md](local-network.md). The phone remote page shows a "Listen to the mix"
 button when the stream is on and open to the whole network.
 
 ## OSC
