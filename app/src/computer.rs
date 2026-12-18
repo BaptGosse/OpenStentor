@@ -21,10 +21,11 @@ use openstentor_computer::apps::{Application, Direction, Overview, PinReason};
 use openstentor_computer::combined::{
     self, Approved, Check, CombinedSourceRecipe, NoiseReduction, Overrides,
 };
-use openstentor_computer::console::{CaptureChannel, PlaybackChannel};
+use openstentor_computer::console::{CaptureChannel, ChannelRef, PlaybackChannel};
 use openstentor_computer::diagnosis::{self, Finding, Severity, UsbDevice};
 use openstentor_computer::flow;
 use openstentor_computer::graph::{Graph, NodeId};
+use openstentor_computer::guest::{self, Previous};
 use openstentor_computer::presets;
 use openstentor_computer::rules::{
     Conflict, Reconciler, RuleStore, RuleTarget, apply_plan, same_application,
@@ -228,6 +229,19 @@ pub struct PresetView {
     pub description: String,
 }
 
+/// An application that can take part in a call with a remote guest.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GuestApp {
+    pub key: String,
+    pub name: String,
+    pub icon: Option<Arc<IconImage>>,
+    /// A web browser, which is where a VDO.Ninja link is opened.
+    pub browser: bool,
+    pub active: bool,
+    /// It plays on Chat and listens to USB 1 chat, and is remembered for it.
+    pub routed: bool,
+}
+
 /// The console as the computer sees it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ConsoleView {
@@ -255,6 +269,7 @@ pub struct ComputerState {
     pub rules: Vec<RuleView>,
     pub combined: Vec<CombinedView>,
     pub presets: Vec<PresetView>,
+    pub guests: Vec<GuestApp>,
     pub default_output: String,
     pub default_input: String,
     /// The noise reduction plugin, when it is installed.
@@ -350,6 +365,14 @@ pub enum Command {
         source: SourceId,
     },
     SwitchProfile,
+    /// Sends an application to Chat and gives it USB 1 chat to listen to, for a call with a guest.
+    GuestRoute {
+        key: String,
+    },
+    /// Takes the call's routing of an application away.
+    GuestUnroute {
+        key: String,
+    },
     PreviewPreset {
         id: String,
     },
@@ -506,6 +529,8 @@ struct Worker<'a> {
     console: Option<String>,
     shares: Arc<Shares>,
     who: u32,
+    /// What each application was remembered for before a call took it over.
+    guest_previous: BTreeMap<String, Previous>,
 }
 
 impl Drop for Worker<'_> {
@@ -554,6 +579,7 @@ fn run(
         },
         shares,
         who: NEXT.fetch_add(1, Ordering::Relaxed),
+        guest_previous: BTreeMap::new(),
     };
     worker.load_rules();
     worker.refresh_installed();
@@ -811,6 +837,8 @@ impl Worker<'_> {
                 }
             }
             Command::SwitchProfile => self.switch_profile(&controller, &overview),
+            Command::GuestRoute { key } => self.guest_route(&controller, &graph, &overview, &key),
+            Command::GuestUnroute { key } => self.guest_unroute(&controller, &overview, &key),
             Command::PreviewPreset { id } => self.preview(&overview, &id),
             Command::ApplyPreset { id } => self.apply_preset(&overview, &id),
             Command::Check(request) => {
@@ -876,6 +904,80 @@ impl Worker<'_> {
             (self.notify)(Update::Claimed(vec![(app.identity.clone(), direction)]));
             self.say(Level::Success, text);
         }
+    }
+
+    fn guest_route(&mut self, controller: &Controller, graph: &Graph, overview: &Overview, key: &str) {
+        let Some(app) = overview.application(key) else {
+            self.say(Level::Warning, tr!("That application is not running any more."));
+            return;
+        };
+        if overview.console.is_none() {
+            self.say(
+                Level::Warning,
+                tr!("The console's sound card is not there, so nothing can be sent to it."),
+            );
+            return;
+        }
+        if app.streams().any(|s| s.pin == Some(PinReason::DontMove)) {
+            self.say(
+                Level::Warning,
+                tr!("{app} chooses its own device, a rule cannot change that.", app = app.display_name),
+            );
+            return;
+        }
+        if !guest::is_routed(&self.rules, &app.identity) {
+            let previous = guest::route(&mut self.rules, &app.identity);
+            self.guest_previous.insert(app.key.clone(), previous);
+        }
+        if !self.save_rules() {
+            return;
+        }
+        (self.notify)(Update::Claimed(vec![
+            (app.identity.clone(), Direction::Playback),
+            (app.identity.clone(), Direction::Capture),
+        ]));
+        for stream in &app.playback {
+            if let Err(e) = controller.move_to_channel(graph, stream, guest::TO_GUEST) {
+                self.say(Level::Error, e.to_string());
+            }
+        }
+        for stream in &app.capture {
+            if let Err(e) = controller.move_capture_to_channel(graph, stream, guest::FROM_CONSOLE) {
+                self.say(Level::Error, e.to_string());
+            }
+        }
+        self.last = None;
+        self.say(
+            Level::Success,
+            tr!(
+                "{app} now talks to your guest: it plays on Chat and listens to USB 1 chat.",
+                app = app.display_name
+            ),
+        );
+    }
+
+    fn guest_unroute(&mut self, controller: &Controller, overview: &Overview, key: &str) {
+        let Some(app) = overview.application(key) else {
+            self.say(Level::Warning, tr!("That application is not running any more."));
+            return;
+        };
+        let previous = self.guest_previous.remove(key).unwrap_or_default();
+        if guest::unroute(&mut self.rules, &app.identity, &previous) && !self.save_rules() {
+            return;
+        }
+        let ours = |s: &&openstentor_computer::Stream| {
+            matches!(
+                openstentor_computer::actions::current_channel(s),
+                Some(ChannelRef::Playback(guest::TO_GUEST) | ChannelRef::Capture(guest::FROM_CONSOLE))
+            )
+        };
+        for stream in app.streams().filter(ours) {
+            if let Err(e) = controller.reset_stream(stream) {
+                self.say(Level::Error, e.to_string());
+            }
+        }
+        self.last = None;
+        self.say(Level::Success, tr!("{app} goes where the system puts it.", app = app.display_name));
     }
 
     fn listen(

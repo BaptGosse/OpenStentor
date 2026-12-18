@@ -1070,6 +1070,112 @@ msgstr "[Šöürçéš földér ñöñöé]"
 msgid "Open the sound settings"
 msgstr "[Öpéñ thé šöüñd šéttíñgš ñöñöé ñöÿ]"
 
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr "[Pláýš öñ Çhát áñd líštéñš tö ÜŠB 1 çhát ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays sound now"
+msgstr "[Pláýš šöüñd ñöw ñöñöé]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Not playing now"
+msgstr "[Ñöt pláýíñg ñöw ñöñöé]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/console/display.slint
+#: crates/ui/ui/pages/console/knobs.slint
+#, rust-format
+msgid "Stop"
+msgstr "[Štöp ñöñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use for the call"
+msgstr "[Üšé för thé çáll ñöñöé]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr "[Ñéédš thé çöñšölé íñ dýñámíç mültítráçk mödé, šéé thé Çhéçkš táb ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Stop the call with {}"
+msgstr "[Štöp thé çáll wíth {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use {} for the call"
+msgstr "[Üšé {} för thé çáll ñöñöé]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja link"
+msgstr "[VDÖ.Ñíñjá líñk ñöñöé]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "My own call app"
+msgstr "[Mý öwñ çáll ápp ñöñöé]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Invite a guest"
+msgstr "[Íñvíté á güéšt ñöñöé]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "[VDÖ.Ñíñjá íš á fréé áñd öpéñ šöürçé šérvíçé thát pütš twö bröwšérš íñ çöñtáçt. Ýöür güéšt öñlý ñéédš thé líñk: ñö áççöüñt, ñöthíñg tö íñštáll. Thé vöíçéš gö fröm bröwšér tö bröwšér, VDÖ.Ñíñjá'š šérvérš öñlý hélp thém fíñd éáçh öthér. RØDÉ'š ÇállMé íš ñöt üšéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "[Thé ñámé öf thé rööm íš thé öñlý šéçrét: áñýöñé whö háš thé líñk çáñ jöíñ. Šháré ít öñlý wíth ýöür güéšt, áñd préšš Ñéw rööm för áñöthér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link for your guest"
+msgstr "[Líñk för ýöür güéšt ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Copy"
+msgstr "[Çöpý ñöñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link copied"
+msgstr "[Líñk çöpíéd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "New room"
+msgstr "[Ñéw rööm ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr "[Ýöür öwñ líñk íš öpéñ íñ ýöür bröwšér. Állöw ítš míçröphöñé, théñ šéñd thát bröwšér tö thé çöñšölé bélöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own call application"
+msgstr "[Ýöür öwñ çáll ápplíçátíöñ ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "[Díšçörd, Žööm, Jítší, ör á phöñé çöññéçtéd thröügh Blüétööth: çhööšé thé ápplíçátíöñ bélöw. ÖpéñŠtéñtör öñlý döéš thé röütíñg; thé çáll ítšélf štáýš íñ thát ápplíçátíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Send the call to the console"
+msgstr "[Šéñd thé çáll tö thé çöñšölé ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "[Thé ápplíçátíöñ pláýš öñ thé Çhát çháññél, šö thé güéšt íš héárd öñ thé çöñšölé, áñd ít líštéñš tö ÜŠB 1 çhát, whíçh íš évérýthíñg éxçépt thé güéšt. Thé güéšt héárš évérýöñé büt thémšélvéš. Öthér ápplíçátíöñš áré ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr "[Ñö bröwšér háš šöüñd ýét. Öpéñ ýöür líñk áñd állöw ítš míçröphöñé: thé bröwšér áppéárš héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr "[Šévérál bröwšérš hávé šöüñd. Çhööšé thé öñé thát háš ýöür líñk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr "[Ñö ápplíçátíöñ háš šöüñd ýét. Štárt ýöür çáll: ít áppéárš héré. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -1253,12 +1359,6 @@ msgid "Command to restart PipeWire"
 msgstr "[Çömmáñd tö réštárt PípéWíré ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/shell/connection.slint
-msgid "Copy"
-msgstr "[Çöpý ñöñ]"
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Command copied"
 msgstr "[Çömmáñd çöpíéd ñöñöé]"
 
@@ -1283,10 +1383,6 @@ msgstr "[Šhöw thé fádérš öñ thé léft ñöñöé ñöÿñ]"
 #: crates/ui/ui/pages/computer.slint
 msgid "Show the faders on the right"
 msgstr "[Šhöw thé fádérš öñ thé ríght ñöñöé ñöÿñ]"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
-msgstr "[Ñéédš thé çöñšölé íñ dýñámíç mültítráçk mödé, šéé thé Çhéçkš táb ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -1317,12 +1413,20 @@ msgid "What does each application hear?"
 msgstr "[Whát döéš éáçh ápplíçátíöñ héár? ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "Who is on the call?"
+msgstr "[Whö íš öñ thé çáll? ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "What stands in the way?"
 msgstr "[Whát štáñdš íñ thé wáý? ñöñöé ñö]"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Playback"
 msgstr "[Pláýbáçk ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Guests"
+msgstr "[Güéštš ñöñöé]"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Details"
@@ -1572,13 +1676,6 @@ msgstr "[Réšümé ñöñöé]"
 #, rust-format
 msgid "Pause"
 msgstr "[Páüšé ñöñö]"
-
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#: crates/ui/ui/pages/console/pads.slint
-#, rust-format
-msgid "Stop"
-msgstr "[Štöp ñöñ]"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
@@ -7538,6 +7635,16 @@ msgstr "[{app} wíll álwáýš gö tö {describe}. ñöñöé ñöÿñö]"
 
 #: app/src/computer.rs
 #, rust-format
+msgid "The console's sound card is not there, so nothing can be sent to it."
+msgstr "[Thé çöñšölé'š šöüñd çárd íš ñöt théré, šö ñöthíñg çáñ bé šéñt tö ít. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/computer.rs
+#, rust-format
+msgid "{app} now talks to your guest: it plays on Chat and listens to USB 1 chat."
+msgstr "[{app} ñöw tálkš tö ýöür güéšt: ít pláýš öñ Çhát áñd líštéñš tö ÜŠB 1 çhát. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/computer.rs
+#, rust-format
 msgid "{app} listens to the source you chose."
 msgstr "[{app} líštéñš tö thé šöürçé ýöü çhöšé. ñöñöé ñöÿñö ñö]"
 
@@ -7805,6 +7912,26 @@ msgstr "[Gívé thé árráñgéméñt á ñámé fíršt. ñöñöé ñöÿñö
 #, rust-format
 msgid "{n} arrangements are kept already: delete one first."
 msgstr "[{n} árráñgéméñtš áré képt álréádý: délété öñé fíršt. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The system could not give random numbers for the room name."
+msgstr "[Thé šýštém çöüld ñöt gívé ráñdöm ñümbérš för thé rööm ñámé. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The browser could not be opened: {error}"
+msgstr "[Thé bröwšér çöüld ñöt bé öpéñéd: {error} ñöñöé ñöÿñö ñö]"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Link for your guest (anyone who has it can join the room):"
+msgstr "[Líñk för ýöür güéšt (áñýöñé whö háš ít çáñ jöíñ thé rööm): ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Your link:"
+msgstr "[Ýöür líñk: ñöñöé ñ]"
 
 #: app/src/gui.rs
 #, rust-format
@@ -8077,6 +8204,12 @@ msgstr "[Vírtüál fádér {number} ñöñöé ñö]"
 #, rust-format
 msgid "Bank {number}"
 msgstr "[Báñk {number} ñöñöé ñöÿ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The settings could not be saved: {error}"
+msgstr "[Thé šéttíñgš çöüld ñöt bé šávéd: {error} ñöñöé ñöÿñö ñö]"
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -8398,11 +8531,6 @@ msgid "{n} paired device"
 msgid_plural "{n} paired devices"
 msgstr[0] "[{n} páíréd dévíçé ñöñöé]"
 msgstr[1] "[{n} páíréd dévíçéš ñöñöé ñ]"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The settings could not be saved: {error}"
-msgstr "[Thé šéttíñgš çöüld ñöt bé šávéd: {error} ñöñöé ñöÿñö ñö]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format

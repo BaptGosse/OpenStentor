@@ -1070,6 +1070,112 @@ msgstr "Cartella delle sorgenti"
 msgid "Open the sound settings"
 msgstr "Apri le impostazioni audio"
 
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr "Suona su Chat e ascolta USB 1 chat"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays sound now"
+msgstr "Sta riproducendo audio"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Not playing now"
+msgstr "Non sta riproducendo nulla"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/console/display.slint
+#: crates/ui/ui/pages/console/knobs.slint
+#, rust-format
+msgid "Stop"
+msgstr "Stop"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use for the call"
+msgstr "Usa per la chiamata"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr "Richiede la console in modalità multitraccia dinamica, vedi la scheda Verifiche"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Stop the call with {}"
+msgstr "Termina la chiamata con {}"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use {} for the call"
+msgstr "Usa {} per la chiamata"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja link"
+msgstr "Link VDO.Ninja"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "My own call app"
+msgstr "La mia app di chiamata"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Invite a guest"
+msgstr "Invita un ospite"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "VDO.Ninja è un servizio libero e gratuito che mette in contatto due browser. Il tuo ospite ha bisogno solo del link: nessun account, niente da installare. Le voci vanno da un browser all’altro; i server di VDO.Ninja servono solo a farli incontrare. RØDE CallMe non viene usato."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "Il nome della stanza è l’unico segreto: chiunque abbia il link può entrare. Condividilo solo con il tuo ospite e premi Nuova stanza per averne un’altra."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link for your guest"
+msgstr "Link per il tuo ospite"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Copy"
+msgstr "Copia"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link copied"
+msgstr "Link copiato"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "New room"
+msgstr "Nuova stanza"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr "Il tuo link è aperto nel browser. Consenti il microfono, poi invia quel browser alla console qui sotto."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own call application"
+msgstr "La tua app di chiamata"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "Discord, Zoom, Jitsi o un telefono collegato via Bluetooth: scegli l’applicazione qui sotto. OpenStentor si occupa solo dell’instradamento; la chiamata resta in quell’applicazione."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Send the call to the console"
+msgstr "Invia la chiamata alla console"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "L’applicazione suona sul canale Chat, così l’ospite si sente sulla console, e ascolta USB 1 chat, cioè tutto tranne l’ospite. L’ospite sente tutti tranne sé stesso. Le altre applicazioni non vengono mai spostate."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr "Nessun browser produce ancora audio. Apri il tuo link e consenti il microfono: il browser compare qui."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr "Più browser producono audio. Scegli quello con il tuo link."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr "Nessuna applicazione produce ancora audio. Avvia la chiamata: comparirà qui."
+
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -1253,12 +1359,6 @@ msgid "Command to restart PipeWire"
 msgstr "Comando per riavviare PipeWire"
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/shell/connection.slint
-msgid "Copy"
-msgstr "Copia"
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Command copied"
 msgstr "Comando copiato"
 
@@ -1283,10 +1383,6 @@ msgstr "Mostra i fader a sinistra"
 #: crates/ui/ui/pages/computer.slint
 msgid "Show the faders on the right"
 msgstr "Mostra i fader a destra"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
-msgstr "Richiede la console in modalità multitraccia dinamica, vedi la scheda Verifiche"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -1317,12 +1413,20 @@ msgid "What does each application hear?"
 msgstr "Cosa sente ogni applicazione?"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "Who is on the call?"
+msgstr "Chi è in chiamata?"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "What stands in the way?"
 msgstr "Cosa si mette di traverso?"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Playback"
 msgstr "Riproduzione"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Guests"
+msgstr "Ospiti"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Details"
@@ -1572,13 +1676,6 @@ msgstr "Riprendi"
 #, rust-format
 msgid "Pause"
 msgstr "Pausa"
-
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#: crates/ui/ui/pages/console/pads.slint
-#, rust-format
-msgid "Stop"
-msgstr "Stop"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
@@ -7538,6 +7635,16 @@ msgstr "{app} andrà sempre su {describe}."
 
 #: app/src/computer.rs
 #, rust-format
+msgid "The console's sound card is not there, so nothing can be sent to it."
+msgstr "La scheda audio della console non c’è, quindi non si può inviare nulla."
+
+#: app/src/computer.rs
+#, rust-format
+msgid "{app} now talks to your guest: it plays on Chat and listens to USB 1 chat."
+msgstr "{app} ora parla con il tuo ospite: suona su Chat e ascolta USB 1 chat."
+
+#: app/src/computer.rs
+#, rust-format
 msgid "{app} listens to the source you chose."
 msgstr "{app} ascolta la sorgente che hai scelto."
 
@@ -7805,6 +7912,26 @@ msgstr "Dai prima un nome alla disposizione."
 #, rust-format
 msgid "{n} arrangements are kept already: delete one first."
 msgstr "Ci sono già {n} disposizioni salvate: eliminane prima una."
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The system could not give random numbers for the room name."
+msgstr "Il sistema non ha potuto fornire numeri casuali per il nome della stanza."
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The browser could not be opened: {error}"
+msgstr "Non è stato possibile aprire il browser: {error}"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Link for your guest (anyone who has it can join the room):"
+msgstr "Link per il tuo ospite (chiunque lo abbia può entrare nella stanza):"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Your link:"
+msgstr "Il tuo link:"
 
 #: app/src/gui.rs
 #, rust-format
@@ -8077,6 +8204,12 @@ msgstr "Fader virtuale {number}"
 #, rust-format
 msgid "Bank {number}"
 msgstr "Banco {number}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The settings could not be saved: {error}"
+msgstr "Impossibile salvare le impostazioni: {error}"
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -8398,11 +8531,6 @@ msgid "{n} paired device"
 msgid_plural "{n} paired devices"
 msgstr[0] "{n} dispositivo associato"
 msgstr[1] "{n} dispositivi associati"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The settings could not be saved: {error}"
-msgstr "Impossibile salvare le impostazioni: {error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format

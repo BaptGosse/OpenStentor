@@ -28,6 +28,7 @@ openstentor pad shown PAD                       # a pad of the bank the console 
 openstentor pad save BANK PAD [--cut] [--output DIR]   # save the sound of a pad to this computer
 openstentor sound play NAME                     # a tile of the soundboard of this computer, whatever the case
 openstentor sound stop [NAME]                   # one tile, or every sound of this computer
+openstentor guest invite [--no-open]           # a VDO.Ninja room for a remote guest, see guests.md
 openstentor sound list                          # the tiles, page by page
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status

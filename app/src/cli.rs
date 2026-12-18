@@ -30,6 +30,7 @@ Examples:
   openstentor consoles                 List the consoles that are connected
   openstentor --console studio info    Choose one of them by name, number or key
   openstentor --json state             Machine-readable state (also: --json on any command)
+  openstentor guest invite             Make a room for a remote guest: prints their link, opens yours
   openstentor check-update             Say whether a newer version is out (also: --check-update)
   openstentor completions bash         Shell completions
 
@@ -221,6 +222,8 @@ pub enum Cmd {
     Midi(MidiArgs),
     /// Bring the application window to the front
     Raise,
+    /// Remote guests: invite someone to the show from a link
+    Guest(GuestArgs),
     /// Play a WAV file on this computer and quit when it ends
     #[command(name = crate::platform::PLAY_COMMAND, hide = true)]
     PlayFile {
@@ -249,6 +252,22 @@ pub struct SaveArgs {
     /// Folder for saved shows (default: the application data folder)
     #[arg(long, short, value_name = "DIR")]
     pub output: Option<PathBuf>,
+}
+
+#[derive(Args, Debug)]
+pub struct GuestArgs {
+    #[command(subcommand)]
+    pub action: GuestAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum GuestAction {
+    /// Make a VDO.Ninja room, print the link for the guest and open the host's link in the browser
+    Invite {
+        /// Only print the links, do not open the browser
+        #[arg(long)]
+        no_open: bool,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -540,6 +559,11 @@ pub enum Action {
         simulation: Option<crate::update::Simulation>,
         json: bool,
     },
+    /// Makes a room for a remote guest.
+    GuestInvite {
+        open: bool,
+        json: bool,
+    },
     Completions(Shell),
     Man,
 }
@@ -697,7 +721,9 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             }
         },
         Cmd::Raise => call(Command::AppShow),
-        Cmd::Completions { .. } | Cmd::Man | Cmd::PlayFile { .. } | Cmd::CheckUpdate => Ok(None),
+        Cmd::Completions { .. } | Cmd::Man | Cmd::PlayFile { .. } | Cmd::CheckUpdate | Cmd::Guest(_) => {
+            Ok(None)
+        }
     }
 }
 
@@ -768,6 +794,9 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
             json,
         }),
         Cmd::PlayFile { file, from } => Ok(Action::Play { file, from }),
+        Cmd::Guest(GuestArgs { action: GuestAction::Invite { no_open } }) => {
+            Ok(Action::GuestInvite { open: !no_open, json })
+        }
         other => match task(other)? {
             Some(task) => Ok(Action::Run(Run { demo, console, json, task })),
             None => Err(usage_error("this command needs a subcommand; try --help")),
@@ -821,6 +850,18 @@ mod tests {
         assert_eq!(
             parse(&["--demo", "check-update"]).expect("parse"),
             Action::CheckUpdate { simulation: Some(Simulation::Latest), json: false }
+        );
+    }
+
+    #[test]
+    fn inviting_a_guest_is_a_command_that_opens_the_browser_unless_told_not_to() {
+        assert_eq!(
+            parse(&["guest", "invite"]).expect("parse"),
+            Action::GuestInvite { open: true, json: false }
+        );
+        assert_eq!(
+            parse(&["--json", "guest", "invite", "--no-open"]).expect("parse"),
+            Action::GuestInvite { open: false, json: true }
         );
     }
 

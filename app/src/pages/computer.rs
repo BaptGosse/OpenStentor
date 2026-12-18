@@ -28,7 +28,7 @@ use crate::computer::{
 use crate::pages::settings::open_url;
 use crate::window::At;
 use crate::{
-    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, ListenItem, PickItem, PresetItem,
+    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, GuestItem, ListenItem, PickItem, PresetItem,
     PreviewItem, RuleItem, ToastKind, Ui,
 };
 
@@ -247,6 +247,20 @@ fn image_of(memory: &mut Memory, icon: &Option<Arc<crate::computer::IconImage>>)
         })
         .clone();
     (image, true)
+}
+
+fn guest_item(memory: &mut Memory, g: &crate::computer::GuestApp) -> GuestItem {
+    let (icon, has_icon) = image_of(memory, &g.icon);
+    GuestItem {
+        key: g.key.as_str().into(),
+        name: g.name.as_str().into(),
+        letter: letter(&g.name),
+        icon,
+        has_icon,
+        browser: g.browser,
+        active: g.active,
+        routed: g.routed,
+    }
 }
 
 fn app_item(memory: &mut Memory, app: &AppView) -> AppItem {
@@ -481,6 +495,11 @@ pub fn render(ui: &AppWindow) {
             })
             .collect();
         put_rows(page.get_presets(), presets, |m| page.set_presets(m));
+        let (browsers, others): (Vec<_>, Vec<_>) = state.guests.iter().partition(|g| g.browser);
+        let browsers: Vec<GuestItem> = browsers.into_iter().map(|g| guest_item(memory, g)).collect();
+        let others: Vec<GuestItem> = others.into_iter().map(|g| guest_item(memory, g)).collect();
+        put_rows(page.get_guests(), browsers, |m| page.set_guests(m));
+        put_rows(page.get_guest_others(), others, |m| page.set_guest_others(m));
     });
 }
 
@@ -803,6 +822,25 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     page.on_remember_listen(move |key, index| {
         if let Some(source) = source_of(&weak, index) {
             let _ = tell.send(Command::RememberListen { key: key.to_string(), source });
+        }
+    });
+    let tell = send.clone();
+    page.on_guest_route(move |key| {
+        let _ = tell.send(Command::GuestRoute { key: key.to_string() });
+    });
+    let tell = send.clone();
+    page.on_guest_unroute(move |key| {
+        let _ = tell.send(Command::GuestUnroute { key: key.to_string() });
+    });
+    let weak = ui.as_weak();
+    page.on_invite(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        match crate::guests::new_invite().and_then(|invite| {
+            crate::guests::open_host(&invite)?;
+            Ok(invite)
+        }) {
+            Ok(invite) => ui.global::<ComputerPage>().set_guest_link(invite.guest_link.as_str().into()),
+            Err(problem) => ui.global::<Ui>().invoke_notify(ToastKind::Error, problem.into()),
         }
     });
     let tell = send.clone();

@@ -27,6 +27,7 @@ base64.workspace = true
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
 clap_complete = "4"
 clap_mangen = "0.2"
+getrandom = "0.4"
 jiff = "0.2"
 png = "0.18"
 rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
@@ -68,7 +69,6 @@ rfd = { version = "0.18", default-features = false }
 trash = { version = "5.4", default-features = false, features = ["coinit_apartmentthreaded"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-getrandom = "0.4"
 interprocess = { version = "2.4", default-features = false }
 widestring = "1"
 windows = { version = "0.62", features = ["ApplicationModel", "Foundation", "Storage"] }

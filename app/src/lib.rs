@@ -23,6 +23,7 @@ pub mod desktop;
 pub mod dialogs;
 pub mod fader_layouts;
 pub mod fleet;
+pub mod guests;
 pub mod gui;
 mod held;
 pub mod kept;

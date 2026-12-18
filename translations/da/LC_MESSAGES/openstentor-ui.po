@@ -1070,6 +1070,112 @@ msgstr "Mappe med kilder"
 msgid "Open the sound settings"
 msgstr "Åbn lydindstillingerne"
 
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr "Spiller på Chat og lytter til USB 1 chat"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays sound now"
+msgstr "Afspiller lyd nu"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Not playing now"
+msgstr "Spiller ikke noget nu"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/console/display.slint
+#: crates/ui/ui/pages/console/knobs.slint
+#, rust-format
+msgid "Stop"
+msgstr "Stop"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use for the call"
+msgstr "Brug til opkaldet"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr "Kræver, at konsollen er i dynamisk multitrack-tilstand, se fanen Kontrol"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Stop the call with {}"
+msgstr "Afslut opkaldet med {}"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use {} for the call"
+msgstr "Brug {} til opkaldet"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja link"
+msgstr "VDO.Ninja-link"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "My own call app"
+msgstr "Min egen opkaldsapp"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Invite a guest"
+msgstr "Inviter en gæst"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "VDO.Ninja er en gratis tjeneste med åben kildekode, der sætter to browsere i forbindelse. Din gæst har kun brug for linket: ingen konto, intet at installere. Stemmerne går fra browser til browser; VDO.Ninjas servere hjælper dem kun med at finde hinanden. RØDE CallMe bruges ikke."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "Rummets navn er den eneste hemmelighed: alle, der har linket, kan komme ind. Del det kun med din gæst, og tryk på Nyt rum for et andet."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link for your guest"
+msgstr "Link til din gæst"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Copy"
+msgstr "Kopiér"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link copied"
+msgstr "Link kopieret"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "New room"
+msgstr "Nyt rum"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr "Dit eget link er åbent i din browser. Tillad dens mikrofon, og send så den browser til konsollen nedenfor."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own call application"
+msgstr "Din egen opkaldsapp"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "Discord, Zoom, Jitsi eller en telefon forbundet via Bluetooth: vælg programmet nedenfor. OpenStentor tager sig kun af routingen; selve opkaldet bliver i det program."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Send the call to the console"
+msgstr "Send opkaldet til konsollen"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "Programmet spiller på kanalen Chat, så gæsten høres på konsollen, og det lytter til USB 1 chat, altså alt undtagen gæsten. Gæsten hører alle undtagen sig selv. Andre programmer flyttes aldrig."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr "Ingen browser afspiller lyd endnu. Åbn dit link og tillad mikrofonen: browseren vises her."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr "Flere browsere afspiller lyd. Vælg den, der har dit link."
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr "Intet program afspiller lyd endnu. Start dit opkald: det vises her."
+
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -1253,12 +1359,6 @@ msgid "Command to restart PipeWire"
 msgstr "Kommando til at genstarte PipeWire"
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/shell/connection.slint
-msgid "Copy"
-msgstr "Kopiér"
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Command copied"
 msgstr "Kommandoen er kopieret"
 
@@ -1283,10 +1383,6 @@ msgstr "Vis faderne til venstre"
 #: crates/ui/ui/pages/computer.slint
 msgid "Show the faders on the right"
 msgstr "Vis faderne til højre"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
-msgstr "Kræver, at konsollen er i dynamisk multitrack-tilstand, se fanen Kontrol"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -1317,12 +1413,20 @@ msgid "What does each application hear?"
 msgstr "Hvad hører hvert program?"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "Who is on the call?"
+msgstr "Hvem er med i opkaldet?"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "What stands in the way?"
 msgstr "Hvad står i vejen?"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Playback"
 msgstr "Afspilning"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Guests"
+msgstr "Gæster"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Details"
@@ -1572,13 +1676,6 @@ msgstr "Genoptag"
 #, rust-format
 msgid "Pause"
 msgstr "Pause"
-
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#: crates/ui/ui/pages/console/pads.slint
-#, rust-format
-msgid "Stop"
-msgstr "Stop"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
@@ -7538,6 +7635,16 @@ msgstr "{app} går altid til {describe}."
 
 #: app/src/computer.rs
 #, rust-format
+msgid "The console's sound card is not there, so nothing can be sent to it."
+msgstr "Konsollens lydkort er der ikke, så intet kan sendes til det."
+
+#: app/src/computer.rs
+#, rust-format
+msgid "{app} now talks to your guest: it plays on Chat and listens to USB 1 chat."
+msgstr "{app} taler nu med din gæst: det spiller på Chat og lytter til USB 1 chat."
+
+#: app/src/computer.rs
+#, rust-format
 msgid "{app} listens to the source you chose."
 msgstr "{app} lytter til den kilde, du har valgt."
 
@@ -7805,6 +7912,26 @@ msgstr "Giv først opstillingen et navn."
 #, rust-format
 msgid "{n} arrangements are kept already: delete one first."
 msgstr "Der er allerede gemt {n} opstillinger: Slet en først."
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The system could not give random numbers for the room name."
+msgstr "Systemet kunne ikke give tilfældige tal til rummets navn."
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The browser could not be opened: {error}"
+msgstr "Browseren kunne ikke åbnes: {error}"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Link for your guest (anyone who has it can join the room):"
+msgstr "Link til din gæst (alle, der har det, kan komme ind i rummet):"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Your link:"
+msgstr "Dit link:"
 
 #: app/src/gui.rs
 #, rust-format
@@ -8077,6 +8204,12 @@ msgstr "Virtuel fader {number}"
 #, rust-format
 msgid "Bank {number}"
 msgstr "Bank {number}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The settings could not be saved: {error}"
+msgstr "Indstillingerne kunne ikke gemmes: {error}"
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -8398,11 +8531,6 @@ msgid "{n} paired device"
 msgid_plural "{n} paired devices"
 msgstr[0] "{n} parret enhed"
 msgstr[1] "{n} parrede enheder"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The settings could not be saved: {error}"
-msgstr "Indstillingerne kunne ikke gemmes: {error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format

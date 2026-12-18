@@ -110,6 +110,18 @@ export struct CombinedItem {
     path: string,
 }
 
+/// An application that can carry a call with a guest.
+export struct GuestItem {
+    key: string,
+    name: string,
+    letter: string,
+    icon: image,
+    has-icon: bool,
+    browser: bool,
+    active: bool,
+    routed: bool,
+}
+
 export struct PresetItem {
     id: string,
     name: string,
@@ -170,6 +182,18 @@ export global ComputerPage {
     in property <string> noise-plugin;
 
     in-out property <int> tab;
+
+    /// The browsers that have sound.
+    in property <[GuestItem]> guests;
+    /// The other applications that have sound.
+    in property <[GuestItem]> guest-others;
+    /// 0 a VDO.Ninja link, 1 the person's own call application.
+    in-out property <int> guest-mode;
+    /// The link for the guest, empty until a room is made.
+    in-out property <string> guest-link;
+    callback invite();
+    callback guest-route(string);
+    callback guest-unroute(string);
 
     in-out property <bool> presets-open;
     in-out property <bool> preview-open;

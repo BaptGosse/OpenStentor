@@ -21,7 +21,7 @@ use openstentor_app::channel_names::Names;
 use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use openstentor_app::consoles::{self, Bases, Registry};
 use openstentor_app::worker::Link;
-use openstentor_app::{gui, paths, platform, portable, update};
+use openstentor_app::{guests, gui, paths, platform, portable, update};
 use openstentor_device::discovery::{self, Bus, Console};
 use openstentor_device::place::{Census, Owner};
 use openstentor_device::remedy;
@@ -51,6 +51,7 @@ pub fn main() -> ExitCode {
         Ok(Action::Play { file, from }) => platform::play(&file, from).map_err(|e| e.to_string()),
         Ok(Action::Run(run)) => execute(run),
         Ok(Action::CheckUpdate { simulation, json }) => check_update(simulation, json),
+        Ok(Action::GuestInvite { open, json }) => guest_invite(open, json),
         Ok(Action::Completions(shell)) => {
             clap_complete::generate(shell, &mut Cli::command(), "openstentor", &mut io::stdout());
             Ok(())
@@ -91,6 +92,25 @@ fn check_update(simulation: Option<update::Simulation>, json: bool) -> Result<()
             "{}\n",
             openstentor_i18n::tr!("Download page: {address}", address = update::DOWNLOADS)
         ))?;
+    }
+    Ok(())
+}
+
+/// Makes a room, prints the two links and opens the host's.
+fn guest_invite(open: bool, json: bool) -> Result<(), String> {
+    let invite = guests::new_invite()?;
+    if json {
+        let line = serde_json::json!({
+            "room": invite.room,
+            "guest": invite.guest_link,
+            "host": invite.host_link,
+        });
+        say(&format!("{line}\n"))?;
+    } else {
+        say(&guests::describe(&invite))?;
+    }
+    if open {
+        guests::open_host(&invite)?;
     }
     Ok(())
 }

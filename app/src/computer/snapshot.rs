@@ -13,6 +13,7 @@ use openstentor_computer::console::{CaptureChannel, ChannelRef, Console, Playbac
 use openstentor_computer::diagnosis::{self, UsbDevice};
 use openstentor_computer::flow::{ExistingSource, find_existing_sources};
 use openstentor_computer::graph::{Graph, NodeId, NodeState, TargetRef};
+use openstentor_computer::guest;
 use openstentor_computer::monitor::{Monitor, MonitorEvent};
 use openstentor_computer::presets::{self, AppKind, PRESETS};
 use openstentor_computer::rules::{Conflict, RuleStore, RuleTarget};
@@ -20,8 +21,8 @@ use openstentor_computer::tools::{SystemRunner, ToolReport, path_dirs};
 
 use super::icons::IconCache;
 use super::{
-    AppView, Backend, CombinedStatus, CombinedView, ComputerState, ConsoleView, Lane, ListenView, Polled,
-    PresetView, RuleView, SourceChoice, SourceId, SourceKind, finding_views,
+    AppView, Backend, CombinedStatus, CombinedView, ComputerState, ConsoleView, GuestApp, Lane, ListenView,
+    Polled, PresetView, RuleView, SourceChoice, SourceId, SourceKind, finding_views,
 };
 
 /// PipeWire through the engine's monitor and command line tools.
@@ -555,6 +556,20 @@ pub(crate) fn build(mut input: Input<'_>) -> ComputerState {
         .filter(|a| !a.capture.is_empty())
         .map(|a| listen_view(a, &sources, &mut input))
         .collect();
+    let mut guests: Vec<GuestApp> = overview
+        .applications
+        .iter()
+        .filter(|a| !a.playback.is_empty() || !a.capture.is_empty())
+        .map(|a| GuestApp {
+            key: a.key.clone(),
+            name: a.display_name.clone(),
+            icon: a.icon_name.as_deref().and_then(|n| input.icons.lookup(n)),
+            browser: guest::is_browser(&a.identity),
+            active: a.is_active(),
+            routed: guest::is_routed(input.rules, &a.identity),
+        })
+        .collect();
+    guests.sort_by_key(|g| !g.browser);
     let device_name = |name: Option<String>| {
         name.and_then(|n| input.graph.node_by_name(&n).map(|n| n.label().to_owned())).unwrap_or_default()
     };
@@ -572,6 +587,7 @@ pub(crate) fn build(mut input: Input<'_>) -> ComputerState {
                 description: p.description.to_owned(),
             })
             .collect(),
+        guests,
         findings: finding_views(&diagnosis),
         default_output: device_name(input.graph.default_sink_name()),
         default_input: device_name(input.graph.default_source_name()),
@@ -615,6 +631,19 @@ mod tests {
             icons: &mut IconCache::default(),
             demo: true,
         })
+    }
+
+    #[test]
+    fn the_guest_list_puts_browsers_first_and_tells_which_are_routed() {
+        let state = state(Scenario::Normal);
+        let browsers: Vec<&str> =
+            state.guests.iter().filter(|g| g.browser).map(|g| g.name.as_str()).collect();
+        assert!(browsers.contains(&"Google Chrome") && browsers.contains(&"Zen"), "{browsers:?}");
+        let first_other = state.guests.iter().position(|g| !g.browser).unwrap_or(state.guests.len());
+        assert!(state.guests[..first_other].iter().all(|g| g.browser));
+        assert!(state.guests.iter().all(|g| !g.routed));
+        let discord = state.guests.iter().find(|g| g.name == "Discord").expect("discord");
+        assert!(!discord.browser);
     }
 
     #[test]

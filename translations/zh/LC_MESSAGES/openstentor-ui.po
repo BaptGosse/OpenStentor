@@ -1070,6 +1070,112 @@ msgstr "来源文件夹"
 msgid "Open the sound settings"
 msgstr "打开声音设置"
 
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr "在 Chat 上播放，并收听 USB 1 chat"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Plays sound now"
+msgstr "正在播放声音"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Not playing now"
+msgstr "当前没有播放"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/console/display.slint
+#: crates/ui/ui/pages/console/knobs.slint
+#, rust-format
+msgid "Stop"
+msgstr "停止"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use for the call"
+msgstr "用于通话"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr "需要调音台处于动态多轨模式，见“检查”标签页"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Stop the call with {}"
+msgstr "结束与 {} 的通话"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Use {} for the call"
+msgstr "将 {} 用于通话"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja link"
+msgstr "VDO.Ninja 链接"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "My own call app"
+msgstr "我自己的通话应用"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Invite a guest"
+msgstr "邀请嘉宾"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "VDO.Ninja 是一项免费开源的服务，让两个浏览器互相连接。嘉宾只需要链接：无需账号，也无需安装。声音直接在浏览器之间传输，VDO.Ninja 的服务器只负责让它们互相找到对方。不使用 RØDE CallMe。"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "房间名是唯一的秘密：任何拿到链接的人都能加入。请只把它发给嘉宾，需要新链接时按“新房间”。"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link for your guest"
+msgstr "给嘉宾的链接"
+
+#: crates/ui/ui/pages/computer/guests.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Copy"
+msgstr "复制"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Link copied"
+msgstr "链接已复制"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "New room"
+msgstr "新房间"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr "你自己的链接已在浏览器中打开。请允许它使用麦克风，然后把该浏览器发送到下方的调音台。"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Your own call application"
+msgstr "你自己的通话应用"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "Discord、Zoom、Jitsi，或通过蓝牙连接的手机：请在下方选择应用。OpenStentor 只负责路由，通话本身仍在该应用中进行。"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Send the call to the console"
+msgstr "把通话发送到调音台"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "该应用在 Chat 通道上播放，所以嘉宾的声音会出现在调音台上；它收听 USB 1 chat，也就是除嘉宾以外的所有声音。嘉宾能听到所有人，唯独听不到自己。其他应用不会被移动。"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr "还没有浏览器发出声音。请打开你的链接并允许麦克风：浏览器会出现在这里。"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr "有多个浏览器在发出声音。请选择带有你链接的那个。"
+
+#: crates/ui/ui/pages/computer/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr "还没有应用发出声音。请开始通话：它会出现在这里。"
+
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -1253,12 +1359,6 @@ msgid "Command to restart PipeWire"
 msgstr "重启 PipeWire 的命令"
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/shell/connection.slint
-msgid "Copy"
-msgstr "复制"
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Command copied"
 msgstr "命令已复制"
 
@@ -1283,10 +1383,6 @@ msgstr "把推子显示在左边"
 #: crates/ui/ui/pages/computer.slint
 msgid "Show the faders on the right"
 msgstr "把推子显示在右边"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
-msgstr "需要调音台处于动态多轨模式，见“检查”标签页"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -1317,12 +1413,20 @@ msgid "What does each application hear?"
 msgstr "每个应用听到什么？"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "Who is on the call?"
+msgstr "谁在通话中？"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "What stands in the way?"
 msgstr "是什么挡住了路？"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Playback"
 msgstr "播放"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Guests"
+msgstr "嘉宾"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Details"
@@ -1572,13 +1676,6 @@ msgstr "继续"
 #, rust-format
 msgid "Pause"
 msgstr "暂停"
-
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#: crates/ui/ui/pages/console/pads.slint
-#, rust-format
-msgid "Stop"
-msgstr "停止"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
@@ -7523,6 +7620,16 @@ msgstr "{app} 以后一律送到 {describe}。"
 
 #: app/src/computer.rs
 #, rust-format
+msgid "The console's sound card is not there, so nothing can be sent to it."
+msgstr "调音台的声卡不在，因此无法向它发送任何内容。"
+
+#: app/src/computer.rs
+#, rust-format
+msgid "{app} now talks to your guest: it plays on Chat and listens to USB 1 chat."
+msgstr "{app} 现在与你的嘉宾通话：它在 Chat 上播放，并收听 USB 1 chat。"
+
+#: app/src/computer.rs
+#, rust-format
 msgid "{app} listens to the source you chose."
 msgstr "{app} 收听你选择的来源。"
 
@@ -7790,6 +7897,26 @@ msgstr "请先为布局起个名字。"
 #, rust-format
 msgid "{n} arrangements are kept already: delete one first."
 msgstr "已保存 {n} 个布局：请先删除一个。"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The system could not give random numbers for the room name."
+msgstr "系统无法为房间名提供随机数。"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The browser could not be opened: {error}"
+msgstr "无法打开浏览器：{error}"
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Link for your guest (anyone who has it can join the room):"
+msgstr "给嘉宾的链接（任何拿到它的人都能加入房间）："
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Your link:"
+msgstr "你的链接："
 
 #: app/src/gui.rs
 #, rust-format
@@ -8059,6 +8186,12 @@ msgstr "虚拟推子 {number}"
 #, rust-format
 msgid "Bank {number}"
 msgstr "第 {number} 组"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The settings could not be saved: {error}"
+msgstr "无法保存设置：{error}"
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -8378,11 +8511,6 @@ msgstr "没有已配对的设备"
 msgid "{n} paired device"
 msgid_plural "{n} paired devices"
 msgstr[0] "{n} 台已配对的设备"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "The settings could not be saved: {error}"
-msgstr "无法保存设置：{error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format

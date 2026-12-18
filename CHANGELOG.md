@@ -8,6 +8,9 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Remote guests without RØDE's cloud: the Guests tab of the Computer page makes a VDO.Ninja room with a random name, gives the
+  guest's link to copy, opens yours, and sends the host's browser (or any call application) to the Chat channel and to USB 1
+  chat, a mix-minus. Also `openstentor guest invite`. See docs/guests.md.
 - A pad can control OBS Studio (issue #13): switch the scene, start or stop the recording, start or stop the stream, through
   the WebSocket server of OBS (obs-websocket 5). The editor of the pad loads the scenes of OBS into a list; the address and the
   password are in Settings, OBS. Problems are told once, in plain words.
