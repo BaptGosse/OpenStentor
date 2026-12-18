@@ -239,7 +239,7 @@ impl Registry {
     /// Changes a mix: the outputs that read it follow at once, and the file is written. A name is
     /// refused when it is empty.
     pub fn edit(&self, id: u16, change: impl FnOnce(&mut Mix)) -> Result<(), String> {
-        let mut inner = self.lock();
+        let inner = self.lock();
         let Some(live) = inner.live.iter().find(|l| l.mix().id == id).cloned() else { return Ok(()) };
         let before = live.mix();
         let mut mix = before.clone();

@@ -264,10 +264,6 @@ impl Engine {
         }
     }
 
-    fn running(&self) -> bool {
-        self.streamer.as_ref().is_some_and(|s| s.view().running)
-    }
-
     fn start(&mut self) {
         if self.streamer.is_some() {
             return;

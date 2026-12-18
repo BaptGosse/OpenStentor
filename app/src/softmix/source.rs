@@ -238,7 +238,7 @@ mod tests {
         let mut source = source(vec![frames(10, 0.1, 0.1)], &registry, id, false);
         registry.edit(id, |m| m.stereo = false).expect("edited");
         assert!(matches!(source.next(Duration::ZERO), Feed::End));
-        let (registry, id) = registry();
+        let (registry, id) = self::registry();
         let mut source = self::source(vec![frames(10, 0.1, 0.1)], &registry, id, false);
         registry.remove(id).expect("deleted");
         assert!(matches!(source.next(Duration::ZERO), Feed::End));
