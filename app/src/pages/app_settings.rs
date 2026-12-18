@@ -340,6 +340,22 @@ impl Shared {
         }
     }
 
+    /// The same change as a switch of the page, for the automation interface: checked, kept,
+    /// applied. The reason is told when the change is refused.
+    fn lan_switch_from_api(&self, key: &str, on: bool) -> Result<(), String> {
+        use crate::lan::rows::{self, Change};
+        let mut prefs = self.prefs.borrow().clone();
+        let path = crate::lan::access::secrets_path();
+        let mut secrets = crate::lan::access::Secrets::load(&path);
+        let secrets_changed = rows::change(&mut prefs.lan, &mut secrets, key, Change::Switch(on))?;
+        if secrets_changed {
+            secrets.save(&path).map_err(|e| tr!("The keys could not be saved: {error}", error = e))?;
+        }
+        let lan = prefs.lan;
+        *self.lan_error.borrow_mut() = Default::default();
+        self.change(|p| p.lan = lan).map_err(|e| tr!("The settings could not be saved: {error}", error = e))
+    }
+
     /// Changes the preferences, writes them and applies them, for a page that has no panel of its own.
     fn change(&self, edit: impl FnOnce(&mut Preferences)) -> io::Result<()> {
         edit(&mut self.prefs.borrow_mut());
@@ -945,23 +961,6 @@ impl Panel {
                 self.show();
             }
         }
-    }
-
-    /// The same change as a switch of the page, for the automation interface: checked, kept,
-    /// applied. The reason is told when the change is refused.
-    fn lan_switch_from_api(&self, key: &str, on: bool) -> Result<(), String> {
-        use crate::lan::rows::{self, Change};
-        let mut prefs = self.prefs.borrow().clone();
-        let path = crate::lan::access::secrets_path();
-        let mut secrets = crate::lan::access::Secrets::load(&path);
-        let secrets_changed = rows::change(&mut prefs.lan, &mut secrets, key, Change::Switch(on))?;
-        if secrets_changed {
-            secrets.save(&path).map_err(|e| tr!("The keys could not be saved: {error}", error = e))?;
-        }
-        let lan = prefs.lan;
-        *self.lan_error.borrow_mut() = Default::default();
-        self.change(|p| p.lan = lan);
-        Ok(())
     }
 
     fn bad_input(&self, text: &str) {
