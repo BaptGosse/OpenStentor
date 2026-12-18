@@ -5,22 +5,30 @@
 //! product id with a sound device; which console each one belongs to is for its place to say. When the
 //! multitrack device is offered, its channels follow the layout of `meters::tracks_for`; with the stereo
 //! device alone only the main mix is measured.
+//!
+//! The same devices carry the sound the network outputs, radio streaming and software mixes share
+//! ([`captures`], [`console_hub`]) and the sound of the intercom ([`open_player`]). Their streams
+//! live on a thread of their own, since a stream cannot always move between threads.
 
+use std::collections::VecDeque;
 use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, TryRecvError};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, Stream, SupportedStreamConfig};
+use openstentor_computer::PlaybackChannel;
 use openstentor_device::place::{Owner, Thing};
 use openstentor_device::{audio, platform};
 use openstentor_i18n::tr;
 
-use crate::meters::{Ballistics, CaptureKind, Live, fader_counts, kind_from_name, tracks_for};
+use crate::capture_hub::{Fanout, Hub, Opener};
+use crate::lan::playback::{Player, fill_frames, output_for, queue_samples};
+use crate::meters::{Ballistics, Capture, CaptureKind, Live, fader_counts, kind_from_name, tracks_for};
 use crate::worker::{MeterFrame, meter_frame_for};
 
 pub const METERS: bool = true;
@@ -93,6 +101,241 @@ where
             None,
         )
         .map_err(|e| failed(&e))
+}
+
+fn name_of(device: &Device) -> Option<String> {
+    device.description().ok().map(|text| text.name().to_string())
+}
+
+/// The sound devices of every console, the multitrack ones first and the widest of them first.
+pub fn captures() -> io::Result<Vec<Capture>> {
+    let devices = cpal::default_host().input_devices().map_err(|e| failed(&e))?;
+    let mut found: Vec<Capture> = devices
+        .filter_map(|device| {
+            let name = name_of(&device)?;
+            let kind = kind_from_name(&name)?;
+            let config = widest(&device)?;
+            Some(Capture {
+                node_name: name.clone(),
+                description: name,
+                kind,
+                product_id: None,
+                channels: usize::from(config.channels()),
+                positions: Vec::new(),
+                rate: config.sample_rate(),
+                native_format: None,
+                sysfs: None,
+            })
+        })
+        .collect();
+    found.sort_by_key(|c| (c.kind != CaptureKind::Multitrack, std::cmp::Reverse(c.channels)));
+    Ok(found)
+}
+
+/// A stream running on its own thread; dropping it stops the stream and waits for the thread.
+struct Running {
+    stop: Arc<AtomicBool>,
+    join: Option<thread::JoinHandle<()>>,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(join) = self.join.take() {
+            let _ = join.join();
+        }
+    }
+}
+
+/// Builds the stream on a new thread, starts it, and answers once it runs or has failed.
+fn run_stream(build: impl FnOnce() -> Result<Stream, String> + Send + 'static) -> Result<Running, String> {
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    let (ready, answer) = mpsc::channel();
+    let join = thread::spawn(move || {
+        let started = build().and_then(|stream| stream.play().map(|()| stream).map_err(|e| e.to_string()));
+        let stream = match started {
+            Ok(stream) => {
+                let _ = ready.send(Ok(()));
+                stream
+            }
+            Err(e) => {
+                let _ = ready.send(Err(e));
+                return;
+            }
+        };
+        while !flag.load(Ordering::Relaxed) {
+            thread::sleep(Duration::from_millis(50));
+        }
+        drop(stream);
+    });
+    match answer.recv() {
+        Ok(Ok(())) => Ok(Running { stop, join: Some(join) }),
+        Ok(Err(e)) => {
+            let _ = join.join();
+            Err(tr!("The console's sound cannot be opened: {error}", error = e))
+        }
+        Err(_) => Err(tr!("The console's sound cannot be opened: {error}", error = "stopped")),
+    }
+}
+
+fn listen<T>(device: &Device, config: &SupportedStreamConfig, fanout: Arc<Fanout>) -> Result<Stream, String>
+where
+    T: SizedSample,
+    f32: FromSample<T>,
+{
+    let ended = fanout.clone();
+    let mut samples = Vec::new();
+    device
+        .build_input_stream(
+            config.config(),
+            move |data: &[T], _: &_| {
+                samples.clear();
+                samples.extend(data.iter().map(|s| f32::from_sample(*s)));
+                fanout.push(&samples);
+            },
+            move |_| ended.end(),
+            None,
+        )
+        .map_err(|e| e.to_string())
+}
+
+struct CpalOpener;
+
+impl Opener for CpalOpener {
+    fn open(&self, device: &str, fanout: Arc<Fanout>) -> Result<Box<dyn Send>, String> {
+        let wanted = device.to_string();
+        let running = run_stream(move || {
+            let device = cpal::default_host()
+                .input_devices()
+                .map_err(|e| e.to_string())?
+                .find(|d| name_of(d).as_deref() == Some(wanted.as_str()))
+                .ok_or_else(|| tr!("The console's sound is not there"))?;
+            let config = widest(&device).ok_or_else(|| tr!("The console's sound is not there"))?;
+            match config.sample_format() {
+                SampleFormat::F32 => listen::<f32>(&device, &config, fanout),
+                SampleFormat::I16 => listen::<i16>(&device, &config, fanout),
+                SampleFormat::I24 => listen::<cpal::I24>(&device, &config, fanout),
+                SampleFormat::I32 => listen::<i32>(&device, &config, fanout),
+                other => {
+                    Err(tr!("the sound of the console uses {other}, which is not handled", other = other))
+                }
+            }
+        })?;
+        Ok(Box::new(running))
+    }
+}
+
+/// The streams of the console's sound that are open, to read from with
+/// [`Hub::read`](crate::capture_hub::Hub::read).
+pub fn console_hub() -> &'static Arc<Hub> {
+    static HUB: OnceLock<Arc<Hub>> = OnceLock::new();
+    HUB.get_or_init(|| Hub::new(Arc::new(CpalOpener)))
+}
+
+/// The output of `device` that takes stereo at 48 kHz, with the fewest channels.
+fn console_output(device: &Device) -> Result<SupportedStreamConfig, String> {
+    let usual = device.default_output_config().map_err(|e| e.to_string())?;
+    device
+        .supported_output_configs()
+        .ok()
+        .and_then(|configs| {
+            configs
+                .filter(|c| {
+                    c.channels() >= 2
+                        && c.min_sample_rate() <= CONSOLE_RATE
+                        && c.max_sample_rate() >= CONSOLE_RATE
+                })
+                .min_by_key(|c| c.channels())
+                .map(|c| c.with_sample_rate(CONSOLE_RATE))
+        })
+        .ok_or_else(|| {
+            tr!(
+                "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz",
+                rate = usual.sample_rate()
+            )
+        })
+}
+
+fn out_stream<T>(
+    device: &Device,
+    config: &SupportedStreamConfig,
+    queue: Arc<Mutex<VecDeque<f32>>>,
+    over: Arc<AtomicBool>,
+) -> Result<Stream, String>
+where
+    T: SizedSample + FromSample<f32>,
+{
+    let ended = over.clone();
+    let channels = usize::from(config.channels());
+    let mut scratch: Vec<f32> = Vec::new();
+    device
+        .build_output_stream(
+            config.config(),
+            move |data: &mut [T], _: &_| {
+                scratch.resize(data.len(), 0.0);
+                fill_frames(
+                    &mut queue.lock().unwrap_or_else(PoisonError::into_inner),
+                    &mut scratch,
+                    channels,
+                );
+                for (slot, value) in data.iter_mut().zip(&scratch) {
+                    *slot = T::from_sample(*value);
+                }
+            },
+            move |_| ended.store(true, Ordering::Relaxed),
+            None,
+        )
+        .map_err(|e| e.to_string())
+}
+
+struct Speaker {
+    queue: Arc<Mutex<VecDeque<f32>>>,
+    over: Arc<AtomicBool>,
+    _running: Running,
+}
+
+impl Player for Speaker {
+    fn write(&mut self, samples: &[f32]) -> io::Result<()> {
+        if self.over.load(Ordering::Relaxed) {
+            return Err(io::Error::other("closed"));
+        }
+        queue_samples(&mut self.queue.lock().unwrap_or_else(PoisonError::into_inner), samples);
+        Ok(())
+    }
+}
+
+/// Plays the intercom into `channel` of the console: the output device whose name carries the name
+/// of the channel. When none does, the error lists the outputs of the console.
+pub fn open_player(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
+    let names: Vec<String> = cpal::default_host()
+        .output_devices()
+        .map_err(|e| e.to_string())?
+        .map(|d| name_of(&d).unwrap_or_default())
+        .collect();
+    let name = names
+        .get(output_for(&names, channel)?)
+        .cloned()
+        .ok_or_else(|| tr!("The console's channel is not there"))?;
+    let queue = Arc::new(Mutex::new(VecDeque::new()));
+    let over = Arc::new(AtomicBool::new(false));
+    let (shared, flag) = (queue.clone(), over.clone());
+    let running = run_stream(move || {
+        let device = cpal::default_host()
+            .output_devices()
+            .map_err(|e| e.to_string())?
+            .find(|d| name_of(d).as_deref() == Some(name.as_str()))
+            .ok_or_else(|| tr!("The console's channel is not there"))?;
+        let config = console_output(&device)?;
+        match config.sample_format() {
+            SampleFormat::F32 => out_stream::<f32>(&device, &config, shared, flag),
+            SampleFormat::I16 => out_stream::<i16>(&device, &config, shared, flag),
+            SampleFormat::I24 => out_stream::<cpal::I24>(&device, &config, shared, flag),
+            SampleFormat::I32 => out_stream::<i32>(&device, &config, shared, flag),
+            other => Err(tr!("the sound output uses {other}, which is not handled", other = other)),
+        }
+    })?;
+    Ok(Box::new(Speaker { queue, over, _running: running }))
 }
 
 /// Starts measuring the audio levels of the console `owner`; each call of the returned function gives

@@ -8,6 +8,10 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- The network outputs, radio streaming, software mixes and the VBAN intercom work on Windows and macOS: the console's sound
+  devices are read and played through the sound system, one stream shared by every output and closed with the last. The
+  intercom plays into the console's output that carries the channel's name. Console devices at 44.1 kHz are said plainly (radio
+  streaming follows their rate; the others need 48 kHz). See docs/local-network.md.
 - Mixes on this computer (Settings, Remote control): OpenStentor makes mixes of its own from the console's multitrack
   channels, to choose exactly what each output sends and to leave channels out. Each mix has, for every channel, an "in the
   mix" switch, a level from off to +10 dB, a mute and a pan, a mono or stereo output and a limiter at -1 dBFS; Simple mode

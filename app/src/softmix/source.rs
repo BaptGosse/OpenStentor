@@ -7,7 +7,7 @@ use openstentor_i18n::tr;
 
 use super::dsp::{Lane, Renderer, strip_gains};
 use super::registry::{Live, shared};
-use crate::capture::{AudioSource, Feed, PipeWire};
+use crate::capture::{AudioSource, Feed};
 use crate::lan::bus::{self, ChannelSet, Step, Tap};
 use crate::meters::{self, Capture, CaptureKind, Source};
 
@@ -138,15 +138,13 @@ pub fn plan(capture: &Capture, sources: &[Source]) -> (ChannelSet, Vec<(Source, 
 fn build(live: &Arc<Live>, duplicate: bool) -> Result<MixSource, String> {
     let mix = live.mix();
     let wanted: Vec<Source> = mix.strips.iter().map(|s| s.source).collect();
-    let captures = meters::find_captures()
-        .map_err(|_| tr!("The sound of the console cannot be read: PipeWire does not answer"))?;
+    let captures = meters::find_captures().map_err(|_| crate::capture::cannot_read())?;
     let capture = pick(&captures, &wanted).ok_or_else(|| tr!("The console's sound is not there"))?;
     let (set, lanes) = plan(capture, &wanted);
     let (capture, take) = bus::locate(std::slice::from_ref(capture), &set)?;
     let width = take.len();
-    let source = PipeWire::start_command(bus::capture_command(&capture))
-        .map_err(|_| tr!("{tool} is not installed", tool = "pw-record"))?;
-    let tap = Tap::new(Box::new(source), capture.channels, take);
+    let source = crate::capture::open_shared(&capture, bus::capture_command, true)?;
+    let tap = Tap::new(source, capture.channels, take);
     debug_assert_eq!(tap.width(), width);
     Ok(MixSource::new(tap, live.clone(), lanes, duplicate))
 }

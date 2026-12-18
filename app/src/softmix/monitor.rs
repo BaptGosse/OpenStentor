@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
 
-use crate::lan::bus::{Bus, ChannelSet, PipeWireProvider, Subscription, mix_source};
+use crate::lan::bus::{Bus, ChannelSet, ConsoleProvider, Subscription, mix_source};
 
 /// How long to wait after a failure before trying again.
 const RETRY: Duration = Duration::from_secs(3);
@@ -42,7 +42,7 @@ impl Monitor {
         if self.next_try.is_some_and(|at| Instant::now() < at) {
             return;
         }
-        let bus: Arc<Bus> = Bus::new(ChannelSet(vec![mix_source(id)]), Arc::new(PipeWireProvider));
+        let bus: Arc<Bus> = Bus::new(ChannelSet(vec![mix_source(id)]), Arc::new(ConsoleProvider));
         match bus.subscribe() {
             Ok(subscription) => {
                 self.held = Some((id, subscription));

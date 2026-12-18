@@ -174,6 +174,45 @@ pub fn record_command(capture: &Capture) -> Command {
     command
 }
 
+/// The sound of `capture` as raw 32-bit float frames of all its channels, from the one stream the
+/// readers share. On Linux that is a `pw-record` of its own made by `command`; on Windows and macOS
+/// the stream of the sound system, opened for the first reader and closed for the last. `at_48k`
+/// says the reader needs the console at 48 kHz: PipeWire converts, the sound system does not.
+pub fn open_shared(
+    capture: &Capture,
+    command: fn(&Capture) -> Command,
+    at_48k: bool,
+) -> Result<Box<dyn AudioSource>, String> {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        let _ = command;
+        if at_48k && capture.rate != 48_000 {
+            return Err(tr!(
+                "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz",
+                rate = capture.rate
+            ));
+        }
+        let reader = crate::platform::console_hub().read(&capture.node_name)?;
+        Ok(Box::new(reader))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = at_48k;
+        let source = PipeWire::start_command(command(capture))
+            .map_err(|_| tr!("{tool} is not installed", tool = "pw-record"))?;
+        Ok(Box::new(source))
+    }
+}
+
+/// Why the console's devices could not be listed.
+pub fn cannot_read() -> String {
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        tr!("The sound of the console cannot be read")
+    } else {
+        tr!("The sound of the console cannot be read: PipeWire does not answer")
+    }
+}
+
 /// One step of an audio source.
 pub enum Feed {
     Data(Vec<u8>),

@@ -70,8 +70,9 @@ not supported.
 | Sounds played by a pad | `pw-play`, on the usual output or a console channel | the application itself | `afplay` | `pw-play` when installed |
 | Keyboard shortcuts pressed by a pad | the RemoteDesktop portal, where the desktop has it | none: the page says so | none: the page says so | the RemoteDesktop portal, where the desktop has it |
 | Sound conversion | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
-| Sharing the mix on the local network (HTTP, RTP, VBAN) | `pw-record`; ffmpeg for MP3, Opus, AAC, FLAC | not yet: the capture of the sound card is missing | not yet: same | `pw-record`, where PipeWire is |
-| Playing the VBAN intercom into the console | `pw-cat` | not yet | not yet | `pw-cat` where PipeWire is |
+| Sharing the mix on the local network (HTTP, RTP, VBAN) | `pw-record`; ffmpeg for MP3, Opus, AAC, FLAC | the console's sound devices through `cpal` (WASAPI), one stream for all outputs; 48 kHz only | the same through Core Audio; the microphone permission; 48 kHz only | `pw-record`, where PipeWire is |
+| Playing the VBAN intercom into the console | `pw-cat` | `cpal` output device whose name carries the channel's name | the same | `pw-cat` where PipeWire is |
+| Radio streaming and software mixes read the console | `pw-record` | the shared `cpal` stream | the same | `pw-record`, where PipeWire is |
 
 ## Freeze protection
 

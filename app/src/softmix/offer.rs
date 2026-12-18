@@ -14,7 +14,7 @@ use std::time::Duration;
 use super::model::Mix;
 use super::registry::shared;
 use crate::channel_sources::{MIX_PROGRAM, mix_arguments, mix_name, mix_node};
-use crate::lan::bus::{Bus, ChannelSet, PipeWireProvider, mix_source};
+use crate::lan::bus::{Bus, ChannelSet, ConsoleProvider, mix_source};
 
 /// What one offered mix is made of; when it changes the offer is made again.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -78,7 +78,7 @@ fn start(wanted: Wanted) -> Option<Offered> {
     };
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
-    let bus = Bus::new(ChannelSet(vec![mix_source(wanted.id)]), Arc::new(PipeWireProvider));
+    let bus = Bus::new(ChannelSet(vec![mix_source(wanted.id)]), Arc::new(ConsoleProvider));
     let feeder = thread::spawn(move || {
         while !flag.load(Ordering::Relaxed) {
             let Ok(subscription) = bus.subscribe() else {

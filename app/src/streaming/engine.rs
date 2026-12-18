@@ -21,7 +21,7 @@ use crate::meters::{self, Source};
 
 /// Where the audio comes from.
 pub enum Input {
-    /// The main mix of the console, from PipeWire.
+    /// The main mix of the console.
     Console,
     /// A mix made on this computer from the console's channels, by its number.
     Mix(u16),
@@ -216,12 +216,9 @@ fn open_input(input: Input) -> Result<Console, Problem> {
             let found = capture::choose_main(&captures).ok_or(Problem::NoConsole)?;
             let main =
                 found.tracks().into_iter().find(|t| t.source == Source::MainMix).ok_or(Problem::NoConsole)?;
-            let source = capture::PipeWire::start(found).map_err(|_| Problem::NoConsole)?;
-            Ok(Console {
-                source: Box::new(source),
-                mix: Mix::new(found.channels, main.left, main.right),
-                rate: found.rate,
-            })
+            let source = capture::open_shared(found, capture::record_command, false)
+                .map_err(|_| Problem::NoConsole)?;
+            Ok(Console { source, mix: Mix::new(found.channels, main.left, main.right), rate: found.rate })
         }
     }
 }

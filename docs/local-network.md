@@ -3,7 +3,7 @@
 Settings, Remote control, at the end of the page. Everything is **off by default**, listens on the local network only
 when turned on, never sends anything to the internet, and writes nothing to the console. The code is in `app/src/lan/`.
 
-One capture of the console (`bus.rs`, `pw-record` on the capture node the meters use) feeds every output that runs; it is
+One capture of the console (`bus.rs`; `pw-record` on the capture node the meters use, or the shared `cpal` stream on Windows and macOS) feeds every output that runs; it is
 open only while an output reads it. The outputs are one module each (`http.rs`, `rtp.rs`, `rtsp.rs`, `ndi.rs`,
 `vban_send.rs`, `vban_receive.rs`) and one small entry in `outputs.rs`; the page is drawn from the rows of `rows.rs`, so a new output
 (AirPlay, say) adds a module, an entry and its rows without touching the others. The channels sent are a
@@ -159,13 +159,18 @@ cannot be read is left alone and nothing is written over it. The mixes shown are
 
 ## Systems
 
-The RTSP server is the same on every system; GStreamer and its NDI plugin exist on Windows and macOS too (the capture itself,
-see below, does not yet).
+The RTSP server is the same on every system; GStreamer and its NDI plugin exist on Windows and macOS too.
 
-Linux (and the BSDs with PipeWire): everything. **Windows and macOS**: the protocols, the HTTP server, the page, the
-settings, the checks and WAV streaming are the same code, but the capture of the console's sound card is not written yet
-(it needs a `cpal` input like the one the meters use, behind `bus::Provider`) and neither is the playback into the console
-(a `cpal` output behind `playback::Player`); the page says so. Nothing in the encoders depends on the system.
+Everything works on every system. On Linux (and the BSDs with PipeWire) the capture is `pw-record` and the intercom plays
+with `pw-cat`. On **Windows and macOS** the console's sound devices are read through `cpal` (WASAPI, Core Audio) by
+`platform/audio.rs`: the device is found by its name (`meters::kind_from_name`), the multitrack input is taken when there is
+one and the stereo one when that is all there is, and its channels follow the same layout as the meters. One stream is shared
+by every reader (`capture_hub.rs`): opened for the first, closed for the last, whatever the readers are (the network outputs,
+radio streaming, software mixes). The intercom plays into the output device of the console whose name carries the name of the
+channel (`System`, `Chat`, `Game`, `Music`, `Virtual A`, `Virtual B`); when none does, the page lists the outputs the console
+shows. The sound system does not convert the rate: a console device that runs at 44.1 kHz is read for radio streaming (the
+encoder follows its rate), but the network outputs, the software mixes and the intercom say that they need 48 kHz. On macOS the
+first read waits for the permission to use the microphone.
 
 ## What is not verified
 

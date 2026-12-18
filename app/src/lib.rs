@@ -11,6 +11,7 @@ pub mod backups;
 pub mod board;
 pub mod bridge;
 pub mod capture;
+pub mod capture_hub;
 pub mod channel_names;
 pub mod channel_sources;
 pub mod chord;

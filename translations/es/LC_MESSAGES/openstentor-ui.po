@@ -7678,6 +7678,28 @@ msgstr "Sin cambios: {reason}."
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr "El sonido de la consola funciona a {rate} Hz y compartirlo requiere 48000 Hz"
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr "{tool} no está instalado"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr "No se puede leer el sonido de la consola"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "No se puede leer el sonido de la consola: PipeWire no responde"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "no hay nada que grabar"
 
@@ -8435,7 +8457,8 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "No anunciado en la red: el programa de anuncio no se inició"
 
 #: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "No se encuentra el sonido de la consola"
@@ -8449,19 +8472,6 @@ msgstr "Estos canales no están todos en el mismo dispositivo de sonido de la co
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
 msgstr "Una mezcla de este ordenador no se puede enviar junto con otros canales"
-
-#: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "The sound of the console cannot be read: PipeWire does not answer"
-msgstr "No se puede leer el sonido de la consola: PipeWire no responde"
-
-#: app/src/lan/bus.rs
-#: app/src/lan/playback.rs
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
-msgstr "{tool} no está instalado"
 
 #: app/src/lan/ffmpeg.rs
 #, rust-format
@@ -8623,8 +8633,8 @@ msgstr "PipeWire no responde"
 
 #: app/src/lan/playback.rs
 #, rust-format
-msgid "Playing the intercom into the console is not available on this system yet"
-msgstr "La reproducción del intercomunicador en la consola aún no está disponible en este sistema"
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
+msgstr "Ninguna salida de sonido de la consola se llama {channel}. Salidas de la consola en este ordenador: {list}"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
@@ -9141,6 +9151,7 @@ msgid "The port {port} is already used"
 msgstr "El puerto {port} ya está en uso"
 
 #: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
 msgstr "No se encuentra el canal de la consola"
@@ -15205,13 +15216,28 @@ msgstr "Deshacer cambio de sonido"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
-msgstr "este PC no tiene salida de sonido"
+msgid "The console's sound cannot be opened: {error}"
+msgstr "No se puede abrir el sonido de la consola: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr "el sonido de la consola usa {other}, que no es compatible"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+msgstr "Esta salida de la consola funciona a {rate} Hz y el intercomunicador requiere 48000 Hz"
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
 msgstr "la salida de sonido usa {other}, que no se admite"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "este PC no tiene salida de sonido"
 
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
@@ -19387,6 +19413,10 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Playing the intercom into the console is not available on this system yet"
+#~ msgstr "La reproducción del intercomunicador en la consola aún no está disponible en este sistema"
 
 #~ msgid "The console cannot pause a recording it plays: this stops it"
 #~ msgstr "La consola no puede pausar una grabación que reproduce: esto la detiene"

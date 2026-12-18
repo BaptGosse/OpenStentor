@@ -32,7 +32,7 @@ use std::sync::atomic::{AtomicU16, Ordering};
 use serde::{Deserialize, Serialize};
 
 use access::Secrets;
-use bus::{Buses, PipeWireProvider};
+use bus::{Buses, ConsoleProvider};
 
 static LISTEN_PORT: AtomicU16 = AtomicU16::new(0);
 
@@ -217,7 +217,7 @@ pub struct Lan {
 
 impl Lan {
     pub fn new(secrets_path: PathBuf) -> Lan {
-        Lan::with(secrets_path, Arc::new(Buses::new(Arc::new(PipeWireProvider))))
+        Lan::with(secrets_path, Arc::new(Buses::new(Arc::new(ConsoleProvider))))
     }
 
     pub fn with(secrets_path: PathBuf, buses: Arc<Buses>) -> Lan {

@@ -7678,6 +7678,28 @@ msgstr "Niet gewijzigd: {reason}."
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr "Het geluid van de console draait op {rate} Hz en delen vraagt 48000 Hz"
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr "{tool} is niet geïnstalleerd"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr "Het geluid van de console kan niet worden gelezen"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "Het geluid van de console kan niet worden gelezen: PipeWire reageert niet"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "er is niets om op te nemen"
 
@@ -8435,7 +8457,8 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "Niet aangekondigd op het netwerk: het aankondigingsprogramma is niet gestart"
 
 #: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "Het geluid van de console is niet gevonden"
@@ -8449,19 +8472,6 @@ msgstr "Deze kanalen staan niet allemaal op hetzelfde geluidsapparaat van de con
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
 msgstr "Een mix van deze computer kan niet samen met andere kanalen worden verzonden"
-
-#: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "The sound of the console cannot be read: PipeWire does not answer"
-msgstr "Het geluid van de console kan niet worden gelezen: PipeWire reageert niet"
-
-#: app/src/lan/bus.rs
-#: app/src/lan/playback.rs
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
-msgstr "{tool} is niet geïnstalleerd"
 
 #: app/src/lan/ffmpeg.rs
 #, rust-format
@@ -8623,8 +8633,8 @@ msgstr "PipeWire antwoordt niet"
 
 #: app/src/lan/playback.rs
 #, rust-format
-msgid "Playing the intercom into the console is not available on this system yet"
-msgstr "Het afspelen van de intercom in de console is op dit systeem nog niet beschikbaar"
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
+msgstr "Geen geluidsuitgang van de console heet {channel}. Uitgangen van de console op deze computer: {list}"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
@@ -9141,6 +9151,7 @@ msgid "The port {port} is already used"
 msgstr "Poort {port} is al in gebruik"
 
 #: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
 msgstr "Het kanaal van de console is niet gevonden"
@@ -15205,13 +15216,28 @@ msgstr "Geluidswijziging ongedaan maken"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
-msgstr "deze computer heeft geen geluidsuitgang"
+msgid "The console's sound cannot be opened: {error}"
+msgstr "Het geluid van de console kan niet worden geopend: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr "het geluid van de console gebruikt {other}, dat niet wordt ondersteund"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+msgstr "Deze uitgang van de console draait op {rate} Hz en de intercom vraagt 48000 Hz"
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
 msgstr "de geluidsuitgang gebruikt {other}, dat niet wordt ondersteund"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "deze computer heeft geen geluidsuitgang"
 
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
@@ -19387,6 +19413,10 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Playing the intercom into the console is not available on this system yet"
+#~ msgstr "Het afspelen van de intercom in de console is op dit systeem nog niet beschikbaar"
 
 #~ msgid "The console cannot pause a recording it plays: this stops it"
 #~ msgstr "De console kan een opname die hij afspeelt niet pauzeren: dit stopt hem"

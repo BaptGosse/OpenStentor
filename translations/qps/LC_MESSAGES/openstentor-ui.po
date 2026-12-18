@@ -7678,6 +7678,28 @@ msgstr "[Ñöt çháñgéd: {reason}. ñöñöé ñ]"
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr "[Thé çöñšölé'š šöüñd rüñš át {rate} Hž áñd šháríñg ít ñéédš 48000 Hž ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr "[{tool} íš ñöt íñštálléd ñöñöé ñö]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr "[Thé šöüñd öf thé çöñšölé çáññöt bé réád ñöñöé ñöÿñö ñöé]"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "[Thé šöüñd öf thé çöñšölé çáññöt bé réád: PípéWíré döéš ñöt áñšwér ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "[théré íš ñöthíñg tö réçörd ñöñöé ñöÿñ]"
 
@@ -8435,7 +8457,8 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "[Ñöt áññöüñçéd öñ thé ñétwörk: thé áññöüñçíñg prögrám díd ñöt štárt ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "[Thé çöñšölé'š šöüñd íš ñöt théré ñöñöé ñöÿñö]"
@@ -8449,19 +8472,6 @@ msgstr "[Théšé çháññélš áré ñöt áll öñ thé šámé šöüñd d�
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
 msgstr "[Á míx öf thíš çömpütér çáññöt bé šéñt tögéthér wíth öthér çháññélš ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
-
-#: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "The sound of the console cannot be read: PipeWire does not answer"
-msgstr "[Thé šöüñd öf thé çöñšölé çáññöt bé réád: PípéWíré döéš ñöt áñšwér ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
-
-#: app/src/lan/bus.rs
-#: app/src/lan/playback.rs
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
-msgstr "[{tool} íš ñöt íñštálléd ñöñöé ñö]"
 
 #: app/src/lan/ffmpeg.rs
 #, rust-format
@@ -8623,8 +8633,8 @@ msgstr "[PípéWíré döéš ñöt áñšwér ñöñöé ñöÿ]"
 
 #: app/src/lan/playback.rs
 #, rust-format
-msgid "Playing the intercom into the console is not available on this system yet"
-msgstr "[Pláýíñg thé íñtérçöm íñtö thé çöñšölé íš ñöt áváíláblé öñ thíš šýštém ýét ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
+msgstr "[Ñö šöüñd öütpüt öf thé çöñšölé íš ñáméd {channel}. Öütpütš öf thé çöñšölé öñ thíš çömpütér: {list} ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
@@ -9141,6 +9151,7 @@ msgid "The port {port} is already used"
 msgstr "[Thé pört {port} íš álréádý üšéd ñöñöé ñöÿñö]"
 
 #: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
 msgstr "[Thé çöñšölé'š çháññél íš ñöt théré ñöñöé ñöÿñö ñ]"
@@ -15205,13 +15216,28 @@ msgstr "[Üñdö šöüñd çháñgé ñöñöé ñ]"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
-msgstr "[thíš çömpütér háš ñö šöüñd öütpüt ñöñöé ñöÿñö ñ]"
+msgid "The console's sound cannot be opened: {error}"
+msgstr "[Thé çöñšölé'š šöüñd çáññöt bé öpéñéd: {error} ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr "[thé šöüñd öf thé çöñšölé üšéš {other}, whíçh íš ñöt háñdléd ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+msgstr "[Thíš öütpüt öf thé çöñšölé rüñš át {rate} Hž áñd thé íñtérçöm ñéédš 48000 Hž ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
 msgstr "[thé šöüñd öütpüt üšéš {other}, whíçh íš ñöt háñdléd ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "[thíš çömpütér háš ñö šöüñd öütpüt ñöñöé ñöÿñö ñ]"
 
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs

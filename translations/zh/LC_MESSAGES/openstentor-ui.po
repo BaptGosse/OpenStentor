@@ -7664,6 +7664,28 @@ msgstr "未更改：{reason}。"
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr "控制台的声音为 {rate} Hz，共享需要 48000 Hz"
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr "没有安装 {tool}"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr "无法读取控制台的声音"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "无法读取控制台的声音：PipeWire 没有响应"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "没有可录制的内容"
 
@@ -8420,7 +8442,8 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "未在网络上公布：公布程序未能启动"
 
 #: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "找不到控制台的声音"
@@ -8434,19 +8457,6 @@ msgstr "这些通道不在控制台的同一个声音设备上"
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
 msgstr "此电脑的混音不能与其他声道一起发送"
-
-#: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "The sound of the console cannot be read: PipeWire does not answer"
-msgstr "无法读取控制台的声音：PipeWire 没有响应"
-
-#: app/src/lan/bus.rs
-#: app/src/lan/playback.rs
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
-msgstr "没有安装 {tool}"
 
 #: app/src/lan/ffmpeg.rs
 #, rust-format
@@ -8608,8 +8618,8 @@ msgstr "PipeWire 没有响应"
 
 #: app/src/lan/playback.rs
 #, rust-format
-msgid "Playing the intercom into the console is not available on this system yet"
-msgstr "此系统暂不支持将对讲播放到控制台"
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
+msgstr "控制台没有名为 {channel} 的声音输出。此电脑上控制台的输出：{list}"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
@@ -9126,6 +9136,7 @@ msgid "The port {port} is already used"
 msgstr "端口 {port} 已被占用"
 
 #: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
 msgstr "找不到控制台的通道"
@@ -15145,13 +15156,28 @@ msgstr "撤销声音更改"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
-msgstr "这台电脑没有声音输出"
+msgid "The console's sound cannot be opened: {error}"
+msgstr "无法打开控制台的声音：{error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr "控制台的声音使用 {other}，不受支持"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+msgstr "控制台的这个输出为 {rate} Hz，对讲需要 48000 Hz"
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
 msgstr "声音输出使用 {other}，暂不支持"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "这台电脑没有声音输出"
 
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
@@ -19323,6 +19349,10 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "Playing the intercom into the console is not available on this system yet"
+#~ msgstr "此系统暂不支持将对讲播放到控制台"
 
 #~ msgid "The console cannot pause a recording it plays: this stops it"
 #~ msgstr "调音台无法暂停它正在播放的录音：这会停止播放"

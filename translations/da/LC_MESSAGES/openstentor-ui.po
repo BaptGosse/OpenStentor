@@ -7678,6 +7678,28 @@ msgstr "Ikke ændret: {reason}."
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr "Konsollens lyd kører med {rate} Hz, og deling kræver 48000 Hz"
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr "{tool} er ikke installeret"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr "Konsollens lyd kan ikke læses"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "Konsollens lyd kan ikke læses: PipeWire svarer ikke"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "der er intet at optage"
 
@@ -8435,7 +8457,8 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "Ikke annonceret på netværket: annonceringsprogrammet startede ikke"
 
 #: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "Konsollens lyd blev ikke fundet"
@@ -8449,19 +8472,6 @@ msgstr "Disse kanaler ligger ikke alle på den samme lydenhed på konsollen"
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
 msgstr "Et mix fra denne computer kan ikke sendes sammen med andre kanaler"
-
-#: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "The sound of the console cannot be read: PipeWire does not answer"
-msgstr "Konsollens lyd kan ikke læses: PipeWire svarer ikke"
-
-#: app/src/lan/bus.rs
-#: app/src/lan/playback.rs
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
-msgstr "{tool} er ikke installeret"
 
 #: app/src/lan/ffmpeg.rs
 #, rust-format
@@ -8623,8 +8633,8 @@ msgstr "PipeWire svarer ikke"
 
 #: app/src/lan/playback.rs
 #, rust-format
-msgid "Playing the intercom into the console is not available on this system yet"
-msgstr "Afspilning af samtaleanlægget i konsollen er endnu ikke tilgængelig på dette system"
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
+msgstr "Ingen lydudgang på konsollen hedder {channel}. Konsollens udgange på denne computer: {list}"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
@@ -9141,6 +9151,7 @@ msgid "The port {port} is already used"
 msgstr "Porten {port} er allerede i brug"
 
 #: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
 msgstr "Konsollens kanal blev ikke fundet"
@@ -15205,13 +15216,28 @@ msgstr "Fortryd lydændring"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
-msgstr "denne computer har ingen lydudgang"
+msgid "The console's sound cannot be opened: {error}"
+msgstr "Konsollens lyd kan ikke åbnes: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr "konsollens lyd bruger {other}, som ikke understøttes"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+msgstr "Denne udgang på konsollen kører med {rate} Hz, og samtaleanlægget kræver 48000 Hz"
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
 msgstr "lydudgangen bruger {other}, som ikke understøttes"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "denne computer har ingen lydudgang"
 
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
@@ -19387,6 +19413,10 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Playing the intercom into the console is not available on this system yet"
+#~ msgstr "Afspilning af samtaleanlægget i konsollen er endnu ikke tilgængelig på dette system"
 
 #~ msgid "The console cannot pause a recording it plays: this stops it"
 #~ msgstr "Konsollen kan ikke sætte en optagelse, den afspiller, på pause: det stopper den"

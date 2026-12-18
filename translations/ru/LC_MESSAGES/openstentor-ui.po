@@ -7692,6 +7692,28 @@ msgstr "Не изменено: {reason}."
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr "Звук консоли работает на {rate} Гц, а для общего доступа нужно 48000 Гц"
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr "{tool} не установлен"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr "Не удаётся прочитать звук консоли"
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "Не удаётся прочитать звук консоли: PipeWire не отвечает"
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr "нечего записывать"
 
@@ -8450,7 +8472,8 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "Не объявлено в сети: программа объявления не запустилась"
 
 #: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "Звук консоли не найден"
@@ -8464,19 +8487,6 @@ msgstr "Эти каналы находятся не на одном звуков
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
 msgstr "Микс этого компьютера нельзя отправлять вместе с другими каналами"
-
-#: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "The sound of the console cannot be read: PipeWire does not answer"
-msgstr "Не удаётся прочитать звук консоли: PipeWire не отвечает"
-
-#: app/src/lan/bus.rs
-#: app/src/lan/playback.rs
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
-msgstr "{tool} не установлен"
 
 #: app/src/lan/ffmpeg.rs
 #, rust-format
@@ -8638,8 +8648,8 @@ msgstr "PipeWire не отвечает"
 
 #: app/src/lan/playback.rs
 #, rust-format
-msgid "Playing the intercom into the console is not available on this system yet"
-msgstr "Воспроизведение интеркома в консоль в этой системе пока недоступно"
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
+msgstr "Ни один звуковой выход консоли не называется {channel}. Выходы консоли на этом компьютере: {list}"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
@@ -9156,6 +9166,7 @@ msgid "The port {port} is already used"
 msgstr "Порт {port} уже занят"
 
 #: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
 msgstr "Канал консоли не найден"
@@ -15265,13 +15276,28 @@ msgstr "Отменить изменение звука"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
-msgstr "у этого компьютера нет звукового выхода"
+msgid "The console's sound cannot be opened: {error}"
+msgstr "Не удаётся открыть звук консоли: {error}"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr "звук консоли использует {other}, что не поддерживается"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+msgstr "Этот выход консоли работает на {rate} Гц, а для внутренней связи нужно 48000 Гц"
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
 msgstr "звуковой выход использует {other}, что не поддерживается"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "у этого компьютера нет звукового выхода"
 
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
@@ -19451,6 +19477,10 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Playing the intercom into the console is not available on this system yet"
+#~ msgstr "Воспроизведение интеркома в консоль в этой системе пока недоступно"
 
 #~ msgid "The console cannot pause a recording it plays: this stops it"
 #~ msgstr "Консоль не может поставить на паузу воспроизводимую запись: это её остановит"

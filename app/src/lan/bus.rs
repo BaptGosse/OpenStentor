@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use openstentor_i18n::tr;
 
-use crate::capture::{self, AudioSource, Feed, PipeWire};
+use crate::capture::{self, AudioSource, Feed};
 use crate::meters::{self, Capture, Source};
 
 /// The rate of everything the outputs share.
@@ -218,10 +218,10 @@ pub trait Provider: Send + Sync {
     fn open(&self, set: &ChannelSet) -> Result<Tap, String>;
 }
 
-/// The console, through `pw-record`.
-pub struct PipeWireProvider;
+/// The console: `pw-record` on Linux, the stream of the sound system on Windows and macOS.
+pub struct ConsoleProvider;
 
-impl Provider for PipeWireProvider {
+impl Provider for ConsoleProvider {
     fn open(&self, set: &ChannelSet) -> Result<Tap, String> {
         if let Some(id) = set.0.iter().find_map(|s| mix_id(*s)) {
             return match set.0.as_slice() {
@@ -229,12 +229,10 @@ impl Provider for PipeWireProvider {
                 _ => Err(tr!("A mix of this computer cannot be sent together with other channels")),
             };
         }
-        let captures = meters::find_captures()
-            .map_err(|_| tr!("The sound of the console cannot be read: PipeWire does not answer"))?;
+        let captures = meters::find_captures().map_err(|_| capture::cannot_read())?;
         let (capture, take) = locate(&captures, set)?;
-        let source = PipeWire::start_command(capture_command(&capture))
-            .map_err(|_| tr!("{tool} is not installed", tool = "pw-record"))?;
-        Ok(Tap::new(Box::new(source), capture.channels, take))
+        let source = capture::open_shared(&capture, capture_command, true)?;
+        Ok(Tap::new(source, capture.channels, take))
     }
 }
 

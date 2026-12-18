@@ -632,7 +632,8 @@ pub fn captures_of(owner: Option<&Owner>) -> std::io::Result<Vec<Capture>> {
     Ok(found.into_iter().enumerate().filter(|(i, _)| own.contains(i)).map(|(_, c)| c).collect())
 }
 
-/// Runs `pw-dump` and returns the capture nodes of every console.
+/// Runs `pw-dump` and returns the capture nodes of every console (on Windows and macOS, the sound devices).
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn find_captures() -> std::io::Result<Vec<Capture>> {
     use std::process::{Command, Stdio};
     let output = Command::new("pw-dump").stdin(Stdio::null()).stderr(Stdio::null()).output()?;
@@ -640,6 +641,12 @@ pub fn find_captures() -> std::io::Result<Vec<Capture>> {
         return Err(std::io::Error::other(format!("pw-dump failed: {}", output.status)));
     }
     discover(&String::from_utf8_lossy(&output.stdout)).map_err(std::io::Error::other)
+}
+
+/// The sound devices of every console, read through the sound system, multitrack first.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub fn find_captures() -> std::io::Result<Vec<Capture>> {
+    crate::platform::captures()
 }
 
 pub use runner::{FrameCallback, Live, Meters, Snapshot};

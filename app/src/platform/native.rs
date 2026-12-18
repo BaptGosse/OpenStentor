@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 use super::PLAY_COMMAND;
 use crate::dialogs::{Request, Wanted};
 
-pub use super::native_audio::{METERS, meter_source, play};
+pub use super::native_audio::{METERS, captures, console_hub, meter_source, open_player, play};
 
 #[path = "midi.rs"]
 pub mod midi;

@@ -10,6 +10,7 @@
 //! | `open`, `trash`, `Picker` | files: open with the usual program, trash, file dialog |
 //! | `create_private`, `random` | the secret of the network interface |
 //! | `METERS`, `meter_source` | levels measured on the USB audio of a console |
+//! | `captures`, `console_hub`, `open_player` | Windows and macOS: the console's sound devices, one shared stream to read, the intercom's output |
 //! | `RECORDS` | whether that audio can be recorded on this computer |
 //! | `player`, `player_arguments`, `play` | previews on this computer |
 //! | `recording_player`, `play_from` | recordings played from any position |

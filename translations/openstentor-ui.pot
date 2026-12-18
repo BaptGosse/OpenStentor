@@ -7677,6 +7677,28 @@ msgstr ""
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr ""
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr ""
 
@@ -8434,7 +8456,8 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr ""
 
 #: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr ""
@@ -8447,19 +8470,6 @@ msgstr ""
 #: app/src/lan/bus.rs
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
-msgstr ""
-
-#: app/src/lan/bus.rs
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "The sound of the console cannot be read: PipeWire does not answer"
-msgstr ""
-
-#: app/src/lan/bus.rs
-#: app/src/lan/playback.rs
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
 msgstr ""
 
 #: app/src/lan/ffmpeg.rs
@@ -8622,7 +8632,7 @@ msgstr ""
 
 #: app/src/lan/playback.rs
 #, rust-format
-msgid "Playing the intercom into the console is not available on this system yet"
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
 msgstr ""
 
 #: app/src/lan/rows.rs
@@ -9140,6 +9150,7 @@ msgid "The port {port} is already used"
 msgstr ""
 
 #: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
 msgstr ""
@@ -15201,12 +15212,27 @@ msgstr ""
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
+msgid "The console's sound cannot be opened: {error}"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
 msgstr ""
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
 msgstr ""
 
 #: app/src/platform/freedesktop.rs
