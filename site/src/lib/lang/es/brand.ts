@@ -103,6 +103,7 @@ export const BRAND: BrandCopy = {
 				'Dar a entender que el proyecto apoya o aprueba tu producto.'
 			]
 		},
-		more: 'Leer el texto completo'
+		more: 'Leer el texto completo',
+		licence: 'La licencia en palabras sencillas, con ejemplos'
 	}
 };

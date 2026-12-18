@@ -130,9 +130,12 @@ and kind, then the list. Light and dark, like the home page.
 
 The legal notice, linked from the foot of every page, puts what the law asks for first. Who publishes
 the site, and what is shown of them, is decided in `src/lib/legal/publisher.ts` alone; each language folder
-(`src/lib/lang/<code>/legal.ts`) holds the words. `/licences.txt` gathers the notices of the libraries and the typeface the pages
-carry: add a line to `src/lib/server/licences.ts` with any new one. A new request, cookie or stored
-value changes the text of the notice too.
+(`src/lib/lang/<code>/legal.ts`) holds the words. `/credits/` shows the works of others the pages carry, and `/licences.txt` gives
+their notices in one file: both are read from `src/lib/server/licences.ts`, so add a line there with any new one. A new request,
+cookie or stored value changes the text of the notice too. `/licence/` says in plain words what the MPL 2.0 gives and asks and what
+`TRADEMARKS.md` keeps; the answer of each case of reuse is in `src/lib/licence.ts`, never in a language. The foot of every page
+groups its links in four, the application, its documentation, the project and the legal pages, above the list of languages and
+the notice of independence.
 
 ## The page of the logo
 

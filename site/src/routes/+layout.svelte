@@ -8,7 +8,7 @@
 	import ThemeMenu from '#lib/components/ThemeMenu.svelte';
 	import Motto from '#lib/components/Motto.svelte';
 	import { NAME } from '#lib/brand.ts';
-	import { LICENCE_URL, SOURCE } from '#lib/config.ts';
+	import { SOURCE } from '#lib/config.ts';
 	import { generated } from '#lib/generated.ts';
 	import script from '#lib/lang/inline.txt?raw';
 	import { dressLinks, followLinks, keepLanguage, showNeutral } from '#lib/lang/bar.ts';
@@ -35,6 +35,21 @@
 		].map(({ path, label }) => ({ href: href(path), label }))
 	);
 	const brand = $derived(href(pathOf('brand', lang, offered)));
+	const licence = $derived(href(pathOf('licence', lang, offered)));
+	const at = (name: string) => href(pathOf(name, lang, offered));
+	/** The links of the footer, in four groups: the application, its help, the project, and what the law and the licences say. */
+	const groups = $derived([
+		{ title: text.footer.app, links: [{ href: at('features'), label: text.features }, { href: at('downloads'), label: text.download }] },
+		{
+			title: text.footer.docs,
+			links: [{ href: at('docs'), label: text.docs }, ...(offered.guides ? [{ href: guides, label: text.guides }] : []), { href: href(page.data.linux), label: text.linux }]
+		},
+		{ title: text.footer.project, links: [...(SOURCE.url ? [{ href: SOURCE.url, label: text.source }] : []), { href: at('tests'), label: text.tests }, { href: brand, label: text.brand }] },
+		{
+			title: text.footer.legal,
+			links: [{ href: licence, label: text.licencePage }, { href: at('credits'), label: text.thirdParty }, ...(page.data.legal ? [{ href: href(page.data.legal), label: text.legalNotice }] : [])]
+		}
+	]);
 	const fonts = $derived(page.data.fonts ? generated(`fonts/${lang}`) : '');
 
 	/** What the script of the head must know: the site's base, the languages that have this page when it is a neutral one (and where), and on a home page the first picture. It runs once, as the page is read. */
@@ -96,22 +111,27 @@
 <Motto motto={text.motto} story={text.story} link={isCurrent(brand) ? undefined : { href: brand, label: text.brandStory }} />
 
 <footer>
-	<p class="logo"><img src={href('/icon.svg')} alt="" width="44" height="44" />{NAME}</p>
-	<nav aria-label={text.more}>
-		{#each links as link (link.href)}<a href={link.href}>{link.label}</a>{/each}
-		{#if offered.guides}<a href={guides}>{text.guides}</a>{/if}
-		<a href={href(page.data.linux)}>{text.linux}</a>
-		<a href={brand}>{text.brand}</a>
-		{#if page.data.legal}<a href={href(page.data.legal)}>{text.legalNotice}</a>{/if}
-		{#if SOURCE.url}<a href={SOURCE.url}>{text.source}</a>{/if}
-		<a href={href('/licences.txt')}>{text.thirdParty}</a>
-	</nav>
+	<div class="top">
+		<p class="logo"><img src={href('/icon.svg')} alt="" width="40" height="40" />{NAME}</p>
+		<nav aria-label={text.more} class="groups">
+			{#each groups as group (group.title)}
+				<div>
+					<h2>{group.title}</h2>
+					<ul>
+						{#each group.links as link (link.href)}<li><a href={link.href}>{link.label}</a></li>{/each}
+					</ul>
+				</div>
+			{/each}
+		</nav>
+	</div>
 	<nav aria-label={text.languages} class="languages"><LanguageList /></nav>
-	<p>{text.legal}</p>
-	<p>
-		{text.licence[0]} <a href={SOURCE.file('LICENSE') ?? LICENCE_URL}>{text.licence[1]}</a>.
-		{#if SOURCE.open}<a href={SOURCE.file('TRADEMARKS.md')}>{text.reserved}</a>{:else}{text.reserved} {text.sourceSoon ?? 'The source code will be published with the first version.'}{/if}
-	</p>
+	<div class="fine">
+		<p>{text.legal}</p>
+		<p>
+			{text.licence[0]} <a href={licence}>{text.licence[1]}</a>.
+			{#if SOURCE.open}<a href={SOURCE.file('TRADEMARKS.md')}>{text.reserved}</a>{:else}{text.reserved} {text.sourceSoon ?? 'The source code will be published with the first version.'}{/if}
+		</p>
+	</div>
 </footer>
 {/if}
 
@@ -176,10 +196,6 @@
 		text-decoration: none;
 	}
 
-	footer nav {
-		flex-wrap: wrap;
-	}
-
 	.get svg {
 		display: none;
 		fill: none;
@@ -193,10 +209,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
-	}
-
-	.languages {
-		display: block;
 	}
 
 	nav {
@@ -223,32 +235,122 @@
 	}
 
 	footer {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.125rem;
-		padding: 3.5rem max(var(--gutter), (100% - var(--wide)) / 2) 4rem;
+		padding: clamp(3rem, 6vw, 4.5rem) max(var(--gutter), (100% - var(--wide)) / 2) 3.5rem;
 		background: var(--mist);
 		color: var(--ink-2);
-		font-size: 0.875rem;
-	}
-
-	footer p {
-		max-width: 78ch;
+		font-size: 0.9375rem;
 	}
 
 	footer a {
 		color: inherit;
 	}
 
+	.top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr);
+		gap: 2.5rem clamp(2rem, 4vw, 4rem);
+		align-items: start;
+	}
+
 	.logo {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		margin-bottom: 0.5rem;
+		gap: 0.625rem;
 		color: var(--ink);
-		font-size: min(1.875rem, 11vw);
+		font-size: 1.5rem;
 		font-weight: 700;
 		letter-spacing: -0.025em;
+		line-height: 1;
+	}
+
+	.groups {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 2rem clamp(1.25rem, 2.4vw, 2.5rem);
+	}
+
+	.groups h2 {
+		margin-bottom: 0.875rem;
+		color: var(--ink);
+		font-size: 0.9375rem;
+		font-weight: 600;
+		letter-spacing: 0;
+		line-height: 1.3;
+	}
+
+	.groups ul {
+		display: grid;
+		gap: 0.625rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.groups a {
+		display: inline-block;
+		line-height: 1.35;
+		text-wrap: pretty;
+	}
+
+	.groups a:hover {
+		color: var(--ink);
+		text-decoration: underline;
+	}
+
+	.languages {
+		display: block;
+		margin-top: clamp(2.5rem, 5vw, 3.5rem);
+		padding-block: 1rem;
+		border-block: 1px solid var(--line);
+		font-size: 0.875rem;
+	}
+
+	.languages :global(ul) {
+		gap: 0 1.125rem;
+	}
+
+	.languages :global(a) {
+		gap: 0.4375rem;
+		color: var(--ink-2);
+		text-decoration: none;
+	}
+
+	.languages :global(.flag) {
+		width: 1.125rem;
+	}
+
+	.languages :global(a:hover) {
+		color: var(--ink);
+		text-decoration: underline;
+	}
+
+	.languages :global(a[aria-current]) {
+		color: var(--ink);
+	}
+
+	.fine {
+		display: grid;
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+		font-size: 0.8125rem;
+		line-height: 1.6;
+	}
+
+	.fine p {
+		max-width: 80ch;
+	}
+
+	@media (max-width: 60rem) {
+		.top {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 40rem) {
+		.groups {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 2rem 1.25rem;
+		}
 	}
 
 	@media (max-width: 44rem) {

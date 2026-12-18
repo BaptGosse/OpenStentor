@@ -22,6 +22,8 @@ export const CHROME: Chrome = {
 	source: 'Code source',
 	sourceSoon: 'Le code source sera publié avec la première version.',
 	thirdParty: 'Œuvres tierces',
+	licencePage: 'Licence',
+	footer: { app: 'Logiciel', docs: 'Documentation', project: 'Projet', legal: 'Juridique' },
 	language: 'Langue',
 	languages: 'Langues',
 	theme: 'Thème',

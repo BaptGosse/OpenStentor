@@ -10,5 +10,7 @@ export const docsPath = (code: Code): string => `${prefix(code)}/docs/`;
 export const docPath = (code: Code, slug: string): string => `${prefix(code)}/docs/${slug}/`;
 export const testsPath = (code: Code): string => `${prefix(code)}/tests/`;
 export const brandPath = (code: Code): string => `${prefix(code)}/brand/`;
+export const licencePath = (code: Code): string => `${prefix(code)}/licence/`;
+export const creditsPath = (code: Code): string => `${prefix(code)}/credits/`;
 export const searchPath = (code: Code): string => `${prefix(code)}/search.json`;
 export const legalPath = (code: Code, slug: string): string => `${prefix(code)}/${slug}/`;

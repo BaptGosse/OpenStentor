@@ -103,6 +103,7 @@ export const BRAND: BrandCopy = {
 				'Give indtryk af, at projektet støtter eller godkender dit produkt.'
 			]
 		},
-		more: 'Læs hele teksten'
+		more: 'Læs hele teksten',
+		licence: 'Licensen i almindelige ord, med eksempler'
 	}
 };
