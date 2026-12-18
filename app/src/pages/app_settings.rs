@@ -698,8 +698,6 @@ impl Shared {
             test.set_unused_files(on.has(Capability::UnusedFiles));
             test.set_voice_effects(on.has(Capability::VoiceEffects));
             test.set_clock_display(on.has(Capability::ClockDisplay));
-            test.set_player_seek(on.has(Capability::PlayerSeek));
-            test.set_delete_recordings(on.has(Capability::DeleteRecordings));
         });
         pad_link::show_everywhere(self);
         self.render_update();
@@ -1426,10 +1424,6 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     test.on_voice_effects_toggled(move |on| s.change(|p| p.voice_effects = on));
     let s = shared.clone();
     test.on_clock_display_toggled(move |on| s.change(|p| p.clock_display = on));
-    let s = shared.clone();
-    test.on_player_seek_toggled(move |on| s.change(|p| p.player_seek = on));
-    let s = shared.clone();
-    test.on_delete_recordings_toggled(move |on| s.change(|p| p.delete_recordings = on));
 
     let s = shared.clone();
     page.on_report_requested(move || {

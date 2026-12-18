@@ -4686,16 +4686,8 @@ msgid "Deleting cannot be undone."
 msgstr "删除后无法恢复。"
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting is done on the console."
-msgstr "删除要在调音台上进行。"
-
-#: crates/ui/ui/pages/recordings/console.slint
 msgid "A deleted recording is gone for good. Copy it to this computer first, and check the copy."
 msgstr "删除的录音无法找回。请先把它复制到这台电脑，并检查副本。"
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
-msgstr "删除无法撤销，勾错了就会永久丢失一条录音。请核对副本后，在调音台上删除。"
 
 #: crates/ui/ui/pages/recordings/copy.slint
 msgid "Copy of {}"
@@ -6065,22 +6057,6 @@ msgstr "时间格式和主屏幕时钟"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
 msgstr "24 小时制和主屏幕时钟从未写入过真实的调音台。改动其中一项，然后看看调音台的屏幕，并记下你看到的情况。"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Move around in a recording the console plays"
-msgstr "在调音台播放的录音中跳转"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
-msgstr "播放、暂停和停止已在真实调音台上验证。用进度条或前后 10 秒的按键跳到其他位置，还没有试过。请在一条无所谓的录音上试一试，并记下调音台跳到了哪里。"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete recordings from the console"
-msgstr "从调音台删除录音"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
-msgstr "从存储卡删除录音后无法恢复，而且这个请求从未在真实调音台上试过。请先把录音复制到这台电脑，再拿一条不需要的录音来试。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -14966,26 +14942,6 @@ msgstr "实验 时间 小时 24 12 时钟 主屏幕"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Moving around in a recording"
-msgstr "在录音中跳转"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings player seek jump position bar"
-msgstr "实验 录音 播放 跳转 位置 进度条"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Deleting recordings"
-msgstr "删除录音"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings card delete remove"
-msgstr "实验 录音 存储卡 删除 移除"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "Diagnostics report"
 msgstr "诊断报告"
 
@@ -17001,16 +16957,6 @@ msgstr "选择音效垫的混响大小和机器人声音"
 #, rust-format
 msgid "Choose the 24 hour clock and show the clock on the console's home screen"
 msgstr "选择 24 小时制并在调音台的主屏幕上显示时钟"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Move to another moment of the recording the console plays"
-msgstr "跳到调音台正在播放的录音的其他位置"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Delete recordings from the card of the console"
-msgstr "从调音台的存储卡删除录音"
 
 #: crates/device/src/guard.rs
 #, rust-format
@@ -19687,6 +19633,48 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Deleting is done on the console."
+#~ msgstr "删除要在调音台上进行。"
+
+#~ msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
+#~ msgstr "删除无法撤销，勾错了就会永久丢失一条录音。请核对副本后，在调音台上删除。"
+
+#~ msgid "Move around in a recording the console plays"
+#~ msgstr "在调音台播放的录音中跳转"
+
+#~ msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
+#~ msgstr "播放、暂停和停止已在真实调音台上验证。用进度条或前后 10 秒的按键跳到其他位置，还没有试过。请在一条无所谓的录音上试一试，并记下调音台跳到了哪里。"
+
+#~ msgid "Delete recordings from the console"
+#~ msgstr "从调音台删除录音"
+
+#~ msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
+#~ msgstr "从存储卡删除录音后无法恢复，而且这个请求从未在真实调音台上试过。请先把录音复制到这台电脑，再拿一条不需要的录音来试。"
+
+#, rust-format
+#~ msgid "Moving around in a recording"
+#~ msgstr "在录音中跳转"
+
+#, rust-format
+#~ msgid "experimental recordings player seek jump position bar"
+#~ msgstr "实验 录音 播放 跳转 位置 进度条"
+
+#, rust-format
+#~ msgid "Deleting recordings"
+#~ msgstr "删除录音"
+
+#, rust-format
+#~ msgid "experimental recordings card delete remove"
+#~ msgstr "实验 录音 存储卡 删除 移除"
+
+#, rust-format
+#~ msgid "Move to another moment of the recording the console plays"
+#~ msgstr "跳到调音台正在播放的录音的其他位置"
+
+#, rust-format
+#~ msgid "Delete recordings from the card of the console"
+#~ msgstr "从调音台的存储卡删除录音"
 
 #, rust-format
 #~ msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup)."

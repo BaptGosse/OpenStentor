@@ -4692,15 +4692,7 @@ msgid "Deleting cannot be undone."
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting is done on the console."
-msgstr ""
-
-#: crates/ui/ui/pages/recordings/console.slint
 msgid "A deleted recording is gone for good. Copy it to this computer first, and check the copy."
-msgstr ""
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/copy.slint
@@ -6072,22 +6064,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Move around in a recording the console plays"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete recordings from the console"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -15016,26 +14992,6 @@ msgstr ""
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Moving around in a recording"
-msgstr ""
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings player seek jump position bar"
-msgstr ""
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Deleting recordings"
-msgstr ""
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings card delete remove"
-msgstr ""
-
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "Diagnostics report"
 msgstr ""
 
@@ -17064,16 +17020,6 @@ msgstr ""
 #: crates/device/src/guard.rs
 #, rust-format
 msgid "Choose the 24 hour clock and show the clock on the console's home screen"
-msgstr ""
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Move to another moment of the recording the console plays"
-msgstr ""
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Delete recordings from the card of the console"
 msgstr ""
 
 #: crates/device/src/guard.rs

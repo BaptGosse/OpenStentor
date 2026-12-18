@@ -396,15 +396,14 @@ pub enum RecordingAction {
         /// Only when the console has this recording
         uid: Option<i64>,
     },
-    /// Move to a moment of the recording that is loaded; needs the behaviour under test `player-seek`
+    /// Move to a moment of the recording that is loaded
     Seek {
         /// The recording the console has loaded
         uid: i64,
         /// Seconds from the start; the start itself without it
         seconds: Option<f64>,
     },
-    /// Delete recordings from the console, which cannot be undone; needs the behaviour under test
-    /// `delete-recordings`
+    /// Delete recordings from the console, which cannot be undone
     Delete {
         /// Their numbers
         #[arg(required = true)]

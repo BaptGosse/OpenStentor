@@ -6,7 +6,7 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use jiff::tz::TimeZone;
 use openstentor_app::backend::Backend;
 use openstentor_app::pages::{EditFn, Editor, recordings as page};
-use openstentor_app::{AppWindow, RecordingsPage, UnderTest};
+use openstentor_app::{AppWindow, RecordingsPage};
 use openstentor_device::SimulatedConsole;
 use openstentor_device::recordings;
 use openstentor_protocol::{Change, Node, Value};
@@ -268,7 +268,7 @@ fn recordings_play_pause_resume_and_stop_on_the_console() {
 }
 
 #[test]
-fn moving_around_in_a_recording_stays_off_until_it_is_allowed() {
+fn moving_around_in_a_recording_writes_the_jump() {
     use openstentor_device::controls::trigger_request;
     let (ui, backend) = connected();
     let page = ui.global::<RecordingsPage>();
@@ -277,12 +277,6 @@ fn moving_around_in_a_recording_stays_off_until_it_is_allowed() {
     refresh(&ui, &backend);
     sent(&backend);
 
-    assert!(ElementHandle::find_by_accessible_label(&*ui, "Forward 10 seconds").next().is_none());
-    page.invoke_player_skip(10.0);
-    page.invoke_player_seek(0.5);
-    assert!(sent(&backend).is_empty(), "nothing is written while it is off");
-
-    ui.global::<UnderTest>().set_player_seek(true);
     assert!(page.get_player_seekable());
     assert!(enabled(&ui, "Forward 10 seconds") && enabled(&ui, "Back 10 seconds"));
     control(&ui, "Forward 10 seconds").invoke_accessible_default_action();
@@ -322,18 +316,10 @@ fn deleted(ui: &AppWindow, backend: &Console) {
 }
 
 #[test]
-fn a_recording_is_deleted_only_when_it_is_allowed_and_after_a_question_that_names_it() {
+fn a_recording_is_deleted_only_after_a_question_that_names_it() {
     let (ui, backend) = connected_to_delete();
     let page = ui.global::<RecordingsPage>();
     let second = page.get_recordings().row_data(1).expect("row");
-    assert!(
-        ElementHandle::find_by_accessible_label(&*ui, &format!("Delete {}", second.name)).next().is_none(),
-        "no key while it is off"
-    );
-    page.invoke_delete_asked(1);
-    assert!(!page.get_delete_asking(), "nothing is asked while it is off");
-
-    ui.global::<UnderTest>().set_delete_recordings(true);
     control(&ui, &format!("Delete {}", second.name)).invoke_accessible_default_action();
     assert!(page.get_delete_asking());
     assert_eq!(page.get_delete_title().as_str(), "Delete this recording from the console?");
@@ -369,7 +355,6 @@ fn ticked_recordings_are_deleted_one_after_the_other_with_one_question() {
     let (ui, backend) = connected_to_delete();
     openstentor_app::pages::files::wire(&ui, files_env(dir.path()));
     refresh(&ui, &backend);
-    ui.global::<UnderTest>().set_delete_recordings(true);
     let page = ui.global::<RecordingsPage>();
     assert!(!enabled(&ui, "Delete the selected recordings from the console"));
     page.invoke_toggle_selected(0);

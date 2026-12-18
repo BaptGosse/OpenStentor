@@ -86,10 +86,6 @@ pub struct Preferences {
     pub voice_effects: bool,
     /// The 24 hour clock and the clock on the home screen of the console.
     pub clock_display: bool,
-    /// Moving to another moment of the recording the console plays, and deleting recordings from the
-    /// card of the console.
-    pub player_seek: bool,
-    pub delete_recordings: bool,
     /// The setup guide was shown: it never opens by itself again.
     pub guide_seen: bool,
     /// Looks for a newer version once a day while the application runs. Off until chosen.
@@ -142,8 +138,6 @@ impl Default for Preferences {
             unused_files: false,
             voice_effects: false,
             clock_display: false,
-            player_seek: false,
-            delete_recordings: false,
             guide_seen: false,
             update_daily: false,
             offer_channels: false,
@@ -168,8 +162,6 @@ impl Preferences {
             (self.unused_files, Capability::UnusedFiles),
             (self.voice_effects, Capability::VoiceEffects),
             (self.clock_display, Capability::ClockDisplay),
-            (self.player_seek, Capability::PlayerSeek),
-            (self.delete_recordings, Capability::DeleteRecordings),
         ] {
             if chosen {
                 capabilities.set(capability, true);
@@ -270,8 +262,6 @@ mod tests {
                 && !off.unused_files
                 && !off.voice_effects
                 && !off.clock_display
-                && !off.player_seek
-                && !off.delete_recordings
         );
         for (prefs, capability) in [
             (Preferences { physical_level: true, ..off.clone() }, Capability::PhysicalLevel),
@@ -280,8 +270,6 @@ mod tests {
             (Preferences { unused_files: true, ..off.clone() }, Capability::UnusedFiles),
             (Preferences { voice_effects: true, ..off.clone() }, Capability::VoiceEffects),
             (Preferences { clock_display: true, ..off.clone() }, Capability::ClockDisplay),
-            (Preferences { player_seek: true, ..off.clone() }, Capability::PlayerSeek),
-            (Preferences { delete_recordings: true, ..off.clone() }, Capability::DeleteRecordings),
         ] {
             assert!(prefs.capabilities().has(capability), "{}", capability.name());
         }

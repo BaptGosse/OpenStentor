@@ -6,6 +6,10 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Moving around in a recording the console plays (the bar and the keys of 10 seconds) and deleting recordings from the console passed on a real RØDECaster Pro II, so they leave Settings, "Under test" and are always there. Deleting still asks first, naming the recordings and saying it cannot be undone. `recording.seek` and `recording.delete` and their command line forms need no switch any more (`recording delete` keeps `--yes`); the old names `player-seek` and `delete-recordings` are ignored.
+
 ### Added
 
 - While the console plays a recording, the Recordings page says that the sound goes to the console's own outputs (a capture shows it never reaches the computer over USB), so a silent computer is no longer taken for a bug. When the recording has a copy on this computer, "Listen on this computer" plays that copy; when it has none, "Copy and listen here" copies it and plays it when the copy ends.

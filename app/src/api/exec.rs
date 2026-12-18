@@ -5,7 +5,6 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use openstentor_device::Capability;
 use openstentor_device::arrange::{self, Cause, Fault, Places};
 use openstentor_device::inputs::Source;
 use openstentor_device::layout::Layout;
@@ -394,10 +393,6 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
         }
         Command::RecordingSeek { uid, seconds } => {
             let tree = snap.tree()?;
-            snap.state
-                .capabilities
-                .require(Capability::PlayerSeek)
-                .map_err(|_| off(Capability::PlayerSeek, "moving around in a recording"))?;
             if !seconds.is_finite() || *seconds < 0.0 {
                 return Err(invalid("seconds must be a number from 0"));
             }
@@ -466,16 +461,6 @@ fn pad_save(
 
 fn wrong_state(why: &str) -> ApiError {
     ApiError::new(ErrorCode::WrongState, why)
-}
-
-fn off(capability: Capability, what: &str) -> ApiError {
-    ApiError::new(
-        ErrorCode::NotAllowed,
-        format!(
-            "{what} is still being checked on a real console: turn it on in Settings, Under test, or name \"{}\" in OPENSTENTOR_CAPABILITIES",
-            capability.name()
-        ),
-    )
 }
 
 /// The player has a recording, and it is `uid` when one is given.
@@ -675,10 +660,6 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
                 ));
             }
             let tree = snap.tree()?;
-            snap.state
-                .capabilities
-                .require(Capability::DeleteRecordings)
-                .map_err(|_| off(Capability::DeleteRecordings, "deleting recordings from the console"))?;
             if uids.is_empty() {
                 return Err(invalid("uids must name at least one recording"));
             }
@@ -1212,12 +1193,9 @@ mod tests {
     }
 
     #[test]
-    fn a_seek_needs_the_behaviour_under_test_and_a_loaded_recording() {
+    fn a_seek_needs_a_loaded_recording() {
         let seek = |seconds: f64| Command::RecordingSeek { uid: None, seconds };
-        let off = console_snap(2, Some(1), Capabilities::none());
-        assert_eq!(code(run(&seek(5.0), &off, &local())), Some(ErrorCode::NotAllowed));
-        let on = Capabilities::none().with(Capability::PlayerSeek);
-        let playing = console_snap(2, Some(1), on);
+        let playing = console_snap(2, Some(1), Capabilities::none());
         let tree = playing.state.tree.clone().expect("tree");
         let writes = written(run(&seek(5.0), &playing, &local()), &tree);
         assert_eq!(writes.len(), 1);
@@ -1225,19 +1203,16 @@ mod tests {
         assert_eq!(openstentor_device::controls::trigger_request(&writes[0].1), Some(Value::Int(240_000)));
         assert_eq!(code(run(&seek(-1.0), &playing, &local())), Some(ErrorCode::InvalidParams));
         assert_eq!(code(run(&seek(f64::NAN), &playing, &local())), Some(ErrorCode::InvalidParams));
-        let nothing = console_snap(0, None, on);
+        let nothing = console_snap(0, None, Capabilities::none());
         assert_eq!(code(run(&seek(5.0), &nothing, &local())), Some(ErrorCode::WrongState));
     }
 
     #[test]
-    fn deleting_needs_the_behaviour_under_test_the_local_socket_and_a_confirmation() {
-        let off = console_snap(0, None, Capabilities::none());
-        let tree = off.state.tree.clone().expect("tree");
+    fn deleting_needs_the_local_socket_and_a_confirmation() {
+        let on = console_snap(0, None, Capabilities::none());
+        let tree = on.state.tree.clone().expect("tree");
         let uid = recordings::recordings(&tree)[0].uid.expect("uid");
         let delete = |uids: Vec<i64>, confirm: bool| Command::RecordingDelete { uids, confirm };
-        assert_eq!(code(run(&delete(vec![uid], true), &off, &local())), Some(ErrorCode::NotAllowed));
-
-        let on = console_snap(0, None, Capabilities::none().with(Capability::DeleteRecordings));
         assert!(
             matches!(run(&delete(vec![uid], true), &on, &local()), Ok(Outcome::Delete { uids }) if uids == [uid])
         );

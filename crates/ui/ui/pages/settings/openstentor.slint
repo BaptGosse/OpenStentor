@@ -1527,44 +1527,6 @@ export component UnderTestSection inherits VerticalLayout {
             text: @tr("The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see.");
         }
     }
-
-    ToggleRow {
-        key: "player-seek";
-        text: @tr("Move around in a recording the console plays");
-        checked: UnderTest.player-seek;
-        lamp: Theme.red;
-        toggled(on) => {
-            UnderTest.player-seek-toggled(on);
-        }
-    }
-
-    HorizontalLayout {
-        padding-left: Theme.s3;
-        padding-top: Theme.s2;
-        Warning {
-            color: Theme.orange-text;
-            text: @tr("Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes.");
-        }
-    }
-
-    ToggleRow {
-        key: "delete-recordings";
-        text: @tr("Delete recordings from the console");
-        checked: UnderTest.delete-recordings;
-        lamp: Theme.red;
-        toggled(on) => {
-            UnderTest.delete-recordings-toggled(on);
-        }
-    }
-
-    HorizontalLayout {
-        padding-left: Theme.s3;
-        padding-top: Theme.s2;
-        Warning {
-            color: Theme.orange-text;
-            text: @tr("Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need.");
-        }
-    }
 }
 
 export component DiagnosticsSection inherits VerticalLayout {

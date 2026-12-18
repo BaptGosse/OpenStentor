@@ -4693,16 +4693,8 @@ msgid "Deleting cannot be undone."
 msgstr "Une suppression est définitive."
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting is done on the console."
-msgstr "La suppression se fait sur la console."
-
-#: crates/ui/ui/pages/recordings/console.slint
 msgid "A deleted recording is gone for good. Copy it to this computer first, and check the copy."
 msgstr "Un enregistrement supprimé est perdu pour de bon. Copiez-le d’abord sur cet ordinateur et vérifiez la copie."
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
-msgstr "Une suppression est définitive, et une case cochée par erreur ferait perdre un enregistrement pour toujours. Supprimez sur la console, après avoir vérifié la copie."
 
 #: crates/ui/ui/pages/recordings/copy.slint
 msgid "Copy of {}"
@@ -6074,22 +6066,6 @@ msgstr "Format de l’heure et horloge de l’écran d’accueil"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
 msgstr "L’horloge 24 heures et l’horloge de l’écran d’accueil n’ont jamais été écrites sur une vraie console. Changez-en une, puis regardez l’écran de la console et notez ce que vous voyez."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Move around in a recording the console plays"
-msgstr "Se déplacer dans un enregistrement lu par la console"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
-msgstr "Lire, mettre en pause et arrêter fonctionnent sur une vraie console. Sauter à un autre moment, avec la barre ou les touches qui reculent et avancent de 10 secondes, n’a pas encore été essayé. Essayez sur un enregistrement sans importance et notez où la console va."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete recordings from the console"
-msgstr "Supprimer des enregistrements de la console"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
-msgstr "Supprimer un enregistrement de la carte est définitif, et la demande n’a jamais été essayée sur une vraie console. Copiez d’abord l’enregistrement sur cet ordinateur, puis essayez sur un enregistrement dont vous n’avez pas besoin."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -15020,26 +14996,6 @@ msgstr "expérimental heure heures 24 12 horloge écran d’accueil"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Moving around in a recording"
-msgstr "Se déplacer dans un enregistrement"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings player seek jump position bar"
-msgstr "expérimental enregistrements lecteur déplacer saut position barre"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Deleting recordings"
-msgstr "Supprimer des enregistrements"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings card delete remove"
-msgstr "expérimental enregistrements carte supprimer effacer"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "Diagnostics report"
 msgstr "Rapport de diagnostic"
 
@@ -17069,16 +17025,6 @@ msgstr "Choisir la taille de la réverbération et la voix de robot d’un pad d
 #, rust-format
 msgid "Choose the 24 hour clock and show the clock on the console's home screen"
 msgstr "Choisir l’horloge 24 heures et afficher l’horloge sur l’écran d’accueil de la console"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Move to another moment of the recording the console plays"
-msgstr "Se déplacer dans l’enregistrement que la console lit"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Delete recordings from the card of the console"
-msgstr "Supprimer des enregistrements de la carte de la console"
 
 #: crates/device/src/guard.rs
 #, rust-format
@@ -19755,6 +19701,48 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Deleting is done on the console."
+#~ msgstr "La suppression se fait sur la console."
+
+#~ msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
+#~ msgstr "Une suppression est définitive, et une case cochée par erreur ferait perdre un enregistrement pour toujours. Supprimez sur la console, après avoir vérifié la copie."
+
+#~ msgid "Move around in a recording the console plays"
+#~ msgstr "Se déplacer dans un enregistrement lu par la console"
+
+#~ msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
+#~ msgstr "Lire, mettre en pause et arrêter fonctionnent sur une vraie console. Sauter à un autre moment, avec la barre ou les touches qui reculent et avancent de 10 secondes, n’a pas encore été essayé. Essayez sur un enregistrement sans importance et notez où la console va."
+
+#~ msgid "Delete recordings from the console"
+#~ msgstr "Supprimer des enregistrements de la console"
+
+#~ msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
+#~ msgstr "Supprimer un enregistrement de la carte est définitif, et la demande n’a jamais été essayée sur une vraie console. Copiez d’abord l’enregistrement sur cet ordinateur, puis essayez sur un enregistrement dont vous n’avez pas besoin."
+
+#, rust-format
+#~ msgid "Moving around in a recording"
+#~ msgstr "Se déplacer dans un enregistrement"
+
+#, rust-format
+#~ msgid "experimental recordings player seek jump position bar"
+#~ msgstr "expérimental enregistrements lecteur déplacer saut position barre"
+
+#, rust-format
+#~ msgid "Deleting recordings"
+#~ msgstr "Supprimer des enregistrements"
+
+#, rust-format
+#~ msgid "experimental recordings card delete remove"
+#~ msgstr "expérimental enregistrements carte supprimer effacer"
+
+#, rust-format
+#~ msgid "Move to another moment of the recording the console plays"
+#~ msgstr "Se déplacer dans l’enregistrement que la console lit"
+
+#, rust-format
+#~ msgid "Delete recordings from the card of the console"
+#~ msgstr "Supprimer des enregistrements de la carte de la console"
 
 #, rust-format
 #~ msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup)."

@@ -4693,16 +4693,8 @@ msgid "Deleting cannot be undone."
 msgstr "[Délétíñg çáññöt bé üñdöñé. ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting is done on the console."
-msgstr "[Délétíñg íš döñé öñ thé çöñšölé. ñöñöé ñöÿñö]"
-
-#: crates/ui/ui/pages/recordings/console.slint
 msgid "A deleted recording is gone for good. Copy it to this computer first, and check the copy."
 msgstr "[Á délétéd réçördíñg íš göñé för gööd. Çöpý ít tö thíš çömpütér fíršt, áñd çhéçk thé çöpý. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
-msgstr "[Délétíñg çáññöt bé üñdöñé, áñd á míštákéñ tíçk wöüld löšé á réçördíñg för gööd. Délété öñ thé çöñšölé, áftér çhéçkíñg thé çöpý. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñ]"
 
 #: crates/ui/ui/pages/recordings/copy.slint
 msgid "Copy of {}"
@@ -6074,22 +6066,6 @@ msgstr "[Çlöçk förmát áñd hömé šçrééñ çlöçk ñöñöé ñöÿñ
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
 msgstr "[Thé 24 höür çlöçk áñd thé çlöçk öñ thé hömé šçrééñ hávé ñévér bééñ wríttéñ tö á réál çöñšölé. Çháñgé öñé, théñ löök át thé çöñšölé'š šçrééñ áñd ñöté whát ýöü šéé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Move around in a recording the console plays"
-msgstr "[Mövé áröüñd íñ á réçördíñg thé çöñšölé pláýš ñöñöé ñöÿñö ñöéñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
-msgstr "[Pláýíñg, páüšíñg áñd štöppíñg wörk öñ á réál çöñšölé. Jümpíñg tö áñöthér möméñt, wíth thé bár ör thé kéýš thát gö báçk áñd förwárd 10 šéçöñdš, háš ñöt bééñ tríéd ýét. Trý ít öñ á réçördíñg ýöü dö ñöt míñd áñd ñöté whéré thé çöñšölé göéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete recordings from the console"
-msgstr "[Délété réçördíñgš fröm thé çöñšölé ñöñöé ñöÿñö ñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
-msgstr "[Délétíñg á réçördíñg fröm thé çárd çáññöt bé üñdöñé, áñd thé réqüéšt háš ñévér bééñ tríéd öñ á réál çöñšölé. Çöpý thé réçördíñg tö thíš çömpütér fíršt, théñ trý ít öñ öñé ýöü dö ñöt ñééd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -15020,26 +14996,6 @@ msgstr "[éxpéríméñtál tímé höürš 24 12 çlöçk hömé šçrééñ ñ
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Moving around in a recording"
-msgstr "[Mövíñg áröüñd íñ á réçördíñg ñöñöé ñöÿñö]"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings player seek jump position bar"
-msgstr "[éxpéríméñtál réçördíñgš pláýér šéék jümp pöšítíöñ bár ñöñöé ñöÿñö ñöéñö ÿñöñ]"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Deleting recordings"
-msgstr "[Délétíñg réçördíñgš ñöñöé ñö]"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings card delete remove"
-msgstr "[éxpéríméñtál réçördíñgš çárd délété rémövé ñöñöé ñöÿñö ñöéñö]"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "Diagnostics report"
 msgstr "[Díágñöštíçš répört ñöñöé ñö]"
 
@@ -17069,16 +17025,6 @@ msgstr "[Çhööšé thé révérb šížé áñd thé röböt vöíçé öf á�
 #, rust-format
 msgid "Choose the 24 hour clock and show the clock on the console's home screen"
 msgstr "[Çhööšé thé 24 höür çlöçk áñd šhöw thé çlöçk öñ thé çöñšölé'š hömé šçrééñ ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Move to another moment of the recording the console plays"
-msgstr "[Mövé tö áñöthér möméñt öf thé réçördíñg thé çöñšölé pláýš ñöñöé ñöÿñö ñöéñö ÿñöñ]"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Delete recordings from the card of the console"
-msgstr "[Délété réçördíñgš fröm thé çárd öf thé çöñšölé ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/device/src/guard.rs
 #, rust-format

@@ -487,18 +487,6 @@ pub const ENTRIES: &[Entry] = &[
         Section::UnderTest,
     ),
     entry(
-        "player-seek",
-        tr_noop!("Moving around in a recording"),
-        tr_noop!("experimental recordings player seek jump position bar"),
-        Section::UnderTest,
-    ),
-    entry(
-        "delete-recordings",
-        tr_noop!("Deleting recordings"),
-        tr_noop!("experimental recordings card delete remove"),
-        Section::UnderTest,
-    ),
-    entry(
         "diagnostics",
         tr_noop!("Diagnostics report"),
         tr_noop!("bug issue copy support"),

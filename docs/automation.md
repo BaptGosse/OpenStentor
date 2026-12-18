@@ -33,8 +33,8 @@ openstentor sound list                          # the tiles, page by page
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor recording play UID | pause|resume|stop [UID]   # what the console plays (UID: the number `recordings` lists)
-openstentor recording seek UID [SECONDS]       # under test: Settings, Under test (player-seek)
-openstentor recording delete UID... --yes      # under test (delete-recordings); cannot be undone
+openstentor recording seek UID [SECONDS]       # jump on the console (confirmed on a console)
+openstentor recording delete UID... --yes      # cannot be undone; local socket only
 openstentor show list | save [--include-credentials] [--output DIR]   # (also: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -815,7 +815,7 @@ shortcut with it.
 | `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` for the first four, `false` | the five notifications |
 | `update_daily` | `false` | looks once a day at most, while the application runs, for a newer version: one ordinary request to `openstentor.baptgosse.eu`, a quiet line only when there is something new (the day of the last look and the version told are kept in `update.json` in the state folder) |
 | `shortcuts_chosen` | `false` | the global shortcuts were chosen once: the portal is asked for them at each start |
-| `physical_level`, `restore`, `board_import`, `unused_files`, `voice_effects`, `clock_display`, `player_seek`, `delete_recordings` | `false` | behaviour under test, see below |
+| `physical_level`, `restore`, `board_import`, `unused_files`, `voice_effects`, `clock_display` | `false` | behaviour under test, see below |
 
 The Settings page of the application edits all of these, applies them at once (no restart),
 shows the token on request, copies it or replaces it, and has an editor for the MIDI bindings with
@@ -824,9 +824,9 @@ on the behaviour under test that sets the level of physical channels; it was fou
 sound on a real console, so leave it off unless you help to test it. `restore` lets a saved show be
 written back, `board_import` lets a board file replace pads and `unused_files` lets sounds be deleted
 from the console. The three have only been tried on a simulated console: save your show on the
-console itself before you switch one of them on. `player_seek` lets a recording the console plays be moved to
-another moment, and `delete_recordings` lets recordings be deleted from its card; neither request was seen on a real
-console yet. `OPENSTENTOR_CAPABILITIES` takes the same names with dashes (`player-seek,delete-recordings`).
+console itself before you switch one of them on. `OPENSTENTOR_CAPABILITIES` takes the same names with dashes. Moving around in a recording
+the console plays and deleting recordings from its card passed on a real console, need no switch any more, and their
+old names are ignored.
 
 A bridge that cannot start (port taken, bad address) is reported on the terminal and the
 application keeps running.

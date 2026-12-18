@@ -1,5 +1,4 @@
 import { Theme, Ui, Button, ButtonKind, IconButton, Icon, Icons, Touchable, ScrollArea, EmptyState } from "../../components.slint";
-import { UnderTest } from "../../state.slint";
 import { RecordingsPage, RecordingRow } from "state.slint";
 import { RecordDial } from "dial.slint";
 import { Tick, PlayMark, RoomBar, Hint, Notice } from "parts.slint";
@@ -97,7 +96,7 @@ component FileRow inherits Rectangle {
             }
         }
 
-        if UnderTest.delete-recordings: VerticalLayout {
+        VerticalLayout {
             alignment: center;
             IconButton {
                 icon: Icons.trash;
@@ -124,7 +123,7 @@ component FileRow inherits Rectangle {
 component PlayerStrip inherits VerticalLayout {
     property <bool> scrubbing;
     property <float> scrub;
-    property <bool> can-seek: UnderTest.player-seek && RecordingsPage.player-seekable;
+    property <bool> can-seek: RecordingsPage.player-seekable;
     property <float> head: root.scrubbing ? root.scrub : max(0, min(1, RecordingsPage.player-fraction));
     spacing: Theme.s2;
     HorizontalLayout {
@@ -215,7 +214,7 @@ component PlayerStrip inherits VerticalLayout {
             }
         }
 
-        if UnderTest.player-seek: Button {
+        Button {
             small: true;
             text: @tr("-10 s");
             label: @tr("Back 10 seconds");
@@ -242,7 +241,7 @@ component PlayerStrip inherits VerticalLayout {
             }
         }
 
-        if UnderTest.player-seek: Button {
+        Button {
             small: true;
             text: @tr("+10 s");
             label: @tr("Forward 10 seconds");
@@ -371,7 +370,7 @@ component Card inherits VerticalLayout {
         kind: RecordingsPage.delete-failed ? 2 : 0;
         text: RecordingsPage.delete-status;
     }
-    if RecordingsPage.recordings.length > 1 || (UnderTest.delete-recordings && RecordingsPage.recordings.length > 0): HorizontalLayout {
+    if RecordingsPage.recordings.length > 1 || RecordingsPage.recordings.length > 0: HorizontalLayout {
         alignment: start;
         spacing: Theme.s3;
         if RecordingsPage.recordings.length > 1: Button {
@@ -384,7 +383,7 @@ component Card inherits VerticalLayout {
             }
         }
 
-        if UnderTest.delete-recordings: Button {
+        Button {
             kind: ButtonKind.danger;
             small: true;
             text: @tr("Delete {} from the console", RecordingsPage.selected-count);
@@ -453,8 +452,8 @@ component Card inherits VerticalLayout {
         }
     }
     Hint {
-        text: UnderTest.delete-recordings ? @tr("Deleting cannot be undone.") : @tr("Deleting is done on the console.");
-        tip: UnderTest.delete-recordings ? @tr("A deleted recording is gone for good. Copy it to this computer first, and check the copy.") : @tr("Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy.");
+        text: @tr("Deleting cannot be undone.");
+        tip: @tr("A deleted recording is gone for good. Copy it to this computer first, and check the copy.");
         label: self.text;
     }
 }

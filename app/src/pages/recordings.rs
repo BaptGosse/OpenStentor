@@ -13,7 +13,7 @@ use crate::deletion::{Ended, Series};
 use crate::pages::settings::size_text;
 use crate::pages::{Editor, GuardedEditor};
 use crate::window::At;
-use crate::{AppWindow, RecordingRow, RecordingVolume, RecordingsPage, UnderTest};
+use crate::{AppWindow, RecordingRow, RecordingVolume, RecordingsPage};
 
 pub(crate) mod bars;
 pub mod cuts;
@@ -297,9 +297,6 @@ struct Deleting {
 const DELETE_TICK: Duration = Duration::from_millis(300);
 
 fn ask_delete(ui: &AppWindow, index: i32) {
-    if !ui.global::<UnderTest>().get_delete_recordings() {
-        return;
-    }
     let page = ui.global::<RecordingsPage>();
     if page.get_delete_busy() {
         return;
@@ -328,9 +325,6 @@ fn ask_delete(ui: &AppWindow, index: i32) {
 }
 
 fn start_delete(ui: &AppWindow) {
-    if !ui.global::<UnderTest>().get_delete_recordings() {
-        return;
-    }
     let state = ui.state::<Deleting>();
     {
         let mut deleting = state.borrow_mut();
@@ -400,8 +394,7 @@ fn finish_delete(ui: &AppWindow) {
     ui.global::<RecordingsPage>().set_delete_busy(false);
 }
 
-/// Wires deleting recordings from the console: the question, then one request at a time. It stays
-/// off until Settings, Under test, allows it.
+/// Wires deleting recordings from the console: the question, then one request at a time.
 pub fn wire_guarded(ui: &AppWindow, guarded: GuardedEditor) {
     ui.state::<Deleting>().borrow_mut().guarded = Some(guarded);
     let page = ui.global::<RecordingsPage>();
@@ -463,21 +456,15 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             _ => recordings::resume_writes(tree),
         }))
     });
-    let (weak, send) = (ui.as_weak(), edit.clone());
+    let send = edit.clone();
     page.on_player_seek(move |fraction| {
-        if weak.upgrade().is_some_and(|ui| ui.global::<UnderTest>().get_player_seek()) {
-            send(Box::new(move |tree| {
-                recordings::seek_fraction_write(tree, f64::from(fraction)).into_iter().collect()
-            }));
-        }
+        send(Box::new(move |tree| {
+            recordings::seek_fraction_write(tree, f64::from(fraction)).into_iter().collect()
+        }));
     });
-    let (weak, send) = (ui.as_weak(), edit.clone());
+    let send = edit.clone();
     page.on_player_skip(move |seconds| {
-        if weak.upgrade().is_some_and(|ui| ui.global::<UnderTest>().get_player_seek()) {
-            send(Box::new(move |tree| {
-                recordings::seek_by_write(tree, f64::from(seconds)).into_iter().collect()
-            }));
-        }
+        send(Box::new(move |tree| recordings::seek_by_write(tree, f64::from(seconds)).into_iter().collect()));
     });
     let send = edit.clone();
     page.on_marker_pressed(move || {

@@ -4700,16 +4700,8 @@ msgid "Deleting cannot be undone."
 msgstr "Удаление нельзя отменить."
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting is done on the console."
-msgstr "Удаление выполняется на консоли."
-
-#: crates/ui/ui/pages/recordings/console.slint
 msgid "A deleted recording is gone for good. Copy it to this computer first, and check the copy."
 msgstr "Удалённая запись пропадает навсегда. Сначала скопируйте её на этот компьютер и проверьте копию."
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
-msgstr "Удаление нельзя отменить, а ошибочная отметка навсегда уничтожит запись. Удаляйте на консоли, проверив копию."
 
 #: crates/ui/ui/pages/recordings/copy.slint
 msgid "Copy of {}"
@@ -6083,22 +6075,6 @@ msgstr "Формат часов и часы на главном экране"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
 msgstr "Формат 24 часа и часы на главном экране ещё ни разу не записывались на настоящую консоль. Измените один из них, посмотрите на экран консоли и запишите, что вы увидели."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Move around in a recording the console plays"
-msgstr "Перемещаться по записи, которую воспроизводит консоль"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
-msgstr "Воспроизведение, пауза и остановка работают на настоящей консоли. Переход к другому моменту с помощью полосы или кнопок «назад» и «вперёд» на 10 секунд ещё не пробовали. Попробуйте на записи, которой не жалко, и отметьте, куда перешла консоль."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete recordings from the console"
-msgstr "Удалять записи с консоли"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
-msgstr "Удаление записи с карты нельзя отменить, и этот запрос ещё ни разу не пробовали на настоящей консоли. Сначала скопируйте запись на этот компьютер, затем попробуйте на ненужной."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -15074,26 +15050,6 @@ msgstr "эксперимент время часы 24 12 часы главный
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Moving around in a recording"
-msgstr "Перемещение по записи"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings player seek jump position bar"
-msgstr "экспериментально записи плеер перемотка переход позиция полоса"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Deleting recordings"
-msgstr "Удаление записей"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "experimental recordings card delete remove"
-msgstr "экспериментально записи карта удалить стереть"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "Diagnostics report"
 msgstr "Отчёт диагностики"
 
@@ -17137,16 +17093,6 @@ msgstr "Выбрать размер реверберации и голос ро�
 #, rust-format
 msgid "Choose the 24 hour clock and show the clock on the console's home screen"
 msgstr "Выбрать формат 24 часа и показывать часы на главном экране консоли"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Move to another moment of the recording the console plays"
-msgstr "Перейти к другому моменту записи, которую воспроизводит консоль"
-
-#: crates/device/src/guard.rs
-#, rust-format
-msgid "Delete recordings from the card of the console"
-msgstr "Удалять записи с карты консоли"
 
 #: crates/device/src/guard.rs
 #, rust-format
@@ -19823,6 +19769,48 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Deleting is done on the console."
+#~ msgstr "Удаление выполняется на консоли."
+
+#~ msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
+#~ msgstr "Удаление нельзя отменить, а ошибочная отметка навсегда уничтожит запись. Удаляйте на консоли, проверив копию."
+
+#~ msgid "Move around in a recording the console plays"
+#~ msgstr "Перемещаться по записи, которую воспроизводит консоль"
+
+#~ msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
+#~ msgstr "Воспроизведение, пауза и остановка работают на настоящей консоли. Переход к другому моменту с помощью полосы или кнопок «назад» и «вперёд» на 10 секунд ещё не пробовали. Попробуйте на записи, которой не жалко, и отметьте, куда перешла консоль."
+
+#~ msgid "Delete recordings from the console"
+#~ msgstr "Удалять записи с консоли"
+
+#~ msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
+#~ msgstr "Удаление записи с карты нельзя отменить, и этот запрос ещё ни разу не пробовали на настоящей консоли. Сначала скопируйте запись на этот компьютер, затем попробуйте на ненужной."
+
+#, rust-format
+#~ msgid "Moving around in a recording"
+#~ msgstr "Перемещение по записи"
+
+#, rust-format
+#~ msgid "experimental recordings player seek jump position bar"
+#~ msgstr "экспериментально записи плеер перемотка переход позиция полоса"
+
+#, rust-format
+#~ msgid "Deleting recordings"
+#~ msgstr "Удаление записей"
+
+#, rust-format
+#~ msgid "experimental recordings card delete remove"
+#~ msgstr "экспериментально записи карта удалить стереть"
+
+#, rust-format
+#~ msgid "Move to another moment of the recording the console plays"
+#~ msgstr "Перейти к другому моменту записи, которую воспроизводит консоль"
+
+#, rust-format
+#~ msgid "Delete recordings from the card of the console"
+#~ msgstr "Удалять записи с карты консоли"
 
 #, rust-format
 #~ msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup)."

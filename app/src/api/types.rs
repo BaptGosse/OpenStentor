@@ -156,16 +156,15 @@ pub enum Command {
         #[serde(default)]
         uid: Option<i64>,
     },
-    /// Moves what the console plays to `seconds` from its start. Needs the behaviour under test
-    /// `player-seek`.
+    /// Moves what the console plays to `seconds` from its start.
     #[serde(rename = "recording.seek")]
     RecordingSeek {
         #[serde(default)]
         uid: Option<i64>,
         seconds: f64,
     },
-    /// Deletes recordings from the card of the console, one at a time. Local socket only; needs the
-    /// behaviour under test `delete-recordings` and `confirm: true`: it cannot be undone.
+    /// Deletes recordings from the card of the console, one at a time. Local socket only; needs
+    /// `confirm: true`: it cannot be undone.
     #[serde(rename = "recording.delete")]
     RecordingDelete {
         uids: Vec<i64>,
