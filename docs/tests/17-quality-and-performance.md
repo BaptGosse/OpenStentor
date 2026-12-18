@@ -40,3 +40,13 @@ entry points on every `cargo test`, with a fixed seed so a failure repeats.
 | E17-05 | static | `cd fuzz && cargo +nightly fuzz run apply -- -max_total_time=300` | no crash, no timeout, no out-of-memory | to run |
 | E17-06 | static | `cd fuzz && cargo +nightly fuzz run value -- -max_total_time=300` | no crash, no timeout, no out-of-memory | to run |
 | E17-07 | static | start the Fuzz workflow by hand on GitHub with 60 seconds per target | the job succeeds and uploads no `fuzz-crashes` artifact | to run |
+
+## Memory and processor
+
+Measured with `/proc/<pid>/smaps_rollup` (proportional set size, PSS) and the processor time of the process over
+30 seconds, the window open on the Console page.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E17-08 | hardware | OpenStentor 0.4.1 on Fedora 44 x86-64, a RØDECaster Pro II connected and silent, 47 minutes after start | under 100 MB, close to 0 % of a processor | 2026-12-18: PSS 163 MB (72 MB of it its own memory, 89 MB shared libraries and fonts), 0.7 % of one core: processor passed, memory above the aim |
+| E17-09 | demo | 0.6.0 in demo mode on a display without a graphics card (software drawing) | under 100 MB, close to 0 % of a processor | 2026-12-18: PSS 123 MB (52 MB its own), 32 % of one core: the simulated console moves its meters all the time and everything is drawn by the processor, so this is not an idle figure |
