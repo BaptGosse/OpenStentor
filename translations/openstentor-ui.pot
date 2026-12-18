@@ -7476,6 +7476,11 @@ msgstr ""
 
 #: app/src/api/remote.rs
 #, rust-format
+msgid "Tap again to go on air"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Level of {name}"
 msgstr ""
 
@@ -8621,12 +8626,18 @@ msgstr ""
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "The private link has no key yet: turn it off and on again"
+msgid "Choose a user name and a password first"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
 msgstr ""
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "Choose a user name and a password first"
+msgid "The private link has no key yet: turn it off and on again"
 msgstr ""
 
 #: app/src/lan/outputs.rs
@@ -8673,6 +8684,11 @@ msgstr ""
 #: app/src/lan/outputs.rs
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
 msgstr ""
 
 #: app/src/lan/outputs.rs
@@ -9101,6 +9117,11 @@ msgstr ""
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr ""
 
@@ -9168,6 +9189,11 @@ msgstr ""
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "The description"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
 msgstr ""
 
 #: app/src/lan/rows.rs
@@ -9647,6 +9673,11 @@ msgstr ""
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Destination {n}"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Not on air"
 msgstr ""
 
@@ -9700,6 +9731,11 @@ msgstr ""
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "Saved."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -15870,6 +15906,11 @@ msgstr ""
 #: app/src/streaming/azuracast.rs
 #, rust-format
 msgid "This address does not answer like AzuraCast"
+msgstr ""
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
 msgstr ""
 
 #: app/src/streaming/engine.rs

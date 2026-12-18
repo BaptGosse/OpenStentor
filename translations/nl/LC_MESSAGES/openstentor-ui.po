@@ -7477,6 +7477,11 @@ msgstr "Deze koppeling vergeten"
 
 #: app/src/api/remote.rs
 #, rust-format
+msgid "Tap again to go on air"
+msgstr "Tik nogmaals om live te gaan"
+
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Level of {name}"
 msgstr "Niveau van {name}"
 
@@ -8622,13 +8627,19 @@ msgstr "NDI is gestopt. Controleer of de NDI-runtime van ndi.video is geïnstall
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "The private link has no key yet: turn it off and on again"
-msgstr "De privélink heeft nog geen sleutel: zet hem uit en weer aan"
+msgid "Choose a user name and a password first"
+msgstr "Kies eerst een gebruikersnaam en een wachtwoord"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
+msgstr "De gebruikersnaam mag geen dubbele punt bevatten"
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "Choose a user name and a password first"
-msgstr "Kies eerst een gebruikersnaam en een wachtwoord"
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "De privélink heeft nog geen sleutel: zet hem uit en weer aan"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8675,6 +8686,11 @@ msgstr "Alleen {address}"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "Iedereen op uw netwerk: een multicaststream kan niet worden beveiligd"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
+msgstr "Zoeken naar GStreamer en de NDI-plug-in"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -9102,6 +9118,11 @@ msgstr "Leeg wordt alleen het hierboven ingevoerde adres geaccepteerd."
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr "Het adres van een zender kan op een lokaal netwerk vervalst worden."
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "Buffer (ms)"
 
@@ -9170,6 +9191,11 @@ msgstr "Het pad bevat alleen letters, cijfers, - en _"
 #, rust-format
 msgid "The description"
 msgstr "De beschrijving"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
+msgstr "De naam mag niet met een streepje beginnen"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9648,6 +9674,11 @@ msgstr "Voeg eerst een server toe: vul het adres en het wachtwoord in."
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Destination {n}"
+msgstr "Bestemming {n}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Not on air"
 msgstr "Niet in de lucht"
 
@@ -9702,6 +9733,11 @@ msgstr "Dit is geen adres. Schrijf het als icecast://radio.example:8000/live"
 #, rust-format
 msgid "Saved."
 msgstr "Opgeslagen."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
+msgstr "De opgeslagen sleutel hoort bij een andere server. Typ de sleutel van deze server of vergeet de opgeslagen sleutel"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15875,6 +15911,11 @@ msgstr "AzuraCast weigerde de API-sleutel, of de sleutel mag geen stations tonen
 #, rust-format
 msgid "This address does not answer like AzuraCast"
 msgstr "Dit adres antwoordt niet als AzuraCast"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
+msgstr "De API-sleutel wordt niet onversleuteld verstuurd naar een server die niet op je netwerk staat. Gebruik https://"
 
 #: app/src/streaming/engine.rs
 #, rust-format

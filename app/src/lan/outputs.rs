@@ -1,13 +1,14 @@
 //! The outputs: each protocol of the sharing as an [`Output`] that follows the settings.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
+use std::thread;
 
 use openstentor_computer::PlaybackChannel;
 use openstentor_i18n::tr;
 
-use super::access::{Access, Secrets, is_local, parse_list};
+use super::access::{Access, Secrets, is_local, parse_list, user_name_is_valid};
 use super::announce::{self, Announcement};
 use super::bus::ChannelSet;
 use super::ffmpeg::{self, Codec, Format};
@@ -37,6 +38,17 @@ pub fn http_format(p: &LanPrefs) -> Format {
     }
 }
 
+/// The user name and the password hash of the sharing, when both are there and usable.
+fn login_of(secrets: &Secrets) -> Result<Option<(String, String)>, String> {
+    if secrets.user.is_empty() || !secrets.has_password() {
+        return Err(tr!("Choose a user name and a password first"));
+    }
+    if !user_name_is_valid(&secrets.user) {
+        return Err(tr!("The user name cannot contain a colon"));
+    }
+    Ok(Some((secrets.user.clone(), secrets.password_hash.clone())))
+}
+
 /// The rules of who may listen to the HTTP stream.
 pub fn http_access(p: &LanPrefs, secrets: &Secrets) -> Result<Access, String> {
     let allow = parse_list(&p.http_allow)?;
@@ -48,14 +60,7 @@ pub fn http_access(p: &LanPrefs, secrets: &Secrets) -> Result<Access, String> {
     } else {
         None
     };
-    let login = if p.http_login {
-        if secrets.user.is_empty() || !secrets.has_password() {
-            return Err(tr!("Choose a user name and a password first"));
-        }
-        Some((secrets.user.clone(), secrets.password_hash.clone()))
-    } else {
-        None
-    };
+    let login = if p.http_login { login_of(secrets)? } else { None };
     Ok(Access { allow, key, login })
 }
 
@@ -169,7 +174,7 @@ impl Output for Http {
             Some((_, server)) => server.set_config(config),
             None => {
                 let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), p.http_port);
-                match Server::start(addr, hub, config) {
+                match Server::start(addr, hub, config, ctx.failures.clone()) {
                     Ok(server) => self.server = Some((p.http_port, server)),
                     Err(_) => {
                         self.shut();
@@ -328,14 +333,7 @@ impl Output for Rtp {
 /// The rules of who may open the RTSP stream: the list of addresses and the user name and password.
 pub fn rtsp_access(p: &LanPrefs, secrets: &Secrets) -> Result<Access, String> {
     let allow = parse_list(&p.rtsp_allow)?;
-    let login = if p.rtsp_login {
-        if secrets.user.is_empty() || !secrets.has_password() {
-            return Err(tr!("Choose a user name and a password first"));
-        }
-        Some((secrets.user.clone(), secrets.password_hash.clone()))
-    } else {
-        None
-    };
+    let login = if p.rtsp_login { login_of(secrets)? } else { None };
     Ok(Access { allow, key: None, login })
 }
 
@@ -397,7 +395,7 @@ impl Output for Rtsp {
                 let hub =
                     rtsp::Hub::new(ctx.buses.bus(&set), bits, p.rtsp_ptime).map_err(|e| e.to_string())?;
                 let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), p.rtsp_port);
-                let server = rtsp::Server::start(addr, hub, config)
+                let server = rtsp::Server::start(addr, hub, config, ctx.failures.clone())
                     .map_err(|_| tr!("The port {port} is already used or not allowed", port = p.rtsp_port))?;
                 self.running = Some((key, server));
             }
@@ -423,10 +421,45 @@ impl Output for Rtsp {
     }
 }
 
+/// Where the start of NDI is: looking for GStreamer, running, or failed.
+enum Launch {
+    Starting,
+    Running(ndi::Sender),
+    Failed(String),
+}
+
+type Slot = Arc<Mutex<Launch>>;
+
+/// What the page shows of an NDI start: whether it runs, and what is going on or wrong.
+fn describe(launch: &Launch) -> (bool, String) {
+    match launch {
+        Launch::Starting => (true, tr!("Looking for GStreamer and the NDI plugin")),
+        Launch::Failed(why) => (false, why.clone()),
+        Launch::Running(sender) => {
+            let problem = sender.problem();
+            (problem.is_none(), problem.unwrap_or_default())
+        }
+    }
+}
+
+/// Looks for GStreamer and its NDI plugin and starts the sender. It runs programs and waits for
+/// them, so it is not done on the thread of the interface.
+fn start_ndi(bus: &Arc<super::bus::Bus>, name: &str) -> Result<ndi::Sender, String> {
+    let tools = ndi::find_tools();
+    let support =
+        ndi::detect(tools.is_some(), &|element| tools.as_ref().and_then(|t| ndi::inspect(t, element)));
+    let (ndi::Support::Ready(mode), Some(tools)) = (support, tools) else {
+        return Err(support.problem().unwrap_or_default());
+    };
+    let sub = bus.subscribe()?;
+    let args = ndi::launch_args(mode, name, bus.width());
+    ndi::Sender::start(&tools.launch, args, sub)
+}
+
 /// NDI audio through GStreamer, when it and its NDI plugin are installed.
 #[derive(Default)]
 pub struct Ndi {
-    sending: Option<(String, ndi::Sender)>,
+    sending: Option<(String, Slot)>,
     name: String,
 }
 
@@ -447,26 +480,33 @@ impl Output for Ndi {
             return Ok(());
         }
         self.sending = None;
-        let tools = ndi::find_tools();
-        let support =
-            ndi::detect(tools.is_some(), &|element| tools.as_ref().and_then(|t| ndi::inspect(t, element)));
-        let (ndi::Support::Ready(mode), Some(tools)) = (support, tools) else {
-            return Err(support.problem().unwrap_or_default());
-        };
-        let bus = ctx.buses.bus(&set);
-        let sub = bus.subscribe()?;
-        let args = ndi::launch_args(mode, &name, bus.width());
-        self.sending = Some((key, ndi::Sender::start(&tools.launch, args, sub)?));
+        let slot: Slot = Arc::new(Mutex::new(Launch::Starting));
+        let (job, bus, source) = (slot.clone(), ctx.buses.bus(&set), name.clone());
+        thread::spawn(move || {
+            let launch = match start_ndi(&bus, &source) {
+                Ok(sender) => Launch::Running(sender),
+                Err(why) => Launch::Failed(why),
+            };
+            *job.lock().unwrap_or_else(|e| e.into_inner()) = launch;
+        });
+        self.sending = Some((key, slot));
         self.name = format!("{} ({name})", ctx.host);
         Ok(())
     }
 
     fn state(&self) -> State {
-        let problem = self.sending.as_ref().and_then(|(_, s)| s.problem());
+        let (running, text, listed) = match &self.sending {
+            None => (false, String::new(), false),
+            Some((_, slot)) => {
+                let launch = slot.lock().unwrap_or_else(|e| e.into_inner());
+                let (running, text) = describe(&launch);
+                (running, text, !matches!(&*launch, Launch::Failed(_)))
+            }
+        };
         State {
-            running: self.sending.is_some() && problem.is_none(),
-            text: problem.unwrap_or_default(),
-            address: self.sending.as_ref().map_or_else(String::new, |_| self.name.clone()),
+            running,
+            text,
+            address: if listed { self.name.clone() } else { String::new() },
             who: tr!("Anyone on your network: NDI cannot be protected here"),
             ..State::default()
         }
@@ -622,7 +662,7 @@ mod tests {
             user: "ana".into(),
             ..Secrets::default()
         };
-        s.set_password("pw");
+        s.set_password("pw").expect("password");
         s
     }
 
@@ -678,6 +718,51 @@ mod tests {
         assert_eq!(rtsp_access(&p, &secrets()).expect("access").who(), "Only these addresses");
         p.rtsp_allow = "nonsense".into();
         assert!(rtsp_access(&p, &secrets()).is_err());
+    }
+
+    #[test]
+    fn the_page_is_told_what_ndi_is_doing_while_it_looks_for_gstreamer() {
+        let (running, text) = describe(&Launch::Starting);
+        assert!(running && !text.is_empty());
+        assert_eq!(
+            describe(&Launch::Failed("GStreamer is missing".into())),
+            (false, "GStreamer is missing".into())
+        );
+    }
+
+    #[test]
+    fn turning_ndi_on_does_not_wait_for_the_detection() {
+        use crate::lan::bus::Buses;
+        use crate::lan::bus::tests::Fake;
+        let mut output = Ndi::default();
+        let ctx = Context {
+            buses: Arc::new(Buses::new(Arc::new(Fake { opened: std::sync::atomic::AtomicUsize::new(0) }))),
+            ffmpeg: None,
+            secrets: Secrets::default(),
+            host: "desk".into(),
+            ip: None,
+            failures: Arc::default(),
+        };
+        let p = LanPrefs { ndi_on: true, ..LanPrefs::default() };
+        let started = std::time::Instant::now();
+        assert_eq!(output.apply(&p, &ctx), Ok(()));
+        assert!(started.elapsed() < std::time::Duration::from_millis(500));
+        assert!(output.state().running || !output.state().text.is_empty());
+        output.stop();
+        assert!(!output.state().running);
+    }
+
+    #[test]
+    fn a_login_needs_a_user_name_that_can_be_typed_in_a_header() {
+        let mut p = LanPrefs { http_login: true, rtsp_login: true, ..LanPrefs::default() };
+        let mut colon = secrets();
+        colon.user = "ana:b".into();
+        assert!(http_access(&p, &colon).is_err());
+        assert!(rtsp_access(&p, &colon).is_err());
+        assert!(http_access(&p, &secrets()).is_ok() && rtsp_access(&p, &secrets()).is_ok());
+        p.http_login = false;
+        p.rtsp_login = false;
+        assert!(http_access(&p, &colon).is_ok());
     }
 
     #[test]

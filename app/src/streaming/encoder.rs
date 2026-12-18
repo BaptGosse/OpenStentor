@@ -76,7 +76,8 @@ pub enum Absent {
 
 /// Asks the installed ffmpeg for its audio encoders.
 pub fn probe() -> Result<Encoders, Absent> {
-    let output = Command::new("ffmpeg")
+    let program = crate::lan::ffmpeg::find().ok_or(Absent::Missing)?;
+    let output = Command::new(program)
         .args(["-hide_banner", "-encoders"])
         .stdin(Stdio::null())
         .stderr(Stdio::null())
@@ -138,7 +139,7 @@ pub fn arguments(key: Key, encoder: &str, rate: u32) -> Vec<String> {
 
 /// The ffmpeg command for an encode.
 pub fn command(key: Key, encoder: &str, rate: u32) -> Command {
-    let mut command = Command::new("ffmpeg");
+    let mut command = Command::new(crate::lan::ffmpeg::find().unwrap_or_else(|| "ffmpeg".into()));
     command.args(arguments(key, encoder, rate));
     command
 }
@@ -415,6 +416,13 @@ mod tests {
 
     fn has(args: &[String], pair: [&str; 2]) -> bool {
         args.windows(2).any(|w| w[0] == pair[0] && w[1] == pair[1])
+    }
+
+    #[test]
+    fn the_radio_runs_the_same_ffmpeg_as_the_sharing() {
+        let found = crate::lan::ffmpeg::find().unwrap_or_else(|| "ffmpeg".into());
+        let command = command(Key { codec: Codec::Mp3, bitrate: 128 }, "libmp3lame", 48_000);
+        assert_eq!(command.get_program(), found.as_os_str());
     }
 
     #[test]

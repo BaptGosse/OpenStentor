@@ -155,6 +155,8 @@ pub enum Trouble {
     /// 401 or 403: the key is wrong or may not list stations.
     Key,
     NotAzuraCast,
+    /// The key would travel unencrypted to a server that is not on the local network.
+    Insecure,
 }
 
 impl Trouble {
@@ -166,6 +168,11 @@ impl Trouble {
             Trouble::Unreachable => tr!("The AzuraCast server does not answer"),
             Trouble::Key => tr!("AzuraCast refused the API key, or the key may not list stations"),
             Trouble::NotAzuraCast => tr!("This address does not answer like AzuraCast"),
+            Trouble::Insecure => {
+                tr!(
+                    "The API key is not sent without encryption to a server that is not on your network. Use https://"
+                )
+            }
         }
     }
 }
@@ -213,12 +220,36 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
+/// Whether a host is on the local network: an address of it, `localhost`, a name without a dot or
+/// ending in `.local`, `.lan`, `.home.arpa` or `.internal`.
+pub fn is_local_host(host: &str) -> bool {
+    let host = host.trim().trim_matches(['[', ']']).to_ascii_lowercase();
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return crate::lan::access::is_local(ip);
+    }
+    host == "localhost"
+        || !host.contains('.')
+        || [".local", ".lan", ".home.arpa", ".internal"].iter().any(|s| host.ends_with(s))
+}
+
+/// Whether a key may be sent to `url`: always over https, and over http only on the local network.
+pub fn may_send_key(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    if lower.starts_with("https://") {
+        return true;
+    }
+    host_of_url(&lower).is_some_and(|host| is_local_host(&host))
+}
+
 /// Reads the stations of the server at `base` with `key`. Blocks for some seconds: call it on a thread.
-/// The key goes in a header and is in no error.
+/// The key goes in a header, never over http to a server that is not local, and is in no error.
 pub fn fetch(base: &str, key: &str) -> Result<Vec<Station>, Trouble> {
     let url = stations_url(base).ok_or(Trouble::BadAddress)?;
     let mut request = agent().get(url.as_str());
     if !key.trim().is_empty() {
+        if !may_send_key(&url) {
+            return Err(Trouble::Insecure);
+        }
         request = request.header("X-API-Key", key.trim());
     }
     let response = request.call().map_err(|_| Trouble::Unreachable)?;
@@ -328,6 +359,24 @@ mod tests {
             Some("http://azura.lan:8080/api/stations")
         );
         assert_eq!(stations_url("radio.example"), None);
+    }
+
+    #[test]
+    fn a_key_never_goes_unencrypted_to_a_server_that_is_not_local() {
+        assert!(may_send_key("https://radio.example/api/stations"));
+        assert!(may_send_key("http://192.168.1.20:8080/api/stations"));
+        assert!(may_send_key("http://azura.lan/api/stations"));
+        assert!(may_send_key("http://azura.local:8000/api/stations"));
+        assert!(may_send_key("http://localhost/api/stations"));
+        assert!(may_send_key("http://azura/api/stations"));
+        assert!(may_send_key("http://[::1]:8000/api/stations"));
+        assert!(!may_send_key("http://radio.example/api/stations"));
+        assert!(!may_send_key("http://8.8.8.8/api/stations"));
+        assert!(!may_send_key("http://192.168.1.20.evil.example/api/stations"));
+        assert!(!may_send_key("ftp://x"));
+        assert_eq!(fetch("http://radio.example", "secret").err(), Some(Trouble::Insecure));
+        assert_eq!(fetch("radio.example", "secret").err(), Some(Trouble::BadAddress));
+        assert!(Trouble::Insecure.words().contains("https://"));
     }
 
     #[test]

@@ -7491,6 +7491,11 @@ msgstr "Забыть эту связь"
 
 #: app/src/api/remote.rs
 #, rust-format
+msgid "Tap again to go on air"
+msgstr "Нажмите ещё раз, чтобы выйти в эфир"
+
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Level of {name}"
 msgstr "Уровень «{name}»"
 
@@ -8639,13 +8644,19 @@ msgstr "NDI остановился. Проверьте, что среда вып
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "The private link has no key yet: turn it off and on again"
-msgstr "У приватной ссылки ещё нет ключа: выключите её и включите снова"
+msgid "Choose a user name and a password first"
+msgstr "Сначала задайте имя пользователя и пароль"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
+msgstr "Имя пользователя не может содержать двоеточие"
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "Choose a user name and a password first"
-msgstr "Сначала задайте имя пользователя и пароль"
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "У приватной ссылки ещё нет ключа: выключите её и включите снова"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8692,6 +8703,11 @@ msgstr "Только {address}"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "Любой в вашей сети: поток multicast нельзя защитить"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
+msgstr "Поиск GStreamer и модуля NDI"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -9119,6 +9135,11 @@ msgstr "Если пусто, принимается только адрес, у�
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr "Адрес отправителя в локальной сети можно подделать."
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "Буфер (мс)"
 
@@ -9187,6 +9208,11 @@ msgstr "Путь может содержать только буквы, цифр
 #, rust-format
 msgid "The description"
 msgstr "Описание"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
+msgstr "Имя не может начинаться с дефиса"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9669,6 +9695,11 @@ msgstr "Сначала добавьте сервер: введите адрес 
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Destination {n}"
+msgstr "Назначение {n}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Not on air"
 msgstr "Не в эфире"
 
@@ -9724,6 +9755,11 @@ msgstr "Это не адрес. Запишите его так: icecast://radio.
 #, rust-format
 msgid "Saved."
 msgstr "Сохранено."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
+msgstr "Сохранённый ключ относится к другому серверу. Введите ключ этого сервера или забудьте сохранённый ключ"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15942,6 +15978,11 @@ msgstr "AzuraCast отклонил ключ API, либо ключ не може
 #, rust-format
 msgid "This address does not answer like AzuraCast"
 msgstr "Этот адрес отвечает не так, как AzuraCast"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
+msgstr "Ключ API не отправляется без шифрования на сервер, которого нет в вашей сети. Используйте https://"
 
 #: app/src/streaming/engine.rs
 #, rust-format

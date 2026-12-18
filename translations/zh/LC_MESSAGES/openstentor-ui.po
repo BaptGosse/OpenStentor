@@ -7463,6 +7463,11 @@ msgstr "忘记此配对"
 
 #: app/src/api/remote.rs
 #, rust-format
+msgid "Tap again to go on air"
+msgstr "再点一次即可开播"
+
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Level of {name}"
 msgstr "{name} 的电平"
 
@@ -8605,13 +8610,19 @@ msgstr "NDI 已停止。请检查是否已安装来自 ndi.video 的 NDI 运行�
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "The private link has no key yet: turn it off and on again"
-msgstr "私密链接还没有密钥：请先关闭再重新开启"
+msgid "Choose a user name and a password first"
+msgstr "请先设置用户名和密码"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
+msgstr "用户名不能包含冒号"
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "Choose a user name and a password first"
-msgstr "请先设置用户名和密码"
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "私密链接还没有密钥：请先关闭再重新开启"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8658,6 +8669,11 @@ msgstr "仅限 {address}"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "网络上的任何人：组播流无法加以保护"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
+msgstr "正在查找 GStreamer 和 NDI 插件"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -9085,6 +9101,11 @@ msgstr "留空则只接受上面输入的地址。"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr "在本地网络中，发送方的地址可能被伪造。"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "缓冲（毫秒）"
 
@@ -9153,6 +9174,11 @@ msgstr "路径只能包含字母、数字、- 和 _"
 #, rust-format
 msgid "The description"
 msgstr "描述"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
+msgstr "名称不能以连字符开头"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9627,6 +9653,11 @@ msgstr "请先添加服务器：填写地址和密码。"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Destination {n}"
+msgstr "目标 {n}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Not on air"
 msgstr "未直播"
 
@@ -9680,6 +9711,11 @@ msgstr "这不是地址。请写成 icecast://radio.example:8000/live 的形式"
 #, rust-format
 msgid "Saved."
 msgstr "已保存。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
+msgstr "已保存的密钥属于另一台服务器。请输入这台服务器的密钥，或忘记已保存的密钥"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15808,6 +15844,11 @@ msgstr "AzuraCast 拒绝了 API 密钥，或该密钥无权列出电台"
 #, rust-format
 msgid "This address does not answer like AzuraCast"
 msgstr "此地址的响应不像 AzuraCast"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
+msgstr "API 密钥不会未经加密发送到不在你网络内的服务器。请使用 https://"
 
 #: app/src/streaming/engine.rs
 #, rust-format

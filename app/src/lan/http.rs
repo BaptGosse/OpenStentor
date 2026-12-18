@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use openstentor_i18n::tr;
 
-use super::access::{Access, Verdict};
+use super::access::{Access, Failures, Verdict};
 use super::bus::Bus;
 use super::ffmpeg::{Codec, Format, Pipeline};
 use crate::api::remote::{Request, host_is_local};
@@ -350,7 +350,10 @@ fn host_is_plain(host: &str) -> bool {
 /// Decides what a request from `peer` gets. The checks of who may listen come first, and say
 /// nothing about what failed.
 pub fn route(request: &Request, peer: IpAddr, config: &Config) -> Route {
-    let host_ok = request.header("host").is_some_and(|h| host_is_plain(h) && host_is_local(h));
+    let host_ok = match request.header("host") {
+        Some(h) => host_is_plain(h) && host_is_local(h),
+        None => request.http10 && request.path == format!("/{}", config.path),
+    };
     if !host_ok {
         return refuse(403, "Forbidden");
     }
@@ -369,7 +372,7 @@ pub fn route(request: &Request, peer: IpAddr, config: &Config) -> Route {
     if !known {
         return refuse(404, "Not Found");
     }
-    if request.method != "GET" {
+    if !matches!(request.method.as_str(), "GET" | "HEAD") {
         return refuse(405, "Method Not Allowed");
     }
     if request.path == "/" {
@@ -460,15 +463,25 @@ fn stream_head(config: &Config, content_type: &str) -> String {
     )
 }
 
-fn answer(raw: &mut TcpStream, status: u16, reason: &str, content_type: &str, body: &str) -> io::Result<()> {
+fn answer(
+    raw: &mut TcpStream,
+    status: u16,
+    reason: &str,
+    content_type: &str,
+    body: &str,
+    head_only: bool,
+) -> io::Result<()> {
     let mut out = head(status, reason, content_type, body.len(), "");
-    out.push_str(body);
+    if !head_only {
+        out.push_str(body);
+    }
     raw.write_all(out.as_bytes())
 }
 
 struct Shared {
     hub: Arc<Hub>,
     config: Arc<RwLock<Config>>,
+    failures: Arc<Failures>,
 }
 
 fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
@@ -479,14 +492,26 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let text = ws::read_head(&mut reader, Instant::now() + TIMEOUT)?;
     let mut raw = stream;
-    let Ok(request) = Request::parse(&text) else {
-        return answer(&mut raw, 400, "Bad Request", "text/plain; charset=utf-8", "");
+    let Ok(request) = Request::parse_any(&text) else {
+        return answer(&mut raw, 400, "Bad Request", "text/plain; charset=utf-8", "", false);
     };
+    let head_only = request.method == "HEAD";
     let config = shared.config.read().unwrap_or_else(|e| e.into_inner()).clone();
     let host = request.header("host").unwrap_or("").to_string();
     let key = config.access.key.clone();
     let url = || stream_url(&host, &config.path, key.as_deref());
-    match route(&request, peer, &config) {
+    let routed = route(&request, peer, &config);
+    match &routed {
+        Route::Refuse { status: 403, .. } => {
+            shared.failures.record(peer, Instant::now());
+        }
+        Route::Refuse { status: 401, .. } if request.header("authorization").is_some() => {
+            shared.failures.record(peer, Instant::now());
+        }
+        Route::Refuse { .. } => {}
+        _ => shared.failures.clear(peer),
+    }
+    match routed {
         Route::Refuse { status, reason, www_authenticate } => {
             let extra = if www_authenticate {
                 "WWW-Authenticate: Basic realm=\"OpenStentor\", charset=\"UTF-8\"\r\n"
@@ -495,13 +520,21 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             };
             raw.write_all(head(status, reason, "text/plain; charset=utf-8", 0, extra).as_bytes())
         }
-        Route::Page => {
-            answer(&mut raw, 200, "OK", "text/html; charset=utf-8", &page(&config, &host, key.as_deref()))
+        Route::Page => answer(
+            &mut raw,
+            200,
+            "OK",
+            "text/html; charset=utf-8",
+            &page(&config, &host, key.as_deref()),
+            head_only,
+        ),
+        Route::M3u => answer(&mut raw, 200, "OK", "audio/x-mpegurl", &m3u(&config.name, &url()), head_only),
+        Route::Pls => answer(&mut raw, 200, "OK", "audio/x-scpls", &pls(&config.name, &url()), head_only),
+        Route::Stream if head_only => {
+            raw.write_all(stream_head(&config, shared.hub.engine().codec().content_type()).as_bytes())
         }
-        Route::M3u => answer(&mut raw, 200, "OK", "audio/x-mpegurl", &m3u(&config.name, &url())),
-        Route::Pls => answer(&mut raw, 200, "OK", "audio/x-scpls", &pls(&config.name, &url())),
         Route::Stream => match shared.hub.join() {
-            Err(_) => answer(&mut raw, 503, "Service Unavailable", "text/plain; charset=utf-8", ""),
+            Err(_) => answer(&mut raw, 503, "Service Unavailable", "text/plain; charset=utf-8", "", false),
             Ok(listener) => {
                 raw.write_all(stream_head(&config, listener.content_type).as_bytes())?;
                 raw.write_all(&listener.preamble)?;
@@ -524,13 +557,18 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn start(addr: SocketAddr, hub: Arc<Hub>, config: Config) -> io::Result<Server> {
+    pub fn start(
+        addr: SocketAddr,
+        hub: Arc<Hub>,
+        config: Config,
+        failures: Arc<Failures>,
+    ) -> io::Result<Server> {
         let listener = TcpListener::bind(addr)?;
         let addr = listener.local_addr()?;
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let config = Arc::new(RwLock::new(config));
-        let shared = Arc::new(Shared { hub: hub.clone(), config: config.clone() });
+        let shared = Arc::new(Shared { hub: hub.clone(), config: config.clone(), failures });
         let clients = Arc::new(AtomicUsize::new(0));
         let thread = thread::spawn(move || {
             for stream in listener.incoming() {
@@ -538,6 +576,11 @@ impl Server {
                     break;
                 }
                 let Ok(stream) = stream else { continue };
+                let Ok(peer) = stream.peer_addr().map(|a| a.ip()) else { continue };
+                let admitted = shared.config.read().unwrap_or_else(|e| e.into_inner()).access.admits(peer);
+                if !admitted || !shared.failures.wait(peer, Instant::now()).is_zero() {
+                    continue;
+                }
                 if clients.load(Ordering::Relaxed) >= shared.hub.max() + SPARE {
                     continue;
                 }
@@ -556,8 +599,18 @@ impl Server {
         self.addr
     }
 
+    /// Changes what is served. When who may listen changes, the listeners connected now are let go,
+    /// so that nobody keeps a stream they would no longer be given.
     pub fn set_config(&self, config: Config) {
-        *self.config.write().unwrap_or_else(|e| e.into_inner()) = config;
+        let changed = {
+            let mut current = self.config.write().unwrap_or_else(|e| e.into_inner());
+            let changed = current.access != config.access;
+            *current = config;
+            changed
+        };
+        if changed {
+            self.hub.members().listeners.clear();
+        }
     }
 
     pub fn stop(mut self) {
@@ -648,6 +701,37 @@ mod tests {
         assert_eq!(route(&none, peer(), &c), refuse(403, "Forbidden"));
         let odd = Request::parse("GET / HTTP/1.1\r\nHost: a<b>\r\n\r\n").expect("request");
         assert_eq!(route(&odd, peer(), &c), refuse(403, "Forbidden"));
+    }
+
+    #[test]
+    fn an_address_outside_the_local_network_is_refused_without_a_list() {
+        let c = config();
+        let far: IpAddr = "8.8.8.8".parse().expect("address");
+        assert_eq!(route(&request("GET", "/listen"), far, &c), refuse(403, "Forbidden"));
+        assert_eq!(route(&request("GET", "/"), far, &c), refuse(403, "Forbidden"));
+        let tailscale: IpAddr = "100.100.1.1".parse().expect("address");
+        assert_eq!(route(&request("GET", "/listen"), tailscale, &c), Route::Stream);
+        let listed =
+            Config { access: Access { allow: parse_list("8.8.8.0/24").expect("list"), ..c.access }, ..c };
+        assert_eq!(route(&request("GET", "/listen"), far, &listed), Route::Stream);
+    }
+
+    #[test]
+    fn a_stream_may_be_asked_in_http_1_0_without_a_host_and_nothing_else_may() {
+        let c = config();
+        let old = |method: &str, target: &str| {
+            Request::parse_any(&format!("{method} {target} HTTP/1.0\r\n\r\n")).expect("request")
+        };
+        assert_eq!(route(&old("GET", "/listen"), peer(), &c), Route::Stream);
+        assert_eq!(route(&old("HEAD", "/listen"), peer(), &c), Route::Stream);
+        assert_eq!(route(&old("GET", "/"), peer(), &c), refuse(403, "Forbidden"));
+        assert_eq!(route(&old("GET", "/listen.m3u"), peer(), &c), refuse(403, "Forbidden"));
+        let modern = Request::parse_any("GET /listen HTTP/1.1\r\n\r\n").expect("request");
+        assert_eq!(route(&modern, peer(), &c), refuse(403, "Forbidden"));
+        let rebound = Request::parse_any("GET /listen HTTP/1.0\r\nHost: evil.example.com\r\n\r\n");
+        assert_eq!(route(&rebound.expect("request"), peer(), &c), refuse(403, "Forbidden"));
+        assert_eq!(route(&request("HEAD", "/"), peer(), &c), Route::Page);
+        assert_eq!(route(&request("PUT", "/"), peer(), &c), refuse(405, "Method Not Allowed"));
     }
 
     #[test]
@@ -757,7 +841,7 @@ mod tests {
         let (engine, ..) = fake(Codec::Mp3);
         let hub = Hub::new(engine, 1);
         let addr: SocketAddr = "127.0.0.1:0".parse().expect("address");
-        let server = Server::start(addr, hub.clone(), config()).expect("server");
+        let server = Server::start(addr, hub.clone(), config(), Arc::default()).expect("server");
         let port = server.addr().port();
         let ask = |path: &str| {
             let mut s = TcpStream::connect(("127.0.0.1", port)).expect("connect");
@@ -787,5 +871,129 @@ mod tests {
         assert!(refused.starts_with("HTTP/1.1 503"), "{refused}");
         drop(stream);
         server.stop();
+    }
+
+    fn started(config: Config, failures: Arc<Failures>) -> (Server, u16) {
+        let (engine, ..) = fake(Codec::Mp3);
+        let addr: SocketAddr = "127.0.0.1:0".parse().expect("address");
+        let server = Server::start(addr, Hub::new(engine, 4), config, failures).expect("server");
+        let port = server.addr().port();
+        (server, port)
+    }
+
+    fn raw(port: u16, request: &str) -> String {
+        let mut s = TcpStream::connect(("127.0.0.1", port)).expect("connect");
+        s.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+        s.write_all(request.as_bytes()).expect("write");
+        let mut out = String::new();
+        let _ = s.read_to_string(&mut out);
+        out
+    }
+
+    #[test]
+    fn head_answers_with_the_headers_only_and_http_1_0_gets_the_stream() {
+        let (server, port) = started(config(), Arc::default());
+        let page = raw(port, &format!("HEAD / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"));
+        assert!(page.starts_with("HTTP/1.1 200 OK"), "{page}");
+        let length: usize = page
+            .lines()
+            .find_map(|l| l.strip_prefix("Content-Length: "))
+            .and_then(|v| v.trim().parse().ok())
+            .expect("length");
+        assert!(length > 100);
+        assert!(page.ends_with("\r\n\r\n"), "no body after a HEAD");
+        let stream = raw(port, "HEAD /listen HTTP/1.0\r\n\r\n");
+        assert!(stream.starts_with("HTTP/1.0 200 OK") && stream.contains("Content-Type: audio/mpeg"));
+        assert!(!stream.contains("audio\r\n") && stream.ends_with("\r\n\r\n"));
+        let mut old = TcpStream::connect(("127.0.0.1", port)).expect("connect");
+        old.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+        old.write_all(b"GET /listen HTTP/1.0\r\n\r\n").expect("write");
+        let mut seen = vec![0u8; 600];
+        let mut got = 0;
+        while !String::from_utf8_lossy(&seen[..got]).contains("HEADaudio") && got < seen.len() {
+            got += old.read(&mut seen[got..]).expect("read");
+        }
+        assert!(String::from_utf8_lossy(&seen[..got]).starts_with("HTTP/1.0 200 OK"));
+        drop(old);
+        let refused = raw(port, "GET / HTTP/1.0\r\n\r\n");
+        assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
+        server.stop();
+    }
+
+    #[test]
+    fn listeners_are_let_go_when_who_may_listen_changes_and_kept_otherwise() {
+        let (server, port) = started(config(), Arc::default());
+        let listener = server.hub.join().expect("joined");
+        server.set_config(Config { name: "Other".into(), ..config() });
+        assert_eq!(server.hub.listeners(), 1);
+        let locked = Config {
+            access: Access { key: Some("0123456789abcdef0123456789abcdef".into()), ..Access::default() },
+            ..config()
+        };
+        server.set_config(locked.clone());
+        assert_eq!(server.hub.listeners(), 0);
+        let end = loop {
+            match listener.rx.recv_timeout(Duration::from_secs(2)) {
+                Ok(_) => {}
+                Err(e) => break e,
+            }
+        };
+        assert_eq!(end, RecvTimeoutError::Disconnected);
+        drop(listener);
+        let refused = raw(port, &format!("GET /listen HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"));
+        assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
+        let key = locked.access.key.clone().unwrap_or_default();
+        let allowed =
+            raw(port, &format!("HEAD /listen?key={key} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"));
+        assert!(allowed.starts_with("HTTP/1.0 200 OK"), "{allowed}");
+        server.stop();
+    }
+
+    #[test]
+    fn an_address_that_failed_too_often_is_not_answered_until_it_has_waited() {
+        let failures = Arc::new(Failures::default());
+        let (server, port) = started(config(), failures.clone());
+        let me: IpAddr = "127.0.0.1".parse().expect("address");
+        let request = format!("HEAD / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n");
+        assert!(raw(port, &request).starts_with("HTTP/1.1 200"));
+        for _ in 0..crate::lan::access::FREE_TRIES + 3 {
+            failures.record(me, Instant::now());
+        }
+        assert_eq!(raw(port, &request), "");
+        failures.clear(me);
+        assert!(raw(port, &request).starts_with("HTTP/1.1 200"));
+        server.stop();
+    }
+
+    #[test]
+    fn wrong_credentials_are_counted_against_the_address_and_a_good_try_forgives() {
+        let failures = Arc::new(Failures::default());
+        let login = Config {
+            access: Access {
+                login: Some(("ana".into(), crate::lan::access::hash_password("s3cret-pass").expect("hash"))),
+                ..Access::default()
+            },
+            ..config()
+        };
+        let (server, port) = started(login, failures.clone());
+        let me: IpAddr = "127.0.0.1".parse().expect("address");
+        let ask =
+            |auth: &str| raw(port, &format!("HEAD /listen HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{auth}\r\n"));
+        assert!(ask("").starts_with("HTTP/1.1 401"));
+        assert_eq!(failures.record(me, Instant::now()), 1, "no credentials is not a failed try");
+        failures.clear(me);
+        let bad = format!("Authorization: Basic {}\r\n", base64_of("ana:wrong"));
+        assert!(ask(&bad).starts_with("HTTP/1.1 401"));
+        assert!(ask(&bad).starts_with("HTTP/1.1 401"));
+        assert_eq!(failures.record(me, Instant::now()), 3);
+        let good = format!("Authorization: Basic {}\r\n", base64_of("ana:s3cret-pass"));
+        assert!(ask(&good).starts_with("HTTP/1.0 200"));
+        assert_eq!(failures.record(me, Instant::now()), 1, "a good try forgives the failures");
+        server.stop();
+    }
+
+    fn base64_of(text: &str) -> String {
+        use base64::Engine;
+        base64::engine::general_purpose::STANDARD.encode(text)
     }
 }

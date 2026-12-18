@@ -88,13 +88,13 @@ pub fn answer(command: &Command, access: Access) -> Option<Result<Json, ApiError
         }
         Command::StreamingStart { destination } => {
             let destination = destination.clone();
-            on_interface(INTERFACE_WAIT, move || settings::streaming_start(destination.as_ref()))
+            on_interface(INTERFACE_WAIT, move || settings::streaming_start(destination.as_ref(), local))
                 .and_then(|done| done)
                 .map(|()| json!({ "ok": true }))
         }
         Command::StreamingStop { destination } => {
             let destination = destination.clone();
-            on_interface(INTERFACE_WAIT, move || settings::streaming_stop(destination.as_ref()))
+            on_interface(INTERFACE_WAIT, move || settings::streaming_stop(destination.as_ref(), local))
                 .and_then(|done| done)
                 .map(|()| json!({ "ok": true }))
         }

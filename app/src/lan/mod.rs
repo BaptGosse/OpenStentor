@@ -31,7 +31,7 @@ use std::sync::atomic::{AtomicU16, Ordering};
 
 use serde::{Deserialize, Serialize};
 
-use access::Secrets;
+use access::{Failures, Secrets};
 use bus::{Buses, ConsoleProvider};
 
 static LISTEN_PORT: AtomicU16 = AtomicU16::new(0);
@@ -185,6 +185,8 @@ pub struct Context {
     pub secrets: Secrets,
     pub host: String,
     pub ip: Option<Ipv4Addr>,
+    /// The failed tries of each address, shared by the servers that ask for a login.
+    pub failures: Arc<Failures>,
 }
 
 /// One way of sharing the sound. [`Output::apply`] starts, restarts or stops it so that it matches
@@ -213,6 +215,7 @@ pub struct Lan {
     outputs: Vec<Box<dyn Output>>,
     errors: HashMap<&'static str, String>,
     secrets_path: PathBuf,
+    failures: Arc<Failures>,
 }
 
 impl Lan {
@@ -233,6 +236,7 @@ impl Lan {
             ],
             errors: HashMap::new(),
             secrets_path,
+            failures: Arc::default(),
         }
     }
 
@@ -255,6 +259,7 @@ impl Lan {
             secrets: Secrets::load(&self.secrets_path),
             host: host_name(),
             ip: access::lan_ip(),
+            failures: self.failures.clone(),
         };
         self.errors.clear();
         for output in &mut self.outputs {

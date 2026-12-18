@@ -24,6 +24,7 @@ use serde_json::{Value as Json, json};
 use super::dispatch::{Api, Outbox};
 use super::error::{ApiError, ErrorCode};
 use super::token;
+use super::types::{SubscribeParams, Topic};
 use super::ws::{self, Rejection, Scope};
 use crate::{paths, platform};
 
@@ -62,6 +63,18 @@ pub const ALLOWED: &[&str] = &[
     "streaming.stop",
     "events.subscribe",
     "events.unsubscribe",
+];
+
+/// The topics of events a paired device may ask for: those of the console and the radio stream. What
+/// OBS, the sharing on the network and the software mixes tell is for the other interfaces.
+pub const TOPICS: &[Topic] = &[
+    Topic::Connection,
+    Topic::Channel,
+    Topic::Pad,
+    Topic::Bank,
+    Topic::Recorder,
+    Topic::Meters,
+    Topic::Streaming,
 ];
 
 const PAGE: &str = include_str!("remote_page.html");
@@ -286,13 +299,22 @@ impl Scope for Pairing {
 pub fn refusal(line: &str) -> Option<String> {
     let Json::Object(object) = serde_json::from_str::<Json>(line).ok()? else { return None };
     let method = object.get("method")?.as_str()?;
-    if ALLOWED.contains(&method) {
-        return None;
-    }
     let id = object.get("id").cloned().unwrap_or(Json::Null);
-    let error =
-        ApiError::new(ErrorCode::NotAllowed, format!("\"{method}\" is not available to a paired phone"));
-    Some(json!({ "jsonrpc": "2.0", "id": id, "error": error.to_rpc() }).to_string())
+    let refused = |what: String| {
+        let error = ApiError::new(ErrorCode::NotAllowed, what);
+        Some(json!({ "jsonrpc": "2.0", "id": id, "error": error.to_rpc() }).to_string())
+    };
+    if !ALLOWED.contains(&method) {
+        return refused(format!("\"{method}\" is not available to a paired phone"));
+    }
+    if method == "events.subscribe" {
+        let params =
+            object.get("params").cloned().and_then(|p| serde_json::from_value::<SubscribeParams>(p).ok());
+        if let Some(topic) = params.iter().flat_map(|p| p.topics.iter()).find(|t| !TOPICS.contains(t)) {
+            return refused(format!("the topic \"{}\" is not available to a paired phone", topic.name()));
+        }
+    }
+    None
 }
 
 #[derive(Debug)]
@@ -300,19 +322,36 @@ pub struct Request {
     pub method: String,
     pub path: String,
     pub query: String,
+    /// The request says HTTP/1.0, which only [`Request::parse_any`] lets through.
+    pub http10: bool,
     headers: Vec<(String, String)>,
 }
 
 impl Request {
+    /// A request of HTTP/1.1, as the pages and the WebSocket need.
     pub fn parse(head: &str) -> Result<Request, Rejection> {
+        Request::read(head, false)
+    }
+
+    /// A request of HTTP/1.0 or HTTP/1.1, for plain streams that old players ask for.
+    pub fn parse_any(head: &str) -> Result<Request, Rejection> {
+        Request::read(head, true)
+    }
+
+    fn read(head: &str, allow_10: bool) -> Result<Request, Rejection> {
         let bad = |hint: &'static str| Rejection { status: 400, reason: "Bad Request", hint };
         let mut lines = head.split("\r\n");
         let mut parts = lines.next().unwrap_or("").split(' ');
         let (Some(method), Some(target), Some(version)) = (parts.next(), parts.next(), parts.next()) else {
             return Err(bad("bad request line\n"));
         };
-        if !version.starts_with("HTTP/1.1") {
-            return Err(bad("HTTP/1.1 is required\n"));
+        let http10 = allow_10 && version == "HTTP/1.0";
+        if !http10 && !version.starts_with("HTTP/1.1") {
+            return Err(bad(if allow_10 {
+                "HTTP/1.0 or HTTP/1.1 is required\n"
+            } else {
+                "HTTP/1.1 is required\n"
+            }));
         }
         let mut headers = Vec::new();
         for line in lines.take_while(|l| !l.is_empty()) {
@@ -320,7 +359,7 @@ impl Request {
             headers.push((name.trim().to_lowercase(), value.trim().to_string()));
         }
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
-        Ok(Request { method: method.into(), path: path.into(), query: query.into(), headers })
+        Ok(Request { method: method.into(), path: path.into(), query: query.into(), http10, headers })
     }
 
     pub fn header(&self, name: &str) -> Option<&str> {
@@ -420,6 +459,7 @@ pub fn strings() -> Json {
         "stop": tr!("Stop"),
         "marker": tr!("Marker"),
         "onAir": tr!("On air"),
+        "confirmAir": tr!("Tap again to go on air"),
         "idle": tr!("Ready"),
         "recording": tr!("Recording"),
         "paused": tr!("Paused"),
@@ -761,6 +801,32 @@ mod tests {
     }
 
     #[test]
+    fn a_phone_may_subscribe_only_to_the_console_and_the_radio() {
+        let subscribe = |params: &str| {
+            refusal(&format!(r#"{{"jsonrpc":"2.0","id":4,"method":"events.subscribe","params":{params}}}"#))
+        };
+        assert_eq!(subscribe(r#"{}"#), None);
+        assert_eq!(subscribe(r#"{"topics":[]}"#), None);
+        assert_eq!(subscribe(r#"{"topics":["streaming"]}"#), None);
+        assert_eq!(
+            subscribe(r#"{"topics":["channel","pad","bank","recorder","connection","meters"]}"#),
+            None
+        );
+        for topic in ["obs", "lan", "mixes"] {
+            let answer = subscribe(&format!(r#"{{"topics":["streaming","{topic}"]}}"#)).expect(topic);
+            let value: Json = serde_json::from_str(&answer).expect("json");
+            assert_eq!(value["id"], 4);
+            assert!(value["error"]["message"].as_str().is_some_and(|m| m.contains(topic)), "{answer}");
+        }
+        assert_eq!(subscribe(r#"{"topics":["nonsense"]}"#), None);
+        assert_eq!(refusal(r#"{"jsonrpc":"2.0","id":1,"method":"events.subscribe"}"#), None);
+        assert!(refusal(r#"{"jsonrpc":"2.0","id":1,"method":"events.unsubscribe"}"#).is_none());
+        for topic in Topic::ALL {
+            assert_eq!(TOPICS.contains(&topic), !matches!(topic, Topic::Obs | Topic::Lan | Topic::Mixes));
+        }
+    }
+
+    #[test]
     fn a_notification_outside_the_scope_is_refused_too() {
         let line = r#"{"jsonrpc":"2.0","method":"param.set","params":{"name":"x","value":1}}"#;
         let answer: Json = serde_json::from_str(&refusal(line).expect("refused")).expect("json");
@@ -798,6 +864,18 @@ mod tests {
         assert_eq!(status(route(&rebound.expect("request"))), 403);
         let none = Request::parse("GET /remote HTTP/1.1\r\n\r\n").expect("request");
         assert_eq!(status(route(&none)), 403);
+    }
+
+    #[test]
+    fn only_a_plain_stream_may_come_in_http_1_0() {
+        let old = "GET /listen HTTP/1.0\r\n\r\n";
+        assert!(Request::parse(old).is_err());
+        let any = Request::parse_any(old).expect("request");
+        assert!(any.http10 && any.header("host").is_none());
+        let new = Request::parse_any("GET / HTTP/1.1\r\nHost: a\r\n\r\n").expect("request");
+        assert!(!new.http10);
+        assert!(Request::parse_any("GET / HTTP/2.0\r\n\r\n").is_err());
+        assert!(Request::parse_any("GET / HTTP/0.9\r\n\r\n").is_err());
     }
 
     #[test]
@@ -884,9 +962,19 @@ mod tests {
     #[test]
     fn the_strings_are_there() {
         let strings = strings();
-        for key in
-            ["title", "pairTitle", "pair", "start", "stop", "marker", "onAir", "mute", "listen", "bank"]
-        {
+        for key in [
+            "title",
+            "pairTitle",
+            "pair",
+            "start",
+            "stop",
+            "marker",
+            "onAir",
+            "confirmAir",
+            "mute",
+            "listen",
+            "bank",
+        ] {
             assert!(strings[key].as_str().is_some_and(|t| !t.is_empty()), "{key}");
         }
         assert_eq!(strings["palette"].as_array().map(Vec::len), Some(12));
@@ -902,5 +990,18 @@ mod tests {
             assert!(!ALLOWED.contains(&method), "{method}");
         }
         assert!(PAGE.contains(r#""streaming"]"#) && PAGE.contains(r#"id="airBtn""#));
+    }
+
+    #[test]
+    fn going_on_air_needs_a_second_tap_and_stopping_does_not() {
+        let at = PAGE.find("function airPressed()").expect("handler");
+        let handler = &PAGE[at..PAGE.len().min(at + 400)];
+        let start = handler.find(r#"act("streaming.start")"#).expect("start");
+        let arm = handler.find("airArmed=true").expect("arm");
+        assert!(arm < start, "the first tap only arms the key");
+        assert!(handler.find(r#"act("streaming.stop")"#).expect("stop") < arm);
+        assert!(PAGE.contains(r#"$("airBtn").onclick=airPressed"#));
+        assert!(!PAGE.contains(r#"act(air&&air.running?"streaming.stop":"streaming.start")"#));
+        assert!(strings()["confirmAir"].as_str().is_some_and(|s| !s.is_empty()));
     }
 }

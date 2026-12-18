@@ -43,6 +43,25 @@ with the user name and the password". The checks come before any route and answe
 failed; secrets are compared in constant time; the key is never logged. The key, the user name and the hash of the password
 are in `lan-secrets` in the configuration folder (mode 0600), not in `preferences.json`.
 
+- **Who is answered at all.** With an allow-list, only the addresses in it. Without one ("Anyone on your network"), only the
+  local network: private, loopback and link-local addresses, IPv6 unique-local and link-local, and the 100.64.0.0/10 block
+  that Tailscale and similar overlays use. An address of the internet is not answered, even though the port listens on
+  every interface (a port forwarded on the router does not make the stream public). To allow one, put it in the list.
+  The HTTP and RTSP servers drop such a connection before reading anything.
+- **Taking access away is immediate.** Changing the allow-list, the private link or the login cuts the listeners and the
+  RTSP sessions that are connected: they must come back and be checked again.
+- **Guessing.** The failed tries (a wrong password, a wrong key, an address refused) are counted for each address, by
+  HTTP and RTSP together. After three, the address is not answered at all for 0.25 s, then 0.5 s, 1 s, and so on up to 5 s;
+  a good request or ten minutes without failure forgive them. Asking without credentials, the first step of every
+  player, is not a failure. RTSP also closes the connection after a refusal for the allow-list and after three refusals
+  with 401.
+- **The password** is kept as a salted hash (`v2:<rounds>:<salt>:<hash>`, a random 16-byte salt, 100,000 rounds of SHA-256).
+  A file of an older version holds an unsalted hash: it is ignored, so the login asks for the password again. The user name
+  cannot contain a colon (it separates it from the password in a Basic header).
+- **HTTP/1.0 and HEAD.** Players that speak HTTP/1.0 (some televisions, `ffplay`, old VLC) get the stream; without a `Host`
+  header they get the stream route only (the page and the playlists need the host to write their addresses). `HEAD`
+  answers the headers alone and starts no encode.
+
 The first time the port is opened, Windows asks whether to allow the application through its firewall: allow private
 networks only.
 
@@ -75,8 +94,11 @@ on every system. VLC, ffplay and the Media Source of OBS (Local File off) open i
   and password" is on, Basic authentication with the user name and the password of the HTTP stream (`lan-secrets`). A refusal is
   401 or 403 without detail. **Basic travels unencrypted**: the page says so. The private link (a key in the address) does not
   exist for RTSP.
-- Reads have deadlines (10 s for a request, 15 s of silence on a connection without a session), writes 1 s: a client that
-  cannot follow is dropped.
+- Reads have deadlines (10 s for a request, 15 s of silence on a connection without a session). Each client reading in the
+  connection has its own queue (256 packets, about a second at 5 ms) and a thread that writes it: a client that stops
+  reading is dropped when its queue is full and never holds back the others.
+- The packet time announced (`a=ptime`) is the real one, in whole milliseconds: packets are cut to a whole number of
+  milliseconds (336 frames, 7 ms, for stereo L16 under 1400 bytes), and the same is announced by SAP.
 
 ## NDI audio, Advanced
 
@@ -113,7 +135,9 @@ which has its own fader there. It is played by `pw-cat` pinned to that node (`no
 `node.dont-reconnect`): it never changes a default or another stream. Only 48 kHz is played. The level is shown. The
 playback closes by itself when nothing arrives for a second.
 
-VBAN has no password: the allow-list and the stream name are the protection.
+VBAN has no password: the allow-list and the stream name are the protection, and the address of a sender can be faked on
+a local network (the row says so). Whatever a sender writes, each sample is held between -1 and 1 and a value that is not a
+number is silence.
 
 ## Mixes on this computer
 

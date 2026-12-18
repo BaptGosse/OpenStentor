@@ -322,8 +322,16 @@ fn kind_code(kind: Kind) -> &'static str {
     }
 }
 
-/// The destination that `pick` names: its position from 1, its name, its address or its identity.
-fn destination_named(setup: &Setup, pick: &Pick) -> Result<String, ApiError> {
+/// The name a destination goes by for a caller on the network: the name the person gave, else
+/// "Destination N". Never the address of the server.
+fn network_name(destination: &Destination, index: usize) -> String {
+    let name = destination.name.trim();
+    if name.is_empty() { tr!("Destination {n}", n = index + 1) } else { name.to_string() }
+}
+
+/// The destination that `pick` names: its position from 1, its name, its identity and, on the local
+/// socket only, its address.
+fn destination_named(setup: &Setup, pick: &Pick, local: bool) -> Result<String, ApiError> {
     let count = setup.destinations.len();
     let by_number = |n: u32| match usize::try_from(n).ok().and_then(|n| n.checked_sub(1)) {
         Some(i) if i < count => Ok(setup.destinations[i].id.clone()),
@@ -343,11 +351,12 @@ fn destination_named(setup: &Setup, pick: &Pick) -> Result<String, ApiError> {
     let found: Vec<&Destination> = setup
         .destinations
         .iter()
-        .filter(|d| {
-            [d.label(), d.name.clone(), d.id.clone()]
-                .iter()
-                .any(|n| !n.is_empty() && n.to_lowercase() == wanted)
+        .enumerate()
+        .filter(|(i, d)| {
+            let shown = if local { d.label() } else { network_name(d, *i) };
+            [shown, d.name.clone(), d.id.clone()].iter().any(|n| !n.is_empty() && n.to_lowercase() == wanted)
         })
+        .map(|(_, d)| d)
         .collect();
     match found.as_slice() {
         [one] => Ok(one.id.clone()),
@@ -394,7 +403,7 @@ pub fn api_report(local: bool) -> StreamingInfo {
                 );
                 DestinationInfo {
                     index: u32::try_from(i + 1).unwrap_or(u32::MAX),
-                    name: d.label(),
+                    name: if local { d.label() } else { network_name(d, i) },
                     kind: kind_code(d.kind).into(),
                     code: code.into(),
                     state,
@@ -430,11 +439,11 @@ fn wrong_state(why: &str) -> ApiError {
 }
 
 /// Starts radio streaming for the automation interface: every destination, or one.
-pub fn api_start(destination: Option<&Pick>) -> Result<(), ApiError> {
+pub fn api_start(destination: Option<&Pick>, local: bool) -> Result<(), ApiError> {
     with(|e| {
         e.load();
         e.retire();
-        let only = destination.map(|pick| destination_named(&e.setup, pick)).transpose()?;
+        let only = destination.map(|pick| destination_named(&e.setup, pick, local)).transpose()?;
         if e.streamer.is_some() {
             return Err(wrong_state("the stream is already running; stop it first"));
         }
@@ -455,11 +464,11 @@ pub fn api_start(destination: Option<&Pick>) -> Result<(), ApiError> {
 }
 
 /// Stops radio streaming for the automation interface: all of it, or one destination.
-pub fn api_stop(destination: Option<&Pick>) -> Result<(), ApiError> {
+pub fn api_stop(destination: Option<&Pick>, local: bool) -> Result<(), ApiError> {
     with(|e| {
         e.load();
         e.retire();
-        let only = destination.map(|pick| destination_named(&e.setup, pick)).transpose()?;
+        let only = destination.map(|pick| destination_named(&e.setup, pick, local)).transpose()?;
         if e.streamer.is_none() {
             return Err(wrong_state("no stream is running"));
         }
@@ -980,18 +989,24 @@ pub fn wire(ui: &AppWindow) {
         let Some(ui) = weak.upgrade() else { return };
         let page = ui.global::<StreamingPage>();
         let typed: String = page.get_azura_key().into();
+        let url: String = page.get_azura_url().into();
         if !typed.trim().is_empty() {
-            if let Err(e) = store::save_azuracast_key(&typed) {
+            if let Err(e) = store::save_azuracast_key(&url, &typed) {
                 return page.set_azura_result(
                     tr!("The settings could not be saved: {error}", error = e).as_str().into(),
                 );
             }
             page.set_azura_key("".into());
             page.set_azura_key_set(true);
+        } else if store::azuracast_key_set() && !store::azuracast_key_fits(&url) {
+            return page.set_azura_result(
+                tr!("The saved key is for another server. Type the key of this one, or forget the saved key")
+                    .as_str()
+                    .into(),
+            );
         }
-        let url: String = page.get_azura_url().into();
         change_setup(&ui, |s| s.azuracast_url = url.trim().to_string());
-        let key = store::azuracast_key();
+        let key = store::azuracast_key(&url);
         page.set_azura_busy(true);
         page.set_azura_result(tr!("Looking…").as_str().into());
         let (tx, rx) = std::sync::mpsc::channel();
@@ -1003,7 +1018,7 @@ pub fn wire(ui: &AppWindow) {
     let weak = ui.as_weak();
     p.on_azura_forget_key(move || {
         let Some(ui) = weak.upgrade() else { return };
-        let _ = store::save_azuracast_key("");
+        let _ = store::save_azuracast_key("", "");
         ui.global::<StreamingPage>().set_azura_key_set(false);
     });
     let weak = ui.as_weak();
@@ -1126,7 +1141,7 @@ mod tests {
     #[test]
     fn a_destination_is_named_by_position_name_or_identity() {
         let setup = setup_of(&["Main", "Backup"]);
-        let named = |pick: Pick| destination_named(&setup, &pick);
+        let named = |pick: Pick| destination_named(&setup, &pick, true);
         assert_eq!(named(Pick::Number(2)), Ok("d2".to_string()));
         assert_eq!(named(Pick::from("backup")), Ok("d2".to_string()));
         assert_eq!(named(Pick::from("2")), Ok("d2".to_string()));
@@ -1140,9 +1155,27 @@ mod tests {
     fn two_destinations_with_one_name_need_the_number() {
         let setup = setup_of(&["Radio", "Radio"]);
         assert_eq!(
-            destination_named(&setup, &Pick::from("radio")).map_err(|e| e.code),
+            destination_named(&setup, &Pick::from("radio"), true).map_err(|e| e.code),
             Err(ErrorCode::InvalidParams)
         );
-        assert_eq!(destination_named(&setup, &Pick::Number(1)), Ok("d1".to_string()));
+        assert_eq!(destination_named(&setup, &Pick::Number(1), true), Ok("d1".to_string()));
+    }
+
+    #[test]
+    fn a_caller_on_the_network_never_sees_nor_uses_the_address_of_a_server() {
+        let mut setup = setup_of(&["Main", ""]);
+        setup.destinations[1].port = 8000;
+        let local = |text: &str| destination_named(&setup, &Pick::from(text), true);
+        let network = |text: &str| destination_named(&setup, &Pick::from(text), false);
+        assert_eq!(local("radio1.example:8000"), Ok("d2".to_string()));
+        assert_eq!(network("radio1.example:8000").map_err(|e| e.code), Err(ErrorCode::InvalidParams));
+        assert_eq!(network("Destination 2"), Ok("d2".to_string()));
+        assert_eq!(network("destination 2"), Ok("d2".to_string()));
+        assert_eq!(network("main"), Ok("d1".to_string()));
+        assert_eq!(network("2"), Ok("d2".to_string()));
+        assert_eq!(network("d2"), Ok("d2".to_string()));
+        assert_eq!(network_name(&setup.destinations[1], 1), "Destination 2");
+        assert_eq!(network_name(&setup.destinations[0], 0), "Main");
+        assert!(!network_name(&setup.destinations[1], 1).contains("radio1.example"));
     }
 }

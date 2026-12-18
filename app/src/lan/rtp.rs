@@ -43,12 +43,22 @@ impl Packetizer {
         let bits = if bits == 24 { 24 } else { 16 };
         let channels = channels.clamp(1, MAX_CHANNELS);
         let width = usize::from(bits / 8);
-        let frames = ((RATE / 1000 * ptime_ms.max(1)) as usize).min(MAX_PAYLOAD / (channels * width)).max(1);
+        let per_ms = (RATE / 1000) as usize;
+        let fits = MAX_PAYLOAD / (channels * width);
+        let mut frames = (per_ms * ptime_ms.max(1) as usize).min(fits).max(1);
+        if frames >= per_ms {
+            frames -= frames % per_ms;
+        }
         Packetizer { ssrc, sequence: 0, timestamp: 0, channels, frames, bits, pending: Vec::new() }
     }
 
     pub fn frames(&self) -> usize {
         self.frames
+    }
+
+    /// The duration of a packet in whole milliseconds, as announced; at least 1.
+    pub fn ptime_ms(&self) -> u32 {
+        ((self.frames as u32) / (RATE / 1000)).max(1)
     }
 
     /// The sequence number and the timestamp the next packet will carry.
@@ -203,7 +213,7 @@ pub fn start(bus: &Arc<Bus>, plan: Plan, id: u64) -> Result<Sending, String> {
             port: plan.port,
             ttl: plan.ttl,
             channels,
-            ptime_ms: plan.ptime_ms,
+            ptime_ms: packetizer.ptime_ms(),
             id,
             channel_names: &plan.channel_names,
         };
@@ -240,31 +250,44 @@ mod tests {
     #[test]
     fn packets_have_an_rtp_header_and_big_endian_samples() {
         let mut p = Packetizer::new(0x0102_0304, 2, 10);
-        assert_eq!(p.frames(), 350);
-        let packets = p.push(&vec![1.0; 2 * 700]);
+        assert_eq!(p.frames(), 336);
+        let packets = p.push(&vec![1.0; 2 * 672]);
         assert_eq!(packets.len(), 2);
         let first = &packets[0];
-        assert_eq!(first.len(), 12 + 350 * 2 * 2);
+        assert_eq!(first.len(), 12 + 336 * 2 * 2);
         assert_eq!(&first[..2], &[0x80, 96]);
         assert_eq!(&first[2..4], &[0, 0]);
         assert_eq!(&first[8..12], &[1, 2, 3, 4]);
         assert_eq!(&first[12..14], &[0x7F, 0xFF]);
         assert_eq!(&packets[1][2..4], &[0, 1]);
-        assert_eq!(&packets[1][4..8], &350u32.to_be_bytes());
+        assert_eq!(&packets[1][4..8], &336u32.to_be_bytes());
     }
 
     #[test]
     fn samples_of_24_bits_take_three_bytes_each() {
         let mut p = Packetizer::with_bits(1, 2, 10, 24);
-        assert_eq!(p.frames(), 233);
+        assert_eq!(p.frames(), 192);
         assert_eq!(p.next_position(), (0, 0));
-        let packets = p.push(&vec![1.0; 2 * 233]);
+        let packets = p.push(&vec![1.0; 2 * 192]);
         assert_eq!(packets.len(), 1);
-        assert_eq!(packets[0].len(), 12 + 233 * 2 * 3);
+        assert_eq!(packets[0].len(), 12 + 192 * 2 * 3);
         assert_eq!(&packets[0][12..15], &[0x7F, 0xFF, 0xFF]);
-        assert_eq!(p.next_position(), (1, 233));
+        assert_eq!(p.next_position(), (1, 192));
         let many = Packetizer::with_bits(1, 20, 10, 24);
         assert!(12 + many.frames() * 20 * 3 <= 1500);
+    }
+
+    #[test]
+    fn a_packet_lasts_a_whole_number_of_milliseconds_and_the_announcement_says_so() {
+        let stereo = Packetizer::new(1, 2, 10);
+        assert_eq!((stereo.frames(), stereo.ptime_ms()), (336, 7));
+        assert_eq!(stereo.frames() % 48, 0);
+        let wide = Packetizer::with_bits(1, 2, 10, 24);
+        assert_eq!((wide.frames(), wide.ptime_ms()), (192, 4));
+        let short = Packetizer::new(1, 2, 5);
+        assert_eq!((short.frames(), short.ptime_ms()), (240, 5));
+        let many = Packetizer::new(1, 64, 10);
+        assert_eq!((many.frames(), many.ptime_ms()), (10, 1));
     }
 
     #[test]

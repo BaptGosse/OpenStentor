@@ -5,15 +5,16 @@
 //! Pure Rust on `std::net`. Every request is checked against the allow-list and the user name and
 //! password (Basic) when they are on, and every read has a deadline.
 
+use std::cell::Cell;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::RecvTimeoutError;
+use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use super::access::{Access, Verdict};
+use super::access::{Access, Failures, Verdict};
 use super::bus::{Bus, RATE};
 use super::rtp::{PAYLOAD_TYPE, Packetizer};
 use crate::api::ws::{self, Until};
@@ -30,6 +31,10 @@ const RTCP_EVERY: Duration = Duration::from_secs(5);
 const IDLE_GRACE: Duration = Duration::from_secs(20);
 const QUIET_WITHOUT_SESSION: Duration = Duration::from_secs(15);
 const MAX_BODY: usize = 4096;
+/// Refusals with 401 after which a connection is closed.
+const MAX_REFUSALS: u32 = 3;
+/// Packets a client reading in the connection may be behind before it is let go.
+const QUEUE: usize = 256;
 const SPARE: usize = 4;
 const NTP_OFFSET: u64 = 2_208_988_800;
 const NAME: &str = "OpenStentor";
@@ -235,8 +240,7 @@ pub fn reply(status: u16, cseq: &str, headers: &[String], body: &str) -> Vec<u8>
 
 /// The duration of a packet once it is cut to what fits in a datagram, in whole milliseconds.
 pub fn packet_ms(channels: usize, bits: u8, ptime_ms: u32) -> u32 {
-    let frames = Packetizer::with_bits(0, channels, ptime_ms, bits).frames() as u32;
-    ((frames * 1000 + RATE / 2) / RATE).max(1)
+    Packetizer::with_bits(0, channels, ptime_ms, bits).ptime_ms()
 }
 
 fn plain(text: &str) -> String {
@@ -306,8 +310,36 @@ pub fn sender_report(ssrc: u32, unix: Duration, rtp_time: u32, packets: u32, oct
 
 /// How a client receives.
 enum Route {
-    Udp { rtp: SocketAddr, rtcp: SocketAddr },
-    Tcp { writer: Arc<Mutex<TcpStream>>, rtp: u8, rtcp: u8 },
+    Udp {
+        rtp: SocketAddr,
+        rtcp: SocketAddr,
+    },
+    /// Packets wait in a queue that a thread of this client writes to the connection, so that a
+    /// client that stops reading holds back nobody else.
+    Tcp {
+        queue: SyncSender<Vec<u8>>,
+        closer: TcpStream,
+        rtp: u8,
+        rtcp: u8,
+    },
+}
+
+impl Route {
+    fn interleaved(writer: &Arc<Mutex<TcpStream>>, rtp: u8, rtcp: u8, capacity: usize) -> io::Result<Route> {
+        let closer = writer.lock().unwrap_or_else(|e| e.into_inner()).try_clone()?;
+        let cut = closer.try_clone()?;
+        let (queue, frames) = mpsc::sync_channel::<Vec<u8>>(capacity);
+        let out = writer.clone();
+        thread::spawn(move || {
+            while let Ok(frame) = frames.recv() {
+                if send(&out, &frame).is_err() {
+                    let _ = cut.shutdown(Shutdown::Both);
+                    break;
+                }
+            }
+        });
+        Ok(Route::Tcp { queue, closer, rtp, rtcp })
+    }
 }
 
 struct Client {
@@ -321,8 +353,8 @@ struct Client {
 
 impl Client {
     fn close(&self) {
-        if let Route::Tcp { writer, .. } = &self.route {
-            let _ = writer.lock().unwrap_or_else(|e| e.into_inner()).shutdown(Shutdown::Both);
+        if let Route::Tcp { closer, .. } = &self.route {
+            let _ = closer.shutdown(Shutdown::Both);
         }
     }
 }
@@ -494,10 +526,7 @@ impl Hub {
                     let _ = self.rtp_socket.send_to(packet, rtp);
                     true
                 }
-                Route::Tcp { writer, rtp, .. } => {
-                    let frame = interleaved_frame(*rtp, packet);
-                    writer.lock().unwrap_or_else(|e| e.into_inner()).write_all(&frame).is_ok()
-                }
+                Route::Tcp { queue, rtp, .. } => queue.try_send(interleaved_frame(*rtp, packet)).is_ok(),
             };
             if !sent {
                 client.close();
@@ -517,9 +546,8 @@ impl Hub {
                     let _ = self.rtcp_socket.send_to(packet, rtcp);
                     true
                 }
-                Route::Tcp { writer, rtcp, .. } => {
-                    let frame = interleaved_frame(*rtcp, packet);
-                    let sent = writer.lock().unwrap_or_else(|e| e.into_inner()).write_all(&frame).is_ok();
+                Route::Tcp { queue, rtcp, .. } => {
+                    let sent = queue.try_send(interleaved_frame(*rtcp, packet)).is_ok();
                     if !sent {
                         client.close();
                     }
@@ -531,13 +559,15 @@ impl Hub {
 
     /// Makes a session, or changes the transport of the one named. The error is the status to answer.
     fn setup(&self, ask: Setup<'_>) -> Result<String, u16> {
-        let mut state = self.state();
         let route = match ask.transport {
             Transport::Udp { rtp, rtcp } => {
                 Route::Udp { rtp: SocketAddr::new(ask.peer, rtp), rtcp: SocketAddr::new(ask.peer, rtcp) }
             }
-            Transport::Interleaved { rtp, rtcp } => Route::Tcp { writer: ask.writer.clone(), rtp, rtcp },
+            Transport::Interleaved { rtp, rtcp } => {
+                Route::interleaved(ask.writer, rtp, rtcp, QUEUE).map_err(|_| 503u16)?
+            }
         };
+        let mut state = self.state();
         if let Some(id) = ask.session {
             let client = state.clients.iter_mut().find(|c| c.id == id && c.peer == ask.peer).ok_or(454u16)?;
             (client.route, client.owner, client.seen) = (route, ask.owner, Instant::now());
@@ -630,6 +660,7 @@ struct Shared {
     hub: Arc<Hub>,
     config: Arc<RwLock<Config>>,
     stop: Arc<AtomicBool>,
+    failures: Arc<Failures>,
 }
 
 struct Connection<'a> {
@@ -638,6 +669,7 @@ struct Connection<'a> {
     local: IpAddr,
     writer: Arc<Mutex<TcpStream>>,
     shared: &'a Shared,
+    refused: Cell<u32>,
 }
 
 fn send(writer: &Arc<Mutex<TcpStream>>, bytes: &[u8]) -> io::Result<()> {
@@ -645,20 +677,44 @@ fn send(writer: &Arc<Mutex<TcpStream>>, bytes: &[u8]) -> io::Result<()> {
 }
 
 impl Connection<'_> {
-    /// The answer, and the session that starts playing once it has been sent.
-    fn answer(&self, request: &Request, config: &Config) -> (Vec<u8>, Option<String>) {
+    /// The answer, the session that starts playing once it has been sent, and whether the
+    /// connection is closed after it.
+    fn answer(&self, request: &Request, config: &Config) -> (Vec<u8>, Option<String>, bool) {
         let mut play = None;
-        let bytes = self.respond(request, config, &mut play);
-        (bytes, play)
+        let mut close = false;
+        let bytes = self.respond(request, config, &mut play, &mut close);
+        (bytes, play, close)
     }
 
-    fn respond(&self, request: &Request, config: &Config, play: &mut Option<String>) -> Vec<u8> {
+    fn respond(
+        &self,
+        request: &Request,
+        config: &Config,
+        play: &mut Option<String>,
+        close: &mut bool,
+    ) -> Vec<u8> {
         let Some(cseq) = request.cseq() else { return reply(400, "0", &[], "") };
+        let failures = &self.shared.failures;
         match config.access.check(self.peer, "", request.header("authorization")) {
-            Verdict::Allow => {}
-            Verdict::Forbidden => return reply(403, cseq, &[], ""),
-            Verdict::Unauthorized => return reply(401, cseq, &[REALM.to_string()], ""),
+            Verdict::Allow => {
+                self.refused.set(0);
+                failures.clear(self.peer);
+            }
+            Verdict::Forbidden => {
+                failures.record(self.peer, Instant::now());
+                *close = true;
+                return reply(403, cseq, &[], "");
+            }
+            Verdict::Unauthorized => {
+                if request.header("authorization").is_some() {
+                    failures.record(self.peer, Instant::now());
+                }
+                self.refused.set(self.refused.get() + 1);
+                *close = self.refused.get() >= MAX_REFUSALS;
+                return reply(401, cseq, &[REALM.to_string()], "");
+            }
         }
+        self.shared.hub.touch_owner(self.id);
         let hub = &self.shared.hub;
         let asked = uri_path(&request.uri);
         let on_stream = asked.as_deref().is_some_and(|a| is_stream(a, &config.path));
@@ -790,7 +846,11 @@ fn talk(reader: &mut BufReader<TcpStream>, conn: &Connection<'_>) -> io::Result<
             until.read_exact(&mut header)?;
             let length = u64::from(u16::from_be_bytes([header[2], header[3]]));
             io::copy(&mut until.by_ref().take(length), &mut io::sink())?;
-            hub.touch_owner(conn.id);
+            let admitted =
+                conn.shared.config.read().unwrap_or_else(|e| e.into_inner()).access.admits(conn.peer);
+            if admitted {
+                hub.touch_owner(conn.id);
+            }
             continue;
         }
         let head = ws::read_head(reader, Instant::now() + HEAD_TIMEOUT)?;
@@ -810,12 +870,14 @@ fn talk(reader: &mut BufReader<TcpStream>, conn: &Connection<'_>) -> io::Result<
             let mut until = Until::new(reader, Instant::now() + HEAD_TIMEOUT);
             io::copy(&mut until.by_ref().take(length as u64), &mut io::sink())?;
         }
-        hub.touch_owner(conn.id);
         let config = conn.shared.config.read().unwrap_or_else(|e| e.into_inner()).clone();
-        let (bytes, play) = conn.answer(&request, &config);
+        let (bytes, play, close) = conn.answer(&request, &config);
         send(&conn.writer, &bytes)?;
         if let Some(id) = play {
             hub.play(&id, conn.peer);
+        }
+        if close {
+            return Ok(());
         }
     }
 }
@@ -827,7 +889,7 @@ fn serve(stream: TcpStream, shared: &Shared, id: u64) -> io::Result<()> {
     let local = stream.local_addr()?.ip();
     let writer = Arc::new(Mutex::new(stream.try_clone()?));
     let mut reader = BufReader::new(stream);
-    let conn = Connection { id, peer, local, writer: writer.clone(), shared };
+    let conn = Connection { id, peer, local, writer: writer.clone(), shared, refused: Cell::new(0) };
     let result = talk(&mut reader, &conn);
     shared.hub.drop_connection(id);
     let _ = writer.lock().unwrap_or_else(|e| e.into_inner()).shutdown(Shutdown::Both);
@@ -844,12 +906,18 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn start(addr: SocketAddr, hub: Arc<Hub>, config: Config) -> io::Result<Server> {
+    pub fn start(
+        addr: SocketAddr,
+        hub: Arc<Hub>,
+        config: Config,
+        failures: Arc<Failures>,
+    ) -> io::Result<Server> {
         let listener = TcpListener::bind(addr)?;
         let addr = listener.local_addr()?;
         let stop = Arc::new(AtomicBool::new(false));
         let config = Arc::new(RwLock::new(config));
-        let shared = Arc::new(Shared { hub: hub.clone(), config: config.clone(), stop: stop.clone() });
+        let shared =
+            Arc::new(Shared { hub: hub.clone(), config: config.clone(), stop: stop.clone(), failures });
         let connections = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let thread = thread::spawn({
             let shared = shared.clone();
@@ -860,7 +928,14 @@ impl Server {
                         break;
                     }
                     let Ok(stream) = stream else { continue };
-                    let max = shared.config.read().unwrap_or_else(|e| e.into_inner()).max;
+                    let Ok(peer) = stream.peer_addr().map(|a| a.ip()) else { continue };
+                    let (max, admitted) = {
+                        let config = shared.config.read().unwrap_or_else(|e| e.into_inner());
+                        (config.max, config.access.admits(peer))
+                    };
+                    if !admitted || !shared.failures.wait(peer, Instant::now()).is_zero() {
+                        continue;
+                    }
                     if connections.load(Ordering::Relaxed) >= max + SPARE {
                         continue;
                     }
@@ -885,8 +960,18 @@ impl Server {
         &self.hub
     }
 
+    /// Changes what is served. When who may listen changes, every session ends, so that nobody keeps
+    /// a stream they would no longer be given.
     pub fn set_config(&self, config: Config) {
-        *self.config.write().unwrap_or_else(|e| e.into_inner()) = config;
+        let changed = {
+            let mut current = self.config.write().unwrap_or_else(|e| e.into_inner());
+            let changed = current.access != config.access;
+            *current = config;
+            changed
+        };
+        if changed {
+            self.hub.close();
+        }
     }
 
     pub fn stop(mut self) {
@@ -920,9 +1005,38 @@ mod tests {
     }
 
     fn start(config: Config) -> Server {
+        start_with(config, Arc::default())
+    }
+
+    fn start_with(config: Config, failures: Arc<Failures>) -> Server {
         let bus = Bus::new(ChannelSet::main(), Arc::new(Fake { opened: AtomicUsize::new(0) }));
         let hub = Hub::new(bus, 16, 5).expect("hub");
-        Server::start(SocketAddr::new(Ipv4Addr::LOCALHOST.into(), 0), hub, config).expect("server")
+        Server::start(SocketAddr::new(Ipv4Addr::LOCALHOST.into(), 0), hub, config, failures).expect("server")
+    }
+
+    fn closed(c: &mut Client) -> bool {
+        c.reader.get_ref().set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+        let mut sink = [0u8; 4096];
+        loop {
+            match c.reader.read(&mut sink) {
+                Ok(0) => return true,
+                Ok(_) => {}
+                Err(e) => return !matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut),
+            }
+        }
+    }
+
+    fn login_config() -> Config {
+        let mut secrets = Secrets { user: "ana".into(), ..Secrets::default() };
+        secrets.set_password("s3cret-pass").expect("password");
+        Config {
+            access: Access { login: Some(("ana".into(), secrets.password_hash)), ..Access::default() },
+            ..config()
+        }
+    }
+
+    fn basic(user: &str, password: &str) -> String {
+        format!("Authorization: Basic {}", STANDARD.encode(format!("{user}:{password}")))
     }
 
     struct Client {
@@ -1112,7 +1226,7 @@ mod tests {
     fn the_packet_time_told_is_the_one_that_fits() {
         assert_eq!(packet_ms(2, 16, 5), 5);
         assert_eq!(packet_ms(2, 16, 20), 7);
-        assert_eq!(packet_ms(2, 24, 20), 5);
+        assert_eq!(packet_ms(2, 24, 20), 4);
         assert_eq!(packet_ms(64, 16, 20), 1);
     }
 
@@ -1222,7 +1336,7 @@ mod tests {
     #[test]
     fn protection_is_checked_on_every_request() {
         let mut secrets = Secrets { user: "ana".into(), ..Secrets::default() };
-        secrets.set_password("s3cret-pass");
+        secrets.set_password("s3cret-pass").expect("password");
         let login =
             Access { login: Some(("ana".into(), secrets.password_hash.clone())), ..Access::default() };
         let server = start(Config { access: login, ..config() });
@@ -1241,8 +1355,159 @@ mod tests {
         let outside = Access { allow: parse_list("192.168.50.0/24").expect("list"), ..Access::default() };
         let server = start(Config { access: outside, ..config() });
         let mut c = Client::connect(&server);
-        assert_eq!(c.ask("DESCRIBE", "mix", &[]).status, 403);
+        c.writer.write_all(b"OPTIONS rtsp://x/mix RTSP/1.0\r\nCSeq: 1\r\n\r\n").expect("sent");
+        assert!(closed(&mut c), "a peer outside the list is not answered");
         assert_eq!(server.hub().playing(), 0);
+        server.stop();
+    }
+
+    #[test]
+    fn a_connection_is_closed_after_a_forbidden_and_after_three_refusals() {
+        let server = start(config());
+        let mut c = Client::connect(&server);
+        assert_eq!(c.ask("OPTIONS", "mix", &[]).status, 200);
+        let outside = Access { allow: parse_list("192.168.50.0/24").expect("list"), ..Access::default() };
+        server.set_config(Config { access: outside, ..config() });
+        assert_eq!(c.ask("OPTIONS", "mix", &[]).status, 403);
+        assert!(closed(&mut c));
+        server.stop();
+
+        let server = start(login_config());
+        let mut c = Client::connect(&server);
+        let wrong = basic("ana", "nope");
+        assert_eq!(c.ask("OPTIONS", "mix", &[]).status, 401);
+        assert_eq!(c.ask("OPTIONS", "mix", std::slice::from_ref(&wrong)).status, 401);
+        c.reader.get_ref().set_read_timeout(Some(Duration::from_millis(300))).expect("timeout");
+        assert!(!matches!(c.reader.fill_buf(), Ok([])), "two refusals do not close");
+        c.reader.get_ref().set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+        assert_eq!(c.ask("OPTIONS", "mix", &[wrong]).status, 401);
+        assert!(closed(&mut c));
+        server.stop();
+    }
+
+    #[test]
+    fn a_good_request_starts_the_count_of_refusals_again() {
+        let server = start(login_config());
+        let mut c = Client::connect(&server);
+        let right = basic("ana", "s3cret-pass");
+        for _ in 0..3 {
+            assert_eq!(c.ask("OPTIONS", "mix", &[]).status, 401);
+            assert_eq!(c.ask("OPTIONS", "mix", &[]).status, 401);
+            assert_eq!(c.ask("OPTIONS", "mix", std::slice::from_ref(&right)).status, 200);
+        }
+        server.stop();
+    }
+
+    #[test]
+    fn an_address_that_guesses_is_counted_and_made_to_wait_at_the_door() {
+        let failures = Arc::new(Failures::default());
+        let server = start_with(login_config(), failures.clone());
+        let me = IpAddr::V4(Ipv4Addr::LOCALHOST);
+        let mut c = Client::connect(&server);
+        assert_eq!(c.ask("OPTIONS", "mix", &[]).status, 401);
+        assert_eq!(failures.record(me, Instant::now()), 1, "asking without credentials is not a failure");
+        failures.clear(me);
+        assert_eq!(c.ask("OPTIONS", "mix", &[basic("ana", "nope")]).status, 401);
+        assert_eq!(c.ask("OPTIONS", "mix", &[basic("bob", "nope")]).status, 401);
+        assert_eq!(failures.record(me, Instant::now()), 3);
+        for _ in 0..3 {
+            failures.record(me, Instant::now());
+        }
+        let mut late = Client::connect(&server);
+        late.writer.write_all(b"OPTIONS rtsp://x/mix RTSP/1.0\r\nCSeq: 1\r\n\r\n").expect("sent");
+        assert!(closed(&mut late), "a waiting address is not answered");
+        failures.clear(me);
+        let mut again = Client::connect(&server);
+        assert_eq!(again.ask("OPTIONS", "mix", &[basic("ana", "s3cret-pass")]).status, 200);
+        assert_eq!(failures.record(me, Instant::now()), 1, "a good request forgives");
+        server.stop();
+    }
+
+    #[test]
+    fn a_refused_request_does_not_keep_a_session_alive() {
+        let server = start(login_config());
+        let mut c = Client::connect(&server);
+        let right = basic("ana", "s3cret-pass");
+        let setup = c.ask(
+            "SETUP",
+            "mix/track1",
+            &[right.clone(), "Transport: RTP/AVP/TCP;unicast;interleaved=0-1".into()],
+        );
+        assert_eq!(setup.status, 200);
+        let old = Instant::now().checked_sub(Duration::from_secs(30)).expect("instant");
+        for client in &mut server.hub().state().clients {
+            client.seen = old;
+        }
+        assert_eq!(c.ask("GET_PARAMETER", "mix", &[]).status, 401);
+        assert_eq!(server.hub().state().clients[0].seen, old);
+        assert_eq!(c.ask("GET_PARAMETER", "mix", &[right]).status, 200);
+        assert!(server.hub().state().clients[0].seen > old);
+        server.stop();
+    }
+
+    #[test]
+    fn taking_access_away_ends_the_sessions_in_progress() {
+        let server = start(config());
+        let mut c = Client::connect(&server);
+        let setup = c.ask("SETUP", "mix", &["Transport: RTP/AVP/TCP;unicast".into()]);
+        let id = session_id(&setup);
+        assert_eq!(c.ask("PLAY", "mix", &[format!("Session: {id}")]).status, 200);
+        let _ = c.frame();
+        assert_eq!(server.hub().playing(), 1);
+        server.set_config(Config { name: "Renamed".into(), ..config() });
+        assert_eq!(server.hub().playing(), 1, "a change that is not about access keeps them");
+        let outside = Access { allow: parse_list("192.168.50.0/24").expect("list"), ..Access::default() };
+        server.set_config(Config { access: outside, ..config() });
+        assert_eq!(server.hub().playing(), 0);
+        assert!(closed(&mut c));
+        server.stop();
+    }
+
+    #[test]
+    fn a_client_that_stops_reading_is_let_go_without_holding_back_the_others() {
+        let server = start(config());
+        let hub = server.hub().clone();
+        let (peer, _held) = {
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("listener");
+            let client = TcpStream::connect(listener.local_addr().expect("addr")).expect("connect");
+            let (accepted, _) = listener.accept().expect("accepted");
+            (accepted, client)
+        };
+        let (queue, _unread) = mpsc::sync_channel::<Vec<u8>>(2);
+        let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).expect("udp");
+        udp.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+        let address = IpAddr::V4(Ipv4Addr::LOCALHOST);
+        {
+            let mut state = hub.state();
+            for (id, route) in [
+                ("slow", Route::Tcp { queue, closer: peer.try_clone().expect("clone"), rtp: 0, rtcp: 1 }),
+                (
+                    "fast",
+                    Route::Udp {
+                        rtp: udp.local_addr().expect("addr"),
+                        rtcp: udp.local_addr().expect("addr"),
+                    },
+                ),
+            ] {
+                state.clients.push(Client {
+                    id: id.into(),
+                    peer: address,
+                    owner: 1,
+                    route,
+                    playing: true,
+                    seen: Instant::now(),
+                });
+            }
+        }
+        let started = Instant::now();
+        for _ in 0..4 {
+            hub.send_all(&[0x80, 96, 0, 0]);
+        }
+        assert!(started.elapsed() < Duration::from_millis(500));
+        let left: Vec<String> = hub.state().clients.iter().map(|c| c.id.clone()).collect();
+        assert_eq!(left, ["fast"]);
+        let mut buffer = [0u8; 16];
+        assert_eq!(udp.recv_from(&mut buffer).expect("packet").0, 4);
         server.stop();
     }
 

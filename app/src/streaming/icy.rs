@@ -27,6 +27,13 @@ pub fn headers(kind: Kind, destination: &Destination) -> Vec<u8> {
 
 /// What the first line of the answer means.
 pub fn judge(answer: &[u8], headers: &[u8]) -> Progress {
+    match decide(answer, headers) {
+        Progress::Need if answer.len() > MAX_ANSWER => Progress::Failed(Failure::Garbled),
+        progress => progress,
+    }
+}
+
+fn decide(answer: &[u8], headers: &[u8]) -> Progress {
     let Some(end) = answer.iter().position(|b| *b == b'\n') else {
         return if answer.len() > MAX_ANSWER { Progress::Failed(Failure::Garbled) } else { Progress::Need };
     };

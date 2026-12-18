@@ -7477,6 +7477,11 @@ msgstr "Glem denne parring"
 
 #: app/src/api/remote.rs
 #, rust-format
+msgid "Tap again to go on air"
+msgstr "Tryk igen for at gå i luften"
+
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Level of {name}"
 msgstr "Niveau for {name}"
 
@@ -8622,13 +8627,19 @@ msgstr "NDI stoppede. Kontrollér, at NDI-runtime fra ndi.video er installeret"
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "The private link has no key yet: turn it off and on again"
-msgstr "Det private link har endnu ingen nøgle: slå det fra og til igen"
+msgid "Choose a user name and a password first"
+msgstr "Vælg først et brugernavn og en adgangskode"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
+msgstr "Brugernavnet må ikke indeholde kolon"
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "Choose a user name and a password first"
-msgstr "Vælg først et brugernavn og en adgangskode"
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "Det private link har endnu ingen nøgle: slå det fra og til igen"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8675,6 +8686,11 @@ msgstr "Kun {address}"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "Alle på dit netværk: en multicast-stream kan ikke beskyttes"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
+msgstr "Leder efter GStreamer og NDI-pluginet"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -9102,6 +9118,11 @@ msgstr "Tomt accepterer kun adressen skrevet ovenfor."
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr "Afsenderens adresse kan forfalskes på et lokalt netværk."
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "Buffer (ms)"
 
@@ -9170,6 +9191,11 @@ msgstr "Stien må kun indeholde bogstaver, cifre, - og _"
 #, rust-format
 msgid "The description"
 msgstr "Beskrivelsen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
+msgstr "Navnet må ikke begynde med en bindestreg"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9648,6 +9674,11 @@ msgstr "Tilføj først en server: udfyld adressen og adgangskoden."
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Destination {n}"
+msgstr "Destination {n}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Not on air"
 msgstr "Ikke i luften"
 
@@ -9702,6 +9733,11 @@ msgstr "Det er ikke en adresse. Skriv den som icecast://radio.example:8000/live"
 #, rust-format
 msgid "Saved."
 msgstr "Gemt."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
+msgstr "Den gemte nøgle hører til en anden server. Skriv nøglen til denne, eller glem den gemte nøgle"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15875,6 +15911,11 @@ msgstr "AzuraCast afviste API-nøglen, eller nøglen må ikke vise stationer"
 #, rust-format
 msgid "This address does not answer like AzuraCast"
 msgstr "Denne adresse svarer ikke som AzuraCast"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
+msgstr "API-nøglen sendes ikke ukrypteret til en server, der ikke er på dit netværk. Brug https://"
 
 #: app/src/streaming/engine.rs
 #, rust-format

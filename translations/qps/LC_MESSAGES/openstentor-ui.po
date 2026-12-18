@@ -7477,6 +7477,11 @@ msgstr "[Förgét thíš páíríñg ñöñöé ñö]"
 
 #: app/src/api/remote.rs
 #, rust-format
+msgid "Tap again to go on air"
+msgstr "[Táp ágáíñ tö gö öñ áír ñöñöé ñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Level of {name}"
 msgstr "[Lévél öf {name} ñöñö]"
 
@@ -8622,13 +8627,19 @@ msgstr "[ÑDÍ štöppéd. Çhéçk thát thé ÑDÍ rüñtímé fröm ñdí.ví
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "The private link has no key yet: turn it off and on again"
-msgstr "[Thé príváté líñk háš ñö kéý ýét: türñ ít öff áñd öñ ágáíñ ñöñöé ñöÿñö ñöéñö ÿñö]"
+msgid "Choose a user name and a password first"
+msgstr "[Çhööšé á üšér ñámé áñd á páššwörd fíršt ñöñöé ñöÿñö ñöé]"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
+msgstr "[Thé üšér ñámé çáññöt çöñtáíñ á çölöñ ñöñöé ñöÿñö ñö]"
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "Choose a user name and a password first"
-msgstr "[Çhööšé á üšér ñámé áñd á páššwörd fíršt ñöñöé ñöÿñö ñöé]"
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "[Thé príváté líñk háš ñö kéý ýét: türñ ít öff áñd öñ ágáíñ ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8675,6 +8686,11 @@ msgstr "[Öñlý {address} ñöñö]"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "[Áñýöñé öñ ýöür ñétwörk: á mültíçášt štréám çáññöt bé prötéçtéd ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
+msgstr "[Löökíñg för GŠtréámér áñd thé ÑDÍ plügíñ ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -9102,6 +9118,11 @@ msgstr "[Émptý áççéptš öñlý thé áddréšš týpéd ábövé. ñöñ�
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr "[Thé áddréšš öf á šéñdér çáñ bé fákéd öñ á löçál ñétwörk. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "[Büffér (mš) ñöñöé ñ]"
 
@@ -9170,6 +9191,11 @@ msgstr "[Thé páth háš léttérš, dígítš, - áñd _ öñlý ñöñöé ñ
 #, rust-format
 msgid "The description"
 msgstr "[Thé déšçríptíöñ ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
+msgstr "[Thé ñámé çáññöt štárt wíth á dášh ñöñöé ñöÿñö ñ]"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9648,6 +9674,11 @@ msgstr "[Ádd á šérvér fíršt: fíll íñ thé áddréšš áñd thé páš
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Destination {n}"
+msgstr "[Déštíñátíöñ {n} ñöñöé]"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Not on air"
 msgstr "[Ñöt öñ áír ñöñöé ñ]"
 
@@ -9702,6 +9733,11 @@ msgstr "[Thíš íš ñöt áñ áddréšš. Wríté ít líké íçéçášt://
 #, rust-format
 msgid "Saved."
 msgstr "[Šávéd. ñöñö]"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
+msgstr "[Thé šávéd kéý íš för áñöthér šérvér. Týpé thé kéý öf thíš öñé, ör förgét thé šávéd kéý ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15875,6 +15911,11 @@ msgstr "[ÁžüráÇášt réfüšéd thé ÁPÍ kéý, ör thé kéý máý ñ�
 #, rust-format
 msgid "This address does not answer like AzuraCast"
 msgstr "[Thíš áddréšš döéš ñöt áñšwér líké ÁžüráÇášt ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
+msgstr "[Thé ÁPÍ kéý íš ñöt šéñt wíthöüt éñçrýptíöñ tö á šérvér thát íš ñöt öñ ýöür ñétwörk. Üšé httpš:// ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: app/src/streaming/engine.rs
 #, rust-format

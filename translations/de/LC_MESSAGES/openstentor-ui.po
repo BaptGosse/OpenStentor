@@ -7477,6 +7477,11 @@ msgstr "Diese Kopplung vergessen"
 
 #: app/src/api/remote.rs
 #, rust-format
+msgid "Tap again to go on air"
+msgstr "Zum Senden noch einmal tippen"
+
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Level of {name}"
 msgstr "Pegel von {name}"
 
@@ -8622,13 +8627,19 @@ msgstr "NDI wurde beendet. Prüfen Sie, ob die NDI-Laufzeitumgebung von ndi.vide
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "The private link has no key yet: turn it off and on again"
-msgstr "Der private Link hat noch keinen Schlüssel: Schalten Sie ihn aus und wieder ein"
+msgid "Choose a user name and a password first"
+msgstr "Wählen Sie zuerst einen Benutzernamen und ein Passwort"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
+msgstr "Der Benutzername darf keinen Doppelpunkt enthalten"
 
 #: app/src/lan/outputs.rs
 #, rust-format
-msgid "Choose a user name and a password first"
-msgstr "Wählen Sie zuerst einen Benutzernamen und ein Passwort"
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "Der private Link hat noch keinen Schlüssel: Schalten Sie ihn aus und wieder ein"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8675,6 +8686,11 @@ msgstr "Nur {address}"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "Jeder in Ihrem Netzwerk: Ein Multicast-Stream kann nicht geschützt werden"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
+msgstr "Suche nach GStreamer und dem NDI-Plugin"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -9102,6 +9118,11 @@ msgstr "Leer wird nur die oben eingegebene Adresse akzeptiert."
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr "Die Adresse eines Senders kann in einem lokalen Netzwerk gefälscht werden."
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "Puffer (ms)"
 
@@ -9170,6 +9191,11 @@ msgstr "Der Pfad enthält nur Buchstaben, Ziffern, - und _"
 #, rust-format
 msgid "The description"
 msgstr "Die Beschreibung"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
+msgstr "Der Name darf nicht mit einem Bindestrich beginnen"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9648,6 +9674,11 @@ msgstr "Fügen Sie zuerst einen Server hinzu: Adresse und Passwort eintragen."
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "Destination {n}"
+msgstr "Ziel {n}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Not on air"
 msgstr "Nicht auf Sendung"
 
@@ -9702,6 +9733,11 @@ msgstr "Das ist keine Adresse. Schreiben Sie sie wie icecast://radio.example:800
 #, rust-format
 msgid "Saved."
 msgstr "Gespeichert."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
+msgstr "Der gespeicherte Schlüssel gehört zu einem anderen Server. Geben Sie den Schlüssel dieses Servers ein oder vergessen Sie den gespeicherten Schlüssel"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15875,6 +15911,11 @@ msgstr "AzuraCast hat den API-Schlüssel abgelehnt, oder der Schlüssel darf kei
 #, rust-format
 msgid "This address does not answer like AzuraCast"
 msgstr "Diese Adresse antwortet nicht wie AzuraCast"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
+msgstr "Der API-Schlüssel wird nicht unverschlüsselt an einen Server gesendet, der nicht in Ihrem Netzwerk steht. Verwenden Sie https://"
 
 #: app/src/streaming/engine.rs
 #, rust-format

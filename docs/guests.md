@@ -29,6 +29,11 @@ No QR code is made: the application has no QR dependency. Paste the link into a 
 | guest | `?room=ROOM&audioonly&novideo` |
 | host | `?director=ROOM&showdirector&audioonly&novideo` |
 
+Whoever knows the room name can open the director's page first and be the director: the guest link carries that name, so
+send it only to the guest. A password on the room (`&password=`) exists in VDO.Ninja, but its documentation read for this
+review does not say that the director link takes it, so the links carry none; the room name (100 random bits) is the only
+protection.
+
 All of them are documented by VDO.Ninja at <https://docs.vdo.ninja/>: `room` (the room name, see "Rooms"), `director` (the director's page of a
 room, see "Director"), `showdirector` (the director also takes part in the room, see "Rooms"), `audioonly` (send sound without a camera,
 see the Icecast and audio guides) and `novideo` (do not play video, see the video parameters). Nothing else is added. The room name is

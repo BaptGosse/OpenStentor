@@ -91,7 +91,13 @@ Off by default, started only by a key (or by the recording, if you turned that o
 `streaming-secrets.json` and `azuracast-key` in the settings folder (mode 0600), never in `preferences.json`, `streaming.json`,
 a log or an error. The connection to the radio server is not encrypted by OpenStentor: a password sent to a server across the internet
 crosses it in clear text unless the server is reached through a tunnel; Icecast's TLS port is not supported. The
-AzuraCast API key goes to the address you gave: prefer `https://`.
+AzuraCast API key is kept with the server it was typed for (scheme, host and port) and goes to that server only; another
+address needs the key typed again, and a key of an older version, kept without a server, is not sent anywhere. It is never sent
+over `http://` unless the server is on your network (an address of the local network, `localhost`, a name without a dot or
+ending in `.local`, `.lan`, `.home.arpa`, `.internal`). Redirects are not followed. The passwords file is read again only
+when it changed. An Icecast or SHOUTcast answer that is still open after 8 KiB is refused as garbled, and detecting the kind
+of a server takes 8 seconds at most. The radio runs the same `ffmpeg` as the sharing on the network (`PATH`, the usual
+places, or beside the program; an empty or relative entry of `PATH` is skipped).
 
 ## Checked against real servers
 

@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 
@@ -81,7 +83,12 @@ fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     fs::rename(&tmp, path)
 }
 
+#[cfg(test)]
+static READS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
 fn secrets_in(dir: &Path) -> BTreeMap<String, Stored> {
+    #[cfg(test)]
+    READS.lock().unwrap_or_else(|e| e.into_inner()).push(dir.to_path_buf());
     fs::read_to_string(dir.join(SECRETS_FILE))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
@@ -111,6 +118,36 @@ pub fn secret_in(dir: &Path, id: &str) -> Secret {
         .unwrap_or_default()
 }
 
+/// What the file looked like when it was read: when it changed and how long it is.
+type Stamp = Option<(SystemTime, u64)>;
+
+/// What is known of the secrets file of each folder.
+static KNOWN: Mutex<BTreeMap<PathBuf, (Stamp, BTreeMap<String, Stored>)>> = Mutex::new(BTreeMap::new());
+
+fn stamp_of(dir: &Path) -> Stamp {
+    let meta = fs::metadata(dir.join(SECRETS_FILE)).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
+}
+
+fn forget_known(dir: &Path) {
+    KNOWN.lock().unwrap_or_else(|e| e.into_inner()).remove(dir);
+}
+
+/// Like [`secret_in`], for what is asked often (the page is looked at several times a second while
+/// something listens): the file is read again only when it has changed.
+pub fn secret_cached_in(dir: &Path, id: &str) -> Secret {
+    let stamp = stamp_of(dir);
+    let mut known = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    if !known.get(dir).is_some_and(|(seen, _)| *seen == stamp) {
+        known.insert(dir.to_path_buf(), (stamp, secrets_in(dir)));
+    }
+    known
+        .get(dir)
+        .and_then(|(_, all)| all.get(id))
+        .map(|s| Secret { password: s.password.clone(), admin_password: s.admin_password.clone() })
+        .unwrap_or_default()
+}
+
 /// Keeps the passwords of a destination; empty ones remove the entry.
 pub fn save_secret_in(dir: &Path, id: &str, secret: &Secret) -> io::Result<()> {
     let mut all = secrets_in(dir);
@@ -123,15 +160,65 @@ pub fn save_secret_in(dir: &Path, id: &str, secret: &Secret) -> io::Result<()> {
         );
     }
     let text = serde_json::to_string(&all).map_err(io::Error::other)?;
-    write_private(&dir.join(SECRETS_FILE), text.as_bytes())
+    forget_known(dir);
+    let written = write_private(&dir.join(SECRETS_FILE), text.as_bytes());
+    forget_known(dir);
+    written
 }
 
-pub fn azuracast_key_in(dir: &Path) -> String {
-    fs::read_to_string(dir.join(AZURACAST_KEY_FILE)).map(|t| t.trim().to_string()).unwrap_or_default()
+/// The origin (`https://panel.example:8443`) a panel address stands for: the same server is always
+/// written the same way. `None` when the address is not one of a web page.
+pub fn origin_of(base: &str) -> Option<String> {
+    let text = base.trim();
+    let (scheme, rest) = match text.split_once("://") {
+        Some((s, r)) if s.eq_ignore_ascii_case("https") => ("https", r),
+        Some((s, r)) if s.eq_ignore_ascii_case("http") => ("http", r),
+        _ => return None,
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let hostport = authority.rsplit_once('@').map_or(authority, |(_, h)| h).to_ascii_lowercase();
+    let (host, port) = match hostport.rsplit_once(':') {
+        Some((h, p)) if !h.ends_with(':') && p.bytes().all(|b| b.is_ascii_digit()) && !p.is_empty() => {
+            (h.to_string(), Some(p.parse::<u16>().ok()?))
+        }
+        Some((_, p)) if p.is_empty() => return None,
+        _ => (hostport.clone(), None),
+    };
+    if host.is_empty() || host.contains(char::is_whitespace) {
+        return None;
+    }
+    let default = if scheme == "https" { 443 } else { 80 };
+    Some(match port.filter(|p| *p != default) {
+        Some(p) => format!("{scheme}://{host}:{p}"),
+        None => format!("{scheme}://{host}"),
+    })
 }
 
-/// Keeps the API key of AzuraCast; an empty one removes the file.
-pub fn save_azuracast_key_in(dir: &Path, key: &str) -> io::Result<()> {
+/// What the key file holds: the origin the key was saved for, then the key.
+fn key_parts(dir: &Path) -> Option<(String, String)> {
+    let text = fs::read_to_string(dir.join(AZURACAST_KEY_FILE)).ok()?;
+    let (origin, key) = text.split_once('\n')?;
+    let (origin, key) = (origin.trim(), key.trim());
+    (!origin.is_empty() && !key.is_empty()).then(|| (origin.to_string(), key.to_string()))
+}
+
+/// The API key of AzuraCast, only when it was saved for the server `base` is the address of. A key
+/// of an older version, kept without a server, is never given: it would go wherever it is asked.
+pub fn azuracast_key_in(dir: &Path, base: &str) -> String {
+    match (key_parts(dir), origin_of(base)) {
+        (Some((saved, key)), Some(asked)) if saved == asked => key,
+        _ => String::new(),
+    }
+}
+
+/// The server the kept key belongs to.
+pub fn azuracast_key_origin_in(dir: &Path) -> Option<String> {
+    key_parts(dir).map(|(origin, _)| origin)
+}
+
+/// Keeps the API key of AzuraCast with the server `base` is the address of; an empty one removes
+/// the file.
+pub fn save_azuracast_key_in(dir: &Path, base: &str, key: &str) -> io::Result<()> {
     let path = dir.join(AZURACAST_KEY_FILE);
     if key.trim().is_empty() {
         return match fs::remove_file(&path) {
@@ -139,7 +226,8 @@ pub fn save_azuracast_key_in(dir: &Path, key: &str) -> io::Result<()> {
             _ => Ok(()),
         };
     }
-    write_private(&path, key.trim().as_bytes())
+    let origin = origin_of(base).ok_or_else(|| io::Error::other("the address is not a web address"))?;
+    write_private(&path, format!("{origin}\n{}\n", key.trim()).as_bytes())
 }
 
 fn dir() -> PathBuf {
@@ -155,24 +243,29 @@ pub fn save(setup: &Setup) -> io::Result<()> {
 }
 
 pub fn secret(id: &str) -> Secret {
-    secret_in(&dir(), id)
+    secret_cached_in(&dir(), id)
 }
 
 pub fn save_secret(id: &str, secret: &Secret) -> io::Result<()> {
     save_secret_in(&dir(), id, secret)
 }
 
-pub fn azuracast_key() -> String {
-    azuracast_key_in(&dir())
+pub fn azuracast_key(base: &str) -> String {
+    azuracast_key_in(&dir(), base)
 }
 
-pub fn save_azuracast_key(key: &str) -> io::Result<()> {
-    save_azuracast_key_in(&dir(), key)
+pub fn save_azuracast_key(base: &str, key: &str) -> io::Result<()> {
+    save_azuracast_key_in(&dir(), base, key)
 }
 
-/// Whether a key is kept, without reading it.
+/// Whether a key is kept for a server, without reading it.
 pub fn azuracast_key_set() -> bool {
-    dir().join(AZURACAST_KEY_FILE).is_file()
+    azuracast_key_origin_in(&dir()).is_some()
+}
+
+/// Whether the key kept is the one of the server `base` is the address of.
+pub fn azuracast_key_fits(base: &str) -> bool {
+    azuracast_key_origin_in(&dir()).is_some_and(|saved| origin_of(base).is_some_and(|asked| saved == asked))
 }
 
 #[cfg(test)]
@@ -227,18 +320,84 @@ mod tests {
         assert_eq!(secret_in(dir.path(), "d2").password, "two");
     }
 
+    #[test]
+    fn the_passwords_are_read_again_only_when_the_file_changed() {
+        let dir = tempfile::tempdir().expect("dir");
+        let reads =
+            || READS.lock().unwrap_or_else(|e| e.into_inner()).iter().filter(|d| *d == dir.path()).count();
+        assert_eq!(secret_cached_in(dir.path(), "d1").password, "");
+        let first = reads();
+        for _ in 0..20 {
+            assert_eq!(secret_cached_in(dir.path(), "d1").password, "");
+        }
+        assert_eq!(reads(), first, "a file that is not there is not read again and again");
+        save_secret_in(dir.path(), "d1", &secret("one")).expect("save");
+        let after_save = reads();
+        for _ in 0..20 {
+            assert_eq!(secret_cached_in(dir.path(), "d1").password, "one");
+        }
+        assert_eq!(reads(), after_save + 1);
+        save_secret_in(dir.path(), "d1", &secret("two")).expect("save");
+        assert_eq!(secret_cached_in(dir.path(), "d1").password, "two");
+        save_secret_in(dir.path(), "d1", &Secret::default()).expect("remove");
+        assert_eq!(secret_cached_in(dir.path(), "d1").password, "");
+    }
+
     #[cfg(unix)]
     #[test]
     fn the_azuracast_key_is_kept_apart() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().expect("dir");
-        assert_eq!(azuracast_key_in(dir.path()), "");
-        save_azuracast_key_in(dir.path(), " abc:def \n").expect("save");
-        assert_eq!(azuracast_key_in(dir.path()), "abc:def");
+        let panel = "https://panel.example";
+        assert_eq!(azuracast_key_in(dir.path(), panel), "");
+        save_azuracast_key_in(dir.path(), panel, " abc:def \n").expect("save");
+        assert_eq!(azuracast_key_in(dir.path(), panel), "abc:def");
         let mode = fs::metadata(dir.path().join(AZURACAST_KEY_FILE)).expect("meta").permissions().mode();
         assert_eq!(mode & 0o777, 0o600);
-        save_azuracast_key_in(dir.path(), "").expect("remove");
-        assert_eq!(azuracast_key_in(dir.path()), "");
-        save_azuracast_key_in(dir.path(), "").expect("again");
+        save_azuracast_key_in(dir.path(), panel, "").expect("remove");
+        assert_eq!(azuracast_key_in(dir.path(), panel), "");
+        save_azuracast_key_in(dir.path(), panel, "").expect("again");
+    }
+
+    #[test]
+    fn the_azuracast_key_is_given_to_the_server_it_was_saved_for_only() {
+        let dir = tempfile::tempdir().expect("dir");
+        save_azuracast_key_in(dir.path(), "https://Panel.Example:443/dashboard", "secret-key").expect("save");
+        for same in ["https://panel.example", "https://panel.example/", "HTTPS://PANEL.EXAMPLE:443/api"] {
+            assert_eq!(azuracast_key_in(dir.path(), same), "secret-key", "{same}");
+        }
+        for other in [
+            "https://panel.example:8443",
+            "http://panel.example",
+            "https://other.example",
+            "https://panel.example.evil.example",
+            "https://user@evil.example",
+            "not an address",
+            "",
+        ] {
+            assert_eq!(azuracast_key_in(dir.path(), other), "", "{other}");
+        }
+        assert_eq!(azuracast_key_origin_in(dir.path()).as_deref(), Some("https://panel.example"));
+        assert!(save_azuracast_key_in(dir.path(), "panel.example", "k").is_err());
+        assert_eq!(azuracast_key_in(dir.path(), "https://panel.example"), "secret-key");
+    }
+
+    #[test]
+    fn a_key_of_an_older_version_has_no_server_and_goes_nowhere() {
+        let dir = tempfile::tempdir().expect("dir");
+        fs::write(dir.path().join(AZURACAST_KEY_FILE), "abc:def\n").expect("write");
+        assert_eq!(azuracast_key_in(dir.path(), "https://panel.example"), "");
+        assert_eq!(azuracast_key_origin_in(dir.path()), None);
+    }
+
+    #[test]
+    fn an_origin_is_written_the_same_way_for_the_same_server() {
+        assert_eq!(origin_of("https://a.example:443").as_deref(), Some("https://a.example"));
+        assert_eq!(origin_of("http://a.example:80/x").as_deref(), Some("http://a.example"));
+        assert_eq!(origin_of("http://a.example:8080").as_deref(), Some("http://a.example:8080"));
+        assert_eq!(origin_of("https://[::1]:8443/x").as_deref(), Some("https://[::1]:8443"));
+        assert_eq!(origin_of("https://"), None);
+        assert_eq!(origin_of("ftp://a.example"), None);
+        assert_eq!(origin_of("https://a.example:"), None);
     }
 }

@@ -1,11 +1,12 @@
 //! The encodes made by `ffmpeg`: sound goes in as raw float samples, the stream comes out.
 
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
 
@@ -214,6 +215,22 @@ pub fn encoders(ffmpeg: &Path) -> String {
         .unwrap_or_default()
 }
 
+/// The listing of `ffmpeg -encoders`, asked once per program: a check is made at each change of
+/// the settings, on the thread of the interface, and starting ffmpeg takes a moment. A listing that
+/// came back empty is not kept, so that a failure is tried again.
+pub fn encoders_of(ffmpeg: &Path) -> String {
+    static KNOWN: OnceLock<Mutex<HashMap<PathBuf, String>>> = OnceLock::new();
+    let known = KNOWN.get_or_init(Mutex::default);
+    if let Some(listing) = known.lock().unwrap_or_else(|e| e.into_inner()).get(ffmpeg) {
+        return listing.clone();
+    }
+    let listing = encoders(ffmpeg);
+    if !listing.trim().is_empty() {
+        known.lock().unwrap_or_else(|e| e.into_inner()).insert(ffmpeg.to_path_buf(), listing.clone());
+    }
+    listing
+}
+
 /// Whether an `ffmpeg -encoders` listing has the encoder.
 pub fn has_encoder(listing: &str, name: &str) -> bool {
     listing.lines().any(|l| l.split_whitespace().nth(1) == Some(name))
@@ -223,7 +240,7 @@ pub fn has_encoder(listing: &str, name: &str) -> bool {
 pub fn check(ffmpeg: Option<&Path>, codec: Codec) -> Result<(), String> {
     let Some(encoder) = codec.encoder() else { return Ok(()) };
     let ffmpeg = ffmpeg.ok_or_else(missing)?;
-    if has_encoder(&encoders(ffmpeg), encoder) {
+    if has_encoder(&encoders_of(ffmpeg), encoder) {
         Ok(())
     } else {
         Err(tr!(
@@ -377,6 +394,30 @@ mod tests {
         let mp3 = Format { channels: 6, ..Format::new(Codec::Mp3) };
         assert!(text(&mp3.args(6)).contains("-vn -ac 2"));
         assert_eq!(Codec::Wav.max_channels(), 256);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ffmpeg_is_asked_for_its_encoders_only_once() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().expect("dir");
+        let counter = dir.path().join("runs");
+        let program = dir.path().join("fake-ffmpeg");
+        std::fs::write(
+            &program,
+            format!("#!/bin/sh\necho run >> '{}'\necho ' A....D libmp3lame  MP3'\n", counter.display()),
+        )
+        .expect("script");
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("mode");
+        let mut tries = 0;
+        while check(Some(&program), Codec::Mp3).is_err() && tries < 20 {
+            tries += 1;
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(check(Some(&program), Codec::Mp3).is_ok());
+        assert!(check(Some(&program), Codec::Mp3).is_ok());
+        assert!(check(Some(&program), Codec::Opus).is_err());
+        assert_eq!(std::fs::read_to_string(&counter).expect("runs").lines().count(), 1);
     }
 
     #[test]

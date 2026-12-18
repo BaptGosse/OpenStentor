@@ -6,7 +6,7 @@
 //! [`detect`] asks the server, and [`classify`] reads its answer.
 
 use std::io::{Read, Write};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::Kind;
 use super::http;
@@ -137,11 +137,17 @@ pub fn classify(path: &str, code: u16, body: &str) -> Option<Kind> {
 /// The requests [`detect`] makes, in order.
 pub const PROBES: [&str; 3] = ["/status-json.xsl", "/statistics?json=1", "/7.html"];
 
-fn get(host: &str, port: u16, path: &str) -> Option<(u16, String)> {
-    let mut stream = session::connect(host, port, Duration::from_secs(4)).ok()?;
-    let timeout = Some(Duration::from_secs(4));
-    let _ = stream.set_read_timeout(timeout);
-    let _ = stream.set_write_timeout(timeout);
+/// How long [`detect`] takes at most, all its requests together.
+pub const DETECT_BUDGET: Duration = Duration::from_secs(8);
+const STEP: Duration = Duration::from_secs(4);
+
+fn get(host: &str, port: u16, path: &str, deadline: Instant) -> Option<(u16, String)> {
+    let left = || deadline.saturating_duration_since(Instant::now());
+    if left().is_zero() {
+        return None;
+    }
+    let mut stream = session::connect(host, port, left().min(STEP)).ok()?;
+    let _ = stream.set_write_timeout(Some(left().max(Duration::from_millis(1)).min(STEP)));
     let request = format!(
         "GET {path} HTTP/1.0\r\nHost: {}\r\nUser-Agent: Mozilla/5.0 ({})\r\n\r\n",
         http::host_header(host, port),
@@ -151,6 +157,11 @@ fn get(host: &str, port: u16, path: &str) -> Option<(u16, String)> {
     let mut answer = Vec::new();
     let mut chunk = [0u8; 4096];
     while answer.len() < 64 * 1024 {
+        let wait = left();
+        if wait.is_zero() {
+            break;
+        }
+        let _ = stream.set_read_timeout(Some(wait.min(STEP)));
         match stream.read(&mut chunk) {
             Ok(0) | Err(_) => break,
             Ok(n) => answer.extend_from_slice(&chunk[..n]),
@@ -160,10 +171,16 @@ fn get(host: &str, port: u16, path: &str) -> Option<(u16, String)> {
     Some((code, http::body_text(&answer)))
 }
 
-/// Asks the server on `host:port` what it is. Blocks for some seconds: call it on a thread.
+/// Asks the server on `host:port` what it is. Blocks for some seconds, [`DETECT_BUDGET`] at most:
+/// call it on a thread.
 pub fn detect(host: &str, port: u16) -> Option<Kind> {
+    detect_until(host, port, Instant::now() + DETECT_BUDGET)
+}
+
+/// Like [`detect`], with the moment by which every request must be over.
+pub fn detect_until(host: &str, port: u16, deadline: Instant) -> Option<Kind> {
     PROBES.iter().find_map(|path| {
-        let (code, body) = get(host, port, path)?;
+        let (code, body) = get(host, port, path, deadline)?;
         classify(path, code, &body)
     })
 }
@@ -241,6 +258,31 @@ mod tests {
     fn an_ipv6_host() {
         let f = server("icecast://[::1]:8000/live");
         assert_eq!((f.host.as_str(), f.port), ("::1", Some(8000)));
+    }
+
+    #[test]
+    fn a_server_that_drips_its_answer_is_given_up_on_at_the_deadline() {
+        use std::net::TcpListener;
+        let listener = TcpListener::bind(("127.0.0.1", 0)).expect("listener");
+        let port = listener.local_addr().expect("addr").port();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().take(3) {
+                let Ok(mut stream) = stream else { continue };
+                std::thread::spawn(move || {
+                    let _ = stream.write_all(b"HTTP/1.0 200 OK\r\n\r\n");
+                    for _ in 0..60 {
+                        std::thread::sleep(Duration::from_millis(100));
+                        if stream.write_all(b"x").is_err() {
+                            break;
+                        }
+                    }
+                });
+            }
+        });
+        let started = Instant::now();
+        assert_eq!(detect_until("127.0.0.1", port, started + Duration::from_millis(900)), None);
+        assert!(started.elapsed() < Duration::from_millis(2500), "{:?}", started.elapsed());
+        assert_eq!(detect_until("127.0.0.1", port, started), None);
     }
 
     #[test]

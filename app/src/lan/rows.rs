@@ -445,7 +445,11 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     );
     out.push(
         Row::field("vban.recv.from", tr!("Accept from these addresses"), &p.vban_recv_from)
-            .tip(tr!("Empty accepts only the address typed above."))
+            .tip(format!(
+                "{} {}",
+                tr!("Empty accepts only the address typed above."),
+                tr!("The address of a sender can be faked on a local network.")
+            ))
             .adv(),
     );
     out.push(Row::number("vban.recv.jitter", tr!("Buffer (ms)"), (5, 500), p.vban_jitter_ms as i32).adv());
@@ -562,17 +566,27 @@ pub fn change(p: &mut LanPrefs, secrets: &mut Secrets, key: &str, change: Change
         }
         ("http.name", Text(t)) => p.http_name = name(&t, tr!("The name"))?,
         ("http.description", Text(t)) => p.http_description = name(&t, tr!("The description"))?,
-        ("http.mdns", Text(t)) => p.http_mdns = name(&t, tr!("The name"))?,
+        ("http.mdns", Text(t)) => {
+            let text = name(&t, tr!("The name"))?;
+            if text.starts_with('-') {
+                return Err(tr!("The name cannot start with a dash"));
+            }
+            p.http_mdns = text;
+        }
         ("http.login", Switch(on)) => p.http_login = on,
         ("http.user", Text(t)) => {
-            secrets.user = name(&t, tr!("The user name"))?;
+            let user = name(&t, tr!("The user name"))?;
+            if user.contains(':') {
+                return Err(tr!("The user name cannot contain a colon"));
+            }
+            secrets.user = user;
             return Ok(true);
         }
         ("http.password", Text(t)) => {
             if !t.is_empty() && t.chars().count() < 8 {
                 return Err(tr!("The password is at least 8 characters"));
             }
-            secrets.set_password(&t);
+            secrets.set_password(&t).map_err(|e| e.to_string())?;
             return Ok(true);
         }
         ("http.allow", Text(t)) => {
@@ -783,6 +797,10 @@ mod tests {
         assert!(try_it("vban.name", Change::Text("a name that is far too long".into())).is_err());
         assert!(try_it("vban.recv.from", Change::Text("x".into())).is_err());
         assert!(try_it("http.password", Change::Text("short".into())).is_err());
+        assert!(try_it("http.mdns", Change::Text("-oops".into())).is_err());
+        assert!(try_it("http.mdns", Change::Text("Studio - main".into())).is_ok());
+        assert!(try_it("http.user", Change::Text("ana:b".into())).expect_err("colon").contains("colon"));
+        assert_eq!(try_it("http.user", Change::Text(" ana ".into())), Ok(true));
         assert!(try_it("nothing", Change::Press).is_err());
         assert!(try_it("http.setlist", Change::Text("main, fader-2".into())).is_ok());
         assert!(try_it("http.setlist", Change::Text("main, banana".into())).is_err());

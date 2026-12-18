@@ -209,19 +209,26 @@ pub fn pack(format: Format, samples: &[f32], out: &mut Vec<u8>) {
     }
 }
 
-/// Reads little-endian samples of `format`; a trailing partial sample is ignored.
+/// A sample that can be played: a number that is not finite is silence, and the rest is held
+/// between -1 and 1.
+pub fn sane(sample: f32) -> f32 {
+    if sample.is_finite() { sample.clamp(-1.0, 1.0) } else { 0.0 }
+}
+
+/// Reads little-endian samples of `format`; a trailing partial sample is ignored. Whatever the
+/// sender wrote, every sample comes out finite and between -1 and 1.
 pub fn unpack(format: Format, bytes: &[u8], out: &mut Vec<f32>) {
     let chunks = bytes.chunks_exact(format.bytes());
     out.reserve(chunks.len());
     for c in chunks {
-        out.push(match format {
+        out.push(sane(match format {
             Format::U8 => (f32::from(c[0]) - 128.0) / 128.0,
             Format::I16 => f32::from(i16::from_le_bytes([c[0], c[1]])) / 32_768.0,
             Format::I24 => (i32::from_le_bytes([0, c[0], c[1], c[2]]) >> 8) as f32 / 8_388_608.0,
             Format::I32 => (f64::from(i32::from_le_bytes([c[0], c[1], c[2], c[3]])) / 2_147_483_648.0) as f32,
             Format::F32 => f32::from_le_bytes([c[0], c[1], c[2], c[3]]),
             Format::F64 => f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]) as f32,
-        });
+        }));
     }
 }
 
@@ -406,6 +413,23 @@ mod tests {
         let mut out = Vec::new();
         pack(Format::U8, &[0.0, 1.0, -1.0], &mut out);
         assert_eq!(out, [128, 255, 1]);
+    }
+
+    #[test]
+    fn what_a_sender_writes_never_reaches_the_sound_unchecked() {
+        let mut out = Vec::new();
+        let floats: Vec<u8> = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 50.0, -50.0, 0.25]
+            .iter()
+            .flat_map(|s| s.to_le_bytes())
+            .collect();
+        unpack(Format::F32, &floats, &mut out);
+        assert_eq!(out, [0.0, 0.0, 0.0, 1.0, -1.0, 0.25]);
+        out.clear();
+        let doubles: Vec<u8> = [f64::NAN, 1e300, -1e300].iter().flat_map(|s| s.to_le_bytes()).collect();
+        unpack(Format::F64, &doubles, &mut out);
+        assert_eq!(out, [0.0, 1.0, -1.0]);
+        assert_eq!(sane(f32::NAN), 0.0);
+        assert_eq!(sane(0.5), 0.5);
     }
 
     #[test]

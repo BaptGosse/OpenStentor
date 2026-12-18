@@ -9,7 +9,7 @@ use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use super::model::{MOST_MIXES, Mix, Strip, clean_name};
-use crate::lan::bus::{source_from_slug, source_slug};
+use crate::lan::bus::{MOST_MIX_ID, source_from_slug, source_slug};
 use crate::portable;
 
 pub const FILE: &str = "software-mixes.json";
@@ -86,7 +86,11 @@ impl Saved {
             .into_iter()
             .filter_map(|entry| {
                 let name = clean_name(&entry.name);
-                if name.is_empty() || seen.contains(&entry.id) {
+                if name.is_empty()
+                    || entry.id == 0
+                    || entry.id > MOST_MIX_ID
+                    || seen.contains(&entry.id)
+                {
                     return None;
                 }
                 seen.push(entry.id);
@@ -227,7 +231,10 @@ mod tests {
                     { "source": "fader-1" },
                     { "source": "nonsense" } ] },
                 { "id": 2, "name": "Same id" },
-                { "id": 3, "name": "   " } ] }"#,
+                { "id": 3, "name": "   " },
+                { "id": 0, "name": "Zero" },
+                { "id": 4096, "name": "Too high" },
+                { "id": 65535, "name": "Far too high" } ] }"#,
         )
         .expect("write");
         let (_, list) = Store::in_folder(dir.path());

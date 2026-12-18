@@ -241,6 +241,19 @@ The application is the one of 0.4.0. This version adds the systems whose trial h
 
 ### Fixed
 
+- Review of the network code. The HTTP and RTSP servers answer only the addresses of the allow-list, or the local network
+  (and the 100.64.0.0/10 block of Tailscale) when there is none; taking access away cuts the listeners and RTSP sessions
+  at once; failed tries are counted for each address, with a waiting time that grows, and RTSP closes after a refusal or
+  three 401; a slow RTSP client is dropped instead of holding back the others. The password is kept as a salted hash (an
+  older one is asked for again) and the user name cannot contain a colon. The HTTP stream accepts HTTP/1.0 and HEAD. The
+  announced packet time is the real one. Mix ids stay in range. VBAN samples are held between -1 and 1. The name given to
+  `avahi-publish-service` cannot pass for an option. Turning NDI off no longer waits for GStreamer; NDI detection, the list of
+  ffmpeg encoders and the lookup of a destination name no longer block the window. The AzuraCast key goes only to the
+  server it was saved for and never in clear to a remote one; an endless radio answer is cut at 8 KiB; address detection
+  has one 8 second budget; the passwords file is not read every 300 ms. The network no longer sees the address of a radio
+  server (a destination is "Destination N" or its name), a paired phone cannot subscribe to the `obs`, `lan` and `mixes`
+  topics and must tap twice to go on air. Programs are no longer searched in empty or relative entries of `PATH`.
+
 - The progress page of the MSI no longer cuts the foot of the line "Status: Creating shortcuts".
 
 ## [0.3.0] - 2026-12-17

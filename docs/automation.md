@@ -416,6 +416,13 @@ choice, and it leaves `bridge_listen` and the WebSocket on `127.0.0.1` for every
   `not_allowed`. The requests go through the same code as
   the other bridges, so the same guards apply (a physical fader's level is refused, a recorder command needs
   the right state, two consoles need a name for what cannot be taken back).
+- **Events.** `events.subscribe` from a paired phone may name the topics `connection`, `channel`, `pad`, `bank`,
+  `recorder`, `meters` and `streaming`; `obs`, `lan` and `mixes` are refused with `not_allowed`.
+- **Going on air.** The "On air" key of the page asks for a second tap within 4 seconds before it starts the stream (it
+  says "Tap again to go on air"); stopping takes one tap.
+- **Names.** A caller that is not on the local socket (the phone, the WebSocket from another computer) sees each radio
+  destination by the name given in Settings or "Destination N", never by the address of its server, in answers and in
+  `streaming` events; it can name a destination by its number, that name or `dN`, not by its address.
 - **Origin.** The page and its WebSocket accept only their own origin, and the page is only served to a request
   that names this computer by an IP address, `localhost`, a name without dots or ending in `.local`, so that a
   web page of the internet cannot reach it through a rebinding of its name.

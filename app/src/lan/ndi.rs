@@ -8,11 +8,11 @@
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use openstentor_device::platform;
 use openstentor_i18n::tr;
@@ -179,7 +179,6 @@ pub fn launch_args(mode: Mode, name: &str, channels: usize) -> Vec<OsString> {
 /// A running `gst-launch-1.0`, fed with the sound of a subscription. It stops when dropped.
 pub struct Sender {
     stop: Arc<AtomicBool>,
-    stdin: Arc<Mutex<Option<ChildStdin>>>,
     child: Child,
     problem: Arc<Mutex<Option<String>>>,
 }
@@ -203,7 +202,6 @@ impl Sender {
             ));
         };
         let stop = Arc::new(AtomicBool::new(false));
-        let stdin = Arc::new(Mutex::new(Some(stdin)));
         let problem = Arc::new(Mutex::new(None));
         let last = Arc::new(Mutex::new(String::new()));
         let line = last.clone();
@@ -215,7 +213,8 @@ impl Sender {
                 }
             }
         });
-        let (flag, pipe, tell) = (stop.clone(), stdin.clone(), problem.clone());
+        let (flag, tell) = (stop.clone(), problem.clone());
+        let mut stdin = stdin;
         thread::spawn(move || {
             let mut bytes = Vec::new();
             while !flag.load(Ordering::Relaxed) {
@@ -223,9 +222,7 @@ impl Sender {
                     Ok(chunk) => {
                         bytes.clear();
                         bytes.extend(chunk.iter().flat_map(|s| s.to_le_bytes()));
-                        let mut pipe = pipe.lock().unwrap_or_else(|e| e.into_inner());
-                        let Some(out) = pipe.as_mut() else { break };
-                        if out.write_all(&bytes).is_err() {
+                        if stdin.write_all(&bytes).is_err() {
                             break;
                         }
                     }
@@ -239,7 +236,7 @@ impl Sender {
                 *tell.lock().unwrap_or_else(|e| e.into_inner()) = Some(stopped(&detail));
             }
         });
-        Ok(Sender { stop, stdin, child, problem })
+        Ok(Sender { stop, child, problem })
     }
 
     /// What went wrong, once the sound or the NDI sink has stopped by itself.
@@ -257,14 +254,6 @@ pub fn stopped(detail: &str) -> String {
 impl Drop for Sender {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
-        drop(self.stdin.lock().unwrap_or_else(|e| e.into_inner()).take());
-        let until = Instant::now() + Duration::from_millis(500);
-        while Instant::now() < until {
-            if matches!(self.child.try_wait(), Ok(Some(_))) {
-                return;
-            }
-            thread::sleep(Duration::from_millis(25));
-        }
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
@@ -273,6 +262,7 @@ impl Drop for Sender {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
 
     fn text(args: &[OsString]) -> String {
         args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ")
@@ -361,6 +351,21 @@ mod tests {
         let args = launch_args(Mode::Direct, "a\" ! filesrc location=/etc/passwd", 2);
         assert!(!text(&args).contains('"') && !text(&args).contains("a !"));
         assert_eq!(args.iter().filter(|a| a.to_string_lossy().starts_with("ndi-name=")).count(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn turning_ndi_off_does_not_wait_for_a_program_that_stopped_reading() {
+        use crate::lan::bus::tests::Fake;
+        use crate::lan::bus::{Bus, ChannelSet};
+        use std::sync::atomic::AtomicUsize;
+        let bus = Bus::new(ChannelSet::main(), Arc::new(Fake { opened: AtomicUsize::new(0) }));
+        let sub = bus.subscribe().expect("subscription");
+        let sender = Sender::start(Path::new("/bin/sleep"), vec!["30".into()], sub).expect("started");
+        thread::sleep(Duration::from_millis(1500));
+        let start = Instant::now();
+        drop(sender);
+        assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
     }
 
     #[test]

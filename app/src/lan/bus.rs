@@ -31,9 +31,12 @@ pub struct ChannelSet(pub Vec<Source>);
 /// Channels from here up stand for the software mixes: `Unknown(SOFT_BASE + id)`.
 pub const SOFT_BASE: u16 = 0xF000;
 
-/// The source that stands for the software mix `id`.
+/// The highest id a software mix can have.
+pub const MOST_MIX_ID: u16 = 0x0FFF;
+
+/// The source that stands for the software mix `id`; an id out of range stops at the last one.
 pub fn mix_source(id: u16) -> Source {
-    Source::Unknown(SOFT_BASE + id)
+    Source::Unknown(SOFT_BASE + id.min(MOST_MIX_ID))
 }
 
 /// The software mix a source stands for.
@@ -82,7 +85,7 @@ pub fn source_from_slug(slug: &str) -> Option<Source> {
             } else if let Some(n) = number("input-") {
                 Source::Combo(u8::try_from(n).ok()?)
             } else if let Some(n) = number("mix-") {
-                mix_source(n.min(0x0FFF))
+                mix_source(n.min(MOST_MIX_ID))
             } else {
                 Source::Unknown(number("channel-").filter(|n| *n < SOFT_BASE)?)
             }
@@ -478,5 +481,13 @@ pub mod tests {
         assert_eq!(mix_id(mix_source(3)), Some(3));
         assert_eq!(mix_id(Source::Fader(1)), None);
         assert_eq!(source_from_slug("channel-61441"), None);
+    }
+
+    #[test]
+    fn a_mix_id_out_of_range_stops_at_the_last_one_and_never_wraps() {
+        assert_eq!(mix_source(MOST_MIX_ID), Source::Unknown(0xFFFF));
+        assert_eq!(mix_source(u16::MAX), mix_source(MOST_MIX_ID));
+        assert_eq!(mix_id(mix_source(u16::MAX)), Some(MOST_MIX_ID));
+        assert_eq!(source_from_slug("mix-65535"), Some(mix_source(MOST_MIX_ID)));
     }
 }

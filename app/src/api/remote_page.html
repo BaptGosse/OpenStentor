@@ -118,7 +118,7 @@ const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const KEY="openstentor-remote-token";
 let token=null;try{token=localStorage.getItem(KEY)}catch(e){}
 let ws=null,open=false,nextId=1,pending=new Map(),retry=0,everOpen=false,failures=0;
-let state=null,channels=[],recorder=null,air=null,recAt=0,refreshTimer=0,liveTimer=0;
+let state=null,channels=[],recorder=null,air=null,recAt=0,refreshTimer=0,liveTimer=0,airArmed=false,airTimer=0;
 const dragging=new Set(),held=new Map();
 
 function text(){
@@ -251,8 +251,14 @@ function drawAir(){
   $("air").classList.toggle("on",on);
   $("airTitle").textContent=S.onAir;
   $("airState").textContent=air.state||"";
-  $("airBtn").textContent=on?S.stop:S.start;
+  $("airBtn").textContent=on?S.stop:airArmed?S.confirmAir:S.start;
   $("airBtn").setAttribute("aria-pressed",on?"true":"false");
+}
+function disarmAir(){airArmed=false;clearTimeout(airTimer);drawAir()}
+function airPressed(){
+  if(air&&air.running){disarmAir();act("streaming.stop");return}
+  if(!airArmed){airArmed=true;airTimer=setTimeout(disarmAir,4000);drawAir();return}
+  disarmAir();act("streaming.start");
 }
 
 function label(c){return c.title||c.name||c.label}
@@ -376,7 +382,7 @@ $("unpair").onclick=forget;
 $("recStart").onclick=()=>act("recorder.start");
 $("recStop").onclick=()=>act("recorder.stop");
 $("recMark").onclick=()=>act("recorder.marker");
-$("airBtn").onclick=()=>act(air&&air.running?"streaming.stop":"streaming.start");
+$("airBtn").onclick=airPressed;
 $("bankPrev").onclick=()=>act("bank.step",{step:-1});
 $("bankNext").onclick=()=>act("bank.step",{step:1});
 text();start();

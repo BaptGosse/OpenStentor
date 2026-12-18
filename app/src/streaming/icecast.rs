@@ -59,8 +59,16 @@ pub fn request(destination: &Destination, secret: &Secret, method: Method) -> Ve
     text.into_bytes()
 }
 
-/// What an answer means.
+/// What an answer means. An answer that is still not decided after [`MAX_ANSWER`] bytes is
+/// garbled: a server cannot make the source keep reading, and rescanning, forever.
 pub fn judge(answer: &[u8]) -> Progress {
+    match decide(answer) {
+        Progress::Need if answer.len() > MAX_ANSWER => Progress::Failed(Failure::Garbled),
+        progress => progress,
+    }
+}
+
+fn decide(answer: &[u8]) -> Progress {
     let Some(status) = http::status_line(answer) else {
         return if answer.len() > MAX_ANSWER || answer.contains(&b'\n') {
             Progress::Failed(Failure::Garbled)
@@ -252,6 +260,26 @@ mod tests {
         );
         assert_eq!(judge(b"HTTP/1.1 200"), Progress::Need);
         assert_eq!(judge(b"garbage\r\n"), Progress::Failed(Failure::Garbled));
+    }
+
+    #[test]
+    fn an_answer_that_never_ends_is_garbled_once_it_is_too_long() {
+        let mut head = b"HTTP/1.0 403 Forbidden\r\nX-Pad: ".to_vec();
+        assert_eq!(judge(&head), Progress::Need);
+        head.resize(MAX_ANSWER, b'a');
+        assert_eq!(judge(&head), Progress::Need);
+        head.push(b'a');
+        assert_eq!(judge(&head), Progress::Failed(Failure::Garbled));
+        assert_eq!(judge(&vec![b'x'; MAX_ANSWER + 1]), Progress::Failed(Failure::Garbled));
+        let mut open = Icecast.exchange(&destination(), &secret(), 0);
+        let mut result = Progress::Need;
+        let mut chunks = 0;
+        while result == Progress::Need && chunks < 100 {
+            result = open.feed(&[b'a'; 1024]);
+            chunks += 1;
+        }
+        assert_eq!(result, Progress::Failed(Failure::Garbled));
+        assert!(chunks <= MAX_ANSWER / 1024 + 1);
     }
 
     #[test]
