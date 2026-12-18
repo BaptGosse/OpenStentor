@@ -1781,16 +1781,18 @@ msgid "{}, plays while pressed"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Next bank"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Previous bank"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/pads/tiles.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Bank {}"
 msgstr ""
 
@@ -3009,6 +3011,16 @@ msgid "Save the sound of this pad to this computer, whole or cut at its limits."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Presentation"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/editor.slint
+msgid "Show the pads of the bank alone, as big as the window allows, to play them from a touch screen or a second screen. Escape leaves it."
+msgstr ""
+
+#: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Board"
 msgstr ""
@@ -3339,6 +3351,22 @@ msgstr ""
 #: app/src/pages/channels/render.rs
 #, rust-format
 msgid "On"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Exit full screen"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Full screen"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave the presentation"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/record.slint

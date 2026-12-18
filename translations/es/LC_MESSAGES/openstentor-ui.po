@@ -1782,16 +1782,18 @@ msgid "{}, plays while pressed"
 msgstr "{}, suena mientras se mantiene pulsado"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Next bank"
 msgstr "Banco siguiente"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Previous bank"
 msgstr "Banco anterior"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/pads/tiles.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Bank {}"
 msgstr "Banco {}"
 
@@ -3010,6 +3012,16 @@ msgid "Save the sound of this pad to this computer, whole or cut at its limits."
 msgstr "Guarda el sonido de este pad en este PC, entero o cortado en sus límites."
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Presentation"
+msgstr "Presentación"
+
+#: crates/ui/ui/pages/pads/editor.slint
+msgid "Show the pads of the bank alone, as big as the window allows, to play them from a touch screen or a second screen. Escape leaves it."
+msgstr "Muestra solo los pads del banco, tan grandes como permita la ventana, para tocarlos desde una pantalla táctil o una segunda pantalla. Esc sale."
+
+#: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Board"
 msgstr "Tablero"
@@ -3341,6 +3353,22 @@ msgstr "por confirmar"
 #, rust-format
 msgid "On"
 msgstr "Activado"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Exit full screen"
+msgstr "Salir de pantalla completa"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Full screen"
+msgstr "Pantalla completa"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave"
+msgstr "Salir"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave the presentation"
+msgstr "Salir de la presentación"
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/wave.slint

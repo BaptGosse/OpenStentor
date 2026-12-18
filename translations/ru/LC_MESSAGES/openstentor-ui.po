@@ -1782,16 +1782,18 @@ msgid "{}, plays while pressed"
 msgstr "{}, играет, пока нажат"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Next bank"
 msgstr "Следующий банк"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Previous bank"
 msgstr "Предыдущий банк"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/pads/tiles.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Bank {}"
 msgstr "Банк {}"
 
@@ -3015,6 +3017,16 @@ msgid "Save the sound of this pad to this computer, whole or cut at its limits."
 msgstr "Сохранить звук этого пэда на этот компьютер целиком или обрезав по границам."
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Presentation"
+msgstr "Показ"
+
+#: crates/ui/ui/pages/pads/editor.slint
+msgid "Show the pads of the bank alone, as big as the window allows, to play them from a touch screen or a second screen. Escape leaves it."
+msgstr "Показывает только пэды банка, как можно крупнее, чтобы играть с сенсорного или второго экрана. Esc закрывает показ."
+
+#: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Board"
 msgstr "Набор"
@@ -3346,6 +3358,22 @@ msgstr "требует проверки"
 #, rust-format
 msgid "On"
 msgstr "Вкл."
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Exit full screen"
+msgstr "Выйти из полноэкранного режима"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Full screen"
+msgstr "Во весь экран"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave"
+msgstr "Выйти"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave the presentation"
+msgstr "Закрыть показ"
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/wave.slint

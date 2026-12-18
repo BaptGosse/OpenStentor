@@ -1782,16 +1782,18 @@ msgid "{}, plays while pressed"
 msgstr "{}，按住时播放"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Next bank"
 msgstr "下一组"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Previous bank"
 msgstr "上一组"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/pads/tiles.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Bank {}"
 msgstr "第 {} 组"
 
@@ -3005,6 +3007,16 @@ msgid "Save the sound of this pad to this computer, whole or cut at its limits."
 msgstr "把这个音效垫的声音保存到这台电脑，完整保存，或按起止点裁剪后保存。"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Presentation"
+msgstr "演示"
+
+#: crates/ui/ui/pages/pads/editor.slint
+msgid "Show the pads of the bank alone, as big as the window allows, to play them from a touch screen or a second screen. Escape leaves it."
+msgstr "只显示当前组的音效垫，尽可能占满窗口，便于在触摸屏或第二块屏幕上演奏。按 Esc 退出。"
+
+#: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Board"
 msgstr "音效板"
@@ -3336,6 +3348,22 @@ msgstr "待确认"
 #, rust-format
 msgid "On"
 msgstr "开"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Exit full screen"
+msgstr "退出全屏"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Full screen"
+msgstr "全屏"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave"
+msgstr "退出"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave the presentation"
+msgstr "退出演示"
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/wave.slint

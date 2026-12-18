@@ -11,6 +11,8 @@ export component PadFace inherits LitKey {
     in property <bool> selected;
     in property <bool> target;
     in property <bool> lifted;
+    /// Scale of the name, the speaker and the bar, for a tile shown larger than the board's.
+    in property <float> zoom: 1;
     property <color> ink: Theme.ink-on(root.pad.colour);
     property <bool> playing: root.pad.present && root.pad.active;
     u: self.width / 84;
@@ -24,7 +26,7 @@ export component PadFace inherits LitKey {
     accessible-checked: root.selected;
 
     property <length> name-room: root.width - (root.width * 0.085 + 3px) - 8px;
-    property <length> name-size: root.width < 100px ? 14px : 17px;
+    property <length> name-size: (root.width < 100px ? 14px : 17px) * root.zoom;
     word := Text {
         visible: false;
         text: root.pad.word;
@@ -71,23 +73,23 @@ export component PadFace inherits LitKey {
         x: parent.width - self.width - 9px;
         y: 9px;
         glyph: Icons.speaker;
-        size: 16px;
+        size: 16px * root.zoom;
         tint: root.ink;
     }
     if root.playing: Rectangle {
         x: 7px;
-        y: parent.height - 10px;
-        height: 4px;
+        y: parent.height - 10px * root.zoom;
+        height: 4px * root.zoom;
         width: parent.width - 14px;
-        border-radius: 2px;
+        border-radius: 2px * root.zoom;
         background: root.ink.with-alpha(0.3);
     }
     if root.playing: Rectangle {
         x: 7px;
-        y: parent.height - 10px;
-        height: 4px;
+        y: parent.height - 10px * root.zoom;
+        height: 4px * root.zoom;
         width: (parent.width - 14px) * clamp(root.pad.progress, 0, 1);
-        border-radius: 2px;
+        border-radius: 2px * root.zoom;
         background: root.ink;
     }
     if root.target && root.pad.present: Rectangle {

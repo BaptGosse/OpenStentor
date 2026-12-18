@@ -2,6 +2,7 @@ import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, N
 import { UnderTest, Keyboard } from "../state.slint";
 import { PadsPage, PadsComputer, PadInfo, PadConfirm, BoardStep, Soundboard, SoundTile } from "pads/model.slint";
 import { PadBoard } from "pads/tiles.slint";
+import { PadsPresentation } from "pads/presentation.slint";
 import { PadTitle, PadActions, OtherEditor, EmptyEditor, FitHeading } from "pads/editor.slint";
 import { TrimEditor } from "pads/trim.slint";
 import { LibraryPanel } from "pads/library.slint";
@@ -10,7 +11,7 @@ import { SessionPanel, WaitingTray } from "pads/session.slint";
 import { ImportDialog, UnusedDialog } from "pads/board.slint";
 import { SoundboardView } from "pads/soundboard.slint";
 
-export { PadsPage, PadsComputer, PadInfo, PadConfirm, Soundboard, SoundTile }
+export { PadsPage, PadsComputer, PadInfo, PadConfirm, Soundboard, SoundTile, PadsPresentation }
 
 export component PadsView inherits Rectangle {
     property <int> selected-index: PadsPage.selected-slot < 0 ? -1 : PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot;
@@ -41,11 +42,17 @@ export component PadsView inherits Rectangle {
     property <bool> can-record: root.selected-index >= 0 && (root.sound-open || root.empty-open);
     property <string> shown-name: root.selected-pad.present ? (root.selected-pad.name == "" ? @tr("Untitled") : root.selected-pad.name) : @tr("Empty pad");
     property <length> title-need: root.plain && root.selected-index >= 0 ? (Ui.compact ? 54px : 66px) + 4px + min(name-probe.preferred-width, root.selected-pad.present ? 150px : 260px) + (root.selected-pad.present ? 84px : 0px) : 200px;
-    property <length> actions-full: 65px + add-probe.preferred-width + (root.can-record ? 65px + record-probe.preferred-width + Theme.s2 : 0px) + (root.plain && root.sound-open && root.selected-pad.file-path != "" ? 65px + save-probe.preferred-width + Theme.s2 : 0px) + Theme.s2 + 36px + board-probe.preferred-width;
+    property <length> actions-full: 65px + add-probe.preferred-width + (root.can-record ? 65px + record-probe.preferred-width + Theme.s2 : 0px) + (root.plain && root.sound-open && root.selected-pad.file-path != "" ? 65px + save-probe.preferred-width + Theme.s2 : 0px) + Theme.s2 + 65px + present-probe.preferred-width + Theme.s2 + 36px + board-probe.preferred-width;
     property <length> column-width: root.width - root.side - root.edge - board.width - (Ui.compact ? 36px : 42px);
     property <bool> iconic-actions: Ui.compact || root.actions-full + root.title-need + Theme.s4 > root.column-width;
     property <bool> sound-copied: PadsPage.wave-pad == root.selected-index && PadsPage.wave-state == 2;
     changed selected-index => { root.colour-open = false; }
+    property <bool> presenting: PadsPage.presenting;
+    changed presenting => {
+        if !root.presenting && !Soundboard.open {
+            keys.focus();
+        }
+    }
     property <int> colour-origin;
     changed colour-open => {
         if root.colour-open {
@@ -354,6 +361,12 @@ export component PadsView inherits Rectangle {
                     save-probe := Text {
                         visible: false;
                         text: @tr("Save sound");
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
+                    }
+                    present-probe := Text {
+                        visible: false;
+                        text: @tr("Presentation");
                         font-size: Theme.text-body;
                         font-weight: Theme.bold;
                     }

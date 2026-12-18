@@ -134,6 +134,10 @@ export global PadsPage {
     in-out property <int> console-bank: -1;
     in-out property <int> bank: 0;
     in-out property <int> selected-slot: -1;
+    /// The presentation mode is shown: the pads of the bank alone, over the whole window.
+    in-out property <bool> presenting: false;
+    /// The window is asked to fill the screen while presenting.
+    in-out property <bool> full-screen: false;
     in property <[int]> grid-slots: [0, 4, 1, 5, 2, 6, 3, 7];
     out property <int> bank-count: 8;
     in property <int> pads-per-bank: 8;

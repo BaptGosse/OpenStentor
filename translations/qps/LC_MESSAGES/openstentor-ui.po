@@ -1782,16 +1782,18 @@ msgid "{}, plays while pressed"
 msgstr "[{}, pláýš whílé préššéd ñöñöé ñö]"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Next bank"
 msgstr "[Ñéxt báñk ñöñöé ñ]"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Previous bank"
 msgstr "[Prévíöüš báñk ñöñöé]"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/pads/tiles.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Bank {}"
 msgstr "[Báñk {} ñöñ]"
 
@@ -3010,6 +3012,16 @@ msgid "Save the sound of this pad to this computer, whole or cut at its limits."
 msgstr "[Šávé thé šöüñd öf thíš pád tö thíš çömpütér, whölé ör çüt át ítš límítš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Presentation"
+msgstr "[Préšéñtátíöñ ñöñöé]"
+
+#: crates/ui/ui/pages/pads/editor.slint
+msgid "Show the pads of the bank alone, as big as the window allows, to play them from a touch screen or a second screen. Escape leaves it."
+msgstr "[Šhöw thé pádš öf thé báñk álöñé, áš bíg áš thé wíñdöw állöwš, tö pláý thém fröm á töüçh šçrééñ ör á šéçöñd šçrééñ. Éšçápé léávéš ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñ]"
+
+#: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Board"
 msgstr "[Böárd ñöñö]"
@@ -3341,6 +3353,22 @@ msgstr "[tö bé çöñfírméd ñöñöé]"
 #, rust-format
 msgid "On"
 msgstr "[Öñ ñö]"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Exit full screen"
+msgstr "[Éxít füll šçrééñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Full screen"
+msgstr "[Füll šçrééñ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave"
+msgstr "[Léávé ñöñö]"
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave the presentation"
+msgstr "[Léávé thé préšéñtátíöñ ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/wave.slint

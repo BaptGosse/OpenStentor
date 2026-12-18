@@ -57,6 +57,18 @@ export component PadActions inherits HorizontalLayout {
     }
     VerticalLayout {
         alignment: center;
+        Button {
+            text: root.iconic ? "" : @tr("Presentation");
+            icon: Icons.pads;
+            label: @tr("Presentation");
+            cut-text: root.iconic ? @tr("Presentation") : "";
+            height: Ui.compact ? Theme.control-compact : Theme.control;
+            tip: @tr("Show the pads of the bank alone, as big as the window allows, to play them from a touch screen or a second screen. Escape leaves it.");
+            clicked => { PadsPage.presenting = true; }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
         board := Button {
             text: root.iconic ? "" : @tr("Board");
             icon: root.iconic ? Icons.more : Icons.none;
