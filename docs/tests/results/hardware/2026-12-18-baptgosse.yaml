@@ -33,3 +33,6 @@ results:
   - id: E17-08
     result: failed
     note: "OpenStentor 0.4.1, 47 minutes after start: PSS 163 MB (72 MB its own, 89 MB shared libraries and fonts), 0.7 % of one core. The processor is fine; the memory is above the aim."
+  - id: E13-35
+    result: passed
+    note: "Started, marker dropped after 3 s, stopped after 5 s: Recording 10 appeared on the SD card, 00:06 long. `record status` and `watch` said elapsed 00:00 during the recording. Whether the marker is in the file was not checked."
