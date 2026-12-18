@@ -462,7 +462,7 @@ export component GuideView inherits Rectangle {
     accessible-label: @tr("Setup guide");
     TouchArea { }
 
-    FocusScope {
+    guide-scope := FocusScope {
         focus-on-tab-navigation: false;
         init => {
             self.focus();
@@ -478,6 +478,7 @@ export component GuideView inherits Rectangle {
         guard-first := FocusScope {
             width: 0px;
             height: 0px;
+            focus-on-tab-navigation: !guide-scope.has-focus;
             accessible-role: groupbox;
             accessible-label: @tr("Setup guide");
             focus-gained(reason) => {

@@ -56,7 +56,7 @@ without a command. `--demo` and `--screenshot` are light without `--theme`, what
 only when it could not look (no network, the site did not answer, an answer that cannot be read). It sends one request to
 `https://openstentor.baptgosse.eu/version.json` with the user agent `OpenStentor` and nothing else, and never downloads or installs
 anything. With `--json` it prints `{"current", "latest", "newer", "install"}`, where `install` is `package-manager` when the program
-comes from a package of the system (the next version then arrives with the system) and `download` otherwise. With `--demo` the look is
+comes from one of our repositories (the next version then arrives with the system) and `download` otherwise. With `--demo` the look is
 simulated and never uses the network: `--state update=new` (also `latest`, `package`, `offline`, `no-answer`, `unreadable`) says what it finds.
 
 Install completions and the manual page, for example:

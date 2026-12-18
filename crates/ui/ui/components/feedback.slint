@@ -55,6 +55,7 @@ export component Dialog inherits Rectangle {
             guard-first := FocusScope {
                 width: 0px;
                 height: 0px;
+                focus-on-tab-navigation: !scope.has-focus;
                 accessible-role: groupbox;
                 accessible-label: root.title;
                 accessible-description: root.message;

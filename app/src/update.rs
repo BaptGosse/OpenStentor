@@ -46,8 +46,13 @@ const REPOSITORIES: [&str; 7] = [
 ];
 const MOST_NUMBERS: usize = 4;
 const MOST_DIGITS: usize = 9;
-/// The version a simulated look finds.
-pub const SIMULATED: &str = "0.5.0";
+/// The version a simulated look finds: the next minor version after this one.
+pub fn simulated() -> String {
+    let mut numbers = env!("CARGO_PKG_VERSION").split('.').map(|n| n.parse::<u64>().unwrap_or(0));
+    let major = numbers.next().unwrap_or(0);
+    let minor = numbers.next().unwrap_or(0);
+    format!("{major}.{}.0", minor + 1)
+}
 
 /// A version made of plain numbers separated by dots, compared as numbers: `0.10.0` is newer than
 /// `0.9.0`, and `1.2` is the same as `1.2.0`.
@@ -122,9 +127,10 @@ pub enum Install {
 }
 
 impl Install {
-    /// Whether a package manager of the system brings the next version.
+    /// Whether a package manager of the system brings the next version. Nix does not: the flake of
+    /// OpenStentor moves only when the person updates it.
     pub fn managed(self) -> bool {
-        !matches!(self, Install::Own | Install::Flatpak)
+        matches!(self, Install::System | Install::Snap | Install::Homebrew)
     }
 
     /// Whether the program may reach the site at all.
@@ -133,15 +139,20 @@ impl Install {
     }
 
     /// How this run was installed. `variable` reads the environment and `exists` the file system. The
-    /// revision of a snap installed from its file starts with an `x`.
+    /// variables of a snap or an AppImage count only when the program runs from inside it, since a
+    /// program started from a snap terminal inherits them. The revision of a snap installed from its
+    /// file starts with an `x`.
     pub fn of(
         program: &Path,
         variable: impl Fn(&str) -> Option<String>,
         exists: impl Fn(&str) -> bool,
     ) -> Install {
-        if variable("APPIMAGE").is_some() {
+        let inside = |name: &str| {
+            variable(name).is_some_and(|folder| !folder.is_empty() && program.starts_with(folder))
+        };
+        if variable("APPIMAGE").is_some() && inside("APPDIR") {
             Install::Own
-        } else if variable("SNAP").is_some() {
+        } else if inside("SNAP") {
             if variable("SNAP_REVISION").is_some_and(|r| r.starts_with('x')) {
                 Install::Own
             } else {
@@ -261,7 +272,7 @@ fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
         .https_only(true)
-        .max_redirects(2)
+        .max_redirects(0)
         .user_agent(AGENT)
         .tls_config(tls)
         .build()
@@ -349,8 +360,8 @@ impl Simulation {
     pub fn look(self) -> (Result<Verdict, Failure>, Install) {
         let current = env!("CARGO_PKG_VERSION");
         let found = |newer: bool| -> Result<Verdict, Failure> {
-            let latest = if newer { SIMULATED } else { current };
-            Ok(Verdict { current: current.to_string(), latest: latest.to_string(), newer })
+            let latest = if newer { simulated() } else { current.to_string() };
+            Ok(Verdict { current: current.to_string(), latest, newer })
         };
         match self {
             Simulation::Latest => (found(false), Install::Own),
@@ -550,8 +561,9 @@ mod tests {
             assert_eq!(how_with("/usr/bin/openstentor", &[], &[file]), Install::System);
         }
         let snap = "/snap/openstentor/x1/bin/openstentor";
-        assert_eq!(how_with(snap, &["SNAP", "SNAP_REVISION=x1"], &[]), Install::Own);
-        assert_eq!(how_with(snap, &["SNAP", "SNAP_REVISION=12"], &[]), Install::Snap);
+        assert_eq!(how_with(snap, &["SNAP=/snap/openstentor/x1", "SNAP_REVISION=x1"], &[]), Install::Own);
+        let snap = "/snap/openstentor/12/bin/openstentor";
+        assert_eq!(how_with(snap, &["SNAP=/snap/openstentor/12", "SNAP_REVISION=12"], &[]), Install::Snap);
     }
 
     #[test]
@@ -568,7 +580,10 @@ mod tests {
         assert_eq!(how("/opt/homebrew/Cellar/openstentor/0.4.1/bin/openstentor", &[]), Install::Homebrew);
         assert_eq!(how("/usr/local/Cellar/openstentor/0.4.1/bin/openstentor", &[]), Install::Homebrew);
         assert_eq!(how("/home/linuxbrew/.linuxbrew/bin/openstentor", &[]), Install::Homebrew);
-        assert_eq!(how("/snap/openstentor/12/bin/openstentor", &["SNAP"]), Install::Snap);
+        assert_eq!(
+            how("/snap/openstentor/12/bin/openstentor", &["SNAP=/snap/openstentor/12"]),
+            Install::Snap
+        );
         assert_eq!(how("/app/bin/openstentor", &["FLATPAK_ID"]), Install::Flatpak);
     }
 
@@ -580,12 +595,23 @@ mod tests {
         assert_eq!(how("/home/ana/OpenStentor/target/release/openstentor", &[]), Install::Own);
         assert_eq!(how("/usr/binary/openstentor", &[]), Install::Own);
         assert_eq!(how("C:\\Program Files\\OpenStentor\\openstentor.exe", &[]), Install::Own);
-        assert_eq!(how("/tmp/.mount_OpenStxyz/usr/bin/openstentor", &["APPIMAGE"]), Install::Own);
-        assert_eq!(how("/usr/bin/openstentor", &["APPIMAGE"]), Install::Own, "an AppImage updates by itself");
+        let mount = ["APPIMAGE=/home/ana/OpenStentor.AppImage", "APPDIR=/tmp/.mount_OpenStxyz"];
+        assert_eq!(how("/tmp/.mount_OpenStxyz/usr/bin/openstentor", &mount), Install::Own);
         assert!(!Install::Own.managed());
-        for packaged in [Install::System, Install::Snap, Install::Nix, Install::Homebrew] {
+        assert!(!Install::Nix.managed(), "the flake moves only when the person updates it");
+        for packaged in [Install::System, Install::Snap, Install::Homebrew] {
             assert!(packaged.managed());
         }
+    }
+
+    #[test]
+    fn variables_inherited_from_a_snap_or_an_appimage_do_not_count() {
+        let terminal = ["SNAP=/snap/code/180", "SNAP_REVISION=180"];
+        assert_eq!(how("/usr/bin/openstentor", &terminal), Install::System);
+        assert_eq!(how("/home/ana/Downloads/openstentor", &terminal), Install::Own);
+        let launcher = ["APPIMAGE=/home/ana/Launcher.AppImage", "APPDIR=/tmp/.mount_Launchabc"];
+        assert_eq!(how("/usr/bin/openstentor", &launcher), Install::System);
+        assert_eq!(how("/usr/bin/openstentor", &["SNAP="]), Install::System);
     }
 
     #[test]
@@ -660,7 +686,8 @@ mod tests {
         assert_eq!(Simulation::from_states(&states(&["section=3", "update=new"])), Simulation::Newer);
         assert_eq!(Simulation::from_states(&states(&["update=nonsense"])), Simulation::Latest);
         let (found, install) = Simulation::Newer.look();
-        assert_eq!((found.expect("verdict").latest, install), (SIMULATED.to_string(), Install::Own));
+        assert_eq!((found.expect("verdict").latest, install), (simulated(), Install::Own));
+        assert!(Version::parse(&simulated()) > Version::parse(env!("CARGO_PKG_VERSION")));
         assert_eq!(Simulation::Package.look().1, Install::System);
         assert!(!Simulation::Latest.look().0.expect("verdict").newer);
         assert_eq!(Simulation::Offline.look().0, Err(Failure::Offline));

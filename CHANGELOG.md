@@ -28,7 +28,7 @@ All notable changes to this project are written here. The format follows
   site once and says the result in one sentence, with a button to the download page; "Look once a day" is off until it is
   turned on, looks once a day at most, a minute or more after the application starts and never while a recording runs, and
   shows one quiet line, once for each version, only when there is something new. When a package manager will bring
-  the new version (a repository of OpenStentor for dnf, apt or pacman, the Snap store, Homebrew, Nix), the sentence says so
+  the new version (a repository of OpenStentor for dnf, zypper, apt or pacman), the sentence says so
   instead of offering a download. The Flatpak has no access to the network: it says so and opens the download page. `openstentor check-update` (also `--check-update`) prints the
   result and fails only when it could not look.
 - A look is one ordinary HTTPS request to `openstentor.baptgosse.eu` for `version.json`, a file the site writes at each

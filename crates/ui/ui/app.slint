@@ -151,7 +151,7 @@ export component AppWindow inherits Window {
                     PrefsPage.size-step(-1);
                     return accept;
                 }
-                if event.text == "0" {
+                if event.text == "0" || event.text == "à" {
                     PrefsPage.size-step(0);
                     return accept;
                 }
