@@ -97,8 +97,27 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p report
-          cargo llvm-cov nextest --workspace --locked --no-report -j 2
+          status=0
+          cargo llvm-cov nextest --workspace --locked --no-report --no-fail-fast -j 2 || status=$?
           cargo llvm-cov report --json --summary-only --output-path report/coverage.json
+          exit "$status"
+      - name: Check the coverage
+        if: ${{ runner.os == 'Linux' && !cancelled() && hashFiles('report/coverage.json') != '' }}
+        env:
+          # The share of lines the tests must run; raised as tests are added, never lowered.
+          COVERAGE_MIN: "0"
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          totals = json.load(open("report/coverage.json"))["data"][0]["totals"]
+          lines, functions = totals["lines"]["percent"], totals["functions"]["percent"]
+          minimum = float(os.environ["COVERAGE_MIN"])
+          text = f"Coverage: {lines:.1f} % of the lines and {functions:.1f} % of the functions; at least {minimum:.1f} % of the lines is required."
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(text + "\n")
+          sys.exit(1 if lines < minimum else 0)
+          EOF
       - name: Run the tests
         if: runner.os != 'Linux'
         run: cargo nextest run --workspace --locked
