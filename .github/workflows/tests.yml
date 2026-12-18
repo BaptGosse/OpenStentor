@@ -98,8 +98,12 @@ jobs:
         run: |
           mkdir -p report
           status=0
-          cargo llvm-cov nextest --workspace --locked --no-report --no-fail-fast -j 2 || status=$?
-          cargo llvm-cov report --json --summary-only --output-path report/coverage.json
+          # Coverage is measured on the engine. The interface crate is generated code, and instrumenting it
+          # takes more memory than the machine has: its tests and the application's run below without it.
+          cargo llvm-cov nextest --locked --no-report --no-fail-fast -j 2 \
+            -p openstentor-protocol -p openstentor-device -p openstentor-computer -p openstentor-i18n || status=$?
+          cargo llvm-cov report --json --summary-only --output-path report/coverage.json || status=$?
+          cargo nextest run --locked --no-fail-fast -j 2 -p openstentor -p openstentor-ui || status=$?
           exit "$status"
       - name: Check the coverage
         if: ${{ runner.os == 'Linux' && !cancelled() && hashFiles('report/coverage.json') != '' }}
@@ -112,7 +116,7 @@ jobs:
           totals = json.load(open("report/coverage.json"))["data"][0]["totals"]
           lines, functions = totals["lines"]["percent"], totals["functions"]["percent"]
           minimum = float(os.environ["COVERAGE_MIN"])
-          text = f"Coverage: {lines:.1f} % of the lines and {functions:.1f} % of the functions; at least {minimum:.1f} % of the lines is required."
+          text = f"Coverage of the engine: {lines:.1f} % of the lines and {functions:.1f} % of the functions; at least {minimum:.1f} % of the lines is required."
           print(text)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
               summary.write(text + "\n")
@@ -125,9 +129,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mkdir -p report
-          for file in target/nextest/ci/junit.xml target/llvm-cov-target/nextest/ci/junit.xml; do
-            if [ -f "$file" ]; then cp "$file" report/junit.xml; fi
-          done
+          # The engine's tests (with coverage) and the application's write one report each: join them.
+          python3 - <<'EOF'
+          import os
+          import xml.etree.ElementTree as ET
+          found = [f for f in ("target/llvm-cov-target/nextest/ci/junit.xml", "target/nextest/ci/junit.xml") if os.path.isfile(f)]
+          if found:
+              root = ET.Element("testsuites")
+              for f in found:
+                  top = ET.parse(f).getroot()
+                  root.extend(top if top.tag == "testsuites" else [top])
+              ET.ElementTree(root).write("report/junit.xml", encoding="utf-8", xml_declaration=True)
+          EOF
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
