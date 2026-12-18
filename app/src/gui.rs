@@ -421,6 +421,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     if result.is_ok() {
         result = slint::run_event_loop_until_quit();
     }
+    crate::pages::app_settings::shutdown_streaming();
     desktop.stop();
     desk.stop();
     if let Some(service) = service.borrow_mut().take() {

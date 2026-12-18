@@ -36,6 +36,7 @@ use crate::worker::Command;
 
 mod obs_page;
 mod pad_link;
+mod streaming_page;
 mod updates;
 use crate::{
     AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
@@ -43,6 +44,7 @@ use crate::{
 };
 pub use obs_page::wire as wire_obs;
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
+pub use streaming_page::{shutdown as shutdown_streaming, wire as wire_streaming};
 
 /// Longest wait for a pad press while the editor learns a trigger.
 const LEARN_TIMEOUT: Duration = Duration::from_secs(20);

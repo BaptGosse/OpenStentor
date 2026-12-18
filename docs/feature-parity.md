@@ -197,7 +197,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | CallMe hosting toggle, accept or decline, queue up to two callers | console | 1.6.3 | partial | The hosting switch and the state of each call slot (free, connecting, in a call, about to end) are shown in plain words, never changed. The other side of a call is never read. |
 | CallMe Quick Dial slots, delete confirmation (1.6.8) | console | 1.6.3 | no | |
 | CallMe Pro: SIP (UDP, TCP, TLS, auto-answer), codecs (Opus, G.722, G.711, PCM), jitter buffer, up to three channels | console | 1.6.3 | partial | Whether an account is filled in and whether the console is registered are shown; the account name stays hidden until asked and the passwords are never read. Not changed. Payments are out of scope. |
-| CallMe: Icecast streaming output ("CALLME ICECAST") | console | 1.7.4 beta | no | |
+| CallMe: Icecast streaming output ("CALLME ICECAST") | console | 1.7.4 beta | partial | Written, not yet run. OpenStentor streams the main mix of the console to Icecast, SHOUTcast and AzuraCast servers itself, from this computer, instead of going through RØDE's cloud: see [streaming.md](streaming.md). |
 | End-to-end encryption of CallMe audio | console | 1.6.3 | n/a | |
 | Tailscale or other private-network use | none | - | n/a | Not an official feature. |
 

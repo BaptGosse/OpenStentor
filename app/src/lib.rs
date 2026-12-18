@@ -44,6 +44,7 @@ pub mod prefs;
 pub mod shortcuts;
 pub mod shows;
 pub mod soundboard;
+pub mod streaming;
 pub mod theme;
 pub mod transfers;
 pub mod update;

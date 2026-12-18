@@ -884,6 +884,7 @@ msgid "Undo"
 msgstr "撤销"
 
 #: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Remove"
 msgstr "移除"
 
@@ -3833,6 +3834,7 @@ msgid "New page"
 msgstr "新建页面"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Edit"
 msgstr "编辑"
 
@@ -5336,14 +5338,17 @@ msgid "Kept in a file that only you can read. Leave it empty if the server of OB
 msgstr "保存在只有您能读取的文件中。如果 OBS 的服务器没有密码，请留空。"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "A password is saved"
 msgstr "已保存密码"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "No password"
 msgstr "没有密码"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Forget it"
 msgstr "忘记密码"
 
@@ -5358,6 +5363,9 @@ msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in s
 msgstr "此组的 pad 用于切换 OBS 的场景。播出中的 pad 亮起，在工作室模式下，预览中的 pad 为绿色。"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "On air"
 msgstr "播出中"
 
@@ -5370,6 +5378,7 @@ msgid "Takes the preview on air"
 msgstr "将预览切到播出"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Test"
 msgstr "测试"
 
@@ -5660,6 +5669,7 @@ msgid "Choose the keys"
 msgstr "选择按键"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "No key"
 msgstr "无按键"
 
@@ -6085,7 +6095,279 @@ msgstr "92 小时"
 msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
 msgstr "只会向 openstentor.baptgosse.eu 发送一个普通请求，每天最多一次。只有出现新版本时才会提示。"
 
+#: crates/ui/ui/pages/settings/streaming.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Streaming"
+msgstr "直播推流"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
+msgstr "按下此键之前不会发送任何内容。控制台的主混音会在这台电脑上编码后发送到服务器。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Go on air"
+msgstr "开始直播"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Where do you stream?"
+msgstr "你要推流到哪里？"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "AzuraCast"
+msgstr "AzuraCast"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/streaming/azuracast.rs
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Icecast"
+msgstr "Icecast"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "SHOUTcast"
+msgstr "SHOUTcast"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Paste the address you were given"
+msgstr "粘贴你拿到的地址"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
+msgstr "例如 icecast://source:密码@radio.example:8000/live、shoutcast://radio.example:8000，或你的 AzuraCast 电台地址。下面的栏位会自动填好。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Fill in"
+msgstr "填入"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast address"
+msgstr "AzuraCast 地址"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast API key"
+msgstr "AzuraCast API 密钥"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
+msgstr "在 AzuraCast 的账户里，“API 密钥”处创建。保存在只有你能读取的文件中。它只用来列出你的电台。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "A key is saved"
+msgstr "已保存密钥"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Your stations"
+msgstr "你的电台"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Find my stations"
+msgstr "查找我的电台"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Station"
+msgstr "电台"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Format"
+msgstr "格式"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The mount points of the station. The stream takes the format of the one you choose."
+msgstr "电台的挂载点。音频流会采用你所选挂载点的格式。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "DJ account"
+msgstr "DJ 账户"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
+msgstr "在 AzuraCast 中打开电台，进入“Streamers/DJs”，添加一个账户。把它的名称和密码填在这里：AzuraCast 不允许任何人读回密码。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Name of the DJ account"
+msgstr "DJ 账户名称"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "DJ password"
+msgstr "DJ 密码"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Server address"
+msgstr "服务器地址"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Port"
+msgstr "端口"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mount point"
+msgstr "挂载点"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Password"
+msgstr "密码"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The password the server gives to a source. Kept in a file that only you can read."
+msgstr "服务器给音源的密码。保存在只有你能读取的文件中。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Stream number"
+msgstr "流编号"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
+msgstr "SHOUTcast 2 服务器可以承载多个流。第一个流的编号是 1。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Test the connection"
+msgstr "测试连接"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
+msgstr "与服务器建立连接后立即断开。不会播出任何内容。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Testing…"
+msgstr "正在测试…"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr "节目名称"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Sent to the server as what is playing."
+msgstr "作为正在播放的内容发送给服务器。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Audio format"
+msgstr "音频格式"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
+msgstr "MP3 到处都能播放，所有服务器都接受。Opus 在低码率下音质更好，但只有 Icecast 接受。AAC 需要服务器支持。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bit rate"
+msgstr "码率"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Source user"
+msgstr "音源用户"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Almost every Icecast server uses “source”."
+msgstr "几乎所有 Icecast 服务器都使用“source”。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "How to connect"
+msgstr "连接方式"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
+msgstr "“自动”会先尝试 Icecast 2.4 及以后版本的方式，再尝试旧方式。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Automatic"
+msgstr "自动"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "SHOUTcast version"
+msgstr "SHOUTcast 版本"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Found out from the server when you test the connection. Choose it here if that fails."
+msgstr "测试连接时会向服务器查询。如果失败，请在此手动选择。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Not known"
+msgstr "未知"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Administrator password"
+msgstr "管理员密码"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
+msgstr "SHOUTcast 2 将它与音源密码分开保存。发送正在播放的内容时需要它。留空则使用音源密码。"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Name of the server"
+msgstr "服务器名称"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Radio name"
+msgstr "电台名称"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Description"
+msgstr "描述"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Genre"
+msgstr "类型"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Website"
+msgstr "网站"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "List in the public directory"
+msgstr "列入公开目录"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "This server"
+msgstr "此服务器"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Add another server"
+msgstr "添加另一台服务器"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr "控制台开始录音时开始直播"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr "显示正在播放的音效名称"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr "音效板上正在播放的音效名称会作为正在播放的内容发送，之后恢复为节目名称。"
+
 #: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Looking…"
 msgstr "正在检查…"
 
@@ -6452,6 +6734,7 @@ msgstr "其他设置"
 
 #: crates/ui/ui/pages/shows/parts.slint
 #: app/src/pages/computer.rs
+#: app/src/streaming/session.rs
 #, rust-format
 msgid "Not started"
 msgstr "未开始"
@@ -6866,6 +7149,8 @@ msgstr "演示调音台"
 
 #: crates/ui/ui/shell/navigation.slint
 #: crates/ui/ui/shell/switcher.slint
+#: app/src/streaming/session.rs
+#, rust-format
 msgid "Connecting…"
 msgstr "正在连接…"
 
@@ -8316,6 +8601,7 @@ msgid "Bank {number}"
 msgstr "第 {number} 组"
 
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/app_settings/streaming_page.rs
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "The settings could not be saved: {error}"
@@ -8459,6 +8745,67 @@ msgstr "OBS 中还没有场景。"
 #, rust-format
 msgid "The desktop did not allow it: {why}"
 msgstr "桌面没有允许：{why}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Add a server first: fill in the address and the password."
+msgstr "请先添加服务器：填写地址和密码。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Find your stations and choose one first."
+msgstr "请先查找你的电台并选择一个。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Type the name and the password of the DJ account."
+msgstr "请输入 DJ 账户的名称和密码。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This station relays another stream: nobody can connect to it as a DJ."
+msgstr "此电台转播另一路流：无法以 DJ 身份连接。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{n} station found."
+msgid_plural "{n} stations found."
+msgstr[0] "找到 {n} 个电台。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "An Opus stream carries its own title: the server cannot be told what is playing while it runs."
+msgstr "Opus 流自带标题：播放期间无法告诉服务器当前播放的内容。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Not on air"
+msgstr "未直播"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "SHOUTcast takes MP3 and AAC, not Opus."
+msgstr "SHOUTcast 接受 MP3 和 AAC，不接受 Opus。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Filled in. Check the password, then press Test."
+msgstr "已填入。请检查密码，然后按“测试”。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This is an AzuraCast address. Give your API key, then find your stations."
+msgstr "这是 AzuraCast 地址。请填写 API 密钥，然后查找你的电台。"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This is not an address. Write it like icecast://radio.example:8000/live"
+msgstr "这不是地址。请写成 icecast://radio.example:8000/live 的形式"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Saved."
+msgstr "已保存。"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -13488,6 +13835,76 @@ msgstr "obs tally 颜色 pad 红 播出"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "streaming radio icecast shoutcast azuracast broadcast live go start stop"
+msgstr "直播 推流 电台 广播 icecast shoutcast azuracast 开始 停止"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio server icecast shoutcast azuracast"
+msgstr "电台 服务器 icecast shoutcast azuracast"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "url link server radio"
+msgstr "网址 链接 地址 服务器 电台"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "panel server station"
+msgstr "面板 服务器 电台"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "secret token stations"
+msgstr "密钥 令牌 电台"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "host port radio icecast shoutcast"
+msgstr "主机 端口 电台 icecast shoutcast"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "icecast stream path"
+msgstr "icecast 流 路径 挂载"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "source secret radio server"
+msgstr "音源 密码 电台 服务器"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio server check"
+msgstr "电台 服务器 检查 连接"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing title metadata radio"
+msgstr "正在播放 标题 元数据 电台 节目"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "mp3 opus aac codec radio"
+msgstr "mp3 opus aac 编码 格式 电台"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "kbit quality radio"
+msgstr "kbit 质量 码率 电台"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio automatic record"
+msgstr "电台 自动 录音"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing title soundboard radio"
+msgstr "正在播放 标题 音效板 电台"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "phone tablet web page pairing code android ios network"
 msgstr "手机 平板 网页 配对 代码 安卓 iOS 网络"
 
@@ -14270,6 +14687,156 @@ msgstr "{name} 的声音已不在运行 OpenStentor 的电脑上"
 #, rust-format
 msgid "The sound could not be played on the computer that runs OpenStentor"
 msgstr "无法在运行 OpenStentor 的电脑上播放该声音"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "This is not an address of a web page. Write it like https://radio.example"
+msgstr "这不是网页地址。请写成 https://radio.example 的形式"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The AzuraCast server does not answer"
+msgstr "AzuraCast 服务器没有响应"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "AzuraCast refused the API key, or the key may not list stations"
+msgstr "AzuraCast 拒绝了 API 密钥，或该密钥无权列出电台"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "This address does not answer like AzuraCast"
+msgstr "此地址的响应不像 AzuraCast"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install the ffmpeg package of your distribution."
+msgstr "未安装 ffmpeg。请安装你的发行版提供的 ffmpeg 软件包。"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "ffmpeg did not answer."
+msgstr "ffmpeg 没有响应。"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "No console is sending audio to this computer."
+msgstr "没有控制台向这台电脑发送音频。"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The audio of the console stopped."
+msgstr "控制台的音频已中断。"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The encoder (ffmpeg) stopped."
+msgstr "编码器（ffmpeg）已停止。"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "No destination is ready to start."
+msgstr "没有可启动的目的地。"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "Starting…"
+msgstr "正在启动…"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "SHOUTcast 1"
+msgstr "SHOUTcast 1"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "SHOUTcast 2"
+msgstr "SHOUTcast 2"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server address is missing"
+msgstr "缺少服务器地址"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The port is missing"
+msgstr "缺少端口"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The mount point is missing"
+msgstr "缺少挂载点"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The password is missing"
+msgstr "缺少密码"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "This kind of server does not take this audio format"
+msgstr "这种服务器不接受此音频格式"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: wrong password"
+msgstr "被拒绝：密码错误"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the mount point is already in use"
+msgstr "被拒绝：挂载点已被占用"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the server does not take this audio format"
+msgstr "被拒绝：服务器不接受此音频格式"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the server does not know this way to connect"
+msgstr "被拒绝：服务器不支持这种连接方式"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused by the server (code {code})"
+msgstr "被服务器拒绝（代码 {code}）"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server is unreachable"
+msgstr "无法连接到服务器"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server does not answer"
+msgstr "服务器没有响应"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server closed the connection"
+msgstr "服务器关闭了连接"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server answered something unexpected"
+msgstr "服务器返回了意外的响应"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "ffmpeg here cannot make this audio format"
+msgstr "此 ffmpeg 无法生成这种音频格式"
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Live for {time} at {kbps} kbit/s"
+msgstr "已直播 {time}，{kbps} kbit/s"
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "{reason}. Trying again in {seconds} s"
+msgstr "{reason}。{seconds} 秒后重试"
 
 #: app/src/theme.rs
 #, rust-format

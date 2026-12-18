@@ -1,0 +1,534 @@
+import { Theme, Ui, Button, ButtonKind, Segmented, Select, TextField, Lamp, Legend } from "../../components.slint";
+import { Row, ToggleRow, SectionTitle } from "parts.slint";
+
+/// A server the stream goes to, and what it is doing.
+export struct StreamRow {
+    id: string,
+    label: string,
+    words: string,
+    live: bool,
+    trouble: bool,
+}
+
+/// What the Streaming section shows and asks. The fields are a draft that the page reads when a
+/// key is pressed; the address field fills them.
+export global StreamingPage {
+    in property <string> status;
+    in property <bool> running;
+    in property <bool> can-go: true;
+    in property <[StreamRow]> rows;
+    in property <string> test-result;
+    in property <bool> testing;
+    in property <string> note;
+    in property <bool> password-set;
+    in property <[string]> bitrates;
+    /// 0 AzuraCast, 1 Icecast, 2 SHOUTcast.
+    in-out property <int> where;
+    in-out property <string> address;
+    in-out property <string> host;
+    in-out property <string> port;
+    in-out property <string> mount;
+    in-out property <string> username;
+    in-out property <string> stream-id;
+    in-out property <string> password;
+    in-out property <string> admin-password;
+    in-out property <string> name;
+    in-out property <string> stream-name;
+    in-out property <string> description;
+    in-out property <string> genre;
+    in-out property <string> url;
+    in-out property <bool> public;
+    /// 0 not known, 1 version 1, 2 version 2.
+    in-out property <int> version;
+    /// 0 Opus, 1 MP3, 2 AAC.
+    in-out property <int> codec: 1;
+    in-out property <int> bitrate;
+    in-out property <int> method;
+    in-out property <string> show-name;
+    in-out property <bool> follow-recording;
+    in-out property <bool> pad-names;
+    in-out property <string> azura-url;
+    in-out property <string> azura-key;
+    in property <bool> azura-key-set;
+    in-out property <string> streamer;
+    in-out property <string> streamer-password;
+    in property <[string]> stations;
+    in-out property <int> station: -1;
+    in property <[string]> station-mounts;
+    in-out property <int> station-mount: -1;
+    in property <string> azura-result;
+    in property <bool> azura-busy;
+    callback go();
+    callback stop();
+    callback test();
+    callback address-pasted(string);
+    callback where-selected(int);
+    callback save();
+    callback add();
+    callback edit(int);
+    callback remove(int);
+    callback show-name-changed(string);
+    callback follow-toggled(bool);
+    callback pad-names-toggled(bool);
+    callback codec-selected(int);
+    callback azura-look();
+    callback azura-forget-key();
+    callback station-selected(int);
+    callback station-mount-selected(int);
+}
+
+component FieldRow inherits Row {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> secret;
+    callback accepted(string);
+    VerticalLayout {
+        alignment: center;
+        TextField {
+            preferred-width: 260px;
+            max-width: 260px;
+            label: root.label;
+            text <=> root.text;
+            placeholder: root.placeholder;
+            input-type: root.secret ? InputType.password : InputType.text;
+            accepted(t) => {
+                root.accepted(t);
+            }
+        }
+    }
+}
+
+/// Sending the main mix of the console to a radio server: Icecast, SHOUTcast or AzuraCast.
+export component StreamingSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Streaming");
+    }
+
+    Row {
+        key: "streaming-go";
+        label: @tr("On air");
+        tip: @tr("Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer.");
+        VerticalLayout {
+            alignment: center;
+            Lamp {
+                lit: StreamingPage.running;
+                text: StreamingPage.status;
+                text-size: Theme.text-value;
+            }
+        }
+
+        if !StreamingPage.running: Button {
+            text: @tr("Go on air");
+            kind: ButtonKind.main;
+            enabled: StreamingPage.can-go;
+            clicked => {
+                StreamingPage.go();
+            }
+        }
+        if StreamingPage.running: Button {
+            text: @tr("Stop");
+            kind: ButtonKind.danger;
+            clicked => {
+                StreamingPage.stop();
+            }
+        }
+    }
+
+    Row {
+        key: "streaming-where";
+        label: @tr("Where do you stream?");
+        Segmented {
+            label: @tr("Where do you stream?");
+            options: [@tr("AzuraCast"), @tr("Icecast"), @tr("SHOUTcast")];
+            current: StreamingPage.where;
+            selected(i) => {
+                StreamingPage.where-selected(i);
+            }
+        }
+    }
+
+    FieldRow {
+        key: "streaming-address";
+        label: @tr("Paste the address you were given");
+        tip: @tr("For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you.");
+        text <=> StreamingPage.address;
+        placeholder: "icecast://radio.example:8000/live";
+        accepted(t) => {
+            StreamingPage.address-pasted(t);
+        }
+        Button {
+            text: @tr("Fill in");
+            enabled: StreamingPage.address != "";
+            clicked => {
+                StreamingPage.address-pasted(StreamingPage.address);
+            }
+        }
+    }
+
+    if StreamingPage.where == 0: VerticalLayout {
+        spacing: 0px;
+        FieldRow {
+            key: "streaming-azura-url";
+            label: @tr("AzuraCast address");
+            text <=> StreamingPage.azura-url;
+            placeholder: "https://radio.example";
+        }
+
+        FieldRow {
+            key: "streaming-azura-key";
+            label: @tr("AzuraCast API key");
+            tip: @tr("Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more.");
+            text <=> StreamingPage.azura-key;
+            secret: true;
+            placeholder: StreamingPage.azura-key-set ? @tr("A key is saved") : @tr("No key");
+            if StreamingPage.azura-key-set: Button {
+                text: @tr("Forget it");
+                kind: ButtonKind.quiet;
+                clicked => {
+                    StreamingPage.azura-forget-key();
+                }
+            }
+        }
+
+        Row {
+            label: @tr("Your stations");
+            VerticalLayout {
+                alignment: center;
+                spacing: Theme.s2;
+                padding-top: Theme.s2;
+                padding-bottom: Theme.s2;
+                HorizontalLayout {
+                    spacing: Theme.s3;
+                    alignment: start;
+                    Button {
+                        text: @tr("Find my stations");
+                        enabled: !StreamingPage.azura-busy && StreamingPage.azura-url != "";
+                        clicked => {
+                            StreamingPage.azura-look();
+                        }
+                    }
+                }
+
+                if StreamingPage.azura-result != "": Legend {
+                    text: StreamingPage.azura-result;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if StreamingPage.stations.length > 0: Row {
+            label: @tr("Station");
+            VerticalLayout {
+                alignment: center;
+                Select {
+                    preferred-width: 360px;
+                    max-width: 360px;
+                    accessible-label: @tr("Station");
+                    options: StreamingPage.stations;
+                    current: StreamingPage.station;
+                    selected(i) => {
+                        StreamingPage.station-selected(i);
+                    }
+                }
+            }
+        }
+
+        if StreamingPage.station-mounts.length > 0: Row {
+            label: @tr("Format");
+            tip: @tr("The mount points of the station. The stream takes the format of the one you choose.");
+            VerticalLayout {
+                alignment: center;
+                Select {
+                    preferred-width: 360px;
+                    max-width: 360px;
+                    accessible-label: @tr("Format");
+                    options: StreamingPage.station-mounts;
+                    current: StreamingPage.station-mount;
+                    selected(i) => {
+                        StreamingPage.station-mount-selected(i);
+                    }
+                }
+            }
+        }
+
+        FieldRow {
+            label: @tr("DJ account");
+            tip: @tr("In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back.");
+            text <=> StreamingPage.streamer;
+            placeholder: @tr("Name of the DJ account");
+        }
+
+        FieldRow {
+            label: @tr("DJ password");
+            text <=> StreamingPage.streamer-password;
+            secret: true;
+            placeholder: StreamingPage.password-set ? @tr("A password is saved") : @tr("No password");
+        }
+    }
+
+    if StreamingPage.where != 0: VerticalLayout {
+        spacing: 0px;
+        FieldRow {
+            key: "streaming-host";
+            label: @tr("Server address");
+            text <=> StreamingPage.host;
+            placeholder: "radio.example";
+        }
+
+        FieldRow {
+            label: @tr("Port");
+            text <=> StreamingPage.port;
+            placeholder: "8000";
+        }
+
+        if StreamingPage.where == 1: FieldRow {
+            key: "streaming-mount";
+            label: @tr("Mount point");
+            text <=> StreamingPage.mount;
+            placeholder: "/live";
+        }
+
+        FieldRow {
+            key: "streaming-password";
+            label: @tr("Password");
+            tip: @tr("The password the server gives to a source. Kept in a file that only you can read.");
+            text <=> StreamingPage.password;
+            secret: true;
+            placeholder: StreamingPage.password-set ? @tr("A password is saved") : @tr("No password");
+        }
+
+        if StreamingPage.where == 2 && StreamingPage.version == 2: FieldRow {
+            label: @tr("Stream number");
+            tip: @tr("A SHOUTcast 2 server can hold several streams. The first one is number 1.");
+            text <=> StreamingPage.stream-id;
+            placeholder: "1";
+        }
+    }
+
+    Row {
+        key: "streaming-test";
+        label: @tr("Test the connection");
+        tip: @tr("Opens the connection to the server and closes it at once. Nothing is broadcast.");
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: StreamingPage.testing ? @tr("Testing…") : @tr("Test");
+                    enabled: !StreamingPage.testing;
+                    clicked => {
+                        StreamingPage.test();
+                    }
+                }
+            }
+
+            if StreamingPage.test-result != "": Legend {
+                text: StreamingPage.test-result;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    FieldRow {
+        key: "streaming-show";
+        label: @tr("Show name");
+        tip: @tr("Sent to the server as what is playing.");
+        text <=> StreamingPage.show-name;
+        accepted(t) => {
+            StreamingPage.show-name-changed(t);
+        }
+        Button {
+            text: @tr("Apply");
+            kind: ButtonKind.quiet;
+            clicked => {
+                StreamingPage.show-name-changed(StreamingPage.show-name);
+            }
+        }
+    }
+
+    if StreamingPage.note != "": Row {
+        label: "";
+        Legend {
+            text: StreamingPage.note;
+            wrap: word-wrap;
+        }
+    }
+
+    if Ui.advanced: VerticalLayout {
+        spacing: 0px;
+        Row {
+            key: "streaming-codec";
+            label: @tr("Audio format");
+            tip: @tr("MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it.");
+            Segmented {
+                label: @tr("Audio format");
+                options: ["Opus", "MP3", "AAC"];
+                current: StreamingPage.codec;
+                selected(i) => {
+                    StreamingPage.codec-selected(i);
+                }
+            }
+        }
+
+        Row {
+            key: "streaming-bitrate";
+            label: @tr("Bit rate");
+            VerticalLayout {
+                alignment: center;
+                Select {
+                    preferred-width: 200px;
+                    max-width: 200px;
+                    accessible-label: @tr("Bit rate");
+                    options: StreamingPage.bitrates;
+                    current: StreamingPage.bitrate;
+                    selected(i) => {
+                        StreamingPage.bitrate = i;
+                    }
+                }
+            }
+        }
+
+        if StreamingPage.where == 1: FieldRow {
+            label: @tr("Source user");
+            tip: @tr("Almost every Icecast server uses “source”.");
+            text <=> StreamingPage.username;
+            placeholder: "source";
+        }
+
+        if StreamingPage.where == 1: Row {
+            label: @tr("How to connect");
+            tip: @tr("Automatic tries the way of Icecast 2.4 and later, then the older one.");
+            Segmented {
+                label: @tr("How to connect");
+                options: [@tr("Automatic"), "PUT", "SOURCE"];
+                current: StreamingPage.method;
+                selected(i) => {
+                    StreamingPage.method = i;
+                }
+            }
+        }
+
+        if StreamingPage.where == 2: Row {
+            label: @tr("SHOUTcast version");
+            tip: @tr("Found out from the server when you test the connection. Choose it here if that fails.");
+            Segmented {
+                label: @tr("SHOUTcast version");
+                options: [@tr("Not known"), "1", "2"];
+                current: StreamingPage.version;
+                selected(i) => {
+                    StreamingPage.version = i;
+                }
+            }
+        }
+
+        if StreamingPage.where == 2 && StreamingPage.version == 2: FieldRow {
+            label: @tr("Administrator password");
+            tip: @tr("SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password.");
+            text <=> StreamingPage.admin-password;
+            secret: true;
+        }
+
+        FieldRow {
+            label: @tr("Name of the server");
+            text <=> StreamingPage.name;
+        }
+
+        FieldRow {
+            label: @tr("Radio name");
+            text <=> StreamingPage.stream-name;
+        }
+
+        FieldRow {
+            label: @tr("Description");
+            text <=> StreamingPage.description;
+        }
+
+        FieldRow {
+            label: @tr("Genre");
+            text <=> StreamingPage.genre;
+        }
+
+        FieldRow {
+            label: @tr("Website");
+            text <=> StreamingPage.url;
+        }
+
+        ToggleRow {
+            text: @tr("List in the public directory");
+            checked: StreamingPage.public;
+            toggled(on) => {
+                StreamingPage.public = on;
+            }
+        }
+
+        Row {
+            label: @tr("This server");
+            Button {
+                text: @tr("Save");
+                clicked => {
+                    StreamingPage.save();
+                }
+            }
+
+            Button {
+                text: @tr("Add another server");
+                kind: ButtonKind.quiet;
+                clicked => {
+                    StreamingPage.add();
+                }
+            }
+        }
+
+        for row[index] in StreamingPage.rows: Row {
+            label: row.label;
+            VerticalLayout {
+                alignment: center;
+                Lamp {
+                    lit: row.live;
+                    text: row.words;
+                    text-size: Theme.text-value;
+                }
+            }
+
+            Button {
+                text: @tr("Edit");
+                kind: ButtonKind.quiet;
+                clicked => {
+                    StreamingPage.edit(index);
+                }
+            }
+
+            Button {
+                text: @tr("Remove");
+                kind: ButtonKind.quiet;
+                clicked => {
+                    StreamingPage.remove(index);
+                }
+            }
+        }
+
+        ToggleRow {
+            key: "streaming-follow";
+            text: @tr("Go on air when the console starts recording");
+            note: StreamingPage.follow-recording ? @tr("On") : @tr("Off");
+            checked: StreamingPage.follow-recording;
+            toggled(on) => {
+                StreamingPage.follow-toggled(on);
+            }
+        }
+
+        ToggleRow {
+            key: "streaming-pads";
+            text: @tr("Show the name of the sound that plays");
+            note: @tr("The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back.");
+            checked: StreamingPage.pad-names;
+            toggled(on) => {
+                StreamingPage.pad-names-toggled(on);
+            }
+        }
+    }
+}

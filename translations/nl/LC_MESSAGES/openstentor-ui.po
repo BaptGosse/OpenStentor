@@ -884,6 +884,7 @@ msgid "Undo"
 msgstr "Ongedaan"
 
 #: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Remove"
 msgstr "Verwijderen"
 
@@ -3838,6 +3839,7 @@ msgid "New page"
 msgstr "Nieuwe pagina"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Edit"
 msgstr "Bewerken"
 
@@ -5343,14 +5345,17 @@ msgid "Kept in a file that only you can read. Leave it empty if the server of OB
 msgstr "Bewaard in een bestand dat alleen u kunt lezen. Laat leeg als de server van OBS geen wachtwoord heeft."
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "A password is saved"
 msgstr "Een wachtwoord is opgeslagen"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "No password"
 msgstr "Geen wachtwoord"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Forget it"
 msgstr "Vergeten"
 
@@ -5365,6 +5370,9 @@ msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in s
 msgstr "De pads van deze bank wisselen de scènes van OBS. De pad in de lucht licht op, in studiomodus is de pad in voorbeeld groen."
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "On air"
 msgstr "In de lucht"
 
@@ -5377,6 +5385,7 @@ msgid "Takes the preview on air"
 msgstr "Zet het voorbeeld in de lucht"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "Test"
 msgstr "Testen"
 
@@ -5667,6 +5676,7 @@ msgid "Choose the keys"
 msgstr "Toetsen kiezen"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/ui/ui/pages/settings/streaming.slint
 msgid "No key"
 msgstr "Geen toets"
 
@@ -6092,7 +6102,279 @@ msgstr "92 u"
 msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
 msgstr "Verstuurt alleen een gewoon verzoek naar openstentor.baptgosse.eu, hooguit één keer per dag. Zegt alleen iets als er een nieuwe versie is."
 
+#: crates/ui/ui/pages/settings/streaming.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Streaming"
+msgstr "Streamen"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
+msgstr "Er wordt niets verzonden tot u op deze toets drukt. De hoofdmix van de console gaat naar de server, op deze computer gecodeerd."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Go on air"
+msgstr "Uitzenden"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Where do you stream?"
+msgstr "Waar streamt u naartoe?"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "AzuraCast"
+msgstr "AzuraCast"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/streaming/azuracast.rs
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Icecast"
+msgstr "Icecast"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "SHOUTcast"
+msgstr "SHOUTcast"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Paste the address you were given"
+msgstr "Plak het adres dat u kreeg"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
+msgstr "Bijvoorbeeld icecast://source:wachtwoord@radio.example:8000/live, shoutcast://radio.example:8000 of het adres van uw AzuraCast-station. De velden hieronder worden voor u ingevuld."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Fill in"
+msgstr "Invullen"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast address"
+msgstr "AzuraCast-adres"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast API key"
+msgstr "AzuraCast-API-sleutel"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
+msgstr "Aan te maken in AzuraCast, onder uw account, API-sleutels. Bewaard in een bestand dat alleen u kunt lezen. Ze toont uw stations en niets meer."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "A key is saved"
+msgstr "Een sleutel is bewaard"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Your stations"
+msgstr "Uw stations"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Find my stations"
+msgstr "Mijn stations zoeken"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Station"
+msgstr "Station"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Format"
+msgstr "Formaat"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The mount points of the station. The stream takes the format of the one you choose."
+msgstr "De mountpoints van het station. De stream krijgt het formaat van degene die u kiest."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "DJ account"
+msgstr "DJ-account"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
+msgstr "Open in AzuraCast het station, dan Streamers/DJ’s, en voeg een account toe. De naam en het wachtwoord komen hier: AzuraCast laat niemand het wachtwoord teruglezen."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Name of the DJ account"
+msgstr "Naam van het DJ-account"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "DJ password"
+msgstr "DJ-wachtwoord"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Server address"
+msgstr "Serveradres"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Port"
+msgstr "Poort"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mount point"
+msgstr "Mountpoint"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Password"
+msgstr "Wachtwoord"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The password the server gives to a source. Kept in a file that only you can read."
+msgstr "Het wachtwoord dat de server aan een bron geeft. Bewaard in een bestand dat alleen u kunt lezen."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Stream number"
+msgstr "Streamnummer"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
+msgstr "Een SHOUTcast 2-server kan meerdere streams dragen. De eerste is nummer 1."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Test the connection"
+msgstr "Verbinding testen"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
+msgstr "Opent de verbinding met de server en sluit ze meteen weer. Er wordt niets uitgezonden."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Testing…"
+msgstr "Bezig met testen…"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr "Naam van de uitzending"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Sent to the server as what is playing."
+msgstr "Naar de server gestuurd als wat er speelt."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Audio format"
+msgstr "Audioformaat"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
+msgstr "MP3 speelt overal en elke server neemt het aan. Opus klinkt beter bij een lage bitrate maar alleen Icecast neemt het aan. AAC vraagt een server die het aanneemt."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bit rate"
+msgstr "Bitrate"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Source user"
+msgstr "Brongebruiker"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Almost every Icecast server uses “source”."
+msgstr "Bijna elke Icecast-server gebruikt “source”."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "How to connect"
+msgstr "Manier van verbinden"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
+msgstr "Automatisch probeert eerst de manier van Icecast 2.4 en later, dan de oudere."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "SHOUTcast version"
+msgstr "SHOUTcast-versie"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Found out from the server when you test the connection. Choose it here if that fails."
+msgstr "Wordt bij het testen van de verbinding bij de server opgevraagd. Kies ze hier als dat mislukt."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Not known"
+msgstr "Onbekend"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Administrator password"
+msgstr "Beheerderswachtwoord"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
+msgstr "SHOUTcast 2 houdt het gescheiden van het bronwachtwoord. Het is nodig om te sturen wat er speelt. Laat het leeg om het bronwachtwoord te gebruiken."
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Name of the server"
+msgstr "Naam van de server"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Radio name"
+msgstr "Naam van de radio"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Description"
+msgstr "Beschrijving"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Genre"
+msgstr "Genre"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Website"
+msgstr "Website"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "List in the public directory"
+msgstr "Opnemen in de openbare gids"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "This server"
+msgstr "Deze server"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "Add another server"
+msgstr "Nog een server toevoegen"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr "Uitzenden wanneer de console de opname start"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr "De naam van het geluid dat speelt tonen"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr "De naam van het geluid van het soundboard dat speelt wordt gestuurd als wat er speelt, daarna komt de naam van de uitzending terug."
+
 #: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Looking…"
 msgstr "Zoeken…"
 
@@ -6460,6 +6742,7 @@ msgstr "Overige instellingen"
 
 #: crates/ui/ui/pages/shows/parts.slint
 #: app/src/pages/computer.rs
+#: app/src/streaming/session.rs
 #, rust-format
 msgid "Not started"
 msgstr "Niet gestart"
@@ -6878,6 +7161,8 @@ msgstr "Democonsole"
 
 #: crates/ui/ui/shell/navigation.slint
 #: crates/ui/ui/shell/switcher.slint
+#: app/src/streaming/session.rs
+#, rust-format
 msgid "Connecting…"
 msgstr "Verbinden…"
 
@@ -8334,6 +8619,7 @@ msgid "Bank {number}"
 msgstr "Bank {number}"
 
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/app_settings/streaming_page.rs
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "The settings could not be saved: {error}"
@@ -8478,6 +8764,68 @@ msgstr "OBS heeft nog geen scène."
 #, rust-format
 msgid "The desktop did not allow it: {why}"
 msgstr "Het bureaublad heeft het niet toegestaan: {why}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Add a server first: fill in the address and the password."
+msgstr "Voeg eerst een server toe: vul het adres en het wachtwoord in."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Find your stations and choose one first."
+msgstr "Zoek eerst uw stations en kies er een."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Type the name and the password of the DJ account."
+msgstr "Typ de naam en het wachtwoord van het DJ-account."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This station relays another stream: nobody can connect to it as a DJ."
+msgstr "Dit station geeft een andere stream door: niemand kan er als DJ verbinding mee maken."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{n} station found."
+msgid_plural "{n} stations found."
+msgstr[0] "{n} station gevonden."
+msgstr[1] "{n} stations gevonden."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "An Opus stream carries its own title: the server cannot be told what is playing while it runs."
+msgstr "Een Opus-stream draagt zijn eigen titel: de server kan tijdens het uitzenden niet worden verteld wat er speelt."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Not on air"
+msgstr "Niet in de lucht"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "SHOUTcast takes MP3 and AAC, not Opus."
+msgstr "SHOUTcast neemt MP3 en AAC aan, geen Opus."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Filled in. Check the password, then press Test."
+msgstr "Ingevuld. Controleer het wachtwoord en druk dan op Testen."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This is an AzuraCast address. Give your API key, then find your stations."
+msgstr "Dit is een AzuraCast-adres. Geef uw API-sleutel op en zoek dan uw stations."
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This is not an address. Write it like icecast://radio.example:8000/live"
+msgstr "Dit is geen adres. Schrijf het als icecast://radio.example:8000/live"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Saved."
+msgstr "Opgeslagen."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -13537,6 +13885,76 @@ msgstr "obs tally kleur pad rood lucht"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "streaming radio icecast shoutcast azuracast broadcast live go start stop"
+msgstr "streamen radio icecast shoutcast azuracast uitzenden live start stop"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio server icecast shoutcast azuracast"
+msgstr "radio server icecast shoutcast azuracast"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "url link server radio"
+msgstr "url link adres server radio"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "panel server station"
+msgstr "paneel server station"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "secret token stations"
+msgstr "geheim token sleutel stations"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "host port radio icecast shoutcast"
+msgstr "host poort radio icecast shoutcast"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "icecast stream path"
+msgstr "icecast stream pad mountpoint"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "source secret radio server"
+msgstr "bron geheim wachtwoord radio server"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio server check"
+msgstr "radio server controleren verbinding"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing title metadata radio"
+msgstr "nu aan het spelen titel metadata radio uitzending"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "mp3 opus aac codec radio"
+msgstr "mp3 opus aac codec formaat radio"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "kbit quality radio"
+msgstr "kbit kwaliteit bitrate radio"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio automatic record"
+msgstr "radio automatisch opname"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing title soundboard radio"
+msgstr "nu aan het spelen titel soundboard radio"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "phone tablet web page pairing code android ios network"
 msgstr "telefoon tablet webpagina koppelen code android ios netwerk"
 
@@ -14332,6 +14750,156 @@ msgstr "Het geluid van {name} is verdwenen van de computer waarop OpenStentor dr
 #, rust-format
 msgid "The sound could not be played on the computer that runs OpenStentor"
 msgstr "Het geluid kon niet worden afgespeeld op de computer waarop OpenStentor draait"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "This is not an address of a web page. Write it like https://radio.example"
+msgstr "Dit is geen webadres. Schrijf het als https://radio.example"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The AzuraCast server does not answer"
+msgstr "De AzuraCast-server antwoordt niet"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "AzuraCast refused the API key, or the key may not list stations"
+msgstr "AzuraCast weigerde de API-sleutel, of de sleutel mag geen stations tonen"
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "This address does not answer like AzuraCast"
+msgstr "Dit adres antwoordt niet als AzuraCast"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install the ffmpeg package of your distribution."
+msgstr "ffmpeg is niet geïnstalleerd. Installeer het pakket ffmpeg van uw distributie."
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "ffmpeg did not answer."
+msgstr "ffmpeg antwoordde niet."
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "No console is sending audio to this computer."
+msgstr "Er stuurt geen console audio naar deze computer."
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The audio of the console stopped."
+msgstr "Het geluid van de console is gestopt."
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The encoder (ffmpeg) stopped."
+msgstr "De encoder (ffmpeg) is gestopt."
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "No destination is ready to start."
+msgstr "Geen bestemming is klaar om te starten."
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "Starting…"
+msgstr "Starten…"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "SHOUTcast 1"
+msgstr "SHOUTcast 1"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "SHOUTcast 2"
+msgstr "SHOUTcast 2"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server address is missing"
+msgstr "Het serveradres ontbreekt"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The port is missing"
+msgstr "De poort ontbreekt"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The mount point is missing"
+msgstr "Het mountpoint ontbreekt"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The password is missing"
+msgstr "Het wachtwoord ontbreekt"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "This kind of server does not take this audio format"
+msgstr "Dit soort server neemt dit audioformaat niet aan"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: wrong password"
+msgstr "Geweigerd: verkeerd wachtwoord"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the mount point is already in use"
+msgstr "Geweigerd: het mountpoint is al in gebruik"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the server does not take this audio format"
+msgstr "Geweigerd: de server neemt dit audioformaat niet aan"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the server does not know this way to connect"
+msgstr "Geweigerd: de server kent deze manier van verbinden niet"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused by the server (code {code})"
+msgstr "Door de server geweigerd (code {code})"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server is unreachable"
+msgstr "De server is onbereikbaar"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server does not answer"
+msgstr "De server antwoordt niet"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server closed the connection"
+msgstr "De server heeft de verbinding gesloten"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server answered something unexpected"
+msgstr "De server gaf een onverwacht antwoord"
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "ffmpeg here cannot make this audio format"
+msgstr "Deze ffmpeg kan dit audioformaat niet maken"
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Live for {time} at {kbps} kbit/s"
+msgstr "Live sinds {time} met {kbps} kbit/s"
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "{reason}. Trying again in {seconds} s"
+msgstr "{reason}. Opnieuw proberen over {seconds} s"
 
 #: app/src/theme.rs
 #, rust-format

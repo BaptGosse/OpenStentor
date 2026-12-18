@@ -29,6 +29,9 @@ All notable changes to this project are written here. The format follows
   after a question that says it cannot be undone and whether a copy is kept), stay off until Settings, Under test turns them
   on. Automation: `recording.play`, `pause`, `resume`, `stop`, `seek` and `delete`, and `openstentor recording ...`. The
   console has no request to rename a recording, so none is offered.
+- Streaming to a radio (issue #49): Settings, Streaming sends the main mix of the console to an Icecast, SHOUTcast or
+  AzuraCast server, encoded here with ffmpeg (MP3 by default; Opus and AAC in advanced mode), from a pasted address, with a
+  test of the connection, a state in words for each server, automatic reconnection and the show name as what is playing.
 
 ## [0.5.0] - 2026-12-18
 

@@ -1,0 +1,84 @@
+# Streaming to a radio
+
+OpenStentor sends the main mix of the console to a radio server: Icecast, SHOUTcast, or an AzuraCast station
+(which is an Icecast or a SHOUTcast server underneath). The mix is read from the console's USB audio on this
+computer, encoded here, and sent from here. Nothing goes through RØDE's cloud and nothing is written to the console.
+
+Where: Settings, Streaming. It is off until you press **Go on air**.
+
+## What you need
+
+- `ffmpeg` with the encoder of the format you choose (`libmp3lame` for MP3, `libopus` for Opus, `aac` for AAC). On
+  Fedora the `ffmpeg-free` package has no MP3 encoder: use the `ffmpeg` of RPM Fusion. If it is missing the page says so.
+- The console connected by USB, with its USB audio on (the same capture the recorder and the level meters use).
+  Streaming reads the main mix only, whatever the multitrack setting.
+- A password for a source: the one of the Icecast or SHOUTcast server, or the password of a DJ account in AzuraCast.
+
+## The simple way
+
+1. **Where do you stream?** AzuraCast, Icecast or SHOUTcast.
+2. Paste the address you were given. `icecast://source:password@radio.example:8000/live` fills the type, the
+   address, the port, the mount point, the user and the password. `shoutcast://radio.example:8000` fills a SHOUTcast
+   server. The address of an AzuraCast station or panel (`https://radio.example/public/my_station`) switches to AzuraCast.
+3. **Test the connection**: connects, then disconnects at once. It says in words what the server answered. For
+   SHOUTcast it also finds out whether the server is version 1 or 2 (from `/statistics?json=1` and `/7.html`).
+4. **Go on air**. The state is shown in words: connecting, live for 1:23 at 128 kbit/s, "Refused: wrong password",
+   "Refused: the mount point is already in use", "The server is unreachable. Trying again in 8 s".
+
+The default is MP3, 128 kbit/s, stereo: every server takes it and every player reads it. Opus, AAC, the bit rate,
+several servers at once, the source user and the description of the radio are in advanced mode.
+
+## AzuraCast
+
+Give the address of the panel and an API key (AzuraCast, your account, API keys; it is kept in a file only you can
+read). **Find my stations** calls `GET /api/stations` and lists each station with its frontend and mount points.
+Pick one, then the mount point whose format you want (the stream takes its format and bit rate).
+
+AzuraCast does not let anyone read the password of a streamer back, so make a DJ account (the station, Streamers/DJs,
+Add) and type its name and password here. The connection goes to the DJ port of the station.
+
+## Several servers
+
+In advanced mode **Add another server** keeps one more destination. One `ffmpeg` runs per format and bit rate, and
+every destination that uses it reads the same encoded stream: two Icecast servers in MP3 128 cost one encode.
+
+## Now playing
+
+The **show name** is sent to every server that can take it. In advanced mode the name of the sound of the soundboard
+that plays can be sent while it plays, and the show name comes back after. An Opus stream in Ogg carries its title
+inside the stream: Icecast's metadata call does not apply to it, so no title is sent for Opus.
+
+## When the connection breaks
+
+A destination that loses its server waits 2 s, then 4, 8, 16 and 30 s at most, and tries again, and starts the
+sequence over after a connection that held for 30 s. A wrong password or a format the server refuses is not tried
+again: it is shown, and you fix it. If the console goes away, or `ffmpeg` stops, everything stops and says why.
+Quitting OpenStentor stops the stream.
+
+"Go on air when the console starts recording" (advanced, off by default) puts the stream on air when the recorder
+of the console starts and stops it when the recording ends, if it was that recording that started it.
+
+## How it works, and why
+
+| Kind | Protocol | Port | Title |
+|------|----------|------|-------|
+| Icecast | `PUT /mount` with Basic `source:password`, `Expect: 100-continue`; `SOURCE` (HTTP/1.0) for servers before 2.4, tried when `PUT` is refused | the port of the listeners | `GET /admin/metadata?mount=…&mode=updinfo&song=…`, same Basic authentication; not for Opus |
+| SHOUTcast 1 | the password on a line, then `icy-` headers after `OK2` | the port of the listeners plus 1 | `GET /admin.cgi?pass=…&mode=updinfo&song=…` |
+| SHOUTcast 2 | the same legacy exchange, the password written `password:#stream` | the port of the listeners plus 1 | `GET /admin.cgi?sid=…&pass=<administrator password>&mode=updinfo&song=…` |
+
+SHOUTcast 2 has a binary source protocol of its own that is not documented in public detail. What DNAS 2 documents
+is that it still takes version 1 sources on the next port and that they name a stream with `:#id` after the password.
+That is what is used.
+
+ffmpeg writes the encoded stream on its standard output and OpenStentor opens the connections itself, instead of
+giving ffmpeg an `icecast://` address, because that is what gives several destinations from one encode, the title
+call, a reconnection with a backoff that does not restart the encoder, and a state per destination. For Ogg, the
+header pages are kept and sent first on every new connection.
+
+## Safety
+
+Off by default, started only by a key (or by the recording, if you turned that on). Passwords are kept in
+`streaming-secrets.json` and `azuracast-key` in the settings folder (mode 0600), never in `preferences.json`, `streaming.json`,
+a log or an error. The connection to the radio server is not encrypted by OpenStentor: a password sent to a server across the internet
+crosses it in clear text unless the server is reached through a tunnel; Icecast's TLS port is not supported. The
+AzuraCast API key goes to the address you gave: prefer `https://`.

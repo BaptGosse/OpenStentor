@@ -22,6 +22,7 @@ pub enum Section {
     Remote,
     Midi,
     Obs,
+    Streaming,
     Protection,
     UnderTest,
     Diagnostics,
@@ -29,7 +30,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 20] = [
+    pub const ALL: [Section; 21] = [
         Section::Screen,
         Section::Behaviour,
         Section::Storage,
@@ -46,6 +47,7 @@ impl Section {
         Section::Remote,
         Section::Midi,
         Section::Obs,
+        Section::Streaming,
         Section::Protection,
         Section::UnderTest,
         Section::Diagnostics,
@@ -71,6 +73,7 @@ impl Section {
             Section::Remote => tr_noop!("Remote control"),
             Section::Midi => tr_noop!("MIDI bindings"),
             Section::Obs => tr_noop!("OBS"),
+            Section::Streaming => tr_noop!("Streaming"),
             Section::Protection => tr_noop!("Freeze protection"),
             Section::UnderTest => tr_noop!("Under test"),
             Section::Diagnostics => tr_noop!("Diagnostics"),
@@ -352,6 +355,80 @@ pub const ENTRIES: &[Entry] = &[
         tr_noop!("Light the pads as the scene on air"),
         tr_noop!("obs tally colour pad red on air"),
         Section::Obs,
+    ),
+    entry(
+        "streaming-go",
+        tr_noop!("On air"),
+        tr_noop!("streaming radio icecast shoutcast azuracast broadcast live go start stop"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-where",
+        tr_noop!("Where do you stream?"),
+        tr_noop!("radio server icecast shoutcast azuracast"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-address",
+        tr_noop!("Paste the address you were given"),
+        tr_noop!("url link server radio"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-azura-url",
+        tr_noop!("AzuraCast address"),
+        tr_noop!("panel server station"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-azura-key",
+        tr_noop!("AzuraCast API key"),
+        tr_noop!("secret token stations"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-host",
+        tr_noop!("Server address"),
+        tr_noop!("host port radio icecast shoutcast"),
+        Section::Streaming,
+    ),
+    entry("streaming-mount", tr_noop!("Mount point"), tr_noop!("icecast stream path"), Section::Streaming),
+    entry(
+        "streaming-password",
+        tr_noop!("Password"),
+        tr_noop!("source secret radio server"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-test",
+        tr_noop!("Test the connection"),
+        tr_noop!("radio server check"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-show",
+        tr_noop!("Show name"),
+        tr_noop!("now playing title metadata radio"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-codec",
+        tr_noop!("Audio format"),
+        tr_noop!("mp3 opus aac codec radio"),
+        Section::Streaming,
+    ),
+    entry("streaming-bitrate", tr_noop!("Bit rate"), tr_noop!("kbit quality radio"), Section::Streaming),
+    entry(
+        "streaming-follow",
+        tr_noop!("Go on air when the console starts recording"),
+        tr_noop!("radio automatic record"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-pads",
+        tr_noop!("Show the name of the sound that plays"),
+        tr_noop!("now playing title soundboard radio"),
+        Section::Streaming,
     ),
     entry(
         "remote",

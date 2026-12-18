@@ -797,7 +797,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     page.set_record_choices(ModelRc::new(VecModel::from(labels::<RecordButton>())));
     page.set_language_choices(ModelRc::new(VecModel::from(language_choices())));
     page.set_brightness_minimum(to_percent(MIN_SCREEN_BRIGHTNESS));
-    debug_assert_eq!(Section::ALL.len(), 20);
+    debug_assert_eq!(Section::ALL.len(), 21);
 
     let weak = ui.as_weak();
     page.on_query_changed(move |query| {
