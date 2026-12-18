@@ -257,7 +257,9 @@ pub fn show(ui: &AppWindow) {
 fn change(ui: &AppWindow, edit: impl FnOnce(&mut Preferences, &State)) {
     let Some(shared) = settings() else { return };
     let live = obs::live().state();
-    shared.change(|p| edit(p, &live));
+    if let Err(e) = shared.change(|p| edit(p, &live)) {
+        say(ui, tr!("The settings could not be saved: {error}", error = e));
+    }
     ui.state::<Last>().borrow_mut().view = None;
     show(ui);
 }
@@ -288,11 +290,13 @@ fn set_up_pads(ui: &AppWindow) {
     let mut bindings = prefs.midi_bindings.clone();
     let wired = obs_show::wire_pads(&mut bindings, &pads, &prefs.obs_setup);
     let setup = prefs.obs_setup.clone();
-    shared.change(|p| {
+    if let Err(e) = shared.change(|p| {
         p.obs_setup = setup;
         p.midi_bindings = bindings;
         p.midi_enabled = true;
-    });
+    }) {
+        say(ui, tr!("The settings could not be saved: {error}", error = e));
+    }
     let active = pads
         .iter()
         .filter(|(slot, _)| {

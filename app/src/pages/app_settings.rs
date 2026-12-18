@@ -327,6 +327,14 @@ impl Shared {
         }
     }
 
+    /// Changes the preferences, writes them and applies them, for a page that has no panel of its own.
+    fn change(&self, edit: impl FnOnce(&mut Preferences)) -> io::Result<()> {
+        edit(&mut self.prefs.borrow_mut());
+        let written = self.write();
+        self.reconfigure();
+        written
+    }
+
     fn reconfigure(&self) {
         let prefs = self.prefs.borrow().clone();
         crate::desktop::prefs_changed(&prefs);
