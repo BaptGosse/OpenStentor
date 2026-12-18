@@ -36,3 +36,6 @@ results:
   - id: E13-35
     result: passed
     note: "Started, marker dropped after 3 s, stopped after 5 s: Recording 10 appeared on the SD card, 00:06 long. `record status` and `watch` said elapsed 00:00 during the recording. Whether the marker is in the file was not checked."
+  - id: E12-101
+    result: passed
+    note: "Checked by hand with the same pw-loopback arguments as the application, for the main mix: an Audio/Source named \"RØDECaster: Mix principal (essai)\" appeared, its capture linked only capture_AUX0 and capture_AUX1 of alsa_input.hw_II_1, the default source stayed the same, and nothing was left after the process ended."
