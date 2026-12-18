@@ -239,7 +239,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
             ))
             .adv(),
     );
-    if p.http_login {
+    if p.http_login || p.rtsp_login {
         out.push(Row::field("http.user", tr!("User name"), &secrets.user).adv());
         let mut password = Row::new("http.password", Kind::Secret, tr!("Password")).adv();
         password.checked = secrets.has_password();
@@ -279,6 +279,93 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     out.push(
         Row::choice("rtp.set", tr!("What is sent"), set_labels()[..4].to_vec(), set_index(&p.rtp_set).min(3))
             .adv(),
+    );
+
+    let rtsp = state("rtsp");
+    out.push(
+        Row::new("rtsp.heading", Kind::Heading, tr!("RTSP stream (VLC, ffplay, OBS)"))
+            .tip(tr!(
+                "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+            ))
+            .adv(),
+    );
+    out.push(Row::switch("rtsp.on", tr!("Serve the sound over RTSP"), p.rtsp_on).adv());
+    if p.rtsp_on {
+        if !rtsp.text.is_empty() {
+            out.push(Row::new("rtsp.state", Kind::Note, rtsp.text.clone()).adv());
+        }
+        if !rtsp.address.is_empty() {
+            let mut a = Row::new("rtsp.address", Kind::Copy, tr!("Address to copy")).adv();
+            a.text = rtsp.address.clone();
+            out.push(a);
+            out.push(Row::new("rtsp.listeners", Kind::Note, tr!("{n} listening", n = rtsp.count)).adv());
+            out.push(Row::new("rtsp.who", Kind::Note, tr!("Who can listen: {who}", who = rtsp.who)).adv());
+        }
+    }
+    out.push(Row::number("rtsp.port", tr!("Port"), (1024, 65_535), i32::from(p.rtsp_port)).adv());
+    out.push(Row::field("rtsp.path", tr!("Path of the stream"), &p.rtsp_path).adv());
+    out.push(Row::field("rtsp.name", tr!("Name of the stream"), &p.rtsp_name).adv());
+    out.push(
+        Row::choice(
+            "rtsp.bits",
+            tr!("Sample size"),
+            vec![tr!("16 bits"), tr!("24 bits")],
+            i32::from(p.rtsp_bits == 24),
+        )
+        .adv(),
+    );
+    out.push(Row::number("rtsp.ptime", tr!("Packet time (ms)"), (1, 40), p.rtsp_ptime as i32).adv());
+    out.push(Row::number("rtsp.max", tr!("Most listeners"), (1, 64), p.rtsp_max as i32).adv());
+    out.push(
+        Row::choice(
+            "rtsp.set",
+            tr!("What is sent"),
+            set_labels()[..4].to_vec(),
+            set_index(&p.rtsp_set).min(3),
+        )
+        .adv(),
+    );
+    out.push(
+        Row::switch("rtsp.login", tr!("User name and password"), p.rtsp_login)
+            .tip(tr!(
+                "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
+            ))
+            .adv(),
+    );
+    out.push(
+        Row::field("rtsp.allow", tr!("Only these addresses"), &p.rtsp_allow)
+            .tip(tr!(
+                "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
+            ))
+            .adv(),
+    );
+
+    let ndi = state("ndi");
+    out.push(
+        Row::new("ndi.heading", Kind::Heading, tr!("NDI audio (OBS, vMix, NDI Tools)"))
+            .tip(tr!(
+                "Sends the sound as an NDI source that NDI software finds on your network. NDI is never bundled: it needs GStreamer, its NDI plugin and the NDI runtime installed from ndi.video. NDI cannot be protected by a password here."
+            ))
+            .adv(),
+    );
+    out.push(Row::switch("ndi.on", tr!("Send the sound as an NDI source"), p.ndi_on).adv());
+    if p.ndi_on {
+        if !ndi.text.is_empty() {
+            out.push(Row::new("ndi.state", Kind::Note, ndi.text.clone()).adv());
+        } else if !ndi.address.is_empty() {
+            out.push(
+                Row::new("ndi.address", Kind::Note, tr!("Appears in NDI as {name}", name = ndi.address))
+                    .adv(),
+            );
+        }
+    }
+    out.push(Row::field("ndi.name", tr!("Name of the NDI source"), &p.ndi_name).adv());
+    out.push(
+        Row::choice("ndi.set", tr!("What is sent"), set_labels()[..4].to_vec(), set_index(&p.ndi_set).min(3))
+            .adv(),
+    );
+    out.push(
+        Row::new("ndi.trademark", Kind::Note, tr!("NDI® is a registered trademark of Vizrt NDI AB")).adv(),
     );
 
     let send = state("vban-send");
@@ -487,6 +574,28 @@ pub fn change(p: &mut LanPrefs, secrets: &mut Secrets, key: &str, change: Change
         ("rtp.ptime", Number(n)) => p.rtp_ptime = range(n, 1, 40, tr!("The packet time"))? as u32,
         ("rtp.name", Text(t)) => p.rtp_name = name(&t, tr!("The name"))?,
         ("rtp.set", Choice(i)) => p.rtp_set = set_of(i)?,
+        ("rtsp.on", Switch(on)) => p.rtsp_on = on,
+        ("rtsp.port", Number(n)) => p.rtsp_port = range(n, 1024, 65_535, tr!("The port"))? as u16,
+        ("rtsp.path", Text(t)) => {
+            let t = t.trim().trim_matches('/').to_string();
+            if t.is_empty() || !t.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_')) {
+                return Err(tr!("The path has letters, digits, - and _ only"));
+            }
+            p.rtsp_path = t;
+        }
+        ("rtsp.name", Text(t)) => p.rtsp_name = name(&t, tr!("The name"))?,
+        ("rtsp.bits", Choice(i)) => p.rtsp_bits = if i == 1 { 24 } else { 16 },
+        ("rtsp.ptime", Number(n)) => p.rtsp_ptime = range(n, 1, 40, tr!("The packet time"))? as u32,
+        ("rtsp.max", Number(n)) => p.rtsp_max = range(n, 1, 64, tr!("The number of listeners"))? as u32,
+        ("rtsp.set", Choice(i)) => p.rtsp_set = set_of(i)?,
+        ("rtsp.login", Switch(on)) => p.rtsp_login = on,
+        ("rtsp.allow", Text(t)) => {
+            parse_list(&t)?;
+            p.rtsp_allow = t.trim().to_string();
+        }
+        ("ndi.on", Switch(on)) => p.ndi_on = on,
+        ("ndi.name", Text(t)) => p.ndi_name = name(&t, tr!("The name"))?,
+        ("ndi.set", Choice(i)) => p.ndi_set = set_of(i)?,
         ("vban.send.on", Switch(on)) => p.vban_send_on = on,
         ("vban.dest", Text(t)) => p.vban_dest = name(&t, tr!("The address"))?,
         ("vban.port", Number(n)) => p.vban_port = range(n, 1024, 65_535, tr!("The port"))? as u16,
@@ -544,6 +653,11 @@ mod tests {
             "http.allow",
             "rtp.on",
             "rtp.dest",
+            "rtsp.on",
+            "rtsp.path",
+            "rtsp.allow",
+            "ndi.on",
+            "ndi.trademark",
             "vban.send.on",
             "vban.recv.on",
             "vban.recv.channel",
@@ -554,6 +668,73 @@ mod tests {
         seen.sort_unstable();
         seen.dedup();
         assert_eq!(seen.len(), all.len());
+    }
+
+    #[test]
+    fn the_rtsp_and_ndi_rows_are_advanced_and_off_until_asked() {
+        let all = rows(&LanPrefs::default(), &Secrets::default(), true, &idle);
+        for row in all.iter().filter(|r| r.key.starts_with("rtsp.") || r.key.starts_with("ndi.")) {
+            assert!(row.advanced, "{}", row.key);
+        }
+        for key in ["rtsp.on", "ndi.on"] {
+            assert!(!all.iter().find(|r| r.key == key).expect("row").checked, "{key}");
+        }
+        let simple = rows(&LanPrefs::default(), &Secrets::default(), false, &idle);
+        assert!(!keys(&simple).iter().any(|k| k.starts_with("rtsp.") || k.starts_with("ndi.")));
+        assert!(all.iter().find(|r| r.key == "ndi.trademark").expect("row").label.contains("Vizrt NDI AB"));
+    }
+
+    #[test]
+    fn the_rtsp_address_and_the_ndi_name_are_shown_when_they_run() {
+        let p = LanPrefs { rtsp_on: true, ndi_on: true, ..LanPrefs::default() };
+        let state = |id: &str| match id {
+            "rtsp" => State {
+                running: true,
+                address: "rtsp://192.168.1.20:8554/mix".into(),
+                who: "Anyone on your network".into(),
+                count: 2,
+                ..State::default()
+            },
+            "ndi" => State { running: true, address: "OpenStentor".into(), ..State::default() },
+            _ => State::default(),
+        };
+        let shown = rows(&p, &Secrets::default(), true, &state);
+        assert_eq!(
+            shown.iter().find(|r| r.key == "rtsp.address").expect("row").text,
+            "rtsp://192.168.1.20:8554/mix"
+        );
+        assert_eq!(shown.iter().find(|r| r.key == "rtsp.listeners").expect("row").label, "2 listening");
+        assert!(shown.iter().find(|r| r.key == "ndi.address").expect("row").label.contains("OpenStentor"));
+        let broken = |id: &str| State {
+            text: if id == "ndi" { "Install the NDI runtime".into() } else { String::new() },
+            ..State::default()
+        };
+        let shown = rows(&p, &Secrets::default(), true, &broken);
+        assert!(keys(&shown).contains(&"ndi.state") && !keys(&shown).contains(&"ndi.address"));
+    }
+
+    #[test]
+    fn the_rtsp_values_are_checked_and_the_login_shows_the_user_rows() {
+        let mut p = LanPrefs::default();
+        let mut s = Secrets::default();
+        let mut try_it = |key: &str, c: Change| change(&mut p, &mut s, key, c);
+        assert!(try_it("rtsp.port", Change::Number(80)).is_err());
+        assert!(try_it("rtsp.port", Change::Number(8555)).is_ok());
+        assert!(try_it("rtsp.path", Change::Text("a b".into())).is_err());
+        assert!(try_it("rtsp.path", Change::Text("/studio/".into())).is_ok());
+        assert!(try_it("rtsp.ptime", Change::Number(41)).is_err());
+        assert!(try_it("rtsp.max", Change::Number(0)).is_err());
+        assert!(try_it("rtsp.allow", Change::Text("bob".into())).is_err());
+        assert!(try_it("rtsp.bits", Change::Choice(1)).is_ok());
+        assert!(try_it("rtsp.login", Change::Switch(true)).is_ok());
+        assert!(try_it("ndi.name", Change::Text("Studio".into())).is_ok());
+        assert!(try_it("ndi.set", Change::Choice(9)).is_err());
+        assert_eq!(
+            (p.rtsp_port, p.rtsp_path.as_str(), p.rtsp_bits, p.ndi_name.as_str()),
+            (8555, "studio", 24, "Studio")
+        );
+        let shown = rows(&p, &Secrets::default(), true, &idle);
+        assert!(keys(&shown).contains(&"http.user") && keys(&shown).contains(&"http.password"));
     }
 
     #[test]

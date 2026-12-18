@@ -7462,7 +7462,7 @@ msgstr "这台电脑上没有找到播放声音的程序。"
 
 #: app/src/api/sounds.rs
 #: app/src/lan/ffmpeg.rs
-#: app/src/lan/playback.rs
+#: app/src/lan/ndi.rs
 #, rust-format
 msgid "Cannot start {program}: {error}"
 msgstr "无法启动 {program}：{error}"
@@ -8492,6 +8492,26 @@ msgstr "浏览器：点击上方的播放，或把地址粘贴到新标签页。
 msgid "OBS: add a Media Source, turn off Local File and paste the address."
 msgstr "OBS：添加媒体源，关闭“本地文件”，然后粘贴地址。"
 
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "GStreamer is not installed. NDI needs GStreamer, its NDI plugin and the NDI runtime from ndi.video"
+msgstr "未安装 GStreamer。NDI 需要 GStreamer、它的 NDI 插件以及来自 ndi.video 的 NDI 运行库"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "The NDI plugin of GStreamer is not available. Install the NDI runtime from ndi.video and the plugin gst-plugin-ndi (from your distribution or from gst-plugins-rs), then turn NDI on again"
+msgstr "GStreamer 的 NDI 插件不可用。请安装来自 ndi.video 的 NDI 运行库和插件 gst-plugin-ndi（来自你的发行版或 gst-plugins-rs），然后重新开启 NDI"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "This NDI plugin of GStreamer cannot send sound alone. Update it to a recent gst-plugins-rs"
+msgstr "这个 GStreamer 的 NDI 插件无法单独发送声音。请将 gst-plugins-rs 更新到较新的版本"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "NDI stopped. Check that the NDI runtime from ndi.video is installed"
+msgstr "NDI 已停止。请检查是否已安装来自 ndi.video 的 NDI 运行库"
+
 #: app/src/lan/outputs.rs
 #, rust-format
 msgid "The private link has no key yet: turn it off and on again"
@@ -8547,6 +8567,11 @@ msgstr "仅限 {address}"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "网络上的任何人：组播流无法加以保护"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: NDI cannot be protected here"
+msgstr "你网络中的任何人：这里无法保护 NDI"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8826,6 +8851,71 @@ msgstr "公布的名称"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "RTSP stream (VLC, ffplay, OBS)"
+msgstr "RTSP 流（VLC、ffplay、OBS）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+msgstr "VLC、ffplay 和 OBS 的媒体源（关闭“本地文件”）可打开下面的地址。声音不压缩，约 100 毫秒后到达。可以同时有多个播放器收听。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Serve the sound over RTSP"
+msgstr "通过 RTSP 提供声音"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sample size"
+msgstr "采样位数"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "16 bits"
+msgstr "16 位"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "24 bits"
+msgstr "24 位"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
+msgstr "播放器会要求输入。它们就是上面为 HTTP 流选择的用户名和密码，并且在你的网络中未加密传输。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI audio (OBS, vMix, NDI Tools)"
+msgstr "NDI 音频（OBS、vMix、NDI Tools）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sends the sound as an NDI source that NDI software finds on your network. NDI is never bundled: it needs GStreamer, its NDI plugin and the NDI runtime installed from ndi.video. NDI cannot be protected by a password here."
+msgstr "将声音作为 NDI 源发送，你网络中的 NDI 软件可以找到它。NDI 从不随应用附带：需要 GStreamer、它的 NDI 插件以及从 ndi.video 安装的 NDI 运行库。这里无法用密码保护 NDI。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Send the sound as an NDI source"
+msgstr "将声音作为 NDI 源发送"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Appears in NDI as {name}"
+msgstr "在 NDI 中显示为 {name}"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the NDI source"
+msgstr "NDI 源的名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI® is a registered trademark of Vizrt NDI AB"
+msgstr "NDI® 是 Vizrt NDI AB 的注册商标"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Intercom (VBAN)"
 msgstr "对讲（VBAN）"
 
@@ -8858,21 +8948,6 @@ msgstr "流名称"
 #, rust-format
 msgid "Samples per packet"
 msgstr "每个数据包的采样数"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Sample size"
-msgstr "采样位数"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "16 bits"
-msgstr "16 位"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "24 bits"
-msgstr "24 位"
 
 #: app/src/lan/rows.rs
 #, rust-format

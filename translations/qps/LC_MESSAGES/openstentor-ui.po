@@ -7474,7 +7474,7 @@ msgstr "[Thé prögrám thát pláýš šöüñdš wáš ñöt föüñd öñ th�
 
 #: app/src/api/sounds.rs
 #: app/src/lan/ffmpeg.rs
-#: app/src/lan/playback.rs
+#: app/src/lan/ndi.rs
 #, rust-format
 msgid "Cannot start {program}: {error}"
 msgstr "[Çáññöt štárt {program}: {error} ñöñöé ñöÿñ]"
@@ -8507,6 +8507,26 @@ msgstr "[Á bröwšér: préšš pláý ábövé, ör pášté thé áddréšš 
 msgid "OBS: add a Media Source, turn off Local File and paste the address."
 msgstr "[ÖBŠ: ádd á Médíá Šöürçé, türñ öff Löçál Fílé áñd pášté thé áddréšš. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "GStreamer is not installed. NDI needs GStreamer, its NDI plugin and the NDI runtime from ndi.video"
+msgstr "[GŠtréámér íš ñöt íñštálléd. ÑDÍ ñéédš GŠtréámér, ítš ÑDÍ plügíñ áñd thé ÑDÍ rüñtímé fröm ñdí.vídéö ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "The NDI plugin of GStreamer is not available. Install the NDI runtime from ndi.video and the plugin gst-plugin-ndi (from your distribution or from gst-plugins-rs), then turn NDI on again"
+msgstr "[Thé ÑDÍ plügíñ öf GŠtréámér íš ñöt áváíláblé. Íñštáll thé ÑDÍ rüñtímé fröm ñdí.vídéö áñd thé plügíñ gšt-plügíñ-ñdí (fröm ýöür díštríbütíöñ ör fröm gšt-plügíñš-rš), théñ türñ ÑDÍ öñ ágáíñ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "This NDI plugin of GStreamer cannot send sound alone. Update it to a recent gst-plugins-rs"
+msgstr "[Thíš ÑDÍ plügíñ öf GŠtréámér çáññöt šéñd šöüñd álöñé. Üpdáté ít tö á réçéñt gšt-plügíñš-rš ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "NDI stopped. Check that the NDI runtime from ndi.video is installed"
+msgstr "[ÑDÍ štöppéd. Çhéçk thát thé ÑDÍ rüñtímé fröm ñdí.vídéö íš íñštálléd ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
 #: app/src/lan/outputs.rs
 #, rust-format
 msgid "The private link has no key yet: turn it off and on again"
@@ -8562,6 +8582,11 @@ msgstr "[Öñlý {address} ñöñö]"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "[Áñýöñé öñ ýöür ñétwörk: á mültíçášt štréám çáññöt bé prötéçtéd ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: NDI cannot be protected here"
+msgstr "[Áñýöñé öñ ýöür ñétwörk: ÑDÍ çáññöt bé prötéçtéd héré ñöñöé ñöÿñö ñöéñö ÿñ]"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8841,6 +8866,71 @@ msgstr "[Ñámé áññöüñçéd ñöñöé]"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "RTSP stream (VLC, ffplay, OBS)"
+msgstr "[RTŠP štréám (VLÇ, ffpláý, ÖBŠ) ñöñöé ñöÿñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+msgstr "[VLÇ, ffpláý áñd thé Médíá Šöürçé öf ÖBŠ (wíth Löçál Fílé öff) öpéñ thé áddréšš bélöw. Thé šöüñd íš ñöt çömpréššéd áñd árrívéš áftér áböüt 100 mš. Šévérál pláýérš çáñ líštéñ át öñçé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Serve the sound over RTSP"
+msgstr "[Šérvé thé šöüñd övér RTŠP ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sample size"
+msgstr "[Šámplé šížé ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "16 bits"
+msgstr "[16 bítš ñöñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "24 bits"
+msgstr "[24 bítš ñöñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
+msgstr "[Pláýérš ášk för thém. Théý áré thé üšér ñámé áñd páššwörd çhöšéñ för thé HTTP štréám ábövé, áñd théý trávél üñéñçrýptéd öñ ýöür ñétwörk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI audio (OBS, vMix, NDI Tools)"
+msgstr "[ÑDÍ áüdíö (ÖBŠ, vMíx, ÑDÍ Töölš) ñöñöé ñöÿñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sends the sound as an NDI source that NDI software finds on your network. NDI is never bundled: it needs GStreamer, its NDI plugin and the NDI runtime installed from ndi.video. NDI cannot be protected by a password here."
+msgstr "[Šéñdš thé šöüñd áš áñ ÑDÍ šöürçé thát ÑDÍ šöftwáré fíñdš öñ ýöür ñétwörk. ÑDÍ íš ñévér büñdléd: ít ñéédš GŠtréámér, ítš ÑDÍ plügíñ áñd thé ÑDÍ rüñtímé íñštálléd fröm ñdí.vídéö. ÑDÍ çáññöt bé prötéçtéd bý á páššwörd héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Send the sound as an NDI source"
+msgstr "[Šéñd thé šöüñd áš áñ ÑDÍ šöürçé ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Appears in NDI as {name}"
+msgstr "[Áppéárš íñ ÑDÍ áš {name} ñöñöé ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the NDI source"
+msgstr "[Ñámé öf thé ÑDÍ šöürçé ñöñöé ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI® is a registered trademark of Vizrt NDI AB"
+msgstr "[ÑDÍ® íš á régíštéréd trádémárk öf Vížrt ÑDÍ ÁB ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Intercom (VBAN)"
 msgstr "[Íñtérçöm (VBÁÑ) ñöñöé]"
 
@@ -8873,21 +8963,6 @@ msgstr "[Štréám ñámé ñöñöé ñöÿ]"
 #, rust-format
 msgid "Samples per packet"
 msgstr "[Šámpléš pér páçkét ñöñöé ñ]"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Sample size"
-msgstr "[Šámplé šížé ñöñöé ñöÿ]"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "16 bits"
-msgstr "[16 bítš ñöñ]"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "24 bits"
-msgstr "[24 bítš ñöñ]"
 
 #: app/src/lan/rows.rs
 #, rust-format

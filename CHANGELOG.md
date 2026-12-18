@@ -13,6 +13,11 @@ All notable changes to this project are written here. The format follows
   link and playlists. Advanced mode adds the codec, the bit rate, the channels sent, a user name and password, an allow-list of
   addresses, a low-latency RTP stream announced by SAP, and a VBAN intercom both ways (send the mix, play a stream into a
   channel of the console). Off by default, local network only. See docs/local-network.md.
+- Two more ways to share the sound (Settings, Remote control, Advanced, off by default): an RTSP stream that VLC, ffplay and the
+  Media Source of OBS open from an address (UDP or over the connection, several players, 16 or 24 bits, user name and password
+  and a list of addresses), and NDI audio through GStreamer when its NDI plugin and the NDI runtime from ndi.video are installed
+  (NDI's library is never bundled; the page says what to install). NDI® is a registered trademark of Vizrt NDI AB. See
+  docs/local-network.md.
 - Remote guests without RØDE's cloud: the Guests tab of the Computer page makes a VDO.Ninja room with a random name, gives the
   guest's link to copy, opens yours, and sends the host's browser (or any call application) to the Chat channel and to USB 1
   chat, a mix-minus. Also `openstentor guest invite`. See docs/guests.md.

@@ -7486,7 +7486,7 @@ msgstr "Программа воспроизведения звуков на эт
 
 #: app/src/api/sounds.rs
 #: app/src/lan/ffmpeg.rs
-#: app/src/lan/playback.rs
+#: app/src/lan/ndi.rs
 #, rust-format
 msgid "Cannot start {program}: {error}"
 msgstr "Не удаётся запустить {program}: {error}"
@@ -8522,6 +8522,26 @@ msgstr "Браузер: нажмите «воспроизвести» выше �
 msgid "OBS: add a Media Source, turn off Local File and paste the address."
 msgstr "OBS: добавьте источник «Источник мультимедиа», отключите «Локальный файл» и вставьте адрес."
 
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "GStreamer is not installed. NDI needs GStreamer, its NDI plugin and the NDI runtime from ndi.video"
+msgstr "GStreamer не установлен. Для NDI нужны GStreamer, его плагин NDI и среда выполнения NDI с сайта ndi.video"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "The NDI plugin of GStreamer is not available. Install the NDI runtime from ndi.video and the plugin gst-plugin-ndi (from your distribution or from gst-plugins-rs), then turn NDI on again"
+msgstr "Плагин NDI для GStreamer недоступен. Установите среду выполнения NDI с сайта ndi.video и плагин gst-plugin-ndi (из вашего дистрибутива или из gst-plugins-rs), затем снова включите NDI"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "This NDI plugin of GStreamer cannot send sound alone. Update it to a recent gst-plugins-rs"
+msgstr "Этот плагин NDI для GStreamer не умеет отправлять один звук. Обновите gst-plugins-rs"
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "NDI stopped. Check that the NDI runtime from ndi.video is installed"
+msgstr "NDI остановился. Проверьте, что среда выполнения NDI с сайта ndi.video установлена"
+
 #: app/src/lan/outputs.rs
 #, rust-format
 msgid "The private link has no key yet: turn it off and on again"
@@ -8577,6 +8597,11 @@ msgstr "Только {address}"
 #, rust-format
 msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "Любой в вашей сети: поток multicast нельзя защитить"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: NDI cannot be protected here"
+msgstr "Любой в вашей сети: здесь NDI защитить нельзя"
 
 #: app/src/lan/outputs.rs
 #, rust-format
@@ -8856,6 +8881,71 @@ msgstr "Объявляемое имя"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "RTSP stream (VLC, ffplay, OBS)"
+msgstr "Поток RTSP (VLC, ffplay, OBS)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+msgstr "VLC, ffplay и источник «Медиа» в OBS (с выключенным «Локальным файлом») открывают адрес ниже. Звук не сжимается и приходит примерно через 100 мс. Слушать могут сразу несколько плееров."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Serve the sound over RTSP"
+msgstr "Раздавать звук по RTSP"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sample size"
+msgstr "Разрядность отсчёта"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "16 bits"
+msgstr "16 бит"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "24 bits"
+msgstr "24 бита"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
+msgstr "Плееры их запрашивают. Это имя пользователя и пароль, выбранные выше для потока HTTP, и они передаются по вашей сети без шифрования."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI audio (OBS, vMix, NDI Tools)"
+msgstr "Звук NDI (OBS, vMix, NDI Tools)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sends the sound as an NDI source that NDI software finds on your network. NDI is never bundled: it needs GStreamer, its NDI plugin and the NDI runtime installed from ndi.video. NDI cannot be protected by a password here."
+msgstr "Отправляет звук как источник NDI, который программы NDI находят в вашей сети. NDI никогда не входит в состав приложения: нужны GStreamer, его плагин NDI и среда выполнения NDI, установленная с ndi.video. Защитить NDI паролем здесь нельзя."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Send the sound as an NDI source"
+msgstr "Отправлять звук как источник NDI"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Appears in NDI as {name}"
+msgstr "Отображается в NDI как {name}"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the NDI source"
+msgstr "Имя источника NDI"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI® is a registered trademark of Vizrt NDI AB"
+msgstr "NDI® — зарегистрированный товарный знак Vizrt NDI AB"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Intercom (VBAN)"
 msgstr "Интерком (VBAN)"
 
@@ -8888,21 +8978,6 @@ msgstr "Имя потока"
 #, rust-format
 msgid "Samples per packet"
 msgstr "Отсчётов в пакете"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Sample size"
-msgstr "Разрядность отсчёта"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "16 bits"
-msgstr "16 бит"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "24 bits"
-msgstr "24 бита"
 
 #: app/src/lan/rows.rs
 #, rust-format

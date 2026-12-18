@@ -2,8 +2,8 @@
 //!
 //! One capture of the console ([`bus`]) feeds any number of outputs at once, each one a protocol
 //! in its own module and a small entry in [`outputs`]: an HTTP stream that anything plays
-//! ([`http`]), RTP announced by SAP ([`rtp`]), and the VBAN intercom both ways ([`vban_send`],
-//! [`vban_receive`]). Everything is off until turned on, listens on the local network only when
+//! ([`http`]), RTP announced by SAP ([`rtp`]), an RTSP server ([`rtsp`]), NDI audio through
+//! GStreamer ([`ndi`]), and the VBAN intercom both ways ([`vban_send`], [`vban_receive`]). Everything is off until turned on, listens on the local network only when
 //! on, never sends to the internet and writes nothing to the console. Adding an output is adding
 //! a module and one line in [`Lan::new`].
 
@@ -13,10 +13,12 @@ pub mod bus;
 pub mod ffmpeg;
 pub mod http;
 pub mod jitter;
+pub mod ndi;
 pub mod outputs;
 pub mod playback;
 pub mod rows;
 pub mod rtp;
+pub mod rtsp;
 pub mod vban;
 pub mod vban_receive;
 pub mod vban_send;
@@ -87,6 +89,20 @@ pub struct LanPrefs {
     pub vban_recv_channel: String,
     pub vban_recv_from: String,
     pub vban_jitter_ms: u32,
+    pub rtsp_on: bool,
+    pub rtsp_port: u16,
+    pub rtsp_path: String,
+    /// Bits of a sample: 16 or 24.
+    pub rtsp_bits: u8,
+    pub rtsp_ptime: u32,
+    pub rtsp_max: u32,
+    pub rtsp_name: String,
+    pub rtsp_set: String,
+    pub rtsp_login: bool,
+    pub rtsp_allow: String,
+    pub ndi_on: bool,
+    pub ndi_name: String,
+    pub ndi_set: String,
 }
 
 impl Default for LanPrefs {
@@ -129,6 +145,19 @@ impl Default for LanPrefs {
             vban_recv_channel: "chat".into(),
             vban_recv_from: String::new(),
             vban_jitter_ms: 20,
+            rtsp_on: false,
+            rtsp_port: rtsp::DEFAULT_PORT,
+            rtsp_path: rtsp::DEFAULT_PATH.into(),
+            rtsp_bits: 16,
+            rtsp_ptime: 5,
+            rtsp_max: 8,
+            rtsp_name: "OpenStentor".into(),
+            rtsp_set: "main".into(),
+            rtsp_login: false,
+            rtsp_allow: String::new(),
+            ndi_on: false,
+            ndi_name: ndi::DEFAULT_NAME.into(),
+            ndi_set: "main".into(),
         }
     }
 }
@@ -197,6 +226,8 @@ impl Lan {
             outputs: vec![
                 Box::new(outputs::Http::default()),
                 Box::new(outputs::Rtp::default()),
+                Box::new(outputs::Rtsp::default()),
+                Box::new(outputs::Ndi::default()),
                 Box::new(outputs::VbanSend::default()),
                 Box::new(outputs::VbanReceive::default()),
             ],
@@ -207,7 +238,13 @@ impl Lan {
 
     /// Makes every output match `prefs`.
     pub fn apply(&mut self, prefs: &LanPrefs) {
-        if !(prefs.http_on || prefs.rtp_on || prefs.vban_send_on || prefs.vban_recv_on) {
+        if !(prefs.http_on
+            || prefs.rtp_on
+            || prefs.rtsp_on
+            || prefs.ndi_on
+            || prefs.vban_send_on
+            || prefs.vban_recv_on)
+        {
             self.errors.clear();
             self.stop();
             return;
@@ -258,6 +295,8 @@ mod tests {
     fn everything_is_off_by_default() {
         let d = LanPrefs::default();
         assert!(!d.http_on && !d.rtp_on && !d.vban_send_on && !d.vban_recv_on);
+        assert!(!d.rtsp_on && !d.ndi_on && !d.rtsp_login);
+        assert_eq!((d.rtsp_port, d.rtsp_path.as_str(), d.rtsp_bits), (8554, "mix", 16));
         assert!(!d.http_private && !d.http_login);
         assert_eq!((d.http_port, d.http_kbps, d.rtp_ttl, d.vban_port), (9174, 128, 1, 6980));
     }
@@ -276,7 +315,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("dir");
         let mut lan = Lan::new(dir.path().join("secrets"));
         lan.apply(&LanPrefs::default());
-        for id in ["http", "rtp", "vban-send", "vban-receive"] {
+        for id in ["http", "rtp", "rtsp", "ndi", "vban-send", "vban-receive"] {
             assert!(!lan.state(id).running, "{id}");
         }
         assert_eq!(listening_port(), 0);

@@ -28,19 +28,32 @@ pub struct Packetizer {
     timestamp: u32,
     channels: usize,
     frames: usize,
+    bits: u8,
     pending: Vec<f32>,
 }
 
 impl Packetizer {
     /// `ptime_ms` is the duration of a packet; it is cut to what fits in one datagram.
     pub fn new(ssrc: u32, channels: usize, ptime_ms: u32) -> Packetizer {
+        Packetizer::with_bits(ssrc, channels, ptime_ms, 16)
+    }
+
+    /// Like [`Packetizer::new`], with samples of 16 bits (L16) or 24 bits (L24).
+    pub fn with_bits(ssrc: u32, channels: usize, ptime_ms: u32, bits: u8) -> Packetizer {
+        let bits = if bits == 24 { 24 } else { 16 };
         let channels = channels.clamp(1, MAX_CHANNELS);
-        let frames = ((RATE / 1000 * ptime_ms.max(1)) as usize).min(MAX_PAYLOAD / (channels * 2)).max(1);
-        Packetizer { ssrc, sequence: 0, timestamp: 0, channels, frames, pending: Vec::new() }
+        let width = usize::from(bits / 8);
+        let frames = ((RATE / 1000 * ptime_ms.max(1)) as usize).min(MAX_PAYLOAD / (channels * width)).max(1);
+        Packetizer { ssrc, sequence: 0, timestamp: 0, channels, frames, bits, pending: Vec::new() }
     }
 
     pub fn frames(&self) -> usize {
         self.frames
+    }
+
+    /// The sequence number and the timestamp the next packet will carry.
+    pub fn next_position(&self) -> (u16, u32) {
+        (self.sequence, self.timestamp)
     }
 
     pub fn push(&mut self, interleaved: &[f32]) -> Vec<Vec<u8>> {
@@ -49,14 +62,19 @@ impl Packetizer {
         let mut packets = Vec::new();
         let mut used = 0;
         while self.pending.len() - used >= step {
-            let mut packet = Vec::with_capacity(12 + step * 2);
+            let mut packet = Vec::with_capacity(12 + step * 3);
             packet.push(0x80);
             packet.push(PAYLOAD_TYPE);
             packet.extend_from_slice(&self.sequence.to_be_bytes());
             packet.extend_from_slice(&self.timestamp.to_be_bytes());
             packet.extend_from_slice(&self.ssrc.to_be_bytes());
             for s in &self.pending[used..used + step] {
-                packet.extend_from_slice(&((s.clamp(-1.0, 1.0) * 32_767.0).round() as i16).to_be_bytes());
+                if self.bits == 24 {
+                    let value = (s.clamp(-1.0, 1.0) * 8_388_607.0).round() as i32;
+                    packet.extend_from_slice(&value.to_be_bytes()[1..]);
+                } else {
+                    packet.extend_from_slice(&((s.clamp(-1.0, 1.0) * 32_767.0).round() as i16).to_be_bytes());
+                }
             }
             packets.push(packet);
             self.sequence = self.sequence.wrapping_add(1);
@@ -222,17 +240,31 @@ mod tests {
     #[test]
     fn packets_have_an_rtp_header_and_big_endian_samples() {
         let mut p = Packetizer::new(0x0102_0304, 2, 10);
-        assert_eq!(p.frames(), 480);
-        let packets = p.push(&vec![1.0; 2 * 960]);
+        assert_eq!(p.frames(), 350);
+        let packets = p.push(&vec![1.0; 2 * 700]);
         assert_eq!(packets.len(), 2);
         let first = &packets[0];
-        assert_eq!(first.len(), 12 + 480 * 2 * 2);
+        assert_eq!(first.len(), 12 + 350 * 2 * 2);
         assert_eq!(&first[..2], &[0x80, 96]);
         assert_eq!(&first[2..4], &[0, 0]);
         assert_eq!(&first[8..12], &[1, 2, 3, 4]);
         assert_eq!(&first[12..14], &[0x7F, 0xFF]);
         assert_eq!(&packets[1][2..4], &[0, 1]);
-        assert_eq!(&packets[1][4..8], &480u32.to_be_bytes());
+        assert_eq!(&packets[1][4..8], &350u32.to_be_bytes());
+    }
+
+    #[test]
+    fn samples_of_24_bits_take_three_bytes_each() {
+        let mut p = Packetizer::with_bits(1, 2, 10, 24);
+        assert_eq!(p.frames(), 233);
+        assert_eq!(p.next_position(), (0, 0));
+        let packets = p.push(&vec![1.0; 2 * 233]);
+        assert_eq!(packets.len(), 1);
+        assert_eq!(packets[0].len(), 12 + 233 * 2 * 3);
+        assert_eq!(&packets[0][12..15], &[0x7F, 0xFF, 0xFF]);
+        assert_eq!(p.next_position(), (1, 233));
+        let many = Packetizer::with_bits(1, 20, 10, 24);
+        assert!(12 + many.frames() * 20 * 3 <= 1500);
     }
 
     #[test]

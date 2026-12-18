@@ -12,7 +12,9 @@ use super::announce::{self, Announcement};
 use super::bus::ChannelSet;
 use super::ffmpeg::{self, Codec, Format};
 use super::http::{self, Config, FfmpegEngine, Hub, Server, WavEngine};
+use super::ndi;
 use super::rtp;
+use super::rtsp;
 use super::vban::Format as Bits;
 use super::vban_receive::{self, Receiving};
 use super::vban_send::{self, Sending};
@@ -58,13 +60,17 @@ pub fn http_access(p: &LanPrefs, secrets: &Secrets) -> Result<Access, String> {
 }
 
 fn clean_path(path: &str) -> String {
+    clean_with(path, "listen")
+}
+
+fn clean_with(path: &str, fallback: &str) -> String {
     let kept: String = path
         .trim()
         .trim_matches('/')
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
         .collect();
-    if kept.is_empty() { "listen".into() } else { kept }
+    if kept.is_empty() { fallback.into() } else { kept }
 }
 
 type EngineKey = (Format, String, Option<std::path::PathBuf>);
@@ -319,6 +325,158 @@ impl Output for Rtp {
     }
 }
 
+/// The rules of who may open the RTSP stream: the list of addresses and the user name and password.
+pub fn rtsp_access(p: &LanPrefs, secrets: &Secrets) -> Result<Access, String> {
+    let allow = parse_list(&p.rtsp_allow)?;
+    let login = if p.rtsp_login {
+        if secrets.user.is_empty() || !secrets.has_password() {
+            return Err(tr!("Choose a user name and a password first"));
+        }
+        Some((secrets.user.clone(), secrets.password_hash.clone()))
+    } else {
+        None
+    };
+    Ok(Access { allow, key: None, login })
+}
+
+/// The RTSP server.
+#[derive(Default)]
+pub struct Rtsp {
+    running: Option<(String, rtsp::Server)>,
+    address: String,
+    who: String,
+}
+
+impl Rtsp {
+    fn shut(&mut self) {
+        if let Some((_, server)) = self.running.take() {
+            server.stop();
+        }
+        self.address.clear();
+    }
+}
+
+impl Output for Rtsp {
+    fn id(&self) -> &'static str {
+        "rtsp"
+    }
+
+    fn apply(&mut self, p: &LanPrefs, ctx: &Context) -> Result<(), String> {
+        if !p.rtsp_on {
+            self.shut();
+            return Ok(());
+        }
+        let access = match rtsp_access(p, &ctx.secrets) {
+            Ok(a) => a,
+            Err(why) => {
+                self.shut();
+                return Err(why);
+            }
+        };
+        let path = clean_with(&p.rtsp_path, rtsp::DEFAULT_PATH);
+        let set = ChannelSet::from_slug(&p.rtsp_set);
+        let bits = if p.rtsp_bits == 24 { 24 } else { 16 };
+        let config = rtsp::Config {
+            name: if p.rtsp_name.trim().is_empty() {
+                "OpenStentor".into()
+            } else {
+                p.rtsp_name.trim().into()
+            },
+            path: path.clone(),
+            access: access.clone(),
+            max: p.rtsp_max.clamp(1, 64) as usize,
+            channel_names: set.0.iter().map(|s| source_label(*s)).collect(),
+        };
+        let key = format!("{}|{}|{bits}|{}", p.rtsp_port, set.slug(), p.rtsp_ptime);
+        if self.running.as_ref().is_some_and(|(k, _)| *k != key) {
+            self.shut();
+        }
+        match &self.running {
+            Some((_, server)) => server.set_config(config),
+            None => {
+                let hub =
+                    rtsp::Hub::new(ctx.buses.bus(&set), bits, p.rtsp_ptime).map_err(|e| e.to_string())?;
+                let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), p.rtsp_port);
+                let server = rtsp::Server::start(addr, hub, config)
+                    .map_err(|_| tr!("The port {port} is already used or not allowed", port = p.rtsp_port))?;
+                self.running = Some((key, server));
+            }
+        }
+        self.who = access.who();
+        let host = ctx.ip.map_or_else(|| ctx.host.clone(), |ip| ip.to_string());
+        self.address = format!("rtsp://{host}:{}/{path}", p.rtsp_port);
+        Ok(())
+    }
+
+    fn state(&self) -> State {
+        State {
+            running: self.running.is_some(),
+            address: self.address.clone(),
+            who: self.who.clone(),
+            count: self.running.as_ref().map_or(0, |(_, s)| s.hub().playing() as u64),
+            ..State::default()
+        }
+    }
+
+    fn stop(&mut self) {
+        self.shut();
+    }
+}
+
+/// NDI audio through GStreamer, when it and its NDI plugin are installed.
+#[derive(Default)]
+pub struct Ndi {
+    sending: Option<(String, ndi::Sender)>,
+    name: String,
+}
+
+impl Output for Ndi {
+    fn id(&self) -> &'static str {
+        "ndi"
+    }
+
+    fn apply(&mut self, p: &LanPrefs, ctx: &Context) -> Result<(), String> {
+        if !p.ndi_on {
+            self.sending = None;
+            return Ok(());
+        }
+        let set = ChannelSet::from_slug(&p.ndi_set);
+        let name = ndi::clean_name(&p.ndi_name);
+        let key = format!("{}|{name}", set.slug());
+        if self.sending.as_ref().map(|(k, _)| k) == Some(&key) {
+            return Ok(());
+        }
+        self.sending = None;
+        let tools = ndi::find_tools();
+        let support =
+            ndi::detect(tools.is_some(), &|element| tools.as_ref().and_then(|t| ndi::inspect(t, element)));
+        let (ndi::Support::Ready(mode), Some(tools)) = (support, tools) else {
+            return Err(support.problem().unwrap_or_default());
+        };
+        let bus = ctx.buses.bus(&set);
+        let sub = bus.subscribe()?;
+        let args = ndi::launch_args(mode, &name, bus.width());
+        self.sending = Some((key, ndi::Sender::start(&tools.launch, args, sub)?));
+        self.name = format!("{} ({name})", ctx.host);
+        Ok(())
+    }
+
+    fn state(&self) -> State {
+        let problem = self.sending.as_ref().and_then(|(_, s)| s.problem());
+        State {
+            running: self.sending.is_some() && problem.is_none(),
+            text: problem.unwrap_or_default(),
+            address: self.sending.as_ref().map_or_else(String::new, |_| self.name.clone()),
+            who: tr!("Anyone on your network: NDI cannot be protected here"),
+            ..State::default()
+        }
+    }
+
+    fn stop(&mut self) {
+        self.sending = None;
+    }
+}
+
 /// The intercom, sending.
 #[derive(Default)]
 pub struct VbanSend {
@@ -505,6 +663,27 @@ mod tests {
         assert_eq!(http_access(&p, &secrets()).expect("access").who(), "Only these addresses");
         p.http_allow = "nonsense".into();
         assert!(http_access(&p, &secrets()).is_err());
+    }
+
+    #[test]
+    fn the_rtsp_stream_is_protected_like_the_others_and_never_by_a_link() {
+        let mut p = LanPrefs::default();
+        assert_eq!(rtsp_access(&p, &secrets()).expect("access"), Access::default());
+        p.rtsp_login = true;
+        let access = rtsp_access(&p, &secrets()).expect("access");
+        assert!(access.login.is_some() && access.key.is_none());
+        assert!(rtsp_access(&p, &Secrets::default()).is_err());
+        p.rtsp_login = false;
+        p.rtsp_allow = "192.168.1.0/24".into();
+        assert_eq!(rtsp_access(&p, &secrets()).expect("access").who(), "Only these addresses");
+        p.rtsp_allow = "nonsense".into();
+        assert!(rtsp_access(&p, &secrets()).is_err());
+    }
+
+    #[test]
+    fn the_rtsp_path_has_its_own_default() {
+        assert_eq!(clean_with("", rtsp::DEFAULT_PATH), "mix");
+        assert_eq!(clean_with("/studio/", rtsp::DEFAULT_PATH), "studio");
     }
 
     #[test]
