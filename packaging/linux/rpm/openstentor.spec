@@ -8,7 +8,7 @@
 %{!?_udevrulesdir:%global _udevrulesdir %{_prefix}/lib/udev/rules.d}
 
 Name:           openstentor
-Version:        0.4.1
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Unofficial desktop companion for RØDECaster Pro II consoles
 
@@ -120,6 +120,9 @@ fi
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
 
 %changelog
+* Fri Dec 18 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.5.0-1
+- A notice of new versions, the size of the interface, more contrast and the keyboard alone
+
 * Fri Dec 18 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.4.1-1
 - The rpm of RHEL 10, AlmaLinux, Rocky Linux and CentOS Stream is in the release
 

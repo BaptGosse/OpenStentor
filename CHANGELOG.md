@@ -6,6 +6,8 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-18
+
 ### Added
 
 - Accessibility (issue #16). Settings, Appearance and language has "Size of the interface" (90, 100, 115, 130, 150 and 175 %;

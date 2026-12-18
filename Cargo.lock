@@ -3746,7 +3746,7 @@ dependencies = [
 
 [[package]]
 name = "openstentor"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "clap",
@@ -3786,7 +3786,7 @@ dependencies = [
 
 [[package]]
 name = "openstentor-computer"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "openstentor-i18n",
  "serde",
@@ -3796,7 +3796,7 @@ dependencies = [
 
 [[package]]
 name = "openstentor-device"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "fs4",
@@ -3815,14 +3815,14 @@ dependencies = [
 
 [[package]]
 name = "openstentor-i18n"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "sys-locale",
 ]
 
 [[package]]
 name = "openstentor-protocol"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "proptest",
  "serde_json",
@@ -3830,7 +3830,7 @@ dependencies = [
 
 [[package]]
 name = "openstentor-ui"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "slint",
  "slint-build",
