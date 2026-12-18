@@ -82,3 +82,13 @@ Off by default, started only by a key (or by the recording, if you turned that o
 a log or an error. The connection to the radio server is not encrypted by OpenStentor: a password sent to a server across the internet
 crosses it in clear text unless the server is reached through a tunnel; Icecast's TLS port is not supported. The
 AzuraCast API key goes to the address you gave: prefer `https://`.
+
+## Checked against real servers
+
+On 18 December 2026, against Icecast 2.4.4 (the libretime/icecast container) with the requests the application sends:
+`PUT /mount` with `Expect: 100-continue` is answered `HTTP/1.1 100 Continue`; a second source on the same mount gets
+`403 Forbidden` with the body `Mountpoint in use`; a wrong password gets `401 Authentication Required`; the older
+`SOURCE` method is answered `200 OK`; `/admin/metadata?mount=…&mode=updinfo&song=…` with the source user's credentials
+is answered `200`. The AzuraCast station list was compared with the public demo's `GET /api/stations`: `frontend`,
+`mounts[].path`, `format`, `bitrate` and `is_default` are where the parser reads them. SHOUTcast 1 and 2 have not been
+tried against a real DNAS yet.
