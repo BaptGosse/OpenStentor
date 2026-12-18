@@ -1,46 +1,95 @@
 # Making a release
 
-For the person who pushes the tag. The package repositories are explained in [repositories.md](repositories.md).
+To release, change the version, merge into `main`, and wait. The CI builds, proves, publishes and updates the site by itself.
+If a check fails, nothing is published. The package repositories are explained in [repositories.md](repositories.md).
 
 ```
-tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  linux-packages (within the hour), Pages, AUR
-                                                                   ->  Repositories (the former address)  ->  Pages
+merge into main (Cargo.toml has a version without a release)
+  -> Release / decide      is there a tag or a release for this version? are the files that carry it up to date?
+  -> Builds                every system, the Windows proof on, then the DRAFT release v<version>
+  -> Release / gate        essential files present, Windows proof passed
+  -> Release / trial       Debian 13, Ubuntu 24.04 and 22.04, Fedora 44, Arch: install the previous release, upgrade, remove
+  -> Release / publish     the draft becomes the latest release; Pages starts
+  -> Release / site        waits for the deployment, then reads https://openstentor.baptgosse.eu/version.json
+  -> linux-packages (by its schedule, within the hour)
 ```
 
-## Before
+## What you do
 
-1. `Cargo.toml` and `CHANGELOG.md` show the version, and the changelog date is written.
-2. `packaging/release-notes.md` is the text of the release: check the file names it shows, they carry the version.
-3. Everything is merged into `main`: `repositories.yml` and `pages.yml` read the scripts, the settings and the
-   site of the default branch, not those of the tag.
-4. `packaging/repository/check-settings.sh` ends with "every file shows".
-5. The secrets `REPOSITORY_SIGNING_KEY` and `REPOSITORY_SIGNING_PASSPHRASE` exist, and the variable `PUBLISH_SITE`
-   is `true` (`gh secret list`, `gh variable list`).
+1. Write the new version everywhere it lives (below), with the changelog dated and `packaging/release-notes.md`
+   updated for the new version (its file names carry the version).
+2. Open a pull request, let `Tests` pass, merge into `main`. Nothing else.
+3. Watch Actions, workflow `Release`. Its summary names what was left out, if anything.
 
-## Steps
+The run starts only when a push to `main` touches `Cargo.toml` and the version has **no tag `v<version>` and no published
+release**. Merging anything else, or merging again after the release, does nothing: the first job says "nothing to release".
+A draft left by an earlier failed run is replaced. To run it by hand: Actions, Release, Run workflow (on `main`).
 
-1. `git tag v0.5.0 && git push origin v0.5.0`. Without a tag: Actions, Builds, Run workflow, version `0.5.0`,
-   systems `linux windows macos others`, draft ticked.
-2. Builds compiles every system (about 20 to 30 minutes, the longest is the 32-bit and cross builds), makes the Arch
-   packages from the Linux archives, then the job
-   `Checksums, provenance, draft release` adds `SHA256SUMS`, the provenance attestations and creates the
-   **draft** `v0.5.0`, titled "OpenStentor 0.5.0 (beta)", with `packaging/release-notes.md` as its text. The
-   compile-only jobs (BSD, POWER, IBM Z) do not block it.
-3. If one system failed, the draft is not created: Actions, the run, "Re-run failed jobs". The draft appears when
-   every packaged system has passed.
-4. Open the draft, read the notes and the list of files. Leave "Set as a pre-release" **unticked**: the site and
-   the "latest" link only see a release that is not a pre-release. Publish.
-5. Publishing starts four workflows:
-   - `Pages` rebuilds the site, which now finds the release and offers its files.
-   - `Shared repository` tells BaptGosse/linux-packages, the repository that users add, to look at once. Without its
-     optional token it does nothing, and linux-packages sees the release within the hour. It checks `SHA256SUMS` and the
-     attestations, signs the packages and serves them.
-   - `Repositories` does the same for the former address, which still serves those who added it for the 0.2.0, stores the tree
-     in the release `repository-tree`, then starts `Pages` again, which carries it.
-   - `AUR` pushes `openstentor` and `openstentor-bin` to the AUR: it fails alone, and stays red until the
-     AUR account and its key exist (see [repositories.md](repositories.md#the-aur-account-optional)).
-6. Check: the release page, `https://openstentor.baptgosse.eu/downloads/`, then, after an hour,
-   `curl -fsS https://packages.baptgosse.eu/programs.tsv | grep openstentor` shows the new version for every system.
+### Where the version is written
+
+The job `decide` stops the run, before any build, when one of the files from `Cargo.lock` to `release-notes.md` is not at the new version.
+
+| File | What changes |
+|------|--------------|
+| `Cargo.toml` | `[workspace.package] version` (the source of the version for every package and for the site) |
+| `Cargo.lock` | the version of the workspace crates (`cargo update --workspace` or any `cargo check`) |
+| `CHANGELOG.md` | a section `## [<version>] - <date>` |
+| `packaging/linux/io.github.baptgosse.OpenStentor.metainfo.xml` | a `<release version="<version>" date="...">` entry |
+| `packaging/linux/rpm/openstentor.spec` | `Version:` and a `%changelog` entry |
+| `packaging/release-notes.md` | the text of the release: file names, status, what is new, in English and French |
+| `packaging/linux/void/srcpkgs/openstentor/template` | `version=` |
+| `packaging/freebsd/port/Makefile` | `DISTVERSION=` (and `Makefile.crates` when the dependencies changed) |
+| `README.md`, `ROADMAP.md`, `docs/install.md` and `site/src/lib/lang/*/docs/install.md` | the sentence "this is a beta (<version>)" |
+
+`app/src/update.rs` mentions versions in its tests only, as sample data: it does not need to change. The other packages
+(deb, Arch, Flatpak, Snap, Nix, Windows, macOS, AppImage) take the version from `Cargo.toml` at build time.
+
+## What decides
+
+**Essential**: without one of these the release stays a draft and the run is red. Files of the draft: the deb for amd64 and
+arm64, the Fedora rpm for x86-64 and aarch64, the Arch packages for both, the Linux archives and AppImages for both,
+the Windows installer and the x86-64 MSI, the macOS disk image, the Flatpak for both, `SHA256SUMS`. Jobs: the Windows
+proof (`Install, open, upgrade, remove`), and the five upgrade trials. The Builds job itself only drafts the release when
+the source archive, the Linux, Windows and macOS builds, the Arch and Fedora packages and the test of every page have passed.
+
+**Secondary**: openSUSE, RHEL 10 and its family, Alpine, Void, Slackware, Snap, the 32-bit, ARMv7 and RISC-V
+Linux files, the musl archives, the Windows ARM64, 32-bit and portable files, the BSDs. Each has its own trial in `Builds`,
+and Builds leaves out the file whose trial failed. If any is missing from the draft, the run goes on and the notes get
+one more line, **Not in this release: ...**; they come with the next release. Compile-only jobs (BSD, POWER, IBM Z)
+never block.
+
+**The upgrade trial** (`packaging/linux/trial/upgrade.sh`, in a container of the system): installs the package of the
+previous published release, runs `openstentor --version` and `openstentor --demo channels`, installs the new package from
+the artifacts of the run, runs both again (the version must be the new one), removes the package and checks that the
+command is gone. With no previous release, only the install and the removal are tried. To try it by hand:
+`docker run --rm -v "$PWD:/work:ro" -w /work debian:13 sh packaging/linux/trial/upgrade.sh deb <version> <old> <new>`,
+with the packages in `<old>` and `<new>` (family `deb`, `rpm` or `arch`).
+
+## After the publication
+
+- **Site.** A release published with the token of a workflow does not start `Pages` by itself, so the job `publish`
+  starts it (`gh workflow run pages.yml`). The site reads the latest published release when it is built, and
+  `version.json` takes its version from there. The job `site` waits for the deployment, then asks the real address for
+  `version.json` for ten minutes, because of the cache; it fails loudly if the version never shows. It also fails at once
+  when the repository variable `PUBLISH_SITE` is not `true`, since the site would be built and never deployed.
+- **Linux repository** (BaptGosse/linux-packages): it looks at the releases on its own schedule, so the packages are served
+  within the hour. If the secret `PACKAGES_DISPATCH_TOKEN` exists (a token that may start workflows in that repository), the
+  job `publish` also runs `gh workflow run publish.yml -R BaptGosse/linux-packages` to make it look at once. Without the
+  secret, it says nothing and does nothing. No secret is required to release.
+- **AUR**: started by `publish` when the secret `AUR_SSH_PRIVATE_KEY` exists.
+- **Former address** (`Repositories`): it refuses to run until linux-packages serves the release. After the hour, run
+  `gh workflow run repositories.yml -f tag=v<version>`; it then starts `Pages` again.
+- **winget and Chocolatey**: sent by hand to Microsoft and Chocolatey, as before. The proofs (`winget` and `chocolatey`
+  inputs of `Builds`) can be started by hand against the published release.
+- Check: the release page, `https://openstentor.baptgosse.eu/downloads/`, then, after an hour,
+  `curl -fsS https://packages.baptgosse.eu/programs.tsv | grep openstentor` shows the new version for every system.
+
+## Releasing by hand (when the automatic way is not wanted)
+
+Pushing a tag `v<version>`, or Actions, Builds, Run workflow with the systems `linux windows macos others` and "draft" ticked,
+still prepares the draft release without the gate, the trials or the publication. Read the notes and the files,
+try the packages, publish the draft yourself (leave "Set as a pre-release" **unticked**), then start `Pages`,
+`Repositories` and `AUR` by hand: a publication by hand starts them by itself.
 
 ## Looking at the site before a release exists
 
@@ -51,16 +100,22 @@ start on GitHub's machines with this variable set: such a site must never be pub
 
 ## When something fails
 
-- **linux-packages refused the release**: its run is red and says why
-  (`gh run list -R BaptGosse/linux-packages`). It goes on serving the previous version.
-- **Repositories failed**: read its summary, fix, then Actions, Repositories, Run workflow with the tag. The
-  release itself is not touched, and the former address goes on serving the previous tree.
-- **The site did not change**: Actions, Pages, Run workflow.
-- **A package is wrong**: delete the release (keep the tag until you have a fixed build), fix, build again.
+- **`decide` says a file is not at the new version**: fix it and merge again; nothing was built.
+- **The run is red before `publish`**: nothing is published, the draft stays. Read the summary of `gate` (missing files, the
+  proof) or the log of the failed trial, fix on `main` with a new commit that touches `Cargo.toml` (or run `Release` by hand):
+  the draft is replaced. Or Actions, the run, "Re-run failed jobs" for a flaky job.
+- **The release is published but `site` is red**: run Pages by hand (Actions, Pages, Run workflow).
+- **linux-packages refused the release**: its run is red and says why (`gh run list -R BaptGosse/linux-packages`). It goes
+  on serving the previous version.
+- **Repositories failed**: read its summary, fix, then Actions, Repositories, Run workflow with the tag. The release itself
+  is not touched, and the former address goes on serving the previous tree.
+- **A package is wrong**: delete the release (keep the tag until you have a fixed build), fix, and release the next version.
   Never replace a file of a published release: the checksums and the attestations would no longer match.
 
 ## What only a real run proves
 
+The whole `Release` workflow (nothing of it has run yet): the nested call of `Builds`, the reading of the jobs of the run by `gate`, the
+upgrade trials in the five containers, the publication with the token of the workflow, and the delay of the site's cache.
 The size of the former tree against the limits of Pages (1 GB per site, 900 MB for the tree), the installation from the
 shared repository on a clean system, the Windows and macOS packages with a console (they are only opened on test machines), and the provenance of a release
 published from a draft that the workflow created.

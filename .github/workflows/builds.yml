@@ -14,6 +14,8 @@ name: Builds
 # "more".
 #
 # A push to the assembly branch only compiles for Windows and macOS, on Linux machines.
+#
+# release.yml calls this workflow (workflow_call, same inputs) to build, prove and draft the release of a new version.
 on:
   push:
     tags: ["v*"]
@@ -78,6 +80,38 @@ on:
         required: false
         type: string
 
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ""
+      systems:
+        type: string
+        default: checks others
+      only:
+        type: string
+        default: ""
+      draft:
+        type: boolean
+        default: false
+      proof:
+        type: boolean
+        default: false
+      proof_only:
+        type: string
+        default: ""
+      proof_run:
+        type: string
+        default: ""
+      winget:
+        type: string
+        default: none
+      chocolatey:
+        type: string
+        default: none
+      programs_run:
+        type: string
+        default: ""
 permissions:
   contents: read
   actions: read
@@ -130,7 +164,7 @@ jobs:
             version=${REF_NAME#v}
             systems="linux windows macos others"
             draft=true
-          elif [ "$EVENT" = push ]; then
+          elif [ "$EVENT" = push ] && [ -z "$INPUT_SYSTEMS" ]; then
             systems=checks
           fi
           case "$version" in
