@@ -391,6 +391,7 @@ pub(super) fn serve_frames(
     };
 
     let mut fragments: Vec<u8> = Vec::new();
+    let mut held: Vec<serde_json::Map<String, serde_json::Value>> = Vec::new();
     let result = loop {
         let frame = match read_frame(&mut reader, MAX_MESSAGE) {
             Ok(f) => f,
@@ -445,14 +446,37 @@ pub(super) fn serve_frames(
             }
             continue;
         }
+        note_hold(&mut held, &text);
         if !api.serve_line(&text, &session, Access::Network) {
             break Ok(());
         }
     };
+    for mut params in held {
+        params.insert("down".into(), false.into());
+        let line = serde_json::json!({"jsonrpc": "2.0", "method": "pad.hold", "params": params}).to_string();
+        let _ = api.handle(&line, Some(&session), Access::Network);
+    }
     drop(session);
     drop(outbox);
     let _ = writer.join();
     result
+}
+
+/// Keeps the pads this connection holds down through `pad.hold`, so that they are released when it
+/// ends: a page that loses its network while a pad is held must not leave it sounding.
+fn note_hold(held: &mut Vec<serde_json::Map<String, serde_json::Value>>, line: &str) {
+    let Ok(serde_json::Value::Object(request)) = serde_json::from_str::<serde_json::Value>(line) else {
+        return;
+    };
+    if request.get("method").and_then(serde_json::Value::as_str) != Some("pad.hold") {
+        return;
+    }
+    let Some(serde_json::Value::Object(mut params)) = request.get("params").cloned() else { return };
+    let Some(down) = params.remove("down").and_then(|d| d.as_bool()) else { return };
+    held.retain(|p| p != &params);
+    if down && held.len() < 64 {
+        held.push(params);
+    }
 }
 
 /// The listening socket and its accept thread.
@@ -505,6 +529,29 @@ impl WebSocketServer {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_pad_held_through_the_connection_is_remembered_until_released() {
+        let mut held = Vec::new();
+        let hold = |down: bool| {
+            format!(
+                r#"{{"jsonrpc":"2.0","id":1,"method":"pad.hold","params":{{"bank":2,"pad":4,"down":{down}}}}}"#
+            )
+        };
+        super::note_hold(&mut held, &hold(true));
+        super::note_hold(&mut held, &hold(true));
+        assert_eq!(held.len(), 1, "the same pad twice is one hold");
+        super::note_hold(
+            &mut held,
+            r#"{"jsonrpc":"2.0","id":2,"method":"channel.mute","params":{"channel":1}}"#,
+        );
+        super::note_hold(&mut held, "not json");
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].get("pad"), Some(&serde_json::Value::from(4)));
+        super::note_hold(&mut held, &hold(false));
+        assert!(held.is_empty(), "released");
+    }
+
     use super::*;
 
     fn policy() -> Policy {

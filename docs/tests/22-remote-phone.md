@@ -47,3 +47,4 @@ without compiling it on the development computer.
 | E22-41 | e2e | keyboard only on the page: Tab, Space, Enter; screen reader on the keys | every control is reachable, focus is visible, keys have names | to run |
 | E22-42 | e2e | `curl -i http://<address>:9173/api-token`, with the switch off then on | connection refused when off, 404 when on | to run |
 | E22-50 | hardware | **care** (audible, may cut sound): from a real phone on Wi-Fi, pair, mute and unmute a channel, press a pad, start and stop a recording | the console follows each action; check on Android and on iOS | to run |
+| E22-25 | unit | `cargo test -p openstentor --lib api::ws::tests::a_pad_held_through_the_connection_is_remembered_until_released` | a pad held through `pad.hold` is remembered once, forgotten when released, and released by the application when the connection ends | to run |
