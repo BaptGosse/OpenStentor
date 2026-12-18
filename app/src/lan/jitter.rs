@@ -98,7 +98,8 @@ impl Jitter {
             self.playing = false;
             return have > 0;
         }
-        for (slot, s) in out.iter_mut().zip(self.queue.drain(..out.len())) {
+        let wanted = out.len();
+        for (slot, s) in out.iter_mut().zip(self.queue.drain(..wanted)) {
             *slot = s;
         }
         true
