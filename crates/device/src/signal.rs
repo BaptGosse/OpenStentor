@@ -236,11 +236,8 @@ pub fn fader_name(layout: &Layout, index: usize) -> String {
     }
 }
 
-fn source_name(tree: &Node, layout: &Layout, source: i64) -> String {
-    match inputs::input(tree, source) {
-        Some(input) => inputs::source_shown(input.id),
-        None => Source::from_id(source).shown_on(layout),
-    }
+fn source_name(layout: &Layout, source: i64) -> String {
+    Source::from_id(source).shown_on(layout)
 }
 
 fn flag(node: &Node, key: &str) -> Option<bool> {
@@ -358,7 +355,7 @@ impl<'a> Reading<'a> {
     pub fn source_name(&self, source: i64) -> String {
         match self.names.for_source(self.tree, source) {
             Some(name) => name.to_string(),
-            None => source_name(self.tree, &self.layout, source),
+            None => source_name(&self.layout, source),
         }
     }
 
@@ -1090,5 +1087,29 @@ mod tests {
         let s = check(&tree, 0, 11);
         assert!(s.heard);
         assert_eq!(s.certainty, Certainty::Likely);
+    }
+
+    #[test]
+    fn a_source_has_the_same_name_in_a_mix_and_on_its_channel_on_a_duo_and_a_pro() {
+        for tree in [
+            crate::SimulatedConsole::duo().tree.expect("tree"),
+            crate::SimulatedConsole::realistic().tree.expect("tree"),
+        ] {
+            let layout = Layout::of(&tree);
+            let names = ChannelNames::default();
+            let reading = Reading::new(&tree).with_names(&names);
+            let count = tree.children_named("CHANNEL").count();
+            for channel in 0..count {
+                if let Some(source) = inputs::channel_source(&tree, channel) {
+                    assert_eq!(reading.source_name(source), names.shown(&tree, &layout, channel));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_headset_input_of_a_duo_is_named_as_such_in_a_mix() {
+        let tree = crate::SimulatedConsole::duo().tree.expect("tree");
+        assert_eq!(Reading::new(&tree).source_name(Source::Combo(2).id()), "Headset");
     }
 }

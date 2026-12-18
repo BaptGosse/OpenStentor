@@ -666,15 +666,16 @@ impl Desk {
         if self.chosen_elsewhere() {
             return None;
         }
-        let (home, console) = {
+        let (home, console, duo) = {
             let state = self.state.borrow();
             let view = state.view(id)?;
-            (view.home.clone(), sound_card(&view.remote, state.views.len() == 1))
+            let duo = view.remote.seat().model().contains("Duo");
+            (view.home.clone(), sound_card(&view.remote, state.views.len() == 1), duo)
         };
         let mode = match self.setup.sound {
             Sound::Absent => return None,
             Sound::Real => Mode::Real { rules: home.config.join(RULES_FILE), console },
-            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario },
+            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario, duo },
         };
         let weak = ui.as_weak();
         Some(ComputerWorker::sharing(self.shares.clone(), mode, move |update| {

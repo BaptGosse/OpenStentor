@@ -592,8 +592,12 @@ mod tests {
     use openstentor_computer::rules::RuleStore;
 
     fn state(scenario: Scenario) -> ComputerState {
+        state_of(scenario, false)
+    }
+
+    fn state_of(scenario: Scenario, duo: bool) -> ComputerState {
         let dir = tempfile::tempdir().expect("dir");
-        let mut backend = DemoBackend::new(scenario, dir.path());
+        let mut backend = DemoBackend::new(scenario, duo, dir.path());
         let graph = backend.graph();
         let overview = Overview::from_graph(&graph);
         let tools = backend.tools();
@@ -624,6 +628,18 @@ mod tests {
         let zen = state.playback.iter().find(|a| a.name == "Zen").expect("zen");
         assert_eq!(zen.streams, 2);
         assert!(state.findings.iter().all(|f| f.level <= Level::Info));
+    }
+
+    #[test]
+    fn a_duo_names_its_usb_outputs_after_itself_and_a_pro_ii_does_not() {
+        let duo = state_of(Scenario::Normal, true);
+        let pro = state_of(Scenario::Normal, false);
+        assert!(
+            duo.default_output.contains("Duo") && !duo.default_output.contains("Pro II"),
+            "{}",
+            duo.default_output
+        );
+        assert!(pro.default_output.contains("Pro II"), "{}", pro.default_output);
     }
 
     #[test]

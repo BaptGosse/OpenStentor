@@ -394,7 +394,7 @@ pub enum Mode {
     /// remember is in `rules`; `console` is the one to follow, as for [`Command::Console`].
     Real { rules: PathBuf, console: Option<String> },
     /// A simulated computer; nothing outside `dir` is touched.
-    Demo { dir: PathBuf, scenario: Scenario },
+    Demo { dir: PathBuf, scenario: Scenario, duo: bool },
 }
 
 impl Mode {
@@ -528,8 +528,8 @@ fn run(
             rules.clone(),
             combined::default_config_dir().unwrap_or_default(),
         ),
-        Mode::Demo { dir, scenario } => (
-            Box::new(demo::DemoBackend::new(*scenario, dir)),
+        Mode::Demo { dir, scenario, duo } => (
+            Box::new(demo::DemoBackend::new(*scenario, *duo, dir)),
             dir.join(RULES_FILE),
             dir.join("pipewire.conf.d"),
         ),

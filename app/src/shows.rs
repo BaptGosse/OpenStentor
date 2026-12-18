@@ -83,7 +83,8 @@ impl Picture {
                 is_virtual: s.is_virtual,
             })
             .collect();
-        let physical = openstentor_device::layout::Layout::of(tree).physical_faders;
+        let layout = openstentor_device::layout::Layout::of(tree);
+        let physical = layout.physical_faders;
         for channel in strips.len()..tree.children_named("CHANNEL").count() {
             let Some(input) = inputs::channel_source(tree, channel).and_then(|id| inputs::input(tree, id))
             else {
@@ -91,7 +92,7 @@ impl Picture {
             };
             strips.push(PictureStrip {
                 label: channel_label_for(channel, physical),
-                name: inputs::source_shown(input.id),
+                name: inputs::Source::from_id(input.id).shown_on(&layout),
                 colour: tree
                     .at(&input.path)
                     .and_then(|n| n.prop("inputColour")?.as_str())

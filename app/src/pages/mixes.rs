@@ -1516,11 +1516,10 @@ fn notify(ui: &AppWindow, kind: ToastKind, text: String) {
 
 fn names(given: &ChannelNames, tree: &Node, source: i64, output: usize) -> (String, String) {
     let layout = Layout::of(tree);
-    let source_name = given.for_source(tree, source).map(str::to_string).unwrap_or_else(|| {
-        inputs::input(tree, source)
-            .map(|i| inputs::source_shown(i.id))
-            .unwrap_or_else(|| inputs::Source::from_id(source).shown_on(&layout))
-    });
+    let source_name = given
+        .for_source(tree, source)
+        .map(str::to_string)
+        .unwrap_or_else(|| inputs::Source::from_id(source).shown_on(&layout));
     (source_name, OutputKind::from_index(output).plain_name())
 }
 

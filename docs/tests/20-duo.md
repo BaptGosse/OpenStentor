@@ -66,6 +66,9 @@ Run with `openstentor --demo duo` (own socket, never answers for a real console)
 | E20-33 | e2e | `openstentor --demo duo channel V5 level 50%` | works; `channel 4 level 50%` is refused and names channels 5 to 9 | to run |
 | E20-34 | e2e | `openstentor --demo duo --page pads` (screenshot) | six pads in the bank | to run |
 | E20-37 | e2e | `openstentor --demo duo --page console --size 1280x800 --screenshot` and `--size 900x600` | the Duo in its own drawing: no record key, no lamp, recorder on the display (frame and word Record), F12 records; nothing of the Pro II's four headphone knobs or eight pads | to run |
+| E20-51 | e2e | `openstentor --demo duo --language fr --page mixes` and the top bar | channel 2 is called « Casque-micro » in the top bar, on Channels and in the Mixes column; the same on the Shows picture | to run |
+| E20-52 | e2e | `openstentor --demo duo --page settings`, section Screen and lights | the screen picture shows 1 2 3 4 then V1 to V5; on `--demo` (Pro II) 1 to 6 then V1 to V3 | to run |
+| E20-53 | e2e | `openstentor --demo duo --page computer`, Other outputs | the USB outputs of the console are named for the Duo, not for the Pro II | to run |
 | E20-35 | e2e | `openstentor --demo` and `openstentor --demo pro-ii` | the Pro II as before | to run |
 | E20-36 | e2e | export a bank board on `--demo`, import it on `--demo duo` and back | the preview lists pads 7 and 8 as not fitting, then nothing is cleared beyond slot 6 | to run |
 

@@ -239,9 +239,14 @@ fn podcast_player() -> [Value; 2] {
     ]
 }
 
-fn initial(scenario: Scenario) -> State {
+/// The fixtures describe a Pro II; a Duo calls its USB outputs by its own product name.
+fn fixture(scenario: Scenario, duo: bool) -> String {
     let text = if scenario == Scenario::Basic { BASIC } else { DYNAMIC };
-    let objects: Vec<Value> = serde_json::from_str(text).unwrap_or_default();
+    if duo { text.replace("RODECaster Pro II", "RODECaster Duo") } else { text.to_string() }
+}
+
+fn initial(scenario: Scenario, duo: bool) -> State {
+    let objects: Vec<Value> = serde_json::from_str(&fixture(scenario, duo)).unwrap_or_default();
     let mut state = State { objects, hidden: Vec::new(), generation: 1, next_id: 2000 };
     state.objects.extend(podcast_player());
     match scenario {
@@ -321,8 +326,8 @@ pub(crate) struct DemoBackend {
 }
 
 impl DemoBackend {
-    pub fn new(scenario: Scenario, dir: &Path) -> DemoBackend {
-        let state = Arc::new(Mutex::new(initial(scenario)));
+    pub fn new(scenario: Scenario, duo: bool, dir: &Path) -> DemoBackend {
+        let state = Arc::new(Mutex::new(initial(scenario, duo)));
         let controller = (scenario != Scenario::Tools).then(|| {
             Controller::with_runner(Tools::for_tests(), Arc::new(DemoRunner { state: state.clone() }))
         });
