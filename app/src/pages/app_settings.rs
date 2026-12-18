@@ -1160,6 +1160,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     let s = shared.clone();
     page.on_contrast_selected(move |i| {
         let choice = theme::Contrast::from_index(i);
+        s.with_ui(|ui| theme::apply_contrast(ui, choice));
         crate::desk::with(|desk| desk.set_contrast(choice));
         s.change(|p| p.contrast = choice.saved().to_string());
         s.show();

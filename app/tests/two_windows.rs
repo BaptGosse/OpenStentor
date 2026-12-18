@@ -20,6 +20,7 @@ use openstentor_app::{
     Selection, ShowRestore, ShowsPage, ToastKind, Ui,
 };
 use openstentor_device::pads::{self, PadType};
+use openstentor_device::restore::{Danger, Options};
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Model};
 
@@ -49,7 +50,8 @@ impl Rig {
     }
 
     fn inside(dir: tempfile::TempDir, models: &[Source]) -> Rig {
-        i_slint_backend_testing::init_no_event_loop();
+        static PLATFORM: std::sync::Once = std::sync::Once::new();
+        PLATFORM.call_once(i_slint_backend_testing::init_no_event_loop);
         let registry = Arc::new(Registry::open(Bases::below(dir.path())));
         let roster = Roster::new();
         let desk = Desk::open(Setup {
@@ -233,7 +235,9 @@ fn a_restore_asked_of_one_runs_on_it_while_the_other_is_shown() {
     rig.until("the change to undo", |rig| rig.muted(0, 1) != before[0]);
 
     rig.choose(1);
-    first.send(Command::Restore(Box::new(RestoreJob::new(path))));
+    let mut job = RestoreJob::new(path);
+    job.options = Options::allowing(Danger::Louder);
+    first.send(Command::Restore(Box::new(job)));
     rig.until("the restore", |rig| rig.muted(0, 1) == before[0]);
     rig.until("the word about it", |rig| rig.main().global::<Ui>().get_toast_open());
     let said = rig.main().global::<Ui>().get_toast_text();
@@ -569,6 +573,11 @@ fn leaving_a_name_by_the_keyboard_never_renames_the_show_of_the_other() {
     rig.ui(1).global::<ShowsPage>().invoke_select(listed[1].clone());
     let main = rig.main();
     main.set_page(Page::Shows.index());
+    turn();
+    ElementHandle::find_by_accessible_label(&*main, "Edit the name, notes and tags")
+        .next()
+        .expect("the key that edits the show")
+        .invoke_accessible_default_action();
     turn();
     let field = ElementHandle::find_by_accessible_label(&*main, "Name of the show").next().expect("field");
     field.mock_single_click(slint::platform::PointerEventButton::Left);

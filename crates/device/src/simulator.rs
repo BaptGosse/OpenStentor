@@ -1404,11 +1404,17 @@ impl SimulatedConsole {
         path.push(child);
         let active = pad.prop("padActive").and_then(Value::as_bool).unwrap_or(false);
         let sound = pad.prop("padType").and_then(Value::as_i64) == Some(1);
+        let toggle = pad.prop("padPlayMode").and_then(Value::as_i64).unwrap_or(0) == 0;
         if !sound {
             self.set(&path, "padActive", Value::Bool(!active));
             return;
         }
         self.playing.retain(|(p, _)| *p != path);
+        if active && toggle {
+            self.set(&path, "padActive", Value::Bool(false));
+            self.set(&path, "padProgress", Value::Double(0.0));
+            return;
+        }
         self.playing.push((path.clone(), Instant::now()));
         self.set(&path, "padActive", Value::Bool(true));
         self.set(&path, "padProgress", Value::Double(0.0));

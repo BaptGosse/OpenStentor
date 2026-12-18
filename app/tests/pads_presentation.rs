@@ -84,7 +84,13 @@ fn element(ui: &AppWindow, label: &str) -> ElementHandle {
         .find(|e| {
             matches!(
                 e.accessible_role(),
-                Some(AccessibleRole::Button | AccessibleRole::Checkbox | AccessibleRole::Slider)
+                Some(
+                    AccessibleRole::Button
+                        | AccessibleRole::Checkbox
+                        | AccessibleRole::RadioButton
+                        | AccessibleRole::Switch
+                        | AccessibleRole::Slider
+                )
             )
         })
         .unwrap_or_else(|| panic!("no control labelled {label}"))
@@ -152,7 +158,9 @@ fn the_presentation_plays_a_pad_changes_bank_and_leaves() {
     key(&ui, Key::Escape, &backend);
     assert!(!page.get_presenting());
     assert!(sent(&backend).is_empty());
-    assert_eq!(element(&ui, "Pad 1").accessible_description().as_deref(), Some("Applause"));
+    assert_eq!(page.get_bank(), 1, "leaving keeps the bank that was shown");
+    assert_eq!(element(&ui, "Pad 1").accessible_description().as_deref(), Some("Empty"));
+    assert_eq!(element(&ui, "Pad 2").accessible_description().as_deref(), Some("Robot"));
 }
 
 #[test]

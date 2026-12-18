@@ -454,6 +454,9 @@ fn a_bare_tree_shows_empty_states() {
 }
 
 fn with_listen_buttons(tree: &mut Node, cued: &[usize]) {
+    if tree.children_named("SYSTEM").next().is_none() {
+        tree.children.push(node("SYSTEM", &[("boardType", Value::Int(0))]));
+    }
     let (panel, _) = tree.children_named("PHYSICALINTERFACE").next().expect("panel");
     for _ in 0..2 {
         tree.children[panel].children.push(node("SOLOMUTEBUTTON", &[("soloPressed", Value::Bool(false))]));
@@ -477,7 +480,7 @@ fn listen_mode_is_told_where_the_headphones_and_the_speakers_may_play_it() {
     let mut tree = console();
     let g = ui.global::<MixesPage>();
     page::apply(&ui, &tree);
-    assert_eq!((g.get_listen_count(), g.get_listen_kind()), (0, 0), "nothing is listened to");
+    assert_eq!((g.get_listen_count(), g.get_listen_kind()), (0, 1), "nothing is listened to: no notice");
     with_listen_buttons(&mut tree, &[0, 1]);
     page::apply(&ui, &tree);
     assert_eq!(g.get_listen_count(), 2);

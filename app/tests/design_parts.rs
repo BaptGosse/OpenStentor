@@ -9,8 +9,9 @@ const GALLERY: i32 = 100;
 fn window() -> AppWindow {
     i_slint_backend_testing::init_no_event_loop();
     let ui = AppWindow::new().expect("window");
-    ui.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 12000.0));
     ui.set_page(GALLERY);
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     ui
 }
 
@@ -77,15 +78,15 @@ fn a_disabled_control_says_so() {
 #[test]
 fn a_switch_toggles_and_a_choice_keeps_one_segment() {
     let ui = window();
-    let voice = element(&ui, "Voice", AccessibleRole::Checkbox);
+    let voice = element(&ui, "Voice", AccessibleRole::Switch);
     assert_eq!(voice.accessible_checked(), Some(true));
     voice.invoke_accessible_default_action();
-    assert_eq!(element(&ui, "Voice", AccessibleRole::Checkbox).accessible_checked(), Some(false));
+    assert_eq!(element(&ui, "Voice", AccessibleRole::Switch).accessible_checked(), Some(false));
 
-    assert_eq!(element(&ui, "Stereo", AccessibleRole::Button).accessible_checked(), Some(true));
-    element(&ui, "Mono", AccessibleRole::Button).invoke_accessible_default_action();
-    assert_eq!(element(&ui, "Mono", AccessibleRole::Button).accessible_checked(), Some(true));
-    assert_eq!(element(&ui, "Stereo", AccessibleRole::Button).accessible_checked(), Some(false));
+    assert_eq!(element(&ui, "Stereo", AccessibleRole::RadioButton).accessible_checked(), Some(true));
+    element(&ui, "Mono", AccessibleRole::RadioButton).invoke_accessible_default_action();
+    assert_eq!(element(&ui, "Mono", AccessibleRole::RadioButton).accessible_checked(), Some(true));
+    assert_eq!(element(&ui, "Stereo", AccessibleRole::RadioButton).accessible_checked(), Some(false));
 }
 
 #[test]

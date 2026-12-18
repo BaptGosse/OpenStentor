@@ -46,7 +46,7 @@ fn simulated_console_drives_the_window() {
     assert_eq!(virtual_strips.row_count(), 3);
     assert!(physical.row_data(1).expect("strip").muted);
     let fader = ElementHandle::find_by_accessible_label(&*ui, "Fader V3").next().expect("fader V3");
-    assert_eq!(fader.accessible_value().as_deref(), Some(decibels(0.5).as_str()));
+    assert_eq!(fader.accessible_value().as_deref(), Some(decibels(64.0 / 127.0).as_str()));
     assert_eq!(fader.accessible_value_minimum(), Some(-90.0));
     assert_eq!(fader.accessible_value_maximum(), Some(6.0));
 

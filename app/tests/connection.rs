@@ -180,12 +180,12 @@ fn plugged() -> (ScriptedBus, Device) {
 }
 
 fn fader(level: i32) -> Change {
-    Change::PropertyChanged { path: vec![0, 0], name: "faderLevel".into(), value: Value::Int(level) }
+    Change::PropertyChanged { path: vec![0, 4], name: "faderLevel".into(), value: Value::Int(level) }
 }
 
 fn fader_level(update: &Update) -> Option<Value> {
     let Update::State(state) = update else { return None };
-    state.tree.as_ref()?.at(&[0, 0])?.prop("faderLevel").cloned()
+    state.tree.as_ref()?.at(&[0, 4])?.prop("faderLevel").cloned()
 }
 
 #[test]

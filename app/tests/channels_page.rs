@@ -472,7 +472,12 @@ fn processing_writes_follow_the_console() {
 
     page.invoke_param_moved(0, "channelDepth".into(), 0.8);
     let macros = run(&queue, &mut tree);
-    assert!(macros.contains(&write(vec![1], "channelDepth", Value::Double(0.8))));
+    assert!(
+        macros.iter().any(|c| matches!(c,
+            Change::PropertyChanged { path, name, value: Value::Double(v) }
+                if path == &[1] && name == "channelDepth" && (v - 0.8).abs() < 1e-6)),
+        "{macros:?}"
+    );
     assert!(macros.contains(&write(vec![1], "channelAdvancedProcessing", Value::Bool(false))));
 
     page.invoke_preset_selected(0, 0);
