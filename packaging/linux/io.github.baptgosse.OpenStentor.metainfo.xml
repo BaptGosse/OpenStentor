@@ -27,9 +27,13 @@
   <provides>
     <binary>openstentor</binary>
   </provides>
-  <url type="homepage">https://github.com/BaptGosse/OpenStentor</url>
+  <url type="homepage">https://openstentor.baptgosse.eu/</url>
   <url type="bugtracker">https://github.com/BaptGosse/OpenStentor/issues</url>
   <url type="vcs-browser">https://github.com/BaptGosse/OpenStentor</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#f5f5f7</color>
+    <color type="primary" scheme_preference="dark">#17171b</color>
+  </branding>
   <categories>
     <category>AudioVideo</category>
     <category>Audio</category>
