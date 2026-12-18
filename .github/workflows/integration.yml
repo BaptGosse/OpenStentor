@@ -105,7 +105,7 @@ jobs:
           shot system-console-1280 --theme system --page=console --size=1280x800
           shot default-channels-1280 --page=channels --size=1280x800
           kill "$xvfb"
-          ls pictures | wc -l
+          find pictures -maxdepth 1 -type f | wc -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
