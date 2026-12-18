@@ -92,7 +92,7 @@ pub fn free_in_bank(tree: &Node, bank: usize) -> Vec<i32> {
     free_from(tree, Grid::of(tree).pad_index(bank, 0).unwrap_or(-1))
 }
 
-fn accepts_sound(tree: &Node, target: i32) -> Result<(), String> {
+pub fn accepts_sound(tree: &Node, target: i32) -> Result<(), String> {
     match ops::capture(tree, target).map(|c| c.kind()) {
         None | Some(PadType::Empty | PadType::Sound) => Ok(()),
         Some(other) => Err(tr!(

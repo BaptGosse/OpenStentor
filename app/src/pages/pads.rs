@@ -17,6 +17,7 @@ use crate::{AppWindow, BankInfo, PadConfirm, PadInfo, PadsPage, Ui, UnderTest};
 
 pub mod boards;
 pub mod demo;
+pub mod drop_plan;
 pub mod moves;
 pub mod options;
 pub mod pc_board;
@@ -684,9 +685,15 @@ pub fn wire_transfer(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
         if data.has_file_paths() {
             let files: Vec<PathBuf> =
                 data.file_paths().map(|p| p.map(Path::to_path_buf).collect()).unwrap_or_default();
-            return session::drop_files(&ui, &s, files, target);
+            return session::drop_files(&ui, &s, files, target, copy);
         }
         session::drop_on_pad(&ui, &s, data.plain_text().unwrap_or_default().as_str(), target, copy);
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_answer_drop(move |replace| {
+        if let Some(ui) = weak.upgrade() {
+            session::answer_drop(&ui, &s, replace);
+        }
     });
     let (weak, s) = (ui.as_weak(), send.clone());
     page.on_drop_on_bank(move |data, bank, copy| {

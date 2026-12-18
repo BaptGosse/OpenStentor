@@ -2835,6 +2835,7 @@ msgstr "[Ádd ñö]"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads.slint
 msgid "Replace"
 msgstr "[Répláçé ñöñöé ñ]"
 
@@ -4396,6 +4397,30 @@ msgstr "[Çháñgé thé týpé ñöw ñöñöé ñ]"
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep type"
 msgstr "[Kéép týpé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sound of {n} pad?"
+msgid_plural "Replace the sounds of {n} pads?"
+msgstr[0] "[Répláçé thé šöüñd öf {n} pád? ñöñöé ñöÿ]"
+msgstr[1] "[Répláçé thé šöüñdš öf {n} pádš? ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "{n} pad that you dropped sounds on already has a sound."
+msgid_plural "{n} pads that you dropped sounds on already have a sound."
+msgstr[0] "[{n} pád thát ýöü dröppéd šöüñdš öñ álréádý háš á šöüñd. ñöñöé ñöÿñö ñöéñö ÿñ]"
+msgstr[1] "[{n} pádš thát ýöü dröppéd šöüñdš öñ álréádý hávé á šöüñd. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after."
+msgstr "[Répláçé ít, ör šéñd thé šöüñdš tö thé fréé pádš öñlý. Á répláçéd šöüñd íš çöpíéd tö thíš çömpütér fíršt, áñd ýöü çáñ üñdö ít ríght áftér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñ]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sounds of the pads now"
+msgstr "[Répláçé thé šöüñdš öf thé pádš ñöw ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Free pads only"
+msgstr "[Fréé pádš öñlý ñöñöé]"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Delete {} files from the console?"
@@ -12351,6 +12376,25 @@ msgid_plural "Deleted {n} files, {size} freed."
 msgstr[0] "[Délétéd {n} fílé, {size} frééd. ñöñöé ñöÿ]"
 msgstr[1] "[Délétéd {n} fíléš, {size} frééd. ñöñöé ñöÿñ]"
 
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "[{names} áñd {n} möré ñöñöé]"
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{files} is not a sound and was left out."
+msgid_plural "{files} are not sounds and were left out."
+msgstr[0] "[{files} íš ñöt á šöüñd áñd wáš léft öüt. ñöñöé ñöÿñö ñö]"
+msgstr[1] "[{files} áré ñöt šöüñdš áñd wéré léft öüt. ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{n} sound did not fit in the bank."
+msgid_plural "{n} sounds did not fit in the bank."
+msgstr[0] "[{n} šöüñd díd ñöt fít íñ thé báñk. ñöñöé ñöÿñö]"
+msgstr[1] "[{n} šöüñdš díd ñöt fít íñ thé báñk. ñöñöé ñöÿñö]"
+
 #: app/src/pages/pads/moves.rs
 #, rust-format
 msgid "pad {pad} of bank {bank}"
@@ -12952,11 +12996,6 @@ msgstr "[Öñlý šöüñd fíléš çáñ bé áddéd tö thé šöüñdböárd
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
-msgid "Only the sound files were added to the soundboard."
-msgstr "[Öñlý thé šöüñd fíléš wéré áddéd tö thé šöüñdböárd. ñöñöé ñöÿñö ñöéñö ÿ]"
-
-#: app/src/pages/pads/pc_board.rs
-#, rust-format
 msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
 msgstr "[Thíš šöüñd íš ñöt íñ ýöür líbrárý. Šávé ít tö thíš çömpütér fröm thé pád, ádd ítš földér tö thé líbrárý, théñ trý ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
 
@@ -13273,6 +13312,11 @@ msgstr "[Üñdö šéñdíñg ñöñö]"
 #, rust-format
 msgid "Undo sending the sounds"
 msgstr "[Üñdö šéñdíñg thé šöüñdš ñöñöé ñöÿ]"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "There is no free pad from here to the end of the bank."
+msgstr "[Théré íš ñö fréé pád fröm héré tö thé éñd öf thé báñk. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: app/src/pages/pads/session.rs
 #, rust-format

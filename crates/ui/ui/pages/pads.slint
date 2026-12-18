@@ -736,6 +736,21 @@ export component PadsView inherits Rectangle {
         }
         cancelled => { PadsPage.confirm = PadConfirm.none; }
     }
+    if PadsPage.confirm == PadConfirm.replace-drop: Dialog {
+        title: @tr("Replace the sound of {n} pad?" | "Replace the sounds of {n} pads?" % PadsPage.confirm-kind);
+        message: @tr("{n} pad that you dropped sounds on already has a sound." | "{n} pads that you dropped sounds on already have a sound." % PadsPage.confirm-kind) + " " + @tr("Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after.");
+        confirm-text: @tr("Replace");
+        confirm-label: @tr("Replace the sounds of the pads now");
+        cancel-text: @tr("Free pads only");
+        accepted => {
+            PadsPage.confirm = PadConfirm.none;
+            PadsPage.answer-drop(true);
+        }
+        cancelled => {
+            PadsPage.confirm = PadConfirm.none;
+            PadsPage.answer-drop(false);
+        }
+    }
     if PadsPage.confirm == PadConfirm.delete-unused: Dialog {
         title: @tr("Delete {} files from the console?", PadsPage.unused-chosen);
         message: @tr("They are removed from the console's storage and cannot be brought back. No pad of the current show plays them, but another show stored on the console may.");

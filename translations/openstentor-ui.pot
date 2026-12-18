@@ -2834,6 +2834,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads.slint
 msgid "Replace"
 msgstr ""
 
@@ -4394,6 +4395,30 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep type"
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sound of {n} pad?"
+msgid_plural "Replace the sounds of {n} pads?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "{n} pad that you dropped sounds on already has a sound."
+msgid_plural "{n} pads that you dropped sounds on already have a sound."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after."
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sounds of the pads now"
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Free pads only"
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
@@ -12347,6 +12372,25 @@ msgid_plural "Deleted {n} files, {size} freed."
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr ""
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{files} is not a sound and was left out."
+msgid_plural "{files} are not sounds and were left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{n} sound did not fit in the bank."
+msgid_plural "{n} sounds did not fit in the bank."
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/src/pages/pads/moves.rs
 #, rust-format
 msgid "pad {pad} of bank {bank}"
@@ -12948,11 +12992,6 @@ msgstr ""
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
-msgid "Only the sound files were added to the soundboard."
-msgstr ""
-
-#: app/src/pages/pads/pc_board.rs
-#, rust-format
 msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
 msgstr ""
 
@@ -13268,6 +13307,11 @@ msgstr ""
 #: app/src/pages/pads/session.rs
 #, rust-format
 msgid "Undo sending the sounds"
+msgstr ""
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "There is no free pad from here to the end of the bank."
 msgstr ""
 
 #: app/src/pages/pads/session.rs

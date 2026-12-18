@@ -122,7 +122,7 @@ export struct UnusedRow {
     chosen: bool,
 }
 
-export enum PadConfirm { none, create, clear, change-type, delete-unused }
+export enum PadConfirm { none, create, clear, change-type, delete-unused, replace-drop }
 
 export enum BoardStep { none, importing, unused }
 
@@ -288,6 +288,8 @@ export global PadsPage {
     callback move-to-bank(int, int, bool);
     callback drop-on-pad(data-transfer, int, bool);
     callback drop-on-bank(data-transfer, int, bool);
+    /// The answer about the pads that have a sound under a drop of files: true replaces them.
+    callback answer-drop(bool);
     pure callback make-drag(string) -> data-transfer;
     pure callback drag-kind(data-transfer) -> int;
     callback drag-started(int);

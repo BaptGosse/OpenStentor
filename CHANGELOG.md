@@ -9,6 +9,15 @@ All notable changes to this project are written here. The format follows
 ### Added
 
 - Recording the console's sound on this computer works on Windows and macOS: the Recordings page (main mix or every channel, one file each, one folder per take) and the recording of a pad read the console through the same shared stream as the network outputs and the radio. What the computer itself plays can still be recorded on Linux only.
+- Several sound files can be dropped from the file manager onto the Pads page. They are put in name order (numbers by
+  value, so `kick 2` comes before `kick 10`, because file managers give no reliable order of a selection), and fill the
+  pads of the open bank from the one under the pointer. A pad that already has a sound is skipped; when some are in the
+  way, the page asks "Replace the sounds of 3 pads?", and holding Ctrl while dropping replaces without asking. Files that
+  are not sounds are named in one message, with the sounds that did not fit in the bank. The sounds go through the
+  usual send, with one undo. Dropping several files on the soundboard of the computer adds them in name order too, and
+  names what it left out. Slint 1.18 does not receive drops from other applications on its own, so the application
+  reads them from the window system; if a system sends no pointer position, the sounds go to the selected pad. The
+  "Add sounds" key still takes several files at once.
 - The automation interface reaches what leaves the application: `obs.state`, `obs.scene`, `obs.transition` and `obs.studio`
   (switch scenes, take the preview on air, studio mode), `streaming.state`, `streaming.start` and `streaming.stop` (go on
   air to the radio destinations, all or one), `lan.state`, `lan.share` and `lan.output` (the sharing of the sound on the

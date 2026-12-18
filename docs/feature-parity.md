@@ -178,7 +178,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Transfer mode (console exposes storage; audio paused) | app | 1.0.1 | yes | Always taken out of transfer mode after use. |
-| Drag-and-drop sound files to pads | app | 1.0.0 | yes (sim) | File dialog (zenity or kdialog) or path field. |
+| Drag-and-drop sound files to pads | app | 1.0.0 | yes (sim) | File dialog (zenity or kdialog, several files at once) or path field; several files can also be dropped from the file manager on the pads (name order, skipping pads that have a sound, a question before replacing). Written; not yet run. |
 | Only WAV and MP3 accepted; corrupt files are removed | both | 1.0.1 | yes (sim) | OpenStentor converts to the console's native WAV format. |
 | 4 GB internal storage for pad sounds | both | 1.0.0 | partial | Space is checked before sending; unused files can be listed and deleted. |
 | Soundboard on the PC triggered by pads | none | - | yes (sim) | The Pads page has a second side, "On this computer": tiles in pages that you name, each with a name, a colour, a sound of the library, a volume and toggle, one shot or hold. A tile plays from a click, a MIDI trigger pad of the console, a global keyboard shortcut, the command line (`openstentor sound play NAME`) or the local API. The sounds play on the computer, through the usual output or a channel of the console, and nothing is written to the console. A tile can be copied to a pad, and a pad whose sound is in the library can become a tile. |

@@ -2835,6 +2835,7 @@ msgstr "Toevoegen"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads.slint
 msgid "Replace"
 msgstr "Vervangen"
 
@@ -4396,6 +4397,30 @@ msgstr "Het type nu wijzigen"
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep type"
 msgstr "Type houden"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sound of {n} pad?"
+msgid_plural "Replace the sounds of {n} pads?"
+msgstr[0] "Het geluid van {n} pad vervangen?"
+msgstr[1] "De geluiden van {n} pads vervangen?"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "{n} pad that you dropped sounds on already has a sound."
+msgid_plural "{n} pads that you dropped sounds on already have a sound."
+msgstr[0] "{n} pad waarop je geluiden hebt gesleept, heeft al een geluid."
+msgstr[1] "{n} pads waarop je geluiden hebt gesleept, hebben al een geluid."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after."
+msgstr "Vervang ze, of stuur de geluiden alleen naar de vrije pads. Een vervangen geluid wordt eerst naar deze computer gekopieerd, en je kunt het meteen daarna ongedaan maken."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sounds of the pads now"
+msgstr "De geluiden van de pads nu vervangen"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Free pads only"
+msgstr "Alleen vrije pads"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Delete {} files from the console?"
@@ -12351,6 +12376,25 @@ msgid_plural "Deleted {n} files, {size} freed."
 msgstr[0] "{n} bestand verwijderd, {size} vrijgemaakt."
 msgstr[1] "{n} bestanden verwijderd, {size} vrijgemaakt."
 
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "{names} en nog {n}"
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{files} is not a sound and was left out."
+msgid_plural "{files} are not sounds and were left out."
+msgstr[0] "{files} is geen geluid en is overgeslagen."
+msgstr[1] "{files} zijn geen geluiden en zijn overgeslagen."
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{n} sound did not fit in the bank."
+msgid_plural "{n} sounds did not fit in the bank."
+msgstr[0] "{n} geluid paste niet meer in de bank."
+msgstr[1] "{n} geluiden pasten niet meer in de bank."
+
 #: app/src/pages/pads/moves.rs
 #, rust-format
 msgid "pad {pad} of bank {bank}"
@@ -12952,11 +12996,6 @@ msgstr "Alleen geluidsbestanden kunnen aan het soundboard worden toegevoegd."
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
-msgid "Only the sound files were added to the soundboard."
-msgstr "Alleen de geluidsbestanden zijn aan het soundboard toegevoegd."
-
-#: app/src/pages/pads/pc_board.rs
-#, rust-format
 msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
 msgstr "Dit geluid staat niet in je bibliotheek. Bewaar het vanaf de pad op deze computer, voeg de map toe aan de bibliotheek en probeer het opnieuw."
 
@@ -13273,6 +13312,11 @@ msgstr "Versturen ongedaan maken"
 #, rust-format
 msgid "Undo sending the sounds"
 msgstr "Het versturen van de geluiden ongedaan maken"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "There is no free pad from here to the end of the bank."
+msgstr "Er is vanaf hier geen vrije pad meer tot het einde van de bank."
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -19424,6 +19468,10 @@ msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
 
 #, rust-format
+#~ msgid "Only the sound files were added to the soundboard."
+#~ msgstr "Alleen de geluidsbestanden zijn aan het soundboard toegevoegd."
+
+#, rust-format
 #~ msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
 #~ msgstr "Het geluid van de console opnemen op deze computer vereist PipeWire: OpenStentor doet dat voorlopig alleen op Linux. De console kan op zijn kaart opnemen en de bestanden worden daar vandaan gekopieerd."
 
@@ -19507,10 +19555,6 @@ msgstr "{day} {month} {year}, {time}"
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"
 #~ msgstr "Serienummers van de zenders"
-
-#, rust-format
-#~ msgid "{names} and {n} more"
-#~ msgstr "{names} en nog {n}"
 
 #, rust-format
 #~ msgid "Turned on: {sources}"

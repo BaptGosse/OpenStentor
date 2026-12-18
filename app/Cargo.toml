@@ -35,6 +35,7 @@ serde.workspace = true
 sha2 = { version = "0.10", default-features = false }
 serde_json.workspace = true
 slint.workspace = true
+i-slint-core = { version = "=1.18.1", default-features = false, features = ["std"] }
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 zip.workspace = true
 
@@ -79,7 +80,6 @@ winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"
-i-slint-core = { version = "=1.18.1", default-features = false }
 openstentor-ui = { workspace = true, features = ["test-ids"] }
 tempfile = "3"
 

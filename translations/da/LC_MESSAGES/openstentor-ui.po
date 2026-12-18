@@ -2835,6 +2835,7 @@ msgstr "Tilføj"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads.slint
 msgid "Replace"
 msgstr "Erstat"
 
@@ -4396,6 +4397,30 @@ msgstr "Skift typen nu"
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep type"
 msgstr "Behold typen"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sound of {n} pad?"
+msgid_plural "Replace the sounds of {n} pads?"
+msgstr[0] "Erstat lyden på {n} pad?"
+msgstr[1] "Erstat lydene på {n} pads?"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "{n} pad that you dropped sounds on already has a sound."
+msgid_plural "{n} pads that you dropped sounds on already have a sound."
+msgstr[0] "{n} pad, som du har droppet lyde på, har allerede en lyd."
+msgstr[1] "{n} pads, som du har droppet lyde på, har allerede en lyd."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after."
+msgstr "Erstat dem, eller send kun lydene til de ledige pads. En erstattet lyd kopieres først til denne computer, og du kan fortryde lige efter."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sounds of the pads now"
+msgstr "Erstat padsenes lyde nu"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Free pads only"
+msgstr "Kun ledige pads"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Delete {} files from the console?"
@@ -12351,6 +12376,25 @@ msgid_plural "Deleted {n} files, {size} freed."
 msgstr[0] "Slettede {n} fil, {size} frigjort."
 msgstr[1] "Slettede {n} filer, {size} frigjort."
 
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "{names} og {n} flere"
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{files} is not a sound and was left out."
+msgid_plural "{files} are not sounds and were left out."
+msgstr[0] "{files} er ikke en lyd og blev udeladt."
+msgstr[1] "{files} er ikke lyde og blev udeladt."
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{n} sound did not fit in the bank."
+msgid_plural "{n} sounds did not fit in the bank."
+msgstr[0] "{n} lyd kunne ikke være i banken."
+msgstr[1] "{n} lyde kunne ikke være i banken."
+
 #: app/src/pages/pads/moves.rs
 #, rust-format
 msgid "pad {pad} of bank {bank}"
@@ -12952,11 +12996,6 @@ msgstr "Kun lydfiler kan føjes til soundboardet."
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
-msgid "Only the sound files were added to the soundboard."
-msgstr "Kun lydfilerne blev føjet til soundboardet."
-
-#: app/src/pages/pads/pc_board.rs
-#, rust-format
 msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
 msgstr "Denne lyd er ikke i dit bibliotek. Gem den fra padden på denne computer, føj dens mappe til biblioteket, og prøv igen."
 
@@ -13273,6 +13312,11 @@ msgstr "Fortryd afsendelse"
 #, rust-format
 msgid "Undo sending the sounds"
 msgstr "Fortryd afsendelse af lydene"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "There is no free pad from here to the end of the bank."
+msgstr "Der er ingen ledig pad herfra og til enden af banken."
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -19424,6 +19468,10 @@ msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
 
 #, rust-format
+#~ msgid "Only the sound files were added to the soundboard."
+#~ msgstr "Kun lydfilerne blev føjet til soundboardet."
+
+#, rust-format
 #~ msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
 #~ msgstr "At optage konsollens lyd på denne computer kræver PipeWire: OpenStentor kan kun gøre det på Linux indtil videre. Konsollen kan optage på sit kort, og filerne kopieres derfra."
 
@@ -19507,10 +19555,6 @@ msgstr "{day}. {month} {year}, {time}"
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"
 #~ msgstr "Serienumre på senderne"
-
-#, rust-format
-#~ msgid "{names} and {n} more"
-#~ msgstr "{names} og {n} flere"
 
 #, rust-format
 #~ msgid "Turned on: {sources}"

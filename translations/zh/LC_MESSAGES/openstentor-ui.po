@@ -2830,6 +2830,7 @@ msgstr "添加"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads.slint
 msgid "Replace"
 msgstr "替换"
 
@@ -4391,6 +4392,28 @@ msgstr "现在更改类型"
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep type"
 msgstr "保留类型"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sound of {n} pad?"
+msgid_plural "Replace the sounds of {n} pads?"
+msgstr[0] "要替换 {n} 个 pad 的声音吗？"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "{n} pad that you dropped sounds on already has a sound."
+msgid_plural "{n} pads that you dropped sounds on already have a sound."
+msgstr[0] "你放下声音的 {n} 个 pad 已经有声音了。"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after."
+msgstr "可以替换它们，或只把声音发送到空闲的 pad。被替换的声音会先复制到这台电脑，放下后你还可以立即撤销。"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sounds of the pads now"
+msgstr "立即替换这些 pad 的声音"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Free pads only"
+msgstr "仅空闲的 pad"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Delete {} files from the console?"
@@ -12309,6 +12332,23 @@ msgid "Deleted {n} file, {size} freed."
 msgid_plural "Deleted {n} files, {size} freed."
 msgstr[0] "已删除 {n} 个文件，释放了 {size}。"
 
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "{names} 等另外 {n} 个"
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{files} is not a sound and was left out."
+msgid_plural "{files} are not sounds and were left out."
+msgstr[0] "{files} 不是声音文件，已跳过。"
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{n} sound did not fit in the bank."
+msgid_plural "{n} sounds did not fit in the bank."
+msgstr[0] "有 {n} 个声音放不进这个 bank。"
+
 #: app/src/pages/pads/moves.rs
 #, rust-format
 msgid "pad {pad} of bank {bank}"
@@ -12910,11 +12950,6 @@ msgstr "音效板只能添加声音文件。"
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
-msgid "Only the sound files were added to the soundboard."
-msgstr "只有声音文件被添加到了音效板。"
-
-#: app/src/pages/pads/pc_board.rs
-#, rust-format
 msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
 msgstr "这个声音不在你的声音库中。请先从音效垫把它保存到这台电脑，再把它所在的文件夹添加到声音库，然后重试。"
 
@@ -13227,6 +13262,11 @@ msgstr "撤销发送"
 #, rust-format
 msgid "Undo sending the sounds"
 msgstr "撤销发送声音"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "There is no free pad from here to the end of the bank."
+msgstr "从这里到 bank 末尾没有空闲的 pad。"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -19360,6 +19400,10 @@ msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
 
 #, rust-format
+#~ msgid "Only the sound files were added to the soundboard."
+#~ msgstr "只有声音文件被添加到了音效板。"
+
+#, rust-format
 #~ msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
 #~ msgstr "在这台电脑上录制调音台的声音需要 PipeWire：目前 OpenStentor 只在 Linux 上支持。调音台可以录在它的存储卡上，再从那里复制文件。"
 
@@ -19443,10 +19487,6 @@ msgstr "{year}年{month}{day}日 {time}"
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"
 #~ msgstr "发射器序列号"
-
-#, rust-format
-#~ msgid "{names} and {n} more"
-#~ msgstr "{names} 等另外 {n} 个"
 
 #, rust-format
 #~ msgid "Turned on: {sources}"

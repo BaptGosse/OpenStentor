@@ -2835,6 +2835,7 @@ msgstr "Añadir"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads.slint
 msgid "Replace"
 msgstr "Reemplazar"
 
@@ -4396,6 +4397,30 @@ msgstr "Cambiar el tipo ahora"
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep type"
 msgstr "Conservar tipo"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sound of {n} pad?"
+msgid_plural "Replace the sounds of {n} pads?"
+msgstr[0] "¿Reemplazar el sonido de {n} pad?"
+msgstr[1] "¿Reemplazar los sonidos de {n} pads?"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "{n} pad that you dropped sounds on already has a sound."
+msgid_plural "{n} pads that you dropped sounds on already have a sound."
+msgstr[0] "{n} pad sobre el que has soltado sonidos ya tiene un sonido."
+msgstr[1] "{n} pads sobre los que has soltado sonidos ya tienen un sonido."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after."
+msgstr "Reemplázalos, o envía los sonidos solo a los pads libres. Un sonido reemplazado se copia antes en este ordenador, y puedes deshacerlo justo después."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sounds of the pads now"
+msgstr "Reemplazar ahora los sonidos de los pads"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Free pads only"
+msgstr "Solo pads libres"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Delete {} files from the console?"
@@ -12351,6 +12376,25 @@ msgid_plural "Deleted {n} files, {size} freed."
 msgstr[0] "{n} archivo eliminado, {size} liberados."
 msgstr[1] "{n} archivos eliminados, {size} liberados."
 
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "{names} y {n} más"
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{files} is not a sound and was left out."
+msgid_plural "{files} are not sounds and were left out."
+msgstr[0] "{files} no es un sonido y se ha omitido."
+msgstr[1] "{files} no son sonidos y se han omitido."
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{n} sound did not fit in the bank."
+msgid_plural "{n} sounds did not fit in the bank."
+msgstr[0] "{n} sonido no cabía en el banco."
+msgstr[1] "{n} sonidos no cabían en el banco."
+
 #: app/src/pages/pads/moves.rs
 #, rust-format
 msgid "pad {pad} of bank {bank}"
@@ -12952,11 +12996,6 @@ msgstr "Solo se pueden añadir archivos de sonido al soundboard."
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
-msgid "Only the sound files were added to the soundboard."
-msgstr "Solo se añadieron al soundboard los archivos de sonido."
-
-#: app/src/pages/pads/pc_board.rs
-#, rust-format
 msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
 msgstr "Este sonido no está en tu biblioteca. Guárdalo en este ordenador desde el pad, añade su carpeta a la biblioteca y vuelve a intentarlo."
 
@@ -13273,6 +13312,11 @@ msgstr "Deshacer envío"
 #, rust-format
 msgid "Undo sending the sounds"
 msgstr "Deshacer el envío de los sonidos"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "There is no free pad from here to the end of the bank."
+msgstr "No queda ningún pad libre desde aquí hasta el final del banco."
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -19424,6 +19468,10 @@ msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
 
 #, rust-format
+#~ msgid "Only the sound files were added to the soundboard."
+#~ msgstr "Solo se añadieron al soundboard los archivos de sonido."
+
+#, rust-format
 #~ msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
 #~ msgstr "Grabar el sonido de la consola en este PC requiere PipeWire: de momento OpenStentor solo lo hace en Linux. La consola puede grabar en su tarjeta y los archivos se copian desde allí."
 
@@ -19507,10 +19555,6 @@ msgstr "{day} {month} {year}, {time}"
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"
 #~ msgstr "Números de serie de los transmisores"
-
-#, rust-format
-#~ msgid "{names} and {n} more"
-#~ msgstr "{names} y {n} más"
 
 #, rust-format
 #~ msgid "Turned on: {sources}"

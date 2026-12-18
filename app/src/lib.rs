@@ -24,6 +24,7 @@ pub mod deletion;
 pub mod desk;
 pub mod desktop;
 pub mod dialogs;
+pub mod external_drop;
 pub mod fader_layouts;
 pub mod fleet;
 pub mod guests;
