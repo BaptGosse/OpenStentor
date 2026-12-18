@@ -22,7 +22,7 @@ use super::{
 };
 use crate::controls::{self, Strip};
 use crate::inputs;
-use crate::layout::Layout;
+use crate::layout::{Layout, Model};
 use crate::level;
 use crate::mixes;
 use crate::pads::{self, NewPad, PadType};
@@ -30,8 +30,6 @@ use crate::snapshot::Show;
 
 /// Fader positions closer than this are considered equal (half a fader step).
 const FADER_TOLERANCE: f32 = 0.5 / 127.0;
-/// Channels after these have no fader, physical or virtual, and keep their plain number.
-const FADERS: usize = 9;
 const NOT_APPLICABLE: i64 = -1;
 const NO_SOURCE: i64 = -1;
 const NEEDS_PREAMP: &[&str] = &["inputPower", "inputMicrophoneType"];
@@ -115,6 +113,8 @@ pub(super) struct Builder<'a> {
     references: &'a References,
     /// Sliders of the console.
     physical: usize,
+    /// Faders of the console, virtual ones included; the channels after them keep their plain number.
+    faders: usize,
     grid: pads::Grid,
     channels_of_input: Vec<(i64, usize)>,
     /// Outputs whose custom levels wait for the user's agreement: switching them to their custom
@@ -133,10 +133,25 @@ enum Cell {
 
 /// The name of a channel counted from 0, with the number the interface gives it on a console with
 /// `physical` sliders.
-fn channel_name(index: usize, physical: usize) -> String {
+fn channel_name(index: usize, physical: usize, faders: usize) -> String {
     match index.checked_sub(physical) {
-        Some(n) if index < FADERS => tr!("Channel V{channel}", channel = n + 1),
+        Some(n) if index < faders => tr!("Channel V{channel}", channel = n + 1),
         _ => tr!("Channel {channel}", channel = index + 1),
+    }
+}
+
+/// The model of a layout with what differs between models, for the person to compare.
+fn describe_model(layout: &Layout) -> String {
+    let model = layout.model.shown();
+    let faders = layout.physical_faders;
+    match layout.model {
+        Model::Unknown(_) => tr!("{model}, {faders} faders, pads unknown", model = model, faders = faders),
+        _ => tr!(
+            "{model}, {faders} faders and {pads} pads per bank",
+            model = model,
+            faders = faders,
+            pads = layout.pads_per_bank
+        ),
     }
 }
 
@@ -236,6 +251,7 @@ impl<'a> Builder<'a> {
             plan: Plan::default(),
             references,
             physical: Layout::of(live).physical_faders,
+            faders: Layout::of(live).faders(),
             grid: pads::Grid::of(live),
             channels_of_input,
             held_outputs: BTreeSet::new(),
@@ -337,7 +353,7 @@ impl<'a> Builder<'a> {
 
     fn input_name(&self, id: i64) -> String {
         match self.input_channels(id).first() {
-            Some(k) => channel_name(*k, self.physical),
+            Some(k) => channel_name(*k, self.physical, self.faders),
             None => inputs::source_shown(id),
         }
     }
@@ -471,9 +487,10 @@ impl<'a> Builder<'a> {
         let saved: Vec<Option<Value>> =
             show.tree.children_named("CHANNEL").map(|(_, c)| c.prop(SOURCE).cloned()).collect();
         let physical = self.physical;
+        let faders = self.faders;
         let place = |k: usize| {
             Where::new(
-                channel_name(k, physical),
+                channel_name(k, physical, faders),
                 vec![ItemRef::Channel(k)],
                 Category::Channels,
                 Stage::Structure,
@@ -501,10 +518,10 @@ impl<'a> Builder<'a> {
         }) {
             slots[k].wanted = slots[k].now;
             self.skip(
-                labels::titled(&channel_name(k, physical), &tr!("Source")),
+                labels::titled(&channel_name(k, physical, faders), &tr!("Source")),
                 tr!(
                     "{channel} already plays it, and a source cannot be on two channels",
-                    channel = channel_name(other, physical)
+                    channel = channel_name(other, physical, faders)
                 ),
             );
         }
@@ -563,7 +580,7 @@ impl<'a> Builder<'a> {
         }
         for (saved, current) in saved_strips.iter().zip(&live_strips) {
             let w = Where::new(
-                channel_name(saved.index, self.physical),
+                channel_name(saved.index, self.physical, self.faders),
                 vec![ItemRef::Channel(saved.index)],
                 Category::Channels,
                 Stage::Mixes,
@@ -1056,7 +1073,7 @@ impl<'a> Builder<'a> {
             if name == "CHANNEL" {
                 for (i, s, index, l) in self.positional("CHANNEL", saved, live, "") {
                     let w = Where::new(
-                        channel_name(i, self.physical),
+                        channel_name(i, self.physical, self.faders),
                         vec![ItemRef::Channel(i)],
                         category,
                         stage,
@@ -1201,9 +1218,16 @@ impl<'a> Builder<'a> {
         if let (Some(theirs), Some(ours)) = (board(&show.tree), self.work.as_ref().and_then(board))
             && theirs != ours
         {
+            let describe = |tree: &Node| describe_model(&Layout::of(tree));
+            let (saved, current) =
+                (describe(&show.tree), self.work.as_ref().map(describe).unwrap_or_default());
             self.skip(
                 t(tr_noop!("The show")),
-                tr!("it was saved on another model of console, so nothing of it is restored"),
+                tr!(
+                    "it was saved on another model of console, so nothing of it is restored. The show: {show}. This console: {console}.",
+                    show = saved,
+                    console = current
+                ),
             );
             return self.plan;
         }

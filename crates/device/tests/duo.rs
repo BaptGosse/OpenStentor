@@ -191,3 +191,28 @@ fn a_duo_show_planned_on_a_pro_ii_does_not_panic() {
     let plan = restore::plan(&pro_ii(), &show_of(&duo()), Some("1.7.7"));
     assert!(!plan.is_identical());
 }
+
+#[test]
+fn a_show_of_another_model_restores_nothing_and_names_both_models() {
+    let cases = [
+        (
+            pro_ii(),
+            duo(),
+            "RØDECaster Duo, 4 faders and 6 pads per bank",
+            "RØDECaster Pro II, 6 faders and 8 pads per bank",
+        ),
+        (
+            duo(),
+            pro_ii(),
+            "RØDECaster Pro II, 6 faders and 8 pads per bank",
+            "RØDECaster Duo, 4 faders and 6 pads per bank",
+        ),
+    ];
+    for (console, show, saved, current) in cases {
+        let plan = restore::plan(&console, &show_of(&show), Some("1.7.7"));
+        assert!(plan.steps.is_empty() && plan.dangerous.is_empty() && plan.faders.is_empty());
+        let reason = &plan.not_restorable.first().expect("a reason").reason;
+        assert!(reason.contains(&format!("The show: {saved}.")), "{reason}");
+        assert!(reason.contains(&format!("This console: {current}.")), "{reason}");
+    }
+}

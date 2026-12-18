@@ -573,10 +573,12 @@ msgid "Channel name"
 msgstr "Nom de la voie"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to undo"
 msgstr "Rien à annuler"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to redo"
 msgstr "Rien à rétablir"
 
@@ -4268,7 +4270,7 @@ msgstr "Seules les pistes pré-fader peuvent se passer du traitement"
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/ui/ui/pages/settings/console.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/settings.rs
 #, rust-format
 msgid "Record key"
 msgstr "Touche d’enregistrement"
@@ -4785,6 +4787,7 @@ msgid "Move to the trash"
 msgstr "Mettre à la corbeille"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Screen brightness"
@@ -4803,10 +4806,14 @@ msgid "Unlit keys"
 msgstr "Touches éteintes"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Lit keys brightness"
 msgstr "Luminosité des touches allumées"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Unlit keys brightness"
 msgstr "Luminosité des touches éteintes"
 
@@ -4818,8 +4825,8 @@ msgid "Screen and lights"
 msgstr "Écran et lumières"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr "Luminosité automatique"
@@ -4829,6 +4836,7 @@ msgid "The screen follows the light of the room."
 msgstr "L’écran suit la lumière de la pièce."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Dim the screen after"
@@ -4846,6 +4854,7 @@ msgid "Behaviour"
 msgstr "Comportement"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Haptic feedback"
@@ -4859,12 +4868,14 @@ msgid "Meters"
 msgstr "Vumètres"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters on the console screen"
 msgstr "Vumètres sur l’écran de la console"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr "Commande MIDI"
@@ -4874,6 +4885,7 @@ msgid "When on, the console answers MIDI messages."
 msgstr "Activée, la console répond aux messages MIDI."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Language of the console"
@@ -4887,6 +4899,7 @@ msgid "Other"
 msgstr "Autres"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock format"
@@ -4901,6 +4914,7 @@ msgid "24 hours"
 msgstr "24 heures"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock on the home screen"
@@ -8135,12 +8149,14 @@ msgstr "Voies organisées"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr "Annulé : {label}"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redone: {label}"
 msgstr "Rétabli : {label}"
@@ -8638,11 +8654,13 @@ msgid "{band}, {frequency} Hz, {gain} dB, Q {q}"
 msgstr "{band}, {frequency} Hz, {gain} dB, Q {q}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undo: {action}"
 msgstr "Annuler : {action}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redo: {action}"
 msgstr "Rétablir : {action}"
@@ -14794,6 +14812,16 @@ msgstr "Voie V{channel}"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "{model}, {faders} faders, pads unknown"
+msgstr "{model}, {faders} faders, pads inconnus"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{model}, {faders} faders and {pads} pads per bank"
+msgstr "{model}, {faders} faders et {pads} pads par banque"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Master"
 msgstr "Master"
 
@@ -15100,8 +15128,8 @@ msgstr "le show a été enregistré depuis un autre type d’appareil"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
-msgid "it was saved on another model of console, so nothing of it is restored"
-msgstr "il a été enregistré sur un autre modèle de console : rien n’en est restauré"
+msgid "it was saved on another model of console, so nothing of it is restored. The show: {show}. This console: {console}."
+msgstr "il a été enregistré sur un autre modèle de console, donc rien n’en est restauré. Le show : {show}. Cette console : {console}."
 
 #: crates/device/src/restore/classify.rs
 #, rust-format
@@ -16850,6 +16878,10 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "it was saved on another model of console, so nothing of it is restored"
+#~ msgstr "il a été enregistré sur un autre modèle de console : rien n’en est restauré"
 
 #~ msgid "Lower the gain"
 #~ msgstr "Baisser le gain"

@@ -573,10 +573,12 @@ msgid "Channel name"
 msgstr "Kanalnavn"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to undo"
 msgstr "Intet at fortryde"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to redo"
 msgstr "Intet at gentage"
 
@@ -4268,7 +4270,7 @@ msgstr "Kun sporene før fader kan springe behandlingen over"
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/ui/ui/pages/settings/console.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/settings.rs
 #, rust-format
 msgid "Record key"
 msgstr "Optagetast"
@@ -4785,6 +4787,7 @@ msgid "Move to the trash"
 msgstr "Flyt til papirkurven"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Screen brightness"
@@ -4803,10 +4806,14 @@ msgid "Unlit keys"
 msgstr "Slukkede taster"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Lit keys brightness"
 msgstr "Lysstyrke for tændte taster"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Unlit keys brightness"
 msgstr "Lysstyrke for slukkede taster"
 
@@ -4818,8 +4825,8 @@ msgid "Screen and lights"
 msgstr "Skærm og lys"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr "Automatisk lysstyrke"
@@ -4829,6 +4836,7 @@ msgid "The screen follows the light of the room."
 msgstr "Skærmen følger rummets lys."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Dim the screen after"
@@ -4846,6 +4854,7 @@ msgid "Behaviour"
 msgstr "Adfærd"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Haptic feedback"
@@ -4859,12 +4868,14 @@ msgid "Meters"
 msgstr "Niveaumålere"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters on the console screen"
 msgstr "Niveaumålere på konsollens skærm"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr "MIDI-styring"
@@ -4874,6 +4885,7 @@ msgid "When on, the console answers MIDI messages."
 msgstr "Når den er slået til, svarer konsollen på MIDI-meddelelser."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Language of the console"
@@ -4887,6 +4899,7 @@ msgid "Other"
 msgstr "Andet"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock format"
@@ -4901,6 +4914,7 @@ msgid "24 hours"
 msgstr "24 timer"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock on the home screen"
@@ -8135,12 +8149,14 @@ msgstr "Kanaler ordnet"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr "Fortrudt: {label}"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redone: {label}"
 msgstr "Gentaget: {label}"
@@ -8638,11 +8654,13 @@ msgid "{band}, {frequency} Hz, {gain} dB, Q {q}"
 msgstr "{band}, {frequency} Hz, {gain} dB, Q {q}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undo: {action}"
 msgstr "Fortryd: {action}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redo: {action}"
 msgstr "Gentag: {action}"
@@ -14794,6 +14812,16 @@ msgstr "Kanal V{channel}"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "{model}, {faders} faders, pads unknown"
+msgstr "{model}, {faders} fadere, pads ukendt"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{model}, {faders} faders and {pads} pads per bank"
+msgstr "{model}, {faders} fadere og {pads} pads pr. bank"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Master"
 msgstr "Master"
 
@@ -15100,8 +15128,8 @@ msgstr "showet blev gemt fra en anden slags enhed"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
-msgid "it was saved on another model of console, so nothing of it is restored"
-msgstr "det blev gemt på en anden konsolmodel, så intet af det gendannes"
+msgid "it was saved on another model of console, so nothing of it is restored. The show: {show}. This console: {console}."
+msgstr "det blev gemt på en anden model af konsol, så intet af det gendannes. Showet: {show}. Denne konsol: {console}."
 
 #: crates/device/src/restore/classify.rs
 #, rust-format
@@ -16850,6 +16878,10 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "it was saved on another model of console, so nothing of it is restored"
+#~ msgstr "det blev gemt på en anden konsolmodel, så intet af det gendannes"
 
 #~ msgid "Lower the gain"
 #~ msgstr "Sænk gainet"

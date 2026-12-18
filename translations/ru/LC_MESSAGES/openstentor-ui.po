@@ -573,10 +573,12 @@ msgid "Channel name"
 msgstr "Имя канала"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to undo"
 msgstr "Нечего отменять"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to redo"
 msgstr "Нечего повторять"
 
@@ -4273,7 +4275,7 @@ msgstr "Пропустить обработку могут только доро
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/ui/ui/pages/settings/console.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/settings.rs
 #, rust-format
 msgid "Record key"
 msgstr "Кнопка записи"
@@ -4792,6 +4794,7 @@ msgid "Move to the trash"
 msgstr "В корзину"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Screen brightness"
@@ -4810,10 +4813,14 @@ msgid "Unlit keys"
 msgstr "Негорящие кнопки"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Lit keys brightness"
 msgstr "Яркость горящих кнопок"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Unlit keys brightness"
 msgstr "Яркость негорящих кнопок"
 
@@ -4825,8 +4832,8 @@ msgid "Screen and lights"
 msgstr "Экран и подсветка"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr "Автоматическая яркость"
@@ -4836,6 +4843,7 @@ msgid "The screen follows the light of the room."
 msgstr "Экран следует за освещением в комнате."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Dim the screen after"
@@ -4853,6 +4861,7 @@ msgid "Behaviour"
 msgstr "Поведение"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Haptic feedback"
@@ -4866,12 +4875,14 @@ msgid "Meters"
 msgstr "Индикаторы уровня"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters on the console screen"
 msgstr "Индикаторы уровня на экране консоли"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr "Управление по MIDI"
@@ -4881,6 +4892,7 @@ msgid "When on, the console answers MIDI messages."
 msgstr "Когда включено, консоль отвечает на сообщения MIDI."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Language of the console"
@@ -4894,6 +4906,7 @@ msgid "Other"
 msgstr "Прочее"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock format"
@@ -4908,6 +4921,7 @@ msgid "24 hours"
 msgstr "24 часа"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock on the home screen"
@@ -8157,12 +8171,14 @@ msgstr "Каналы расставлены"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr "Отменено: {label}"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redone: {label}"
 msgstr "Повторено: {label}"
@@ -8661,11 +8677,13 @@ msgid "{band}, {frequency} Hz, {gain} dB, Q {q}"
 msgstr "{band}, {frequency} Гц, {gain} дБ, добротность {q}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undo: {action}"
 msgstr "Отменить: {action}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redo: {action}"
 msgstr "Повторить: {action}"
@@ -14853,6 +14871,16 @@ msgstr "Канал V{channel}"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "{model}, {faders} faders, pads unknown"
+msgstr "{model}, фейдеров: {faders}, число пэдов неизвестно"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{model}, {faders} faders and {pads} pads per bank"
+msgstr "{model}, фейдеров: {faders}, пэдов в банке: {pads}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Master"
 msgstr "Мастер"
 
@@ -15159,8 +15187,8 @@ msgstr "шоу сохранено с устройства другого вид�
 
 #: crates/device/src/restore/build.rs
 #, rust-format
-msgid "it was saved on another model of console, so nothing of it is restored"
-msgstr "оно сохранено на другой модели консоли, поэтому из него ничего не восстанавливается"
+msgid "it was saved on another model of console, so nothing of it is restored. The show: {show}. This console: {console}."
+msgstr "он сохранён на другой модели консоли, поэтому ничего из него не восстанавливается. Шоу: {show}. Эта консоль: {console}."
 
 #: crates/device/src/restore/classify.rs
 #, rust-format
@@ -16909,6 +16937,10 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "it was saved on another model of console, so nothing of it is restored"
+#~ msgstr "оно сохранено на другой модели консоли, поэтому из него ничего не восстанавливается"
 
 #~ msgid "Lower the gain"
 #~ msgstr "Уменьшить гейн"

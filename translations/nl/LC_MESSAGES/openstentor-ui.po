@@ -573,10 +573,12 @@ msgid "Channel name"
 msgstr "Kanaalnaam"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to undo"
 msgstr "Niets om ongedaan te maken"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to redo"
 msgstr "Niets om opnieuw te doen"
 
@@ -4268,7 +4270,7 @@ msgstr "Alleen de pre-fader-tracks kunnen de verwerking overslaan"
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/ui/ui/pages/settings/console.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/settings.rs
 #, rust-format
 msgid "Record key"
 msgstr "Opnametoets"
@@ -4785,6 +4787,7 @@ msgid "Move to the trash"
 msgstr "Naar de prullenbak"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Screen brightness"
@@ -4803,10 +4806,14 @@ msgid "Unlit keys"
 msgstr "Onverlichte toetsen"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Lit keys brightness"
 msgstr "Helderheid van verlichte toetsen"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Unlit keys brightness"
 msgstr "Helderheid van onverlichte toetsen"
 
@@ -4818,8 +4825,8 @@ msgid "Screen and lights"
 msgstr "Scherm en lichten"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr "Automatische helderheid"
@@ -4829,6 +4836,7 @@ msgid "The screen follows the light of the room."
 msgstr "Het scherm volgt het licht in de kamer."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Dim the screen after"
@@ -4846,6 +4854,7 @@ msgid "Behaviour"
 msgstr "Gedrag"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Haptic feedback"
@@ -4859,12 +4868,14 @@ msgid "Meters"
 msgstr "Niveaumeters"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters on the console screen"
 msgstr "Niveaumeters op het consolescherm"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr "MIDI-besturing"
@@ -4874,6 +4885,7 @@ msgid "When on, the console answers MIDI messages."
 msgstr "Als dit aan staat, antwoordt de console op MIDI-berichten."
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Language of the console"
@@ -4887,6 +4899,7 @@ msgid "Other"
 msgstr "Overige"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock format"
@@ -4901,6 +4914,7 @@ msgid "24 hours"
 msgstr "24 uur"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock on the home screen"
@@ -8135,12 +8149,14 @@ msgstr "Kanalen ingedeeld"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr "Ongedaan gemaakt: {label}"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redone: {label}"
 msgstr "Opnieuw gedaan: {label}"
@@ -8638,11 +8654,13 @@ msgid "{band}, {frequency} Hz, {gain} dB, Q {q}"
 msgstr "{band}, {frequency} Hz, {gain} dB, Q {q}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undo: {action}"
 msgstr "Ongedaan maken: {action}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redo: {action}"
 msgstr "Opnieuw doen: {action}"
@@ -14794,6 +14812,16 @@ msgstr "Kanaal V{channel}"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "{model}, {faders} faders, pads unknown"
+msgstr "{model}, {faders} faders, pads onbekend"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{model}, {faders} faders and {pads} pads per bank"
+msgstr "{model}, {faders} faders en {pads} pads per bank"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Master"
 msgstr "Master"
 
@@ -15100,8 +15128,8 @@ msgstr "de show is opgeslagen vanaf een ander soort apparaat"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
-msgid "it was saved on another model of console, so nothing of it is restored"
-msgstr "hij is op een ander consolemodel opgeslagen, dus er wordt niets van teruggezet"
+msgid "it was saved on another model of console, so nothing of it is restored. The show: {show}. This console: {console}."
+msgstr "hij is op een ander model console opgeslagen, dus er wordt niets van hersteld. De show: {show}. Deze console: {console}."
 
 #: crates/device/src/restore/classify.rs
 #, rust-format
@@ -16850,6 +16878,10 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "it was saved on another model of console, so nothing of it is restored"
+#~ msgstr "hij is op een ander consolemodel opgeslagen, dus er wordt niets van teruggezet"
 
 #~ msgid "Lower the gain"
 #~ msgstr "De gain verlagen"

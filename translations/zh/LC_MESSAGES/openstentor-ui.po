@@ -573,10 +573,12 @@ msgid "Channel name"
 msgstr "通道名称"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to undo"
 msgstr "没有可撤销的内容"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to redo"
 msgstr "没有可重做的内容"
 
@@ -4263,7 +4265,7 @@ msgstr "只有推子前的音轨可以跳过处理"
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/ui/ui/pages/settings/console.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/settings.rs
 #, rust-format
 msgid "Record key"
 msgstr "录音键"
@@ -4778,6 +4780,7 @@ msgid "Move to the trash"
 msgstr "移到回收站"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Screen brightness"
@@ -4796,10 +4799,14 @@ msgid "Unlit keys"
 msgstr "熄灭的按键"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Lit keys brightness"
 msgstr "亮起按键的亮度"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Unlit keys brightness"
 msgstr "熄灭按键的亮度"
 
@@ -4811,8 +4818,8 @@ msgid "Screen and lights"
 msgstr "屏幕和灯光"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr "自动亮度"
@@ -4822,6 +4829,7 @@ msgid "The screen follows the light of the room."
 msgstr "屏幕跟随房间的光线。"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Dim the screen after"
@@ -4839,6 +4847,7 @@ msgid "Behaviour"
 msgstr "行为"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Haptic feedback"
@@ -4852,12 +4861,14 @@ msgid "Meters"
 msgstr "电平表"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters on the console screen"
 msgstr "调音台屏幕上的电平表"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr "MIDI 控制"
@@ -4867,6 +4878,7 @@ msgid "When on, the console answers MIDI messages."
 msgstr "开启后，调音台会响应 MIDI 消息。"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Language of the console"
@@ -4880,6 +4892,7 @@ msgid "Other"
 msgstr "其他"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock format"
@@ -4894,6 +4907,7 @@ msgid "24 hours"
 msgstr "24 小时制"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock on the home screen"
@@ -8113,12 +8127,14 @@ msgstr "已整理通道"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr "已撤销：{label}"
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redone: {label}"
 msgstr "已重做：{label}"
@@ -8615,11 +8631,13 @@ msgid "{band}, {frequency} Hz, {gain} dB, Q {q}"
 msgstr "{band}，{frequency} Hz，{gain} dB，Q {q}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undo: {action}"
 msgstr "撤销：{action}"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redo: {action}"
 msgstr "重做：{action}"
@@ -14735,6 +14753,16 @@ msgstr "通道 V{channel}"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "{model}, {faders} faders, pads unknown"
+msgstr "{model}，{faders} 个推子，音效垫数量未知"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{model}, {faders} faders and {pads} pads per bank"
+msgstr "{model}，{faders} 个推子，每组 {pads} 个音效垫"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Master"
 msgstr "主控"
 
@@ -15041,8 +15069,8 @@ msgstr "这个 Show 是从另一种设备保存的"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
-msgid "it was saved on another model of console, so nothing of it is restored"
-msgstr "它保存自另一款调音台，所以不会还原其中任何内容"
+msgid "it was saved on another model of console, so nothing of it is restored. The show: {show}. This console: {console}."
+msgstr "它保存自另一种型号的调音台，因此不会恢复其中任何内容。节目：{show}。当前调音台：{console}。"
 
 #: crates/device/src/restore/classify.rs
 #, rust-format
@@ -16791,6 +16819,10 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "it was saved on another model of console, so nothing of it is restored"
+#~ msgstr "它保存自另一款调音台，所以不会还原其中任何内容"
 
 #~ msgid "Lower the gain"
 #~ msgstr "降低增益"
