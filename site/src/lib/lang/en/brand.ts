@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Thirteen bars',
-			text: 'The drawing was tried with fifteen, thirteen and eleven bars, and the version with thirteen stayed. The bars have the colours of the pads. The longest is twice the length of the shortest, and the opening follows the pointer, at 45° to the upper right.'
+			text: 'Thirteen is the number of notes in an octave, from one C to the next: twelve semitones, then the first note again, one octave higher. The ring follows that octave. Its first and last bars are the same length, like the two Cs. The longest is twice the shortest, just as a note one octave up vibrates twice as fast. The colours of the pads go once round the colour wheel, from orange back to red, and the opening follows the pointer, at 45° to the upper right.'
 		},
 		voice: {
 			title: 'The Voice',
 			text: 'This is the ring laid flat, with fifty bars. The number comes from the Iliad, where Stentor, the herald of the Greeks, shouts as loud as fifty men together. The software is named after him, with “Open” in front because the code is open and anyone can take part.'
-		}
-	},
-	aside: {
-		title: 'The other ideas',
-		text: 'They were drawn on white and on black, and also very small, at the size of a browser tab. Here are six of them, next to the one that was kept.',
-		kept: 'A knob and thirteen bars',
-		names: {
-			onAir: 'On air',
-			capOnChannels: 'A fader on its channels',
-			threeFaders: 'Three faders',
-			padOnAir: 'A pad on air',
-			padsAndKnob: 'Eight pads around a knob',
-			lamps: 'A knob and its level lamps'
 		}
 	},
 	colours: {

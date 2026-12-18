@@ -38,7 +38,7 @@
 		{ id: 'knob', still: LINE.openKnob, from: [], plus: false },
 		{ id: 'colours', still: LINE.inColours, from: [LINE.openKnob, LINE.eightPads], plus: true },
 		{ id: 'sound', still: LINE.sound, from: [LINE.inColours, LINE.ringOfSound], plus: true },
-		{ id: 'bars', still: LINE.mark, from: [LINE.fifteen, LINE.mark, LINE.eleven], plus: false },
+		{ id: 'bars', still: LINE.mark, from: [], plus: false },
 		{ id: 'voice', still: LINE.voice, from: [], plus: false }
 	] as const;
 

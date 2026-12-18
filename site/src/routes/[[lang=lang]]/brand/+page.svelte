@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Aside from '#lib/identity/Aside.svelte';
 	import Colours from '#lib/identity/Colours.svelte';
 	import Files from '#lib/identity/Files.svelte';
 	import Rights from '#lib/identity/Rights.svelte';
@@ -18,7 +17,6 @@
 
 <div class="brand">
 	<Story {text} lang={data.lang} weight={data.weights.archive} />
-	<Aside text={text.aside} lang={data.lang} />
 	<Colours text={text.colours} lang={data.lang} />
 	<Typeface text={text.typeface} lang={data.lang} />
 	<Files text={text.files} lang={data.lang} weights={data.weights} />

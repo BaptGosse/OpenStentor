@@ -5,7 +5,6 @@ import type { DocId } from '#lib/docs.ts';
 import type { Bsd, Family, Processor, System } from '#lib/downloads.ts';
 import type { FeatureState } from '#lib/parity.ts';
 import type { Picture } from '#lib/screenshots.ts';
-import type { AsideId } from '#lib/identity/sketches.ts';
 import type { ColourId, RoleId } from '#lib/identity/colours.ts';
 import type { Scene } from '#lib/studio/scenes.ts';
 import type { Library, Words } from '#lib/guides/types.ts';
@@ -254,8 +253,6 @@ export interface BrandCopy {
 	choose: string;
 	/** The story, one part for each turn of the knob. */
 	steps: Record<'knob' | 'colours' | 'sound' | 'bars' | 'voice', { title: string; text: string }>;
-	/** The drawings that were set aside, with the name each had, and the one that was kept. */
-	aside: { title: string; text: string; kept: string; names: Record<AsideId, string> };
 	colours: { title: string; lead: string; text: string; press: string; copied: string; names: Record<ColourId, string>; roles: Record<RoleId, string> };
 	typeface: { title: string; text: string; others: string; licence: string };
 	files: {
