@@ -28,18 +28,21 @@ fn value(ui: &AppWindow, label: &str, role: AccessibleRole) -> String {
 fn the_gain_dial_is_set_by_keys_and_typed_values_and_stays_in_range() {
     let ui = window();
     let dial = element(&ui, "Microphone gain", AccessibleRole::Slider);
-    assert_eq!(dial.accessible_value().as_deref(), Some("39 dB"));
+    assert_eq!(dial.accessible_value().as_deref(), Some("39"));
+    assert_eq!(dial.accessible_description().as_deref(), Some("dB"), "the unit is not in the value");
+    assert_eq!(dial.accessible_value_minimum(), Some(0.0));
+    assert_eq!(dial.accessible_value_maximum(), Some(76.0));
     dial.invoke_accessible_increment_action();
-    assert_eq!(dial.accessible_value().as_deref(), Some("40 dB"));
+    assert_eq!(dial.accessible_value().as_deref(), Some("40"));
     dial.invoke_accessible_decrement_action();
     dial.invoke_accessible_decrement_action();
-    assert_eq!(dial.accessible_value().as_deref(), Some("38 dB"));
+    assert_eq!(dial.accessible_value().as_deref(), Some("38"));
     dial.set_accessible_value("20");
-    assert_eq!(dial.accessible_value().as_deref(), Some("20 dB"));
+    assert_eq!(dial.accessible_value().as_deref(), Some("20"));
     dial.set_accessible_value("100");
-    assert_eq!(dial.accessible_value().as_deref(), Some("76 dB"), "the top of the preamp");
+    assert_eq!(dial.accessible_value().as_deref(), Some("76"), "the top of the preamp");
     dial.set_accessible_value("-5");
-    assert_eq!(dial.accessible_value().as_deref(), Some("0 dB"), "the bottom of the preamp");
+    assert_eq!(dial.accessible_value().as_deref(), Some("0"), "the bottom of the preamp");
 }
 
 #[test]
@@ -58,9 +61,10 @@ fn the_lying_slider_reads_what_it_displays_and_moves_by_its_step() {
 #[test]
 fn a_slider_around_zero_keeps_its_sign_and_its_decimals() {
     let ui = window();
-    assert_eq!(value(&ui, "Tone", AccessibleRole::Slider), "-3.5 dB");
+    assert_eq!(value(&ui, "Tone", AccessibleRole::Slider), "-3.5");
+    assert_eq!(element(&ui, "Tone", AccessibleRole::Slider).accessible_description().as_deref(), Some("dB"));
     element(&ui, "Tone", AccessibleRole::Slider).invoke_accessible_increment_action();
-    assert_eq!(value(&ui, "Tone", AccessibleRole::Slider), "-3.0 dB");
+    assert_eq!(value(&ui, "Tone", AccessibleRole::Slider), "-3.0");
 }
 
 #[test]

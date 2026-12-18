@@ -131,6 +131,7 @@ export component Reading inherits Rectangle {
     }
 
     if !root.editing: Text {
+        accessible-role: none;
         x: root.alignment == TextHorizontalAlignment.left ? 0px : 6px;
         width: parent.width - self.x - 6px;
         height: 100%;
@@ -203,7 +204,8 @@ export component NumberField inherits Rectangle {
     background: Theme.trough;
     accessible-role: spinbox;
     accessible-label: root.label;
-    accessible-value: reading.shown;
+    accessible-value: root.display != "" ? root.display : root.value.to-fixed(root.decimals);
+    accessible-description: root.display == "" ? root.unit : "";
     accessible-value-minimum: root.minimum;
     accessible-value-maximum: root.maximum;
     accessible-value-step: root.step;
@@ -339,14 +341,22 @@ export component Control inherits Rectangle {
     forward-focus: scope;
     accessible-role: slider;
     accessible-label: root.label;
-    accessible-value: root.text;
-    accessible-value-minimum: root.minimum;
-    accessible-value-maximum: root.maximum;
-    accessible-value-step: root.key-step;
+    accessible-value: root.level ? Ui.level-db(root.shown).to-fixed(1) : root.display != "" ? root.display : root.shown.to-fixed(root.decimals);
+    accessible-value-minimum: root.level ? Ui.level-db(0) : root.minimum;
+    accessible-value-maximum: root.level ? Ui.level-db(1) : root.maximum;
+    accessible-value-step: root.level ? 1 : root.key-step;
+    accessible-description: root.level ? "dB" : root.display == "" ? root.unit : "";
     accessible-enabled: root.enabled;
     accessible-read-only: root.read-only;
     accessible-action-set-value(v) => {
-        root.put(v.to-float());
+        if root.level {
+            let position = Ui.parse-level(v);
+            if position >= 0 {
+                root.put(position);
+            }
+        } else if v.is-float() {
+            root.put(v.to-float());
+        }
     }
     accessible-action-increment => {
         root.put(root.value + root.key-step);

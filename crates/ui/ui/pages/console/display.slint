@@ -169,11 +169,6 @@ component ScreenChannel inherits Rectangle {
             level: true;
             has-default: root.can-move;
             default-value: Ui.unity;
-            accessible-value-maximum: 100;
-            accessible-value-step: 1;
-            accessible-action-set-value(v) => {
-                self.put(v.to-float() / 100);
-            }
             moved(v) => {
                 root.touched();
                 root.level-changed(v);

@@ -227,11 +227,6 @@ export component HardwareStrip inherits Rectangle {
             label: @tr("Fader {}", root.strip.label);
             accessible-description: root.strip.name;
             level: true;
-            accessible-value-maximum: 100;
-            accessible-value-step: 1;
-            accessible-action-set-value(v) => {
-                self.put(v.to-float() / 100);
-            }
             moved(v) => {
                 root.level-changed(v);
             }

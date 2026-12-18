@@ -16,8 +16,8 @@ fn click(ui: &AppWindow, label: &str) {
 }
 
 fn decibels(position: f64) -> String {
-    use openstentor_device::level::{format_db, position_to_db};
-    format_db(position_to_db(position))
+    use openstentor_device::level::{FLOOR_DB, position_to_db};
+    format!("{:.1}", position_to_db(position).max(FLOOR_DB) as f32)
 }
 
 #[test]
@@ -47,6 +47,8 @@ fn simulated_console_drives_the_window() {
     assert!(physical.row_data(1).expect("strip").muted);
     let fader = ElementHandle::find_by_accessible_label(&*ui, "Fader V3").next().expect("fader V3");
     assert_eq!(fader.accessible_value().as_deref(), Some(decibels(0.5).as_str()));
+    assert_eq!(fader.accessible_value_minimum(), Some(-90.0));
+    assert_eq!(fader.accessible_value_maximum(), Some(6.0));
 
     backend.borrow_mut().transport_mut().change(Change::PropertyChanged {
         path: vec![0, 8],
@@ -134,7 +136,7 @@ fn strips_drive_the_console() {
     assert!(!ui.get_physical_strips().row_data(0).expect("strip").muted);
 
     let v1 = ElementHandle::find_by_accessible_label(&*ui, "Fader V1").next().expect("fader V1");
-    v1.set_accessible_value("25");
+    v1.set_accessible_value(&decibels(0.25));
     let level = ui.get_virtual_strips().row_data(0).expect("strip").level;
     assert!((level - 32.0 / 127.0).abs() < 1e-6, "level {level}");
 

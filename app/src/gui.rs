@@ -186,6 +186,7 @@ pub fn wire_levels(ui: &Component) {
     state.on_level_number(|position| {
         level::format_db_value(level::position_to_db(f64::from(position))).into()
     });
+    state.on_level_db(|position| level::position_to_db(f64::from(position)).max(level::FLOOR_DB) as f32);
     state.on_parse_level(|text| level::parse_position(&text).map_or(-1.0, |p| p as f32));
 }
 

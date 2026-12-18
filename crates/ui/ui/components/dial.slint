@@ -109,6 +109,7 @@ export component GainDial inherits Control {
     }
 
     for db in [-60, -48, -36, -24, -12, 0]: Text {
+        accessible-role: none;
         visible: root.show-scale;
         x: (300 + (db == -12 ? 284 : 256) * cos(135deg + 4.5deg * (db + 60))) * root.s - 30px;
         y: (300 + (db == -12 ? 284 : 256) * sin(135deg + 4.5deg * (db + 60))) * root.s - 12px;

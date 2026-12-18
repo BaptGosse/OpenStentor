@@ -37,6 +37,7 @@ export component ParamKnob inherits VerticalLayout {
     }
 
     Text {
+        accessible-role: none;
         text: root.param.label;
         color: root.usable ? Theme.legend : Theme.legend-off;
         font-size: root.name-size;

@@ -11,6 +11,7 @@ import { Icon, Glyph } from "icons.slint";
 /// 1443 high, in the proportions of the real console. Every position is given in that unit.
 export component Print inherits Text {
     in property <length> u;
+    accessible-role: none;
     color: Hardware.print;
     font-size: max(10px, 20 * root.u);
     horizontal-alignment: center;

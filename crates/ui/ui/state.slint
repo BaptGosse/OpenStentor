@@ -207,6 +207,8 @@ export global Ui {
     /// A fader position in decibels, such as "-6.0 dB", then without the unit.
     pure callback level-text(float) -> string;
     pure callback level-number(float) -> string;
+    /// A fader position in decibels as a number, never below the floor of the scale.
+    pure callback level-db(float) -> float;
     /// The fader position for a typed gain; -1 when it is not one.
     callback parse-level(string) -> float;
 
