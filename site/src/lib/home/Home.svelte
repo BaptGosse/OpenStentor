@@ -28,6 +28,7 @@
 	import { Machine } from './machine.svelte.ts';
 	import Mark from './Mark.svelte';
 	import { projector } from './projector.ts';
+	import { FILM } from './screens.ts';
 	import Screen from '#lib/components/Screen.svelte';
 	import Skip from './Skip.svelte';
 	import Words from './Words.svelte';
@@ -56,17 +57,27 @@
 	const NARROW = '(max-width: 44rem)';
 	const GESTURES: Partial<Record<Scene, 'level' | 'press'>> = { faders: 'level', mixes: 'level', pads: 'press' };
 
+	let code: Promise<typeof import('./film.ts')> | undefined;
+	let letters: Promise<unknown> | undefined;
+	/** The code of the film and the letters of the words are asked for as soon as the page is alive, and only once. */
+	const prepare = () => {
+		code ??= import('./film.ts').catch((cause: unknown) => {
+			code = undefined;
+			throw new Refusal('missing', { cause });
+		});
+		letters ??= Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
+		return code;
+	};
+
 	const play: Attachment<HTMLElement> = (journey) => {
 		void machine.look();
+		if (matchMedia(FILM).matches && 'WebGL2RenderingContext' in window) prepare().catch(() => undefined);
 		show = projector({
 			journey,
 			lay: (film) => flushSync(() => (live = film)),
 			outdated: () => updated.check(),
 			async build(canvas, onfail) {
-				const letters = Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
-				const { film } = await import('./film.ts').catch((cause: unknown) => {
-					throw new Refusal('missing', { cause });
-				});
+				const { film } = await prepare();
 				await Promise.race([letters, new Promise((done) => setTimeout(done, 2500))]);
 				return film({
 					view: canvas.parentElement ?? journey,
