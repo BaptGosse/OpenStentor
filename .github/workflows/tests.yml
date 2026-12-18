@@ -86,11 +86,18 @@ jobs:
       - name: Install system libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+      - name: Add swap, the interface needs more memory than the machine has
+        if: runner.os == 'Linux'
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 10 ? 10 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
       - name: Run the tests with coverage
         if: runner.os == 'Linux'
         run: |
           mkdir -p report
-          cargo llvm-cov nextest --workspace --locked --no-report
+          cargo llvm-cov nextest --workspace --locked --no-report -j 2
           cargo llvm-cov report --json --summary-only --output-path report/coverage.json
       - name: Run the tests
         if: runner.os != 'Linux'
