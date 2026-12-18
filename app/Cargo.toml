@@ -2,6 +2,7 @@
 name = "openstentor"
 description = "Unofficial desktop companion for RØDECaster Pro II consoles"
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

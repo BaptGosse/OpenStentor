@@ -205,7 +205,7 @@ running_status() {
     list=$(tr ',' '\n' <"$RUNNING_LIST" | sed '/^(null)$/d' | paste -s -d , -)
     missing=
     covered=
-    for id in $(printf '%s\n' $WANTED | head -n "$PLACES"); do
+    for id in $(printf '%s\n' "$WANTED" | tr ' ' '\n' | head -n "$PLACES"); do
         polled=0
         for entry in $(entries_of "$list"); do
             [ "$(console_id "$entry" || :)" = "$id" ] || continue
@@ -491,7 +491,7 @@ elif [ "$others" -ge "$PLACES" ]; then
     say "$PLACES entries the kernel takes today. To keep others, edit your boot configuration by hand."
 else
     covered=$((PLACES - others))
-    left=$(printf '%s\n' $WANTED | sed "1,${covered}d" | paste -s -d ' ' -)
+    left=$(printf '%s\n' "$WANTED" | tr ' ' '\n' | sed "1,${covered}d" | paste -s -d ' ' -)
     models=$(for id in $WANTED; do model_of "$id"; done | sort -u | wc -l)
     if [ "$others" -gt 0 ] && [ -n "$left" ]; then
         say "Your other devices keep $others of the $PLACES places: the USB ids $left of the console are left out."

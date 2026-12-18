@@ -56,6 +56,9 @@ jobs:
         run: |
           set -o pipefail
           cargo check -j 1 --workspace --all-targets --keep-going --message-format short 2>&1 | tee check-tests.txt
+      - name: List what clippy says, without failing
+        if: ${{ !cancelled() }}
+        run: cargo clippy -j 1 --workspace --all-targets --keep-going --message-format short 2>&1 | tee check-clippy.txt || true
       - name: Build the application
         if: ${{ !cancelled() && contains(github.event.head_commit.message, '[build]') }}
         run: /usr/bin/time -v cargo build -j 1 --profile fast -p openstentor -p openstentor-device 2>&1 | tail -30
