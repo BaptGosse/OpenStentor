@@ -6,6 +6,7 @@ use std::time::Duration;
 use openstentor_i18n::tr;
 
 use super::dsp::{Lane, Renderer, strip_gains};
+use super::model::{Fx, gain};
 use super::registry::{Live, shared};
 use crate::capture::{AudioSource, Feed};
 use crate::lan::bus::{self, ChannelSet, Step, Tap};
@@ -67,6 +68,16 @@ impl MixSource {
             return false;
         }
         self.renderer.set_limiter(mix.limiter);
+        self.renderer.set_master(gain(mix.master_db));
+        self.renderer.set_delay(mix.delay_ms);
+        let fx: Vec<Fx> = self
+            .lanes
+            .iter()
+            .map(|(source, _)| {
+                mix.strips.iter().find(|s| s.source == *source).map_or(Fx::default(), |s| s.fx)
+            })
+            .collect();
+        self.renderer.set_fx(&fx);
         self.targets = self
             .lanes
             .iter()

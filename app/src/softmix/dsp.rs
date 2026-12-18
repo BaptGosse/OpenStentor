@@ -6,12 +6,15 @@
 //! * Mono mix: the channels are added; a stereo channel counts for half of each side, a mono one
 //!   whole; the pan does not apply.
 //! * Changes of gain: a straight line over at most [`RAMP`] frames, never a jump.
+//! * Trim, high-pass, tone and compressor: [`super::effects`], before the fader.
+//! * Master: a gain of the whole mix before the limiter; delay: after it.
 //! * Limiter: the sum never goes over [`LIMIT_DBFS`](super::model::LIMIT_DBFS); it reacts at once
 //!   and lets go over about 40 ms.
 
 use std::f32::consts::FRAC_PI_4;
 
-use super::model::{LIMIT_DBFS, Strip, gain};
+use super::effects::{Delay, LaneFx, delay_frames};
+use super::model::{Fx, LIMIT_DBFS, Strip, gain};
 
 /// Frames a gain takes to go from nothing to one.
 pub const RAMP: f32 = 240.0;
@@ -29,7 +32,7 @@ pub fn strip_gains(strip: &Strip, track_stereo: bool, mix_stereo: bool) -> (f32,
     if !strip.in_mix || strip.mute {
         return (0.0, 0.0);
     }
-    let level = gain(strip.level_db);
+    let level = gain(strip.level_db) * 10f32.powf(strip.trim_db / 20.0);
     match (mix_stereo, track_stereo) {
         (false, false) => (level, 0.0),
         (false, true) => (level * 0.5, level * 0.5),
@@ -76,6 +79,10 @@ pub struct Renderer {
     reduction: f32,
     peaks: Vec<f32>,
     out_peak: f32,
+    fx: Vec<LaneFx>,
+    master: f32,
+    master_target: f32,
+    delay: Delay,
 }
 
 impl Renderer {
@@ -91,6 +98,30 @@ impl Renderer {
             reduction: 1.0,
             peaks: vec![0.0; count],
             out_peak: 0.0,
+            fx: vec![LaneFx::default(); count],
+            master: 1.0,
+            master_target: 1.0,
+            delay: Delay::default(),
+        }
+    }
+
+    /// The effects of each lane, in the order of the lanes.
+    pub fn set_fx(&mut self, list: &[Fx]) {
+        for (lane, fx) in self.fx.iter_mut().zip(list) {
+            lane.set(*fx);
+        }
+    }
+
+    /// The fader of the whole mix, as a factor; it is followed smoothly.
+    pub fn set_master(&mut self, factor: f32) {
+        self.master_target = factor;
+    }
+
+    /// The delay of the whole mix, in milliseconds.
+    pub fn set_delay(&mut self, ms: u16) {
+        let frames = delay_frames(ms);
+        if frames != self.delay.frames() {
+            self.delay = Delay::new(frames, self.out_width());
         }
     }
 
@@ -131,8 +162,11 @@ impl Renderer {
                 }
                 *now = (approach(now.0, want.0, step), approach(now.1, want.1, step));
                 let first = frame.get(lane.offset).copied().unwrap_or(0.0);
+                let second =
+                    if lane.stereo { frame.get(lane.offset + 1).copied().unwrap_or(0.0) } else { first };
+                let (first, second) = self.fx[i].run(first, second);
                 let (a, b) = if lane.stereo {
-                    (first * now.0, frame.get(lane.offset + 1).copied().unwrap_or(0.0) * now.1)
+                    (first * now.0, second * now.1)
                 } else if self.stereo {
                     (first * now.0, first * now.1)
                 } else {
@@ -149,6 +183,9 @@ impl Renderer {
                 left += right;
                 right = 0.0;
             }
+            self.master = approach(self.master, self.master_target, step);
+            left *= self.master;
+            right *= self.master;
             if self.limiter {
                 let over = left.abs().max(right.abs());
                 let needed = if over > ceiling { ceiling / over } else { 1.0 };
@@ -164,10 +201,10 @@ impl Renderer {
             if heard > self.out_peak {
                 self.out_peak = heard;
             }
-            out.push(left);
-            if self.stereo {
-                out.push(right);
-            }
+            let mut sides = [left, right];
+            let width = self.out_width();
+            self.delay.run(&mut sides[..width]);
+            out.extend_from_slice(&sides[..width]);
         }
     }
 }
@@ -246,6 +283,29 @@ mod tests {
         let n = out.len();
         assert!((out[n - 2] - (0.1 + 0.4)).abs() < 1e-5);
         assert!((out[n - 1] - 0.2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_trim_adds_to_the_fader_and_the_master_scales_the_mix() {
+        let trimmed = Strip { trim_db: 6.0206, ..strip(0.0, 0.0) };
+        let (l, _) = strip_gains(&trimmed, true, true);
+        assert!((l - 2.0).abs() < 1e-3);
+        let lanes = vec![Lane { offset: 0, stereo: false }];
+        let mut r = Renderer::new(lanes, 1, false, false);
+        r.set_master(0.5);
+        let out = settled(&mut r, &[0.4; 1000], &[(1.0, 0.0)]);
+        assert!((out[out.len() - 1] - 0.2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_mix_delay_holds_the_whole_mix_back() {
+        let lanes = vec![Lane { offset: 0, stereo: false }];
+        let mut r = Renderer::new(lanes, 1, false, false);
+        r.set_delay(1);
+        let mut out = Vec::new();
+        r.render(&[1.0; 100], &[(1.0, 0.0)], &mut out);
+        assert_eq!(out[0], 0.0);
+        assert!(out[99] > 0.0);
     }
 
     #[test]

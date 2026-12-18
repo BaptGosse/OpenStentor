@@ -6,7 +6,9 @@
 
 use openstentor_i18n::tr;
 
-use super::model::{CEILING_DB, FLOOR_DB, LIMIT_DBFS, MOST_MIXES, Mix, Strip};
+use super::model::{
+    CEILING_DB, FLOOR_DB, LIMIT_DBFS, LONGEST_DELAY_MS, MOST_MIXES, Mix, Strip, TONE_RANGE_DB, TRIM_RANGE_DB,
+};
 use super::registry::{Live, Registry};
 use crate::lan::rows::Change;
 use crate::meters::{self, CaptureKind, Source};
@@ -282,6 +284,18 @@ pub fn change(
         ("mix.stereo", Choice(i)) => lists(on(&|m: &mut Mix| m.stereo = i == 0)),
         ("mix.limiter", Switch(v)) => on(&|m: &mut Mix| m.limiter = v),
         ("mix.offer", Switch(v)) => lists(on(&|m: &mut Mix| m.offer = v)),
+        ("mix.master", Number(n)) => {
+            let db = (n as f32 / 10.0).clamp(FLOOR_DB, CEILING_DB);
+            on(&|m: &mut Mix| m.master_db = db)
+        }
+        ("mix.delay", Number(n)) => {
+            let ms = n.clamp(0, i64::from(LONGEST_DELAY_MS)) as u16;
+            on(&|m: &mut Mix| m.delay_ms = ms)
+        }
+        ("mix.dup", Press) => {
+            let id = current.ok_or_else(|| tr!("Add a mix first"))?;
+            super::desk::duplicate(registry, id).map(|_| Outcome::Lists)
+        }
         (key, change) => {
             let (i, field) = strip_index(key).ok_or_else(|| tr!("Not a choice"))?;
             let id = current.ok_or_else(|| tr!("Add a mix first"))?;
@@ -295,6 +309,24 @@ pub fn change(
                 ("level", Number(n)) => {
                     let db = (n as f32 / 10.0).clamp(FLOOR_DB, CEILING_DB);
                     Box::new(move |s: &mut Strip| s.level_db = db)
+                }
+                ("trim", Number(n)) => {
+                    let db = (n as f32 / 10.0).clamp(-TRIM_RANGE_DB, TRIM_RANGE_DB);
+                    Box::new(move |s: &mut Strip| s.trim_db = db)
+                }
+                ("hpf", Switch(v)) => Box::new(move |s: &mut Strip| s.fx.hpf = v),
+                ("comp", Switch(v)) => Box::new(move |s: &mut Strip| s.fx.comp = v),
+                ("low", Number(n)) => {
+                    let db = (n as f32 / 10.0).clamp(-TONE_RANGE_DB, TONE_RANGE_DB);
+                    Box::new(move |s: &mut Strip| s.fx.low_db = db)
+                }
+                ("mid", Number(n)) => {
+                    let db = (n as f32 / 10.0).clamp(-TONE_RANGE_DB, TONE_RANGE_DB);
+                    Box::new(move |s: &mut Strip| s.fx.mid_db = db)
+                }
+                ("high", Number(n)) => {
+                    let db = (n as f32 / 10.0).clamp(-TONE_RANGE_DB, TONE_RANGE_DB);
+                    Box::new(move |s: &mut Strip| s.fx.high_db = db)
                 }
                 ("pan", Number(n)) => {
                     let pan = (n as f32 / 100.0).clamp(-1.0, 1.0);
@@ -431,6 +463,26 @@ mod tests {
         assert!(!mix().limiter);
         assert_eq!(change(&registry, &sources, "mix.offer", Change::Switch(true)), Ok(Outcome::Lists));
         assert!(mix().offer);
+    }
+
+    #[test]
+    fn the_effects_the_master_and_the_delay_change_the_mix() {
+        let registry = registry();
+        let id = registry.selected().expect("selected");
+        let mix = || registry.get(id).expect("live").mix();
+        change(&registry, &sources, "mix.s1.trim", Change::Number(45)).expect("changed");
+        change(&registry, &sources, "mix.s1.hpf", Change::Switch(true)).expect("changed");
+        change(&registry, &sources, "mix.s1.comp", Change::Switch(true)).expect("changed");
+        change(&registry, &sources, "mix.s1.low", Change::Number(-30)).expect("changed");
+        change(&registry, &sources, "mix.s1.mid", Change::Number(20)).expect("changed");
+        change(&registry, &sources, "mix.s1.high", Change::Number(999)).expect("changed");
+        let strip = mix().strips[1].clone();
+        assert_eq!(strip.trim_db, 4.5);
+        assert!(strip.fx.hpf && strip.fx.comp);
+        assert_eq!((strip.fx.low_db, strip.fx.mid_db, strip.fx.high_db), (-3.0, 2.0, 12.0));
+        change(&registry, &sources, "mix.master", Change::Number(-60)).expect("changed");
+        change(&registry, &sources, "mix.delay", Change::Number(99_999)).expect("changed");
+        assert_eq!((mix().master_db, mix().delay_ms), (-6.0, LONGEST_DELAY_MS));
     }
 
     #[test]

@@ -47,8 +47,8 @@ use crate::{
 pub use obs_page::wire as wire_obs;
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 pub use streaming_page::{
-    api_report as streaming_report, api_start as streaming_start, api_stop as streaming_stop,
-    shutdown as shutdown_streaming, wire as wire_streaming,
+    api_report as streaming_report, api_start as streaming_start, api_stop as streaming_stop, radio_uses,
+    show_meter as show_radio_meter, shutdown as shutdown_streaming, wire as wire_streaming,
 };
 
 /// Longest wait for a pad press while the editor learns a trigger.
@@ -90,6 +90,31 @@ pub struct Shared {
     mix_timer: slint::Timer,
     mix_listen: Cell<bool>,
     mix_monitor: RefCell<crate::softmix::monitor::Monitor>,
+    desk: DeskModels,
+    desk_listen: RefCell<Option<crate::softmix::listen::Listener>>,
+    desk_other: Cell<Option<u16>>,
+    desk_error: RefCell<String>,
+}
+
+/// What the mixing desk of the Broadcast page shows, kept in place so that a meter moving does not
+/// rebuild the strips under the pointer.
+#[derive(Default)]
+struct DeskModels {
+    strips: Rc<VecModel<crate::DeskStrip>>,
+    mixes: Rc<VecModel<SharedString>>,
+    chips: Rc<VecModel<SharedString>>,
+    presets: Rc<VecModel<SharedString>>,
+    others: Rc<VecModel<SharedString>>,
+    channels: Rc<VecModel<SharedString>>,
+}
+
+/// Makes `model` hold `wanted`, touching it only when it differs.
+fn keep_strings(model: &VecModel<SharedString>, wanted: Vec<String>) {
+    let same = model.row_count() == wanted.len()
+        && wanted.iter().enumerate().all(|(i, w)| model.row_data(i).is_some_and(|r| r.as_str() == w));
+    if !same {
+        model.set_vec(wanted.into_iter().map(SharedString::from).collect::<Vec<_>>());
+    }
 }
 
 /// The page in one window. The preferences are the same in all of them; the editor, the messages
@@ -555,8 +580,16 @@ impl Shared {
         }
     }
 
-    /// Every few moments: listens to the mix being edited while the settings are on screen, and
-    /// moves its meters.
+    /// Whether a window shows the mixing desk.
+    fn desk_shown(&self) -> bool {
+        self.windows.borrow().iter().filter_map(slint::Weak::upgrade).any(|ui| {
+            ui.get_page() == ui.global::<Pages>().get_broadcast()
+                && ui.global::<crate::BroadcastPage>().get_tab() == 2
+        })
+    }
+
+    /// Every few moments: listens to the mix being edited while the settings or the desk are on
+    /// screen, and moves its meters.
     fn tick_mix(&self) {
         let on_page = self
             .windows
@@ -564,18 +597,134 @@ impl Shared {
             .iter()
             .filter_map(slint::Weak::upgrade)
             .any(|ui| ui.get_page() == ui.global::<Pages>().get_settings());
-        let wanted =
-            if on_page && self.mix_listen.get() { crate::softmix::shared().selected() } else { None };
+        let on_desk = self.desk_shown();
+        let registry = crate::softmix::shared();
+        let wanted = if (on_page && self.mix_listen.get()) || on_desk { registry.selected() } else { None };
         self.mix_monitor.borrow_mut().follow(wanted);
         if on_page {
             self.refresh_mix();
         }
+        self.follow_listener(on_desk);
+        self.everywhere(|ui| show_radio_meter(ui));
+        if on_desk {
+            self.show_desk();
+        }
     }
 
-    /// A change of a line of the mixes made on this computer.
+    /// Keeps the "listen here" playback on the mix shown, and ends it when the desk is left.
+    fn follow_listener(&self, on_desk: bool) {
+        use crate::softmix::listen::Listener;
+        let playing = self.desk_listen.borrow().as_ref().map(Listener::mix);
+        let Some(playing) = playing else { return };
+        let selected = crate::softmix::shared().selected();
+        if on_desk && selected == Some(playing) {
+            return;
+        }
+        *self.desk_listen.borrow_mut() = None;
+        if let (true, Some(id)) = (on_desk, selected) {
+            match Listener::start(id) {
+                Ok(listener) => *self.desk_listen.borrow_mut() = Some(listener),
+                Err(why) => *self.desk_error.borrow_mut() = why,
+            }
+        }
+    }
+
+    /// The outputs and the mix each one sends: the radio servers, then those of the local network.
+    fn output_uses(&self) -> Vec<crate::softmix::chips::OutputUse> {
+        let service = self.service.borrow();
+        let running = |id: &str| service.as_ref().is_some_and(|s| s.lan().state(id).running);
+        let mut all = radio_uses();
+        all.extend(crate::softmix::chips::lan_uses(&self.prefs.borrow().lan, &running));
+        all
+    }
+
+    /// Brings the mixing desk and the line of what is on air up to date in every window.
+    fn show_desk(&self) {
+        use crate::softmix::{chips, desk, presets};
+        let registry = crate::softmix::shared();
+        let uses = self.output_uses();
+        let shown = desk::desk(registry, &uses);
+        let list = registry.list();
+        let saved: Vec<String> = registry
+            .folder()
+            .map(|dir| presets::load(&dir).into_iter().map(|m| m.name).collect())
+            .unwrap_or_default();
+        let mut others = vec![tr!("None")];
+        others.extend(list.iter().map(|(_, name)| name.clone()));
+        let other = self
+            .desk_other
+            .get()
+            .and_then(|id| list.iter().position(|(i, _)| *i == id))
+            .map_or(0, |p| p as i32 + 1);
+        let line =
+            chips::on_air_line(&uses, &|id| registry.get(id).map(|live| live.mix().name).unwrap_or_default());
+        let columns: Vec<crate::DeskStrip> = shown
+            .columns
+            .iter()
+            .map(|c| crate::DeskStrip {
+                index: c.index as i32,
+                name: c.name.as_str().into(),
+                colour: slint::Color::from_rgb_u8(
+                    (c.colour >> 16) as u8,
+                    (c.colour >> 8) as u8,
+                    c.colour as u8,
+                ),
+                in_mix: c.in_mix,
+                mute: c.mute,
+                level: c.level,
+                level_text: c.level_text.as_str().into(),
+                pan: c.pan,
+                trim: c.trim,
+                hpf: c.hpf,
+                low: c.low,
+                mid: c.mid,
+                high: c.high,
+                comp: c.comp,
+                meter: c.meter,
+            })
+            .collect();
+        let strips = &self.desk.strips;
+        if strips.row_count() != columns.len() {
+            strips.set_vec(columns);
+        } else {
+            for (i, column) in columns.into_iter().enumerate() {
+                if strips.row_data(i).as_ref() != Some(&column) {
+                    strips.set_row_data(i, column);
+                }
+            }
+        }
+        keep_strings(&self.desk.mixes, shown.names.clone());
+        keep_strings(&self.desk.chips, shown.chips.clone());
+        keep_strings(&self.desk.presets, saved);
+        keep_strings(&self.desk.others, others);
+        keep_strings(&self.desk.channels, shown.columns.iter().map(|c| c.name.clone()).collect());
+        let listening = self.desk_listen.borrow().is_some();
+        let error = self.desk_error.borrow().clone();
+        self.everywhere(|ui| {
+            let b = ui.global::<crate::BroadcastPage>();
+            b.set_on_air(line.as_str().into());
+            b.set_desk_current(shown.current);
+            b.set_desk_name(shown.name.as_str().into());
+            b.set_desk_can_add(shown.can_add);
+            b.set_desk_stereo(shown.stereo);
+            b.set_desk_limiter(shown.limiter);
+            b.set_desk_offer(shown.offer);
+            b.set_desk_master(shown.master);
+            b.set_desk_master_text(shown.master_text.as_str().into());
+            b.set_desk_delay(shown.delay);
+            b.set_desk_meter(shown.meter);
+            b.set_desk_other(other);
+            b.set_desk_listening(listening);
+            b.set_desk_error(error.as_str().into());
+        });
+    }
+
+    /// A change of a line of the mixes made on this computer, or of the desk.
     fn mix_change(&self, key: &str, change: crate::lan::rows::Change) {
         use crate::lan::rows::Change;
         use crate::softmix::rows::{self, Outcome};
+        use crate::softmix::{listen::Listener, presets};
+        let registry = crate::softmix::shared();
         if key == "mix.listen" {
             if let Change::Switch(on) = change {
                 self.mix_listen.set(on);
@@ -583,19 +732,63 @@ impl Shared {
             self.refresh_mix();
             return;
         }
-        match rows::change(crate::softmix::shared(), &rows::console_sources, key, change) {
+        let done = match (key, &change) {
+            ("desk.listen", Change::Switch(on)) => {
+                *self.desk_listen.borrow_mut() = None;
+                match (*on, registry.selected()) {
+                    (true, Some(id)) => Listener::start(id).map(|l| {
+                        *self.desk_listen.borrow_mut() = Some(l);
+                        Outcome::Sound
+                    }),
+                    _ => Ok(Outcome::Sound),
+                }
+            }
+            ("desk.other", Change::Choice(i)) => {
+                let wanted = i.checked_sub(1).and_then(|n| registry.list().get(n).map(|(id, _)| *id));
+                self.desk_other.set(wanted);
+                Ok(Outcome::Sound)
+            }
+            ("desk.swap", Change::Press) => match (self.desk_other.get(), registry.selected()) {
+                (Some(other), Some(shown)) if registry.get(other).is_some() => {
+                    registry.select(other);
+                    self.desk_other.set(Some(shown));
+                    Ok(Outcome::Sound)
+                }
+                _ => Err(tr!("Choose another mix to compare with")),
+            },
+            ("preset.load", Change::Choice(i)) => (|| {
+                let id = registry.selected().ok_or_else(|| tr!("Add a mix first"))?;
+                let dir = registry.folder().ok_or_else(|| tr!("No preset can be kept without a console"))?;
+                let preset = presets::load(&dir).into_iter().nth(*i).ok_or_else(|| tr!("Not a choice"))?;
+                registry.edit(id, |m| presets::apply(&preset, m)).map(|()| Outcome::Sound)
+            })(),
+            ("preset.save", Change::Text(name)) => (|| {
+                let id = registry.selected().ok_or_else(|| tr!("Add a mix first"))?;
+                let mix = registry.get(id).ok_or_else(|| tr!("Add a mix first"))?.mix();
+                let dir = registry.folder().ok_or_else(|| tr!("No preset can be kept without a console"))?;
+                presets::save(&dir, name, &mix).map(|()| Outcome::Sound)
+            })(),
+            _ => rows::change(registry, &rows::console_sources, key, change),
+        };
+        match done {
             Ok(Outcome::Sound) => {
                 *self.lan_error.borrow_mut() = Default::default();
+                self.desk_error.borrow_mut().clear();
                 self.refresh_mix();
+                self.show_desk();
             }
             Ok(Outcome::Lists) => {
                 *self.lan_error.borrow_mut() = Default::default();
+                self.desk_error.borrow_mut().clear();
                 self.reconfigure();
                 self.show();
+                self.show_desk();
             }
             Err(why) => {
+                *self.desk_error.borrow_mut() = why.clone();
                 *self.lan_error.borrow_mut() = (key.to_string(), why);
                 self.show();
+                self.show_desk();
             }
         }
     }
@@ -629,6 +822,7 @@ impl Shared {
         };
         let lan_rows = self.lan_rows(&prefs);
         self.refresh_mix();
+        self.show_desk();
         let (lan_error_key, lan_error) = self.lan_error.borrow().clone();
         let keys = shortcuts_text();
         self.everywhere(|ui| {
@@ -960,7 +1154,7 @@ impl Panel {
     /// A change of a row of the local network settings: checked, kept, applied. A refused value
     /// is said under its row and nothing changes.
     fn lan_change(&self, key: &str, change: crate::lan::rows::Change) {
-        if key.starts_with("mix.") {
+        if key.starts_with("mix.") || key.starts_with("desk.") || key.starts_with("preset.") {
             return self.mix_change(key, change);
         }
         let mut prefs = self.prefs.borrow().clone();
@@ -1058,6 +1252,10 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         mix_timer: slint::Timer::default(),
         mix_listen: Cell::new(true),
         mix_monitor: RefCell::default(),
+        desk: DeskModels::default(),
+        desk_listen: RefCell::default(),
+        desk_other: Cell::new(None),
+        desk_error: RefCell::default(),
     });
     CURRENT.with(|current| *current.borrow_mut() = Rc::downgrade(&shared));
     shared
@@ -1267,6 +1465,25 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         page.on_lan_numbered(move |key, n| s.lan_change(key.as_str(), Change::Number(i64::from(n))));
         let s = shared.clone();
         page.on_lan_pressed(move |key| s.lan_change(key.as_str(), Change::Press));
+        let desk = ui.global::<crate::BroadcastPage>();
+        desk.set_desk_strips(ModelRc::from(shared.desk.strips.clone()));
+        desk.set_desk_mixes(ModelRc::from(shared.desk.mixes.clone()));
+        desk.set_desk_chips(ModelRc::from(shared.desk.chips.clone()));
+        desk.set_desk_presets(ModelRc::from(shared.desk.presets.clone()));
+        desk.set_desk_others(ModelRc::from(shared.desk.others.clone()));
+        desk.set_desk_channels(ModelRc::from(shared.desk.channels.clone()));
+        let s = shared.clone();
+        desk.on_desk_switched(move |key, on| s.lan_change(key.as_str(), Change::Switch(on)));
+        let s = shared.clone();
+        desk.on_desk_chosen(move |key, i| {
+            s.lan_change(key.as_str(), Change::Choice(usize::try_from(i).unwrap_or(0)))
+        });
+        let s = shared.clone();
+        desk.on_desk_texted(move |key, text| s.lan_change(key.as_str(), Change::Text(text.to_string())));
+        let s = shared.clone();
+        desk.on_desk_numbered(move |key, n| s.lan_change(key.as_str(), Change::Number(i64::from(n))));
+        let s = shared.clone();
+        desk.on_desk_pressed(move |key| s.lan_change(key.as_str(), Change::Press));
     }
     let s = shared.clone();
     page.on_remote_toggled(move |on| s.change(|p| p.remote_enabled = on));

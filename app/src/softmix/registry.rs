@@ -157,6 +157,11 @@ impl Registry {
         self.bump();
     }
 
+    /// The folder of the console whose mixes are shown, when there is one.
+    pub fn folder(&self) -> Option<PathBuf> {
+        self.lock().folder.clone()
+    }
+
     /// The names the application shows for the channels (given names of the faders).
     pub fn set_names(&self, names: HashMap<Source, String>) {
         self.lock().names = names;
@@ -249,6 +254,7 @@ impl Registry {
         if mix.name.is_empty() {
             return Err(tr!("The mix needs a name"));
         }
+        mix = mix.clamped();
         mix.strips = mix.strips.into_iter().map(Strip::clamped).collect();
         let structural =
             (before.name != mix.name) || (before.offer != mix.offer) || (before.stereo != mix.stereo);

@@ -1,4 +1,54 @@
+/// One strip of the mixing desk: a console channel in the chosen mix. Levels are in tenths of a dB,
+/// the pan in hundredths, the meter from 0 to 1000.
+export struct DeskStrip {
+    index: int,
+    name: string,
+    colour: color,
+    in-mix: bool,
+    mute: bool,
+    level: int,
+    level-text: string,
+    pan: int,
+    trim: int,
+    hpf: bool,
+    low: int,
+    mid: int,
+    high: int,
+    comp: bool,
+    meter: int,
+}
+
 /// Which tab of the Broadcast page is open: 0 Radio, 1 Local network, 2 Mixes, 3 OBS, 4 Guests.
 export global BroadcastPage {
     in-out property <int> tab;
+    /// "On air: Icecast (Radio mix), NDI (Stage mix)".
+    in property <string> on-air;
+    in property <[string]> desk-mixes;
+    in property <int> desk-current;
+    in property <string> desk-name;
+    in property <bool> desk-can-add: true;
+    in property <bool> desk-stereo: true;
+    in property <bool> desk-limiter: true;
+    in property <bool> desk-offer;
+    in property <int> desk-master;
+    in property <string> desk-master-text;
+    in property <int> desk-delay;
+    in property <int> desk-meter;
+    in property <[DeskStrip]> desk-strips;
+    in property <[string]> desk-chips;
+    /// The names of the channels, for the choice of the channel whose effects are shown.
+    in property <[string]> desk-channels;
+    in property <[string]> desk-presets;
+    /// "None", then the mixes, for the comparison.
+    in property <[string]> desk-others;
+    in property <int> desk-other;
+    in property <bool> desk-listening;
+    in property <string> desk-error;
+    /// The channel whose effects are shown.
+    in-out property <int> desk-focus;
+    callback desk-switched(string, bool);
+    callback desk-numbered(string, int);
+    callback desk-chosen(string, int);
+    callback desk-texted(string, string);
+    callback desk-pressed(string);
 }

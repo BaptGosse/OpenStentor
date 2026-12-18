@@ -1,0 +1,455 @@
+import { Theme, Ui, Button, ButtonKind, Select, Switch, TextField, Meter, Knob, NumberField, Slider, Legend, Hardware } from "../../components.slint";
+import { FaderStrip } from "../strip.slint";
+import { BroadcastPage, DeskStrip } from "state.slint";
+
+global Taper {
+    /// The position of a fader for a level in dB: the bottom is off, the top is +10 dB.
+    public pure function position-of(db: float) -> float {
+        return db <= -60 ? 0 : (db + 60) / 70;
+    }
+
+    /// The level in tenths of a dB for a position; the bottom of the run is off.
+    public pure function tenths-of(position: float) -> int {
+        return position <= 0.004 ? -900 : round((position * 70 - 60) * 10);
+    }
+}
+
+component Chip inherits Rectangle {
+    in property <string> text;
+    background: Theme.trough;
+    border-radius: Theme.radius-inner;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        padding-top: Theme.s1;
+        padding-bottom: Theme.s1;
+        Text {
+            text: root.text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            font-weight: Theme.heavy;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Channel inherits Rectangle {
+    in property <DeskStrip> strip;
+    width: Ui.advanced ? 124px : 108px;
+    HorizontalLayout {
+        spacing: 2px;
+        FaderStrip {
+            head-height: Ui.advanced ? 132px : 74px;
+            name: root.strip.name;
+            value: Taper.position-of(root.strip.level / 10);
+            default-value: Taper.position-of(0);
+            maximum: 1;
+            reading: root.strip.level-text;
+            faint: !root.strip.in-mix;
+            tint: root.strip.colour;
+            fader-label: @tr("Level of {}", root.strip.name);
+            mute-on: root.strip.mute;
+            mute-label: @tr("Mute {}", root.strip.name);
+            moved(v) => {
+                BroadcastPage.desk-numbered("mix.s" + root.strip.index + ".level", Taper.tenths-of(v));
+            }
+            mute-pressed => {
+                BroadcastPage.desk-switched("mix.s" + root.strip.index + ".mute", !root.strip.mute);
+            }
+            VerticalLayout {
+                spacing: Theme.s1;
+                Rectangle {
+                    height: 5px;
+                    border-radius: 2px;
+                    background: root.strip.colour;
+                }
+
+                Text {
+                    text: root.strip.name;
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    font-weight: Theme.heavy;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+
+                Button {
+                    text: @tr("In the mix");
+                    label: @tr("{} in the mix", root.strip.name);
+                    small: true;
+                    on: root.strip.in-mix;
+                    clicked => {
+                        BroadcastPage.desk-switched("mix.s" + root.strip.index + ".in", !root.strip.in-mix);
+                    }
+                }
+
+                if Ui.advanced: Knob {
+                    size: 52px;
+                    label: @tr("Pan of {}", root.strip.name);
+                    minimum: -100;
+                    maximum: 100;
+                    origin: 0;
+                    value: root.strip.pan;
+                    default-value: 0;
+                    has-default: true;
+                    display: root.strip.pan == 0 ? @tr("Centre") : root.strip.pan < 0 ? @tr("L {}", -root.strip.pan) : @tr("R {}", root.strip.pan);
+                    moved(v) => {
+                        BroadcastPage.desk-numbered("mix.s" + root.strip.index + ".pan", round(v));
+                    }
+                }
+            }
+        }
+
+        Meter {
+            width: 12px;
+            thickness: 10px;
+            muted: root.strip.mute || !root.strip.in-mix;
+            level: root.strip.meter / 1000;
+            accessible-role: none;
+        }
+    }
+}
+
+/// The mixing desk of the Mixes tab: the mix to work on, where it goes, one strip for each channel
+/// of the console, and the master of the mix.
+export component DeskTab inherits VerticalLayout {
+    spacing: Theme.s3;
+    property <DeskStrip> focused: BroadcastPage.desk-strips[min(BroadcastPage.desk-focus, BroadcastPage.desk-strips.length - 1)];
+    property <bool> has-mix: BroadcastPage.desk-strips.length > 0;
+
+    HorizontalLayout {
+        spacing: Theme.s2;
+        Select {
+            label: @tr("Mix");
+            label-beside: true;
+            options: BroadcastPage.desk-mixes;
+            current: BroadcastPage.desk-current;
+            selected(i) => {
+                BroadcastPage.desk-chosen("mix.select", i);
+            }
+        }
+
+        Button {
+            text: @tr("Add a mix");
+            enabled: BroadcastPage.desk-can-add;
+            clicked => {
+                BroadcastPage.desk-pressed("mix.new");
+            }
+        }
+
+        Button {
+            text: @tr("Duplicate");
+            enabled: root.has-mix && BroadcastPage.desk-can-add;
+            clicked => {
+                BroadcastPage.desk-pressed("mix.dup");
+            }
+        }
+
+        Button {
+            text: @tr("Delete this mix");
+            kind: ButtonKind.quiet;
+            enabled: root.has-mix;
+            clicked => {
+                BroadcastPage.desk-pressed("mix.delete");
+            }
+        }
+    }
+
+    if root.has-mix: HorizontalLayout {
+        spacing: Theme.s2;
+        TextField {
+            label: @tr("Name");
+            text: BroadcastPage.desk-name;
+            max-width: 280px;
+            error: BroadcastPage.desk-error;
+            accepted(t) => {
+                BroadcastPage.desk-texted("mix.name", t);
+            }
+        }
+
+        Switch {
+            label: @tr("Listen here");
+            text: @tr("Listen here");
+            checked: BroadcastPage.desk-listening;
+            toggled(on) => {
+                BroadcastPage.desk-switched("desk.listen", on);
+            }
+        }
+    }
+
+    if root.has-mix && BroadcastPage.desk-listening: Legend {
+        text: @tr("The mix plays on this computer. The microphones are in it: wear headphones.");
+        wrap: word-wrap;
+    }
+
+    if !root.has-mix: Legend {
+        text: @tr("No mix yet. Add one to choose what each output sends.");
+        wrap: word-wrap;
+    }
+
+    if root.has-mix: HorizontalLayout {
+        spacing: Theme.s2;
+        height: 30px;
+        Text {
+            text: BroadcastPage.desk-chips.length == 0 ? @tr("No output sends this mix yet.") : @tr("Sent to");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+
+        for chip in BroadcastPage.desk-chips: Chip {
+            text: chip;
+        }
+        Rectangle { }
+    }
+
+    if root.has-mix: Flickable {
+        height: Ui.advanced ? 420px : 360px;
+        content-width: (BroadcastPage.desk-strips.length * (Ui.advanced ? 126px : 110px)) + 150px;
+        content-height: self.height;
+        accessible-role: groupbox;
+        accessible-label: @tr("Mixing desk");
+        HorizontalLayout {
+            spacing: Theme.s1;
+            for strip in BroadcastPage.desk-strips: Channel {
+                strip: strip;
+            }
+            Rectangle {
+                width: 2px;
+                background: Theme.lane;
+            }
+
+            HorizontalLayout {
+                width: 130px;
+                spacing: 2px;
+                FaderStrip {
+                    head-height: Ui.advanced ? 132px : 74px;
+                    name: @tr("Master");
+                    value: Taper.position-of(BroadcastPage.desk-master / 10);
+                    default-value: Taper.position-of(0);
+                    maximum: 1;
+                    reading: BroadcastPage.desk-master-text;
+                    fader-label: @tr("Master level of the mix");
+                    has-mute: false;
+                    line: false;
+                    moved(v) => {
+                        BroadcastPage.desk-numbered("mix.master", Taper.tenths-of(v));
+                    }
+                    VerticalLayout {
+                        spacing: Theme.s1;
+                        Text {
+                            text: @tr("Master");
+                            color: Theme.legend;
+                            font-size: Theme.text-body;
+                            font-weight: Theme.heavy;
+                            horizontal-alignment: center;
+                            accessible-role: none;
+                        }
+
+                        if Ui.advanced: Switch {
+                            small: true;
+                            label: @tr("Limiter");
+                            text: @tr("Limiter");
+                            checked: BroadcastPage.desk-limiter;
+                            toggled(on) => {
+                                BroadcastPage.desk-switched("mix.limiter", on);
+                            }
+                        }
+                    }
+                }
+
+                Meter {
+                    width: 12px;
+                    thickness: 10px;
+                    level: BroadcastPage.desk-meter / 1000;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+
+    if root.has-mix && Ui.advanced: VerticalLayout {
+        spacing: Theme.s2;
+        Legend {
+            text: @tr("Channel effects");
+            font-weight: Theme.heavy;
+        }
+
+        Select {
+            label: @tr("Channel");
+            label-beside: true;
+            options: BroadcastPage.desk-channels;
+            current: BroadcastPage.desk-focus;
+            selected(i) => {
+                BroadcastPage.desk-focus = i;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s4;
+            Slider {
+                label: @tr("Gain before the effects");
+                minimum: -24;
+                maximum: 24;
+                origin: 0;
+                value: root.focused.trim / 10;
+                display: @tr("{} dB", root.focused.trim / 10);
+                typed: false;
+                small: true;
+                moved(v) => {
+                    BroadcastPage.desk-numbered("mix.s" + root.focused.index + ".trim", round(v * 10));
+                }
+            }
+
+            Switch {
+                label: @tr("High-pass filter");
+                text: @tr("High-pass filter");
+                checked: root.focused.hpf;
+                toggled(on) => {
+                    BroadcastPage.desk-switched("mix.s" + root.focused.index + ".hpf", on);
+                }
+            }
+
+            Switch {
+                label: @tr("Compressor");
+                text: @tr("Compressor");
+                checked: root.focused.comp;
+                toggled(on) => {
+                    BroadcastPage.desk-switched("mix.s" + root.focused.index + ".comp", on);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s4;
+            Slider {
+                label: @tr("Low");
+                minimum: -12;
+                maximum: 12;
+                origin: 0;
+                value: root.focused.low / 10;
+                display: @tr("{} dB", root.focused.low / 10);
+                typed: false;
+                small: true;
+                moved(v) => {
+                    BroadcastPage.desk-numbered("mix.s" + root.focused.index + ".low", round(v * 10));
+                }
+            }
+
+            Slider {
+                label: @tr("Middle");
+                minimum: -12;
+                maximum: 12;
+                origin: 0;
+                value: root.focused.mid / 10;
+                display: @tr("{} dB", root.focused.mid / 10);
+                typed: false;
+                small: true;
+                moved(v) => {
+                    BroadcastPage.desk-numbered("mix.s" + root.focused.index + ".mid", round(v * 10));
+                }
+            }
+
+            Slider {
+                label: @tr("High");
+                minimum: -12;
+                maximum: 12;
+                origin: 0;
+                value: root.focused.high / 10;
+                display: @tr("{} dB", root.focused.high / 10);
+                typed: false;
+                small: true;
+                moved(v) => {
+                    BroadcastPage.desk-numbered("mix.s" + root.focused.index + ".high", round(v * 10));
+                }
+            }
+        }
+    }
+
+    if root.has-mix && Ui.advanced: VerticalLayout {
+        spacing: Theme.s2;
+        Legend {
+            text: @tr("The whole mix");
+            font-weight: Theme.heavy;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            NumberField {
+                label: @tr("Delay (ms)");
+                minimum: 0;
+                maximum: 500;
+                step: 1;
+                value: BroadcastPage.desk-delay;
+                committed(v) => {
+                    BroadcastPage.desk-numbered("mix.delay", round(v));
+                }
+            }
+
+            Select {
+                label: @tr("Output");
+                label-beside: true;
+                options: [@tr("Stereo"), @tr("Mono")];
+                current: BroadcastPage.desk-stereo ? 0 : 1;
+                selected(i) => {
+                    BroadcastPage.desk-chosen("mix.stereo", i);
+                }
+            }
+
+            Switch {
+                label: @tr("Offer to other software");
+                text: @tr("Offer to other software");
+                checked: BroadcastPage.desk-offer;
+                toggled(on) => {
+                    BroadcastPage.desk-switched("mix.offer", on);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            Select {
+                label: @tr("Presets");
+                label-beside: true;
+                options: BroadcastPage.desk-presets;
+                placeholder: @tr("Load a preset");
+                selected(i) => {
+                    BroadcastPage.desk-chosen("preset.load", i);
+                }
+            }
+
+            TextField {
+                label: @tr("Save as a preset");
+                placeholder: @tr("Name of the preset");
+                max-width: 240px;
+                accepted(t) => {
+                    BroadcastPage.desk-texted("preset.save", t);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            Select {
+                label: @tr("Compare with");
+                label-beside: true;
+                options: BroadcastPage.desk-others;
+                current: BroadcastPage.desk-other;
+                selected(i) => {
+                    BroadcastPage.desk-chosen("desk.other", i);
+                }
+            }
+
+            Button {
+                text: @tr("Switch to the other mix");
+                enabled: BroadcastPage.desk-other > 0;
+                clicked => {
+                    BroadcastPage.desk-pressed("desk.swap");
+                }
+            }
+        }
+    }
+}

@@ -247,6 +247,46 @@ fn source_choices() -> Vec<(u16, String)> {
     all
 }
 
+/// The radio servers and the mix each one gets (all of them the same one), for the Broadcast page.
+pub fn radio_uses() -> Vec<crate::softmix::chips::OutputUse> {
+    ENGINE
+        .with(|e| {
+            let e = e.try_borrow().ok()?;
+            let on = e.streamer.is_some();
+            Some(
+                e.setup
+                    .destinations
+                    .iter()
+                    .map(|d| crate::softmix::chips::OutputUse {
+                        label: if d.name.is_empty() {
+                            d.kind.label()
+                        } else {
+                            tr!("{kind}: {name}", kind = d.kind.label(), name = d.name)
+                        },
+                        mix: e.setup.source_mix,
+                        on,
+                    })
+                    .collect(),
+            )
+        })
+        .unwrap_or_default()
+}
+
+/// The level of the mix on air, from 0 to 1000; -1 when it is the console's own main mix.
+pub fn radio_meter() -> i32 {
+    match ENGINE.with(|e| e.try_borrow().map_or(0, |e| e.setup.source_mix)) {
+        0 => -1,
+        id => crate::softmix::shared()
+            .get(id)
+            .map_or(-1, |live| crate::softmix::rows::meter_value(live.meters.out())),
+    }
+}
+
+/// Moves the meter of the mix on air in a window.
+pub fn show_meter(ui: &AppWindow) {
+    ui.global::<StreamingPage>().set_mix_meter(radio_meter());
+}
+
 fn show_sources(ui: &AppWindow) {
     let wanted = with(|e| e.setup.source_mix);
     let all = source_choices();
@@ -970,6 +1010,19 @@ pub fn wire(ui: &AppWindow) {
             let id =
                 usize::try_from(i).ok().and_then(|i| source_choices().get(i).map(|(id, _)| *id)).unwrap_or(0);
             change_setup(&ui, |s| s.source_mix = id);
+        }
+    });
+    let weak = ui.as_weak();
+    p.on_make_mix(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let made = crate::softmix::desk::make_for(
+            crate::softmix::shared(),
+            &crate::softmix::rows::console_sources(),
+            &tr!("Radio"),
+        );
+        match made {
+            Ok(id) => change_setup(&ui, |s| s.source_mix = id),
+            Err(why) => tell(&ui, &why),
         }
     });
     let weak = ui.as_weak();

@@ -178,6 +178,37 @@ named `RØDECaster: Radio mix`, with `pw-cat` (`softmix::offer`, the names and a
 offer of the console's channels on the Computer page and stops when it is turned off, when the mix is deleted and when the
 application quits.
 
+### The mixing desk
+
+The Mixes tab is a desk (`crates/ui/ui/pages/broadcast/desk.slint`, data in `softmix::desk`). At the top, the mix to work on
+(choose, add, duplicate, delete, rename) and "Listen here". Under it the chips of the outputs that send the shown mix
+(`softmix::chips`: "NDI", "Icecast: My radio", "HTTP stream (off)" when the output is set to it but not running). Then one
+strip for each channel of the console, with the fader of the console's own cap, a mute, an "in the mix" key and a meter,
+and the master strip at the right with the meter of the mix; the desk scrolls sideways when there are many channels. The
+fader runs from off at the bottom to +10 dB at the top, with 0 dB at about six tenths of the way up. A change goes through
+`Registry::edit`, so the outputs follow without restarting. The colour of a strip is a fixed colour for the kind of channel,
+not the colour given on the console. Advanced adds the pan knob, the limiter, and under the desk: the effects of one chosen
+channel, the delay and mono or stereo of the whole mix, presets, and the comparison of two mixes.
+
+Effects (`softmix::effects`, run per channel before the fader, only when turned on): a trim of -24 to +24 dB; a high-pass
+filter at 80 Hz (second order, Butterworth); a tone control of three bands, a low shelf at 120 Hz, a peak at 1 kHz and a
+high shelf at 8 kHz, each -12 to +12 dB; a compressor, fixed at -18 dB threshold, 3:1, 10 ms attack, 120 ms release,
+without make-up gain, linked on both sides of a stereo channel. The master fader of a mix is a gain before the limiter
+(smoothed like the others) and the delay of a mix, 0 to 500 ms, holds the whole mix back after the limiter, for example
+to line it up with a picture. The effects and the delay are timed by no test; their checks are in
+`docs/tests/52-broadcast-page.md`. Changing the delay while sending makes a short gap.
+
+"Listen here" plays the shown mix on the default output of the computer with `pw-cat` (Linux only for now); it follows the
+mix being shown, and stops when the desk is left. The microphones are in the mix: wear headphones. "Compare with" keeps a
+second mix to hold against the first: "Switch to the other mix" shows it and keeps the first as the other one, so that the
+two can be heard in turn. Presets are mixes kept without a number in `software-mix-presets.json` next to the mixes; loading one
+puts its levels, pan, effects, master, delay and limiter into the shown mix, channel by channel, keeping its name.
+
+Every output that can send a mix has a "Mix" choice (the console's main mix, or a mix of this computer) and "Make a mix for
+this", which makes a mix with every channel at 0 dB named after the output ("NDI", "NDI 2") and sends it there. The HTTP
+stream shows them in Simple mode; the RTP, RTSP, NDI and intercom outputs in Advanced, where they live. The RTSP and NDI
+outputs can now send a mix of this computer too. The top of the page says what is on air: "On air: Icecast (Radio mix), NDI (Stage mix)".
+
 Storage: `software-mixes.json` in the settings folder of each console, next to the layouts and the mix profiles. A file that
 cannot be read is left alone and nothing is written over it. The mixes shown are those of the console in the window.
 

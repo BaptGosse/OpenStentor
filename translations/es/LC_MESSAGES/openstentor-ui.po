@@ -257,6 +257,224 @@ msgstr "Guía de configuración"
 msgid "Report a problem"
 msgstr "Informar de un problema"
 
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Level of {}"
+msgstr "Nivel de {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/display.slint
+msgid "Mute {}"
+msgstr "Silenciar {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr "En la mezcla"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "{} in the mix"
+msgstr "{} en la mezcla"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Pan of {}"
+msgstr "Panorama de {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Centre"
+msgstr "Centro"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "L {}"
+msgstr "I {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "R {}"
+msgstr "D {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Mix"
+msgstr "Mezcla"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix"
+msgstr "Añadir una mezcla"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Duplicate"
+msgstr "Duplicar"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Delete this mix"
+msgstr "Eliminar esta mezcla"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
+#, rust-format
+msgid "Name"
+msgstr "Nombre"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Listen here"
+msgstr "Escuchar aquí"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "The mix plays on this computer. The microphones are in it: wear headphones."
+msgstr "La mezcla suena en este ordenador. Los micrófonos están incluidos: ponte auriculares."
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "No mix yet. Add one to choose what each output sends."
+msgstr "Aún no hay mezclas. Añade una para elegir lo que envía cada salida."
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "No output sends this mix yet."
+msgstr "Ninguna salida envía todavía esta mezcla."
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Sent to"
+msgstr "Enviado a"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Mixing desk"
+msgstr "Mesa de mezclas"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Master"
+msgstr "Master"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Master level of the mix"
+msgstr "Nivel general de la mezcla"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Limiter"
+msgstr "Limitador"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Channel effects"
+msgstr "Efectos del canal"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Channel"
+msgstr "Canal"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Gain before the effects"
+msgstr "Ganancia antes de los efectos"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "{} dB"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "High-pass filter"
+msgstr "Filtro paso alto"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/chain.slint
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Compressor"
+msgstr "Compresor"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Low"
+msgstr "Graves"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Middle"
+msgstr "Medios"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr "Alta"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "The whole mix"
+msgstr "Toda la mezcla"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Delay (ms)"
+msgstr "Retardo (ms)"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/mixes/check.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+#, rust-format
+msgid "Output"
+msgstr "Salida"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Stereo"
+msgstr "Estéreo"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mono"
+msgstr "Mono"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Offer to other software"
+msgstr "Ofrecer a otros programas"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Presets"
+msgstr "Presets"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Load a preset"
+msgstr "Cargar un preajuste"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Save as a preset"
+msgstr "Guardar como preajuste"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Name of the preset"
+msgstr "Nombre del preset"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Compare with"
+msgstr "Comparar con"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Switch to the other mix"
+msgstr "Cambiar a la otra mezcla"
+
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Plays on Chat and listens to USB 1 chat"
 msgstr "Suena en Chat y escucha USB 1 chat"
@@ -741,6 +959,16 @@ msgid "Sent to the server as what is playing."
 msgstr "Se envía al servidor como lo que está sonando."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
+msgstr "Lo que se envía al servidor de radio: la mezcla principal de la consola, o una mezcla hecha en este ordenador con sus canales. Todos los servidores de la lista reciben la misma mezcla."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a mix for this"
+msgstr "Crear una mezcla para esto"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Audio format"
@@ -849,14 +1077,6 @@ msgid "Remove"
 msgstr "Quitar"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "What is streamed"
-msgstr "Qué se emite"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The main mix of the console, or a mix made on this computer from its channels."
-msgstr "La mezcla principal de la consola, o una mezcla hecha en este ordenador a partir de sus canales."
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Go on air when the console starts recording"
@@ -893,6 +1113,8 @@ msgid "Who is on the call?"
 msgstr "¿Quién está en la llamada?"
 
 #: crates/ui/ui/pages/broadcast.slint
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Radio"
 msgstr "Radio"
 
@@ -1049,13 +1271,6 @@ msgstr "Puerta"
 #, rust-format
 msgid "De-esser"
 msgstr "De-esser"
-
-#: crates/ui/ui/pages/channels/chain.slint
-#: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "Compressor"
-msgstr "Compresor"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: app/src/pages/channels/render.rs
@@ -1331,10 +1546,6 @@ msgstr "Mis presets"
 #: crates/ui/ui/pages/channels/presets.slint
 msgid "Save the sound of this channel under a name, then apply it to any channel."
 msgstr "Guarda el sonido de este canal con un nombre y aplícalo después a cualquier canal."
-
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Name of the preset"
-msgstr "Nombre del preset"
 
 #: crates/ui/ui/pages/channels/presets.slint
 msgid "No preset yet"
@@ -1731,12 +1942,6 @@ msgid "Unmute {}"
 msgstr "Quitar el silencio de {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/strip.slint
-msgid "Mute {}"
-msgstr "Silenciar {}"
-
-#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Ignores its rule"
 msgstr "Ignora su regla"
 
@@ -1795,11 +2000,6 @@ msgstr "Ofrecer cada canal a otros programas"
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit."
 msgstr "Cada canal de la consola aparece como un micrófono propio en OBS, un grabador o una llamada, con el nombre que tiene aquí. No se mueve nada más, y los micrófonos desaparecen cuando lo desactivas o cierras la aplicación."
-
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/computer.slint
-msgid "Presets"
-msgstr "Presets"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "A preset sends each kind of application to its own channel. You see the result before anything moves."
@@ -2597,10 +2797,6 @@ msgid "48 V powers condenser microphones. It stays off until you turn it on here
 msgstr "Los 48 V alimentan los micrófonos de condensador. Se quedan apagados hasta que los actives aquí, y antes se te pide confirmación."
 
 #: crates/ui/ui/pages/guide.slint
-msgid "{} dB"
-msgstr "{} dB"
-
-#: crates/ui/ui/pages/guide.slint
 msgid "Choose the model of the headphones plugged into each output."
 msgstr "Elige el modelo de los auriculares conectados a cada salida."
 
@@ -2747,13 +2943,6 @@ msgstr "Siguiente"
 #: crates/ui/ui/pages/mixes/check.slint
 msgid "Source to check"
 msgstr "Fuente que comprobar"
-
-#: crates/ui/ui/pages/mixes/check.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "Output"
-msgstr "Salida"
 
 #: crates/ui/ui/pages/mixes/check.slint
 msgid "Output to check"
@@ -4109,13 +4298,6 @@ msgid "Keep the whole recording"
 msgstr "Conservar toda la grabación"
 
 #: crates/ui/ui/pages/pads/record.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#, rust-format
-msgid "Name"
-msgstr "Nombre"
-
-#: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/recordings.slint
 msgid "Name of the recording"
 msgstr "Nombre de la grabación"
@@ -4688,11 +4870,6 @@ msgstr "Sustituir el sonido…"
 #: crates/ui/ui/pages/pads.slint
 msgid "Only sound pads have a sound."
 msgstr "Solo los pads de sonido tienen sonido."
-
-#: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Duplicate"
-msgstr "Duplicar"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Choose what it does"
@@ -6778,10 +6955,6 @@ msgstr "Conservar"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Keep this backup among the shows"
 msgstr "Conservar esta copia de seguridad entre los shows"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Compare with"
-msgstr "Comparar con"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Compare with…"
@@ -8881,6 +9054,52 @@ msgid "Another list of channels"
 msgstr "Otra lista de canales"
 
 #: app/src/lan/rows.rs
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Main mix of the console"
+msgstr "Mezcla principal de la consola"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What this output sends: the main mix of the console, or a mix made on this computer."
+msgstr "Lo que envía esta salida: la mezcla principal de la consola, o una mezcla hecha en este ordenador."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Makes a new mix on this computer, named after this output, and sends it here. Change it on the Mixes tab."
+msgstr "Crea en este ordenador una mezcla nueva con el nombre de esta salida y la envía aquí. Cámbiala en la pestaña Mezclas."
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "HTTP stream"
+msgstr "Flujo HTTP"
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "RTP"
+msgstr "RTP"
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "RTSP"
+msgstr "RTSP"
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "NDI"
+msgstr "NDI"
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "Intercom"
+msgstr "Intercomunicador"
+
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Listen on the local network"
 msgstr "Escuchar en la red local"
@@ -8899,11 +9118,6 @@ msgstr "Compartir el sonido en la red local"
 #, rust-format
 msgid "Quality"
 msgstr "Calidad"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "High"
-msgstr "Alta"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9011,18 +9225,6 @@ msgstr "44,1 kHz"
 #, rust-format
 msgid "As many as the sound has"
 msgstr "Tantos como tenga el sonido"
-
-#: app/src/lan/rows.rs
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "Mono"
-msgstr "Mono"
-
-#: app/src/lan/rows.rs
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "Stereo"
-msgstr "Estéreo"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -9290,6 +9492,7 @@ msgid "\"{name}\" is not a channel of the console"
 msgstr "«{name}» no es un canal de la consola"
 
 #: app/src/lan/rows.rs
+#: app/src/pages/app_settings.rs
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Not a choice"
@@ -9851,8 +10054,8 @@ msgstr "El escritorio no lo permitió: {why}"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
-msgid "Main mix of the console"
-msgstr "Mezcla principal de la consola"
+msgid "{kind}: {name}"
+msgstr "{kind}: {name}"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -10094,6 +10297,30 @@ msgstr "Buscando el área de notificación"
 #, rust-format
 msgid "No notification area found: closing the window quits OpenStentor"
 msgstr "No se encontró ningún área de notificación: al cerrar la ventana se cierra OpenStentor"
+
+#: app/src/pages/app_settings.rs
+#: app/src/pages/channels/render.rs
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "None"
+msgstr "Ninguno"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Choose another mix to compare with"
+msgstr "Elige otra mezcla para comparar"
+
+#: app/src/pages/app_settings.rs
+#: app/src/softmix/desk.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix first"
+msgstr "Añada primero una mezcla"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "No preset can be kept without a console"
+msgstr "Sin consola no se puede guardar ningún preajuste"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -10610,13 +10837,6 @@ msgstr "Banda alta"
 #, rust-format
 msgid "Channel {label}"
 msgstr "Canal {label}"
-
-#: app/src/pages/channels/render.rs
-#: app/src/pages/settings.rs
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "None"
-msgstr "Ninguno"
 
 #: app/src/pages/channels/render.rs
 #, rust-format
@@ -11886,11 +12106,6 @@ msgstr "Iniciar o detener la cámara virtual de OBS"
 #, rust-format
 msgid "Custom command"
 msgstr "Comando personalizado"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Channel"
-msgstr "Canal"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -15825,6 +16040,7 @@ msgid "a show needs a name"
 msgstr "un show necesita un nombre"
 
 #: app/src/shows.rs
+#: app/src/softmix/desk.rs
 #, rust-format
 msgid "{name} copy"
 msgstr "Copia de {name}"
@@ -15893,6 +16109,41 @@ msgstr "No hay ninguna restauración que deshacer."
 msgid "The safety backup could not be read: {error}."
 msgstr "No se pudo leer la copia de seguridad previa: {error}."
 
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "{output} (off)"
+msgstr "{output} (apagado)"
+
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "{output} ({mix})"
+msgstr "{output} ({mix})"
+
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "Nothing is on air"
+msgstr "No hay nada en el aire"
+
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "On air: {list}"
+msgstr "En el aire: {list}"
+
+#: app/src/softmix/listen.rs
+#, rust-format
+msgid "Listening here is not available on this system yet"
+msgstr "Escuchar aquí aún no está disponible en este sistema"
+
+#: app/src/softmix/presets.rs
+#, rust-format
+msgid "The preset needs a name"
+msgstr "El preajuste necesita un nombre"
+
+#: app/src/softmix/presets.rs
+#, rust-format
+msgid "There are already {n} presets"
+msgstr "Ya hay {n} preajustes"
+
 #: app/src/softmix/registry.rs
 #, rust-format
 msgid "There are already {n} mixes"
@@ -15915,18 +16166,8 @@ msgstr "{db} dB"
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "In the mix"
-msgstr "En la mezcla"
-
-#: app/src/softmix/rows.rs
-#, rust-format
 msgid "Level of this channel"
 msgstr "Nivel de este canal"
-
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "Centre"
-msgstr "Centro"
 
 #: app/src/softmix/rows.rs
 #, rust-format
@@ -15960,16 +16201,6 @@ msgstr "Todavía no hay ninguna mezcla."
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "Add a mix"
-msgstr "Añadir una mezcla"
-
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "Mix"
-msgstr "Mezcla"
-
-#: app/src/softmix/rows.rs
-#, rust-format
 msgid "Show levels"
 msgstr "Mostrar los niveles"
 
@@ -16000,28 +16231,13 @@ msgstr "Evita la saturación cuando se suman muchos canales."
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "Offer to other software"
-msgstr "Ofrecer a otros programas"
-
-#: app/src/softmix/rows.rs
-#, rust-format
 msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
 msgstr "Los demás programas la listan como un micrófono con el nombre de la mezcla. Sigue la oferta de los canales de la consola de la página Ordenador."
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "Delete this mix"
-msgstr "Eliminar esta mezcla"
-
-#: app/src/softmix/rows.rs
-#, rust-format
 msgid "Type a level in dB from {low} to +{high}, or off"
 msgstr "Escriba un nivel en dB de {low} a +{high}, o off"
-
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "Add a mix first"
-msgstr "Añada primero una mezcla"
 
 #: app/src/softmix/source.rs
 #, rust-format
@@ -17562,12 +17778,6 @@ msgstr "{device} no es una letra de unidad"
 #: crates/device/src/processing.rs
 #: crates/device/src/restore/labels.rs
 #, rust-format
-msgid "High-pass filter"
-msgstr "Filtro paso alto"
-
-#: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
-#, rust-format
 msgid "Noise gate"
 msgstr "Puerta de ruido"
 
@@ -17793,11 +18003,6 @@ msgstr "{model}, {faders} faders, pads desconocidos"
 #, rust-format
 msgid "{model}, {faders} faders and {pads} pads per bank"
 msgstr "{model}, {faders} faders y {pads} pads por banco"
-
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Master"
-msgstr "Master"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -19847,6 +20052,12 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "What is streamed"
+#~ msgstr "Qué se emite"
+
+#~ msgid "The main mix of the console, or a mix made on this computer from its channels."
+#~ msgstr "La mezcla principal de la consola, o una mezcla hecha en este ordenador a partir de sus canales."
 
 #~ msgid "Sync"
 #~ msgstr "Sync"

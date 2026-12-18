@@ -5,6 +5,7 @@ import { StreamingSection } from "broadcast/streaming.slint";
 import { ObsSection } from "broadcast/obs.slint";
 import { GuestsTab } from "broadcast/guests.slint";
 import { LanLine } from "broadcast/lanline.slint";
+import { DeskTab } from "broadcast/desk.slint";
 
 export { BroadcastPage }
 
@@ -54,6 +55,16 @@ export component BroadcastView inherits Rectangle {
             }
         }
 
+        Text {
+            text: BroadcastPage.on-air;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            font-weight: Theme.heavy;
+            vertical-stretch: 0;
+            overflow: elide;
+            accessible-role: text;
+        }
+
         if BroadcastPage.tab == 0: ScrollArea {
             limit: Theme.content-width;
             space-below: Theme.s8;
@@ -70,14 +81,9 @@ export component BroadcastView inherits Rectangle {
             }
         }
         if BroadcastPage.tab == 2: ScrollArea {
-            limit: Theme.content-width;
+            limit: Theme.content-width + 400px;
             space-below: Theme.s8;
-            VerticalLayout {
-                alignment: start;
-                for entry in PrefsPage.mix-rows: LanLine {
-                    line: entry;
-                }
-            }
+            DeskTab { }
         }
         if BroadcastPage.tab == 3: ScrollArea {
             limit: Theme.content-width;

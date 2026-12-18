@@ -3,7 +3,20 @@ use std::rc::Rc;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use openstentor_app::pages::{Editor, settings};
 use openstentor_app::{AppWindow, BroadcastPage, SettingsPage};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
+use std::sync::{Mutex, MutexGuard};
+
+static MIXES: Mutex<()> = Mutex::new(());
+
+/// The mixes are shared by the whole process: one test of the desk at a time, from an empty list.
+fn alone() -> MutexGuard<'static, ()> {
+    let guard = MIXES.lock().unwrap_or_else(|e| e.into_inner());
+    let registry = openstentor_app::softmix::shared();
+    for (id, _) in registry.list() {
+        registry.remove(id).expect("removed");
+    }
+    guard
+}
 
 const BROADCAST: i32 = 9;
 
@@ -66,4 +79,94 @@ fn a_search_hit_on_the_radio_opens_the_broadcast_page() {
     hit.invoke_accessible_default_action();
     assert_eq!(ui.get_page(), BROADCAST);
     assert_eq!(ui.global::<BroadcastPage>().get_tab(), 0);
+}
+
+fn desk_window() -> AppWindow {
+    let ui = window();
+    ui.set_page(BROADCAST);
+    ui.global::<BroadcastPage>().set_tab(2);
+    ui
+}
+
+fn fresh_mix(ui: &AppWindow, name: &str) -> u16 {
+    let page = ui.global::<BroadcastPage>();
+    page.invoke_desk_pressed("mix.new".into());
+    let registry = openstentor_app::softmix::shared();
+    let id = registry.selected().expect("a mix is selected");
+    page.invoke_desk_texted("mix.name".into(), name.into());
+    id
+}
+
+#[test]
+fn the_desk_has_a_strip_for_each_channel_of_the_mix_shown() {
+    let _alone = alone();
+    let ui = desk_window();
+    let id = fresh_mix(&ui, "Desk strips");
+    let page = ui.global::<BroadcastPage>();
+    let mix = openstentor_app::softmix::shared().get(id).expect("live").mix();
+    assert_eq!(page.get_desk_strips().row_count(), mix.strips.len());
+    assert!(mix.strips.len() > 1);
+    assert_eq!(page.get_desk_name(), "Desk strips");
+    assert!(shown(&ui, "Mixing desk"));
+    assert!(shown(&ui, "Master level of the mix"));
+}
+
+#[test]
+fn moving_a_fader_of_the_desk_edits_the_mix() {
+    let _alone = alone();
+    let ui = desk_window();
+    let id = fresh_mix(&ui, "Desk fader");
+    let page = ui.global::<BroadcastPage>();
+    page.invoke_desk_numbered("mix.s1.level".into(), -65);
+    let registry = openstentor_app::softmix::shared();
+    assert_eq!(registry.get(id).expect("live").mix().strips[1].level_db, -6.5);
+    assert_eq!(page.get_desk_strips().row_data(1).expect("strip").level, -65);
+    page.invoke_desk_numbered("mix.master".into(), -30);
+    assert_eq!(registry.get(id).expect("live").mix().master_db, -3.0);
+}
+
+#[test]
+fn the_mute_and_the_in_the_mix_keys_of_a_strip_edit_the_mix() {
+    let _alone = alone();
+    let ui = desk_window();
+    let id = fresh_mix(&ui, "Desk keys");
+    let page = ui.global::<BroadcastPage>();
+    page.invoke_desk_switched("mix.s1.mute".into(), true);
+    page.invoke_desk_switched("mix.s2.in".into(), false);
+    let mix = openstentor_app::softmix::shared().get(id).expect("live").mix();
+    assert!(mix.strips[1].mute);
+    assert!(!mix.strips[2].in_mix);
+    assert!(page.get_desk_strips().row_data(1).expect("strip").mute);
+    assert!(!page.get_desk_strips().row_data(2).expect("strip").in_mix);
+}
+
+#[test]
+fn the_chooser_adds_duplicates_selects_and_deletes_mixes() {
+    let _alone = alone();
+    let ui = desk_window();
+    let first = fresh_mix(&ui, "Chooser one");
+    let page = ui.global::<BroadcastPage>();
+    page.invoke_desk_numbered("mix.s1.level".into(), -100);
+    page.invoke_desk_pressed("mix.dup".into());
+    let registry = openstentor_app::softmix::shared();
+    let copy = registry.selected().expect("selected");
+    assert_ne!(copy, first);
+    assert_eq!(registry.get(copy).expect("live").mix().name, "Chooser one copy");
+    assert_eq!(registry.get(copy).expect("live").mix().strips[1].level_db, -10.0);
+    let position = registry.list().iter().position(|(id, _)| *id == first).expect("listed");
+    page.invoke_desk_chosen("mix.select".into(), position as i32);
+    assert_eq!(registry.selected(), Some(first));
+    assert_eq!(page.get_desk_current(), position as i32);
+    page.invoke_desk_pressed("mix.delete".into());
+    assert!(registry.get(first).is_none());
+    registry.remove(copy).expect("removed");
+}
+
+#[test]
+fn the_page_says_what_is_on_air() {
+    let _alone = alone();
+    let ui = desk_window();
+    fresh_mix(&ui, "Desk on air");
+    let page = ui.global::<BroadcastPage>();
+    assert_eq!(page.get_on_air(), "Nothing is on air");
 }

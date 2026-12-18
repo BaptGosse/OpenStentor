@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
-use super::model::{MOST_MIXES, Mix, Strip, clean_name};
+use super::model::{Fx, MOST_MIXES, Mix, Strip, clean_name};
 use crate::lan::bus::{MOST_MIX_ID, source_from_slug, source_slug};
 use crate::portable;
 
@@ -28,12 +28,23 @@ struct Entry {
     stereo: bool,
     limiter: bool,
     offer: bool,
+    master_db: f32,
+    delay_ms: u16,
     strips: Vec<Channel>,
 }
 
 impl Default for Entry {
     fn default() -> Entry {
-        Entry { id: 0, name: String::new(), stereo: true, limiter: true, offer: false, strips: Vec::new() }
+        Entry {
+            id: 0,
+            name: String::new(),
+            stereo: true,
+            limiter: true,
+            offer: false,
+            master_db: 0.0,
+            delay_ms: 0,
+            strips: Vec::new(),
+        }
     }
 }
 
@@ -45,11 +56,29 @@ struct Channel {
     mute: bool,
     level_db: f32,
     pan: f32,
+    trim_db: f32,
+    hpf: bool,
+    low_db: f32,
+    mid_db: f32,
+    high_db: f32,
+    comp: bool,
 }
 
 impl Default for Channel {
     fn default() -> Channel {
-        Channel { source: String::new(), in_mix: true, mute: false, level_db: 0.0, pan: 0.0 }
+        Channel {
+            source: String::new(),
+            in_mix: true,
+            mute: false,
+            level_db: 0.0,
+            pan: 0.0,
+            trim_db: 0.0,
+            hpf: false,
+            low_db: 0.0,
+            mid_db: 0.0,
+            high_db: 0.0,
+            comp: false,
+        }
     }
 }
 
@@ -64,6 +93,8 @@ impl Saved {
                     stereo: m.stereo,
                     limiter: m.limiter,
                     offer: m.offer,
+                    master_db: m.master_db,
+                    delay_ms: m.delay_ms,
                     strips: m
                         .strips
                         .iter()
@@ -73,6 +104,12 @@ impl Saved {
                             mute: s.mute,
                             level_db: s.level_db,
                             pan: s.pan,
+                            trim_db: s.trim_db,
+                            hpf: s.fx.hpf,
+                            low_db: s.fx.low_db,
+                            mid_db: s.fx.mid_db,
+                            high_db: s.fx.high_db,
+                            comp: s.fx.comp,
                         })
                         .collect(),
                 })
@@ -97,22 +134,53 @@ impl Saved {
                         continue;
                     }
                     strips.push(
-                        Strip { source, in_mix: c.in_mix, mute: c.mute, level_db: c.level_db, pan: c.pan }
-                            .clamped(),
+                        Strip {
+                            source,
+                            in_mix: c.in_mix,
+                            mute: c.mute,
+                            level_db: c.level_db,
+                            pan: c.pan,
+                            trim_db: c.trim_db,
+                            fx: Fx {
+                                hpf: c.hpf,
+                                low_db: c.low_db,
+                                mid_db: c.mid_db,
+                                high_db: c.high_db,
+                                comp: c.comp,
+                            },
+                        }
+                        .clamped(),
                     );
                 }
-                Some(Mix {
-                    id: entry.id,
-                    name,
-                    stereo: entry.stereo,
-                    limiter: entry.limiter,
-                    offer: entry.offer,
-                    strips,
-                })
+                Some(
+                    Mix {
+                        id: entry.id,
+                        name,
+                        stereo: entry.stereo,
+                        limiter: entry.limiter,
+                        offer: entry.offer,
+                        master_db: entry.master_db,
+                        delay_ms: entry.delay_ms,
+                        strips,
+                    }
+                    .clamped(),
+                )
             })
             .take(MOST_MIXES)
             .collect()
     }
+}
+
+/// The mixes as the text of a file; their numbers are made again.
+pub(super) fn to_json(mixes: &[Mix]) -> String {
+    let numbered: Vec<Mix> =
+        mixes.iter().enumerate().map(|(i, m)| Mix { id: i as u16 + 1, ..m.clone() }).collect();
+    serde_json::to_string_pretty(&Saved::of(&numbered)).unwrap_or_default()
+}
+
+/// The mixes of a text written by [`to_json`]; a text that is not one gives none.
+pub(super) fn from_json(text: &str) -> Vec<Mix> {
+    serde_json::from_str::<Saved>(text).map(Saved::mixes).unwrap_or_default()
 }
 
 /// The file of the mixes of one console. Without a folder they are kept in memory only.
@@ -176,6 +244,10 @@ mod tests {
         m.strips[1].pan = -0.25;
         m.strips[2].mute = true;
         m.strips[3].in_mix = false;
+        m.master_db = -3.0;
+        m.delay_ms = 120;
+        m.strips[1].trim_db = 4.5;
+        m.strips[1].fx = Fx { hpf: true, low_db: 2.0, mid_db: -1.5, high_db: 3.0, comp: true };
         m
     }
 

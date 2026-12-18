@@ -13,6 +13,38 @@ pub const LONGEST_NAME: usize = 40;
 /// Most mixes one console keeps.
 pub const MOST_MIXES: usize = 16;
 
+/// Longest delay of a mix, in milliseconds.
+pub const LONGEST_DELAY_MS: u16 = 500;
+/// How far a tone control goes either way, in dB.
+pub const TONE_RANGE_DB: f32 = 12.0;
+/// The most a channel can be trimmed either way, in dB.
+pub const TRIM_RANGE_DB: f32 = 24.0;
+
+/// What is done to the sound of one channel before the fader.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Fx {
+    /// Cuts the rumble under 80 Hz.
+    pub hpf: bool,
+    pub low_db: f32,
+    pub mid_db: f32,
+    pub high_db: f32,
+    /// Evens the level out.
+    pub comp: bool,
+}
+
+impl Fx {
+    pub fn clamped(mut self) -> Fx {
+        let tone = |v: f32| if v.is_finite() { v.clamp(-TONE_RANGE_DB, TONE_RANGE_DB) } else { 0.0 };
+        (self.low_db, self.mid_db, self.high_db) = (tone(self.low_db), tone(self.mid_db), tone(self.high_db));
+        self
+    }
+
+    /// True when nothing is done.
+    pub fn is_flat(&self) -> bool {
+        *self == Fx::default()
+    }
+}
+
 /// One console channel in a mix.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Strip {
@@ -23,12 +55,23 @@ pub struct Strip {
     pub level_db: f32,
     /// From -1 (left) to 1 (right).
     pub pan: f32,
+    /// A gain before the effects, in dB.
+    pub trim_db: f32,
+    pub fx: Fx,
 }
 
 impl Strip {
     /// A channel at 0 dB, centred, in the mix unless it is the console's own main mix.
     pub fn new(source: Source) -> Strip {
-        Strip { source, in_mix: source != Source::MainMix, mute: false, level_db: 0.0, pan: 0.0 }
+        Strip {
+            source,
+            in_mix: source != Source::MainMix,
+            mute: false,
+            level_db: 0.0,
+            pan: 0.0,
+            trim_db: 0.0,
+            fx: Fx::default(),
+        }
     }
 
     /// Brings every value back into its range.
@@ -36,6 +79,9 @@ impl Strip {
         self.level_db =
             if self.level_db.is_finite() { self.level_db.clamp(FLOOR_DB, CEILING_DB) } else { 0.0 };
         self.pan = if self.pan.is_finite() { self.pan.clamp(-1.0, 1.0) } else { 0.0 };
+        self.trim_db =
+            if self.trim_db.is_finite() { self.trim_db.clamp(-TRIM_RANGE_DB, TRIM_RANGE_DB) } else { 0.0 };
+        self.fx = self.fx.clamped();
         self
     }
 }
@@ -51,6 +97,10 @@ pub struct Mix {
     pub limiter: bool,
     /// Offered to other software as a source of its own.
     pub offer: bool,
+    /// The fader of the whole mix, from [`FLOOR_DB`] to [`CEILING_DB`].
+    pub master_db: f32,
+    /// Holds the whole mix back, in milliseconds, to line it up with a picture.
+    pub delay_ms: u16,
     pub strips: Vec<Strip>,
 }
 
@@ -85,6 +135,8 @@ impl Mix {
             stereo: true,
             limiter: true,
             offer: false,
+            master_db: 0.0,
+            delay_ms: 0,
             strips: sources.iter().map(|s| Strip::new(*s)).collect(),
         }
     }
@@ -102,6 +154,14 @@ impl Mix {
             .filter(|s| s.in_mix && !s.mute && s.level_db > FLOOR_DB)
             .map(|s| s.source)
             .collect()
+    }
+
+    /// Brings the master and the delay back into range.
+    pub fn clamped(mut self) -> Mix {
+        self.master_db =
+            if self.master_db.is_finite() { self.master_db.clamp(FLOOR_DB, CEILING_DB) } else { 0.0 };
+        self.delay_ms = self.delay_ms.min(LONGEST_DELAY_MS);
+        self
     }
 
     pub fn strip_mut(&mut self, source: Source) -> Option<&mut Strip> {
@@ -162,5 +222,20 @@ mod tests {
         let strip =
             Strip { level_db: f32::NAN, pan: f32::INFINITY, ..Strip::new(Source::Fader(1)) }.clamped();
         assert_eq!((strip.level_db, strip.pan), (0.0, 0.0));
+        let strip = Strip {
+            trim_db: 99.0,
+            fx: Fx { low_db: -40.0, high_db: f32::NAN, ..Fx::default() },
+            ..Strip::new(Source::Fader(1))
+        }
+        .clamped();
+        assert_eq!((strip.trim_db, strip.fx.low_db, strip.fx.high_db), (TRIM_RANGE_DB, -TONE_RANGE_DB, 0.0));
+        let mix = Mix { master_db: 50.0, delay_ms: 9000, ..Mix::new(1, "A", &[]) }.clamped();
+        assert_eq!((mix.master_db, mix.delay_ms), (CEILING_DB, LONGEST_DELAY_MS));
+    }
+
+    #[test]
+    fn a_new_strip_has_flat_effects() {
+        assert!(Strip::new(Source::Fader(1)).fx.is_flat());
+        assert!(!Fx { comp: true, ..Fx::default() }.is_flat());
     }
 }

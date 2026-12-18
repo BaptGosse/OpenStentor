@@ -44,13 +44,15 @@ every destination that uses it reads the same encoded stream: two Icecast server
 
 ## Streaming a mix of this computer
 
-Broadcast, Radio, Advanced: "What is streamed". By default it is the main mix of the console. It can be one of the mixes
+Broadcast, Radio: "Mix" (in Simple mode too), with "Make a mix for this", which makes a mix named "Radio" and streams it. By default it is the main mix of the console. It can be one of the mixes
 made on this computer (docs/local-network.md, "Mixes on this computer"): for example a radio mix without the fader that
 carries the chat, with the music a little lower. The mix is computed in Rust from the console's multitrack channels, as
 stereo at 48 kHz (a mono mix is sent on both sides), and read by the same encoders and destinations as the main mix, so
 everything below applies. Changing a level while on air is followed at once, without a break in the stream. Deleting the mix
 ends the stream with "No console is sending audio to this computer." Radio streaming opens its own read of the console for
-this: it does not share the capture of the network outputs.
+this: it does not share the capture of the network outputs. The mix is one for the whole stream: every server of the list
+gets the same one. To send another mix elsewhere at the same time, use an output of the local network (NDI, HTTP, RTSP): the
+top of the Broadcast page says what is on air and with which mix, and the meter of the mix is beside "Go on air".
 
 ## Now playing
 

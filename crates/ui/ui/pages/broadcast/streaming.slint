@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, ButtonKind, Segmented, Select, TextField, Lamp, Legend } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, Segmented, Select, TextField, Lamp, Legend, Meter } from "../../components.slint";
 import { Row, ToggleRow } from "../settings/parts.slint";
 
 /// A server the stream goes to, and what it is doing.
@@ -49,6 +49,9 @@ export global StreamingPage {
     /// What is streamed: the main mix of the console, then the mixes made on this computer.
     in property <[string]> source-names;
     in property <int> source-index;
+    /// Level of the mix on air, from 0 to 1000; -1 when it is the console's own.
+    in property <int> mix-meter: -1;
+    callback make-mix();
     in-out property <bool> pad-names;
     in-out property <string> azura-url;
     in-out property <string> azura-key;
@@ -115,6 +118,15 @@ export component StreamingSection inherits VerticalLayout {
                 lit: StreamingPage.running;
                 text: StreamingPage.status;
                 text-size: Theme.text-value;
+            }
+        }
+
+        if StreamingPage.running && StreamingPage.mix-meter >= 0: VerticalLayout {
+            alignment: center;
+            width: 120px;
+            Meter {
+                horizontal: true;
+                level: StreamingPage.mix-meter / 1000;
             }
         }
 
@@ -358,6 +370,31 @@ export component StreamingSection inherits VerticalLayout {
         }
     }
 
+    Row {
+        key: "streaming-source";
+        label: @tr("Mix");
+        tip: @tr("What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix.");
+        HorizontalLayout {
+            spacing: Theme.s2;
+            Select {
+                label: @tr("Mix");
+                options: StreamingPage.source-names;
+                current: StreamingPage.source-index;
+                selected(i) => {
+                    StreamingPage.source-selected(i);
+                }
+            }
+
+            Button {
+                text: @tr("Make a mix for this");
+                kind: ButtonKind.quiet;
+                clicked => {
+                    StreamingPage.make-mix();
+                }
+            }
+        }
+    }
+
     if Ui.advanced: VerticalLayout {
         spacing: 0px;
         Row {
@@ -507,20 +544,6 @@ export component StreamingSection inherits VerticalLayout {
                 kind: ButtonKind.quiet;
                 clicked => {
                     StreamingPage.remove(index);
-                }
-            }
-        }
-
-        Row {
-            key: "streaming-source";
-            label: @tr("What is streamed");
-            tip: @tr("The main mix of the console, or a mix made on this computer from its channels.");
-            Select {
-                label: @tr("What is streamed");
-                options: StreamingPage.source-names;
-                current: StreamingPage.source-index;
-                selected(i) => {
-                    StreamingPage.source-selected(i);
                 }
             }
         }

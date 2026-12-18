@@ -139,6 +139,52 @@ fn set_index(slug: &str) -> i32 {
         as i32
 }
 
+/// The choices of the "Mix" row: the main mix of the console, then the mixes made on this computer.
+fn mix_choices() -> Vec<String> {
+    let mut all = vec![tr!("Main mix of the console")];
+    all.extend(mixes().into_iter().map(|(_, name)| name));
+    all
+}
+
+/// The "Mix" choice and the key that makes a mix for an output.
+fn mix_rows(mix_key: &'static str, make_key: &'static str, set: &str, advanced: bool) -> Vec<Row> {
+    let current = if set == "main" {
+        0
+    } else {
+        mixes().iter().position(|(id, _)| set == format!("mix-{id}")).map_or(-1, |i| i as i32 + 1)
+    };
+    let mut pick = Row::choice(mix_key, tr!("Mix"), mix_choices(), current)
+        .tip(tr!("What this output sends: the main mix of the console, or a mix made on this computer."));
+    let mut make = Row::new(make_key, Kind::Action, tr!("Make a mix for this")).tip(tr!(
+        "Makes a new mix on this computer, named after this output, and sends it here. Change it on the Mixes tab."
+    ));
+    pick.advanced = advanced;
+    make.advanced = advanced;
+    vec![pick, make]
+}
+
+/// What an output is called in the name of the mix made for it.
+fn output_label(key: &str) -> String {
+    match key {
+        "http" => tr!("HTTP stream"),
+        "rtp" => tr!("RTP"),
+        "rtsp" => tr!("RTSP"),
+        "ndi" => tr!("NDI"),
+        _ => tr!("Intercom"),
+    }
+}
+
+fn set_of_output<'a>(p: &'a mut LanPrefs, key: &str) -> Option<&'a mut String> {
+    Some(match key {
+        "http" => &mut p.http_set,
+        "rtp" => &mut p.rtp_set,
+        "rtsp" => &mut p.rtsp_set,
+        "ndi" => &mut p.ndi_set,
+        "vban" => &mut p.vban_set,
+        _ => return None,
+    })
+}
+
 const QUALITIES: [&str; 3] = ["normal", "high", "lossless"];
 
 fn playback_choices() -> Vec<String> {
@@ -176,6 +222,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
             out.push(Row::new("http.listeners", Kind::Note, tr!("{n} listening", n = http.count)));
             out.push(Row::new("http.who", Kind::Note, tr!("Who can listen: {who}", who = http.who)));
         }
+        out.extend(mix_rows("http.mix", "http.mkmix", &p.http_set, false));
         out.push(Row::switch("http.private", tr!("Private link"), p.http_private).tip(tr!(
             "Adds a secret key to the address. Only people who have the whole address can listen."
         )));
@@ -274,6 +321,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     );
     out.push(Row::switch("rtp.on", tr!("Announce a low-latency stream"), p.rtp_on).adv());
     if p.rtp_on {
+        out.extend(mix_rows("rtp.mix", "rtp.mkmix", &p.rtp_set, true));
         if !rtp.text.is_empty() {
             out.push(Row::new("rtp.state", Kind::Note, rtp.text.clone()).adv());
         }
@@ -307,6 +355,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     );
     out.push(Row::switch("rtsp.on", tr!("Serve the sound over RTSP"), p.rtsp_on).adv());
     if p.rtsp_on {
+        out.extend(mix_rows("rtsp.mix", "rtsp.mkmix", &p.rtsp_set, true));
         if !rtsp.text.is_empty() {
             out.push(Row::new("rtsp.state", Kind::Note, rtsp.text.clone()).adv());
         }
@@ -336,8 +385,8 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
         Row::choice(
             "rtsp.set",
             tr!("What is sent"),
-            set_labels()[..4].to_vec(),
-            set_index(&p.rtsp_set).min(3),
+            set_labels()[..custom_index()].to_vec(),
+            set_index(&p.rtsp_set).min(custom_index() as i32 - 1),
         )
         .adv(),
     );
@@ -366,6 +415,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     );
     out.push(Row::switch("ndi.on", tr!("Send the sound as an NDI source"), p.ndi_on).adv());
     if p.ndi_on {
+        out.extend(mix_rows("ndi.mix", "ndi.mkmix", &p.ndi_set, true));
         if !ndi.text.is_empty() {
             out.push(Row::new("ndi.state", Kind::Note, ndi.text.clone()).adv());
         } else if !ndi.address.is_empty() {
@@ -377,8 +427,13 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     }
     out.push(Row::field("ndi.name", tr!("Name of the NDI source"), &p.ndi_name).adv());
     out.push(
-        Row::choice("ndi.set", tr!("What is sent"), set_labels()[..4].to_vec(), set_index(&p.ndi_set).min(3))
-            .adv(),
+        Row::choice(
+            "ndi.set",
+            tr!("What is sent"),
+            set_labels()[..custom_index()].to_vec(),
+            set_index(&p.ndi_set).min(custom_index() as i32 - 1),
+        )
+        .adv(),
     );
     out.push(
         Row::new("ndi.trademark", Kind::Note, tr!("NDI® is a registered trademark of Vizrt NDI AB")).adv(),
@@ -395,6 +450,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     );
     out.push(Row::switch("vban.send.on", tr!("Send the sound to another computer"), p.vban_send_on).adv());
     if p.vban_send_on {
+        out.extend(mix_rows("vban.mix", "vban.mkmix", &p.vban_set, true));
         let note =
             if send.text.is_empty() { tr!("{n} packets sent", n = send.count) } else { send.text.clone() };
         out.push(Row::new("vban.send.state", Kind::Note, note).adv());
@@ -550,6 +606,25 @@ pub fn change(p: &mut LanPrefs, secrets: &mut Secrets, key: &str, change: Change
         ("http.channels", Choice(i)) => {
             p.http_channels = u8::try_from(i).map_err(|_| tr!("Not a choice"))?.min(2);
             p.http_quality = "custom".into();
+        }
+        (key, Choice(i)) if key.ends_with(".mix") => {
+            let output = key.trim_end_matches(".mix");
+            let slug = if i == 0 {
+                "main".to_string()
+            } else {
+                mixes().get(i - 1).map(|(id, _)| format!("mix-{id}")).ok_or_else(|| tr!("Not a choice"))?
+            };
+            *set_of_output(p, output).ok_or_else(|| tr!("Not a choice"))? = slug;
+        }
+        (key, Press) if key.ends_with(".mkmix") => {
+            let output = key.trim_end_matches(".mkmix");
+            let label = output_label(output);
+            let id = crate::softmix::desk::make_for(
+                crate::softmix::shared(),
+                &crate::softmix::rows::console_sources(),
+                &label,
+            )?;
+            *set_of_output(p, output).ok_or_else(|| tr!("Not a choice"))? = format!("mix-{id}");
         }
         ("http.set", Choice(i)) => {
             p.http_set = if i < custom_index() { set_of(i)? } else { "main,fader-1".into() };
@@ -872,5 +947,19 @@ mod tests {
         assert!(
             shown.iter().find(|r| r.key == "http.who").expect("row").label.contains("Anyone on your network")
         );
+    }
+
+    #[test]
+    fn every_output_that_is_on_has_a_mix_choice_and_a_key_to_make_a_mix() {
+        let mut p = LanPrefs { http_on: true, ndi_on: true, ..LanPrefs::default() };
+        let simple = rows(&p, &Secrets::default(), false, &idle);
+        assert!(keys(&simple).contains(&"http.mix") && keys(&simple).contains(&"http.mkmix"));
+        assert!(!keys(&simple).contains(&"ndi.mix"));
+        let advanced = rows(&p, &Secrets::default(), true, &idle);
+        assert!(keys(&advanced).contains(&"ndi.mix") && keys(&advanced).contains(&"ndi.mkmix"));
+        let mut s = Secrets::default();
+        assert!(change(&mut p, &mut s, "ndi.mix", Change::Choice(0)).is_ok());
+        assert_eq!(p.ndi_set, "main");
+        assert!(change(&mut p, &mut s, "ndi.mix", Change::Choice(99)).is_err());
     }
 }

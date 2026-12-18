@@ -6,10 +6,15 @@
 //! and other software (through PipeWire, see [`offer`]) all take it by its name, and a change
 //! reaches them while they run. Mixes are kept per console ([`store`]) and never written to it.
 
+pub mod chips;
+pub mod desk;
 pub mod dsp;
+pub mod effects;
+pub mod listen;
 pub mod model;
 pub mod monitor;
 pub mod offer;
+pub mod presets;
 pub mod registry;
 pub mod rows;
 pub mod source;
