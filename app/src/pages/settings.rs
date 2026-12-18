@@ -755,6 +755,7 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
 
     let update = settings::firmware_update(tree);
     page.set_firmware_attention(s.system.update_available);
+    page.set_updater_app_available(cfg!(any(target_os = "windows", target_os = "macos")));
     set_rows(page.get_firmware_rows(), firmware_rows(&s, &update), |m| page.set_firmware_rows(m));
     set_rows(page.get_system_rows(), system_rows(&s), |m| page.set_system_rows(m));
     undo::chrome(ui);

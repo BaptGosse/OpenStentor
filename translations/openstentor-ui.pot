@@ -5351,6 +5351,14 @@ msgid "OpenStentor never updates, resets or formats the console. Update it with 
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "OpenStentor never updates, resets or formats the console. Update it on the console itself, and reset or format it from the console's own menus."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "To update from the console: Settings, System, Firmware update, with the console on Wi-Fi or Ethernet. With no network, set one up in Settings, Network, on the console."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Open RØDE Central"
 msgstr ""
 

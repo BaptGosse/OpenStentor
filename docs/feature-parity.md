@@ -263,7 +263,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
-| Firmware update from the console (Wi-Fi or Ethernet) | console | 1.0.0 | out of scope | Use the console or the official RØDECaster App. |
+| Firmware update from the console (Wi-Fi or Ethernet) | console | 1.0.0 | out of scope | Settings, Firmware says on every system to update on the console (Settings, System, Firmware update, console on Wi-Fi or Ethernet) and shows when an update is available; there is no RØDE Central on Linux and BSD, so the link to it appears on Windows and macOS only. |
 | Firmware update through the desktop app over USB | app | 1.0.0 | out of scope | OpenStentor links to the official tool. |
 | Beta channel (tap the info box in Device Information about a dozen times) | console | - | out of scope | |
 | Revert to stable via factory reset in the app | app | - | out of scope | |

@@ -485,12 +485,23 @@ export component FirmwareSection inherits VerticalLayout {
     Row {
         key: "updater";
         label: @tr("Update");
-        tip: @tr("OpenStentor never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus.");
-        Button {
-            text: @tr("Open RØDE Central");
-            icon: Icons.external;
-            clicked => {
-                SettingsPage.open-updater();
+        tip: SettingsPage.updater-app-available ? @tr("OpenStentor never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus.") : @tr("OpenStentor never updates, resets or formats the console. Update it on the console itself, and reset or format it from the console's own menus.");
+        VerticalLayout {
+            spacing: 8px;
+            alignment: start;
+            Text {
+                text: @tr("To update from the console: Settings, System, Firmware update, with the console on Wi-Fi or Ethernet. With no network, set one up in Settings, Network, on the console.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-strong;
+                wrap: word-wrap;
+            }
+
+            if SettingsPage.updater-app-available: Button {
+                text: @tr("Open RØDE Central");
+                icon: Icons.external;
+                clicked => {
+                    SettingsPage.open-updater();
+                }
             }
         }
     }

@@ -154,6 +154,8 @@ export global SettingsPage {
     callback clock-24h-selected(bool);
     callback clock-home-toggled(bool);
     callback open-updater();
+    /// RØDE Central exists on this system (Windows and macOS), so the page offers to open it.
+    in property <bool> updater-app-available;
     /// A step of the console settings changed here can be taken back, or made again, and what it is.
     in property <bool> can-undo;
     in property <bool> can-redo;

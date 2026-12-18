@@ -117,6 +117,7 @@ fn settings_page_reads_and_writes_safely() {
     assert_eq!(page.get_volumes().row_count(), 1);
     let firmware = rows_text(page.get_firmware_rows());
     assert!(firmware.contains("Installed=1.7.7|") && firmware.contains("Up to date"));
+    assert_eq!(page.get_updater_app_available(), cfg!(any(target_os = "windows", target_os = "macos")));
     assert!(rows_text(page.get_system_rows()).contains("Studio desk"));
     assert!(
         rows_text(page.get_behaviour_rows())

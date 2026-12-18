@@ -8,6 +8,7 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
+- Settings, Firmware no longer offers "Open RØDE Central" on Linux and BSD, where it does not exist. Every system now says to update on the console itself (Settings, System, Firmware update, with the console on Wi-Fi or Ethernet, and where to set a network up); Windows and macOS keep the link to RØDE Central. The page still shows "Update … available" when the console says so. Nothing is written to the console.
 - Moving around in a recording the console plays (the bar and the keys of 10 seconds) and deleting recordings from the console passed on a real RØDECaster Pro II, so they leave Settings, "Under test" and are always there. Deleting still asks first, naming the recordings and saying it cannot be undone. `recording.seek` and `recording.delete` and their command line forms need no switch any more (`recording delete` keeps `--yes`); the old names `player-seek` and `delete-recordings` are ignored.
 
 ### Added

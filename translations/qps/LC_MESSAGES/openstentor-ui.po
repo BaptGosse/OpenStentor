@@ -5352,6 +5352,14 @@ msgid "OpenStentor never updates, resets or formats the console. Update it with 
 msgstr "[ÖpéñŠtéñtör ñévér üpdátéš, réšétš ör förmátš thé çöñšölé. Üpdáté ít wíth RØDÉ Çéñtrál, áñd réšét ör förmát ít fröm thé çöñšölé'š öwñ méñüš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé]"
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "OpenStentor never updates, resets or formats the console. Update it on the console itself, and reset or format it from the console's own menus."
+msgstr "[ÖpéñŠtéñtör ñévér üpdátéš, réšétš ör förmátš thé çöñšölé. Üpdáté ít öñ thé çöñšölé ítšélf, áñd réšét ör förmát ít fröm thé çöñšölé'š öwñ méñüš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "To update from the console: Settings, System, Firmware update, with the console on Wi-Fi or Ethernet. With no network, set one up in Settings, Network, on the console."
+msgstr "[Tö üpdáté fröm thé çöñšölé: Šéttíñgš, Šýštém, Fírmwáré üpdáté, wíth thé çöñšölé öñ Wí-Fí ör Éthérñét. Wíth ñö ñétwörk, šét öñé üp íñ Šéttíñgš, Ñétwörk, öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Open RØDE Central"
 msgstr "[Öpéñ RØDÉ Çéñtrál ñöñöé ñ]"
 

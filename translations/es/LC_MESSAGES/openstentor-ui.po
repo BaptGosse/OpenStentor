@@ -5352,6 +5352,14 @@ msgid "OpenStentor never updates, resets or formats the console. Update it with 
 msgstr "OpenStentor nunca actualiza, restablece ni formatea la consola. Actualízala con RØDE Central, y restablécela o formatéala desde los menús de la propia consola."
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "OpenStentor never updates, resets or formats the console. Update it on the console itself, and reset or format it from the console's own menus."
+msgstr "OpenStentor nunca actualiza, restablece ni formatea la consola. Actualízala en la propia consola, y restablécela o fórmatéala desde sus propios menús."
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "To update from the console: Settings, System, Firmware update, with the console on Wi-Fi or Ethernet. With no network, set one up in Settings, Network, on the console."
+msgstr "Para actualizar desde la consola: Ajustes, Sistema, Actualización de firmware, con la consola en Wi-Fi o Ethernet. Sin red, configura una en Ajustes, Red, en la consola."
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Open RØDE Central"
 msgstr "Abrir RØDE Central"
 

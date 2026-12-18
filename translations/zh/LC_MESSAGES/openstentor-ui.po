@@ -5343,6 +5343,14 @@ msgid "OpenStentor never updates, resets or formats the console. Update it with 
 msgstr "OpenStentor 从不更新、重置或格式化调音台。请用 RØDE Central 更新，重置或格式化请在调音台自己的菜单里进行。"
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "OpenStentor never updates, resets or formats the console. Update it on the console itself, and reset or format it from the console's own menus."
+msgstr "OpenStentor 绝不会更新、重置或格式化调音台。请在调音台本机上更新，并通过其自带菜单重置或格式化。"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "To update from the console: Settings, System, Firmware update, with the console on Wi-Fi or Ethernet. With no network, set one up in Settings, Network, on the console."
+msgstr "在调音台上更新：设置、系统、固件更新，并让调音台连接 Wi-Fi 或以太网。没有网络时，请在调音台的设置、网络中先配置网络。"
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Open RØDE Central"
 msgstr "打开 RØDE Central"
 
