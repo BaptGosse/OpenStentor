@@ -154,7 +154,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Multitrack on microSD / USB: off, pre-fader or post-fader | both | 1.0.0 | yes (sim) | |
 | Bypass processing in multitrack files | console | 1.0.0 | yes (sim) | Main mix file stays processed. |
 | Multitrack content follows mixer channel arrangement (CallMe and Wireless included) | console | 1.7.3 | no | CallMe channels are not in USB multitrack. |
-| Recording list and on-device playback, 15 s and 30 s jumps, marker jumps | console | 1.0.0 | partial | On the console: the list, play and stop. On the copies: play from any place, jumps of 15 and 30 seconds, 1x to 2x, markers. |
+| Recording list and on-device playback, 15 s and 30 s jumps, marker jumps | console | 1.0.0 | partial | On the console: the list, play and stop. What the console plays does not reach the computer over USB (capture, 18 Dec 2026): the page says so and, once a recording is copied, offers to play the copy on this computer. On the copies: play from any place, jumps of 15 and 30 seconds, 1x to 2x, markers. |
 | On-device non-destructive trim and fades | console | 1.0.0 | partial | Done on the copies on the computer, which are never changed: the cuts are applied to the export. |
 | Delete recordings (on console or from the app) | both | 1.0.0 | partial | A copy on the computer goes to the trash; deleting on the console is done on the console. |
 | Download recordings from the SD card | app | 1.0.0 | yes (sim) | Each file is checked after it is copied. |

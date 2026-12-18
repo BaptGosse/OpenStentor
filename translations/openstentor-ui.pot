@@ -4571,6 +4571,18 @@ msgid "Position in the recording"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen on this computer"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy and listen here"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
 msgid "-10 s"
 msgstr ""
 

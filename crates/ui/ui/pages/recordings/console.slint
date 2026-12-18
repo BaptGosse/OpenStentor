@@ -184,6 +184,24 @@ component PlayerStrip inherits VerticalLayout {
         }
     }
 
+    Text {
+        text: @tr("Plays on the console: listen with headphones plugged into the console or its speakers.");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+
+    if RecordingsPage.player-listen > 0: HorizontalLayout {
+        alignment: start;
+        Button {
+            small: true;
+            text: RecordingsPage.player-listen == 1 ? @tr("Listen on this computer") : @tr("Copy and listen here");
+            clicked => {
+                RecordingsPage.listen-here();
+            }
+        }
+    }
+
     HorizontalLayout {
         spacing: Theme.s3;
         VerticalLayout {

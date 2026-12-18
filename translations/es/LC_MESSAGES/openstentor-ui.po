@@ -4572,6 +4572,18 @@ msgid "Position in the recording"
 msgstr "Posición en la grabación"
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
+msgstr "Se reproduce en la consola: escucha con auriculares conectados a la consola o con sus altavoces."
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen on this computer"
+msgstr "Escuchar en este ordenador"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy and listen here"
+msgstr "Copiar y escuchar aquí"
+
+#: crates/ui/ui/pages/recordings/console.slint
 msgid "-10 s"
 msgstr "-10 s"
 

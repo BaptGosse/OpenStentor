@@ -249,6 +249,8 @@ export global RecordingsPage {
     in property <string> player-time;
     /// The length of the loaded recording is known, so the bar can be used.
     in property <bool> player-seekable;
+    /// What can be offered to hear it on this computer: 0 nothing, 1 the copy that is here, 2 copy it first.
+    in property <int> player-listen;
 
     // Deleting recordings from the console, with a question first.
     in-out property <bool> delete-asking;
@@ -265,6 +267,8 @@ export global RecordingsPage {
     callback record-held(bool);
     callback play-pressed(string);
     callback play-stopped();
+    /// Plays the loaded recording from its copy on this computer, copying it first when needed.
+    callback listen-here();
     /// Pauses the recording the console plays, or resumes it.
     callback player-toggled();
     /// Moves it to a share of its length, from 0 to 1.

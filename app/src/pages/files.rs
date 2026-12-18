@@ -483,6 +483,8 @@ struct State {
     card_facts: Option<Computer>,
     card_asked: bool,
     ejecting: bool,
+    /// The identity of a recording to play from its copy as soon as the copy in progress is done.
+    listen_after: Option<String>,
 }
 
 type Shared = Rc<RefCell<State>>;
@@ -536,6 +538,7 @@ impl State {
             card_facts: None,
             card_asked: false,
             ejecting: false,
+            listen_after: None,
             env,
         }
     }
@@ -1086,6 +1089,7 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
     if !copies::owns(id) {
         return false;
     }
+    let mut listen = None;
     with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(session) = st.session.as_mut() else { return };
@@ -1108,11 +1112,76 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
             crate::desktop::job_finished(&text, failed, took);
             notify(ui, if failed { ToastKind::Error } else { ToastKind::Success }, text);
             push_all(ui, &st);
+            listen = st.listen_after.take().filter(|uuid| st.copied.contains_key(uuid));
         } else {
             push_copy(ui, &st);
         }
     });
+    if let Some(uuid) = listen {
+        close_copy(ui);
+        listen_local(ui, &uuid);
+    }
     true
+}
+
+/// Whether a recording of the console, by its identity, has a copy on this computer, and whether a
+/// copy of it can start now.
+pub fn copy_state(ui: &AppWindow, uuid: &str) -> (bool, bool) {
+    with_state(ui, |shared| {
+        let st = shared.borrow();
+        (st.copied.contains_key(uuid), !st.copy_runs() && st.copy_blocker().is_empty())
+    })
+    .unwrap_or_default()
+}
+
+/// Plays on this computer the recording the console plays: from its copy, or once it is copied.
+pub fn listen_here(ui: &AppWindow) {
+    let found = with_state(ui, |shared| {
+        let st = shared.borrow();
+        let path = st.view.player.path.as_ref()?;
+        let recording = st.view.recordings.iter().find(|r| r.path.as_ref() == Some(path))?;
+        let uuid = recording.uuid.clone()?;
+        Some((uuid, key_of(recording)))
+    })
+    .flatten();
+    let Some((uuid, key)) = found else { return };
+    if copy_state(ui, &uuid).0 {
+        listen_local(ui, &uuid);
+        return;
+    }
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.selected.clear();
+        st.selected.insert(key);
+        push_rows(ui, &st);
+    });
+    open_copy(ui);
+    start_copy(ui);
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.listen_after = st.copy_runs().then_some(uuid);
+    });
+}
+
+/// Opens the copy of a recording of the console on this computer and plays its sound.
+fn listen_local(ui: &AppWindow, uuid: &str) {
+    let found = with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        let dir = st.copied.get(uuid)?.clone();
+        if !st.locals.iter().any(|l| l.dir == dir) {
+            st.rescan();
+        }
+        let index = st.locals.iter().position(|l| l.dir == dir)?;
+        let local = &st.locals[index];
+        let main = local.main_tracks().into_iter().next()?;
+        let track = local.tracks.iter().position(|t| t.relative == main.relative)?;
+        Some((index as i32, track as i32))
+    })
+    .flatten();
+    let Some((index, track)) = found else { return };
+    ui.global::<RecordingsPage>().set_tab(1);
+    select_local(ui, index);
+    play_track(ui, track);
 }
 
 fn start_copy(ui: &AppWindow) {

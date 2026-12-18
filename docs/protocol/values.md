@@ -539,6 +539,7 @@ No property renames a recording on the console: neither the captures, the dumps 
 | `playerState` | 0 | stopped; the console writes it by itself, with the position back at 0, at the end of the file | confirmed | [AC]; capture, 18 Dec 2026 |
 | `playerState` | 2 | plays once a file is loaded; position is pushed every 50 ms. Written while paused, it resumes from the same position | confirmed | [AC]; capture, 18 Dec 2026 |
 | `playerState` | 1 | pauses while playing: the state reads 1 and the position stays (8.043 s after two seconds of pause) | confirmed | capture: 2, 1, 2 on the console's screen; written, capture 18 Dec 2026 (firmware 1.7.7) |
+| sound of the player | none | while `playerState` is 2, the recording's sound does not reach the computer over USB: a 90 s capture of the 20-channel USB input during playback held only the music of the computer on the Music fader and in the main mix, nothing of the recording. It goes to the console's own outputs (headphones plugged into the console, monitor speakers, Bluetooth) | confirmed | capture, 18 Dec 2026 (firmware 1.7.7) |
 | `playerState` | 3 | stored, no visible effect | likely | [AC] |
 | `playerProgress` | 0 to 1 | position; advances in step with the time | confirmed | [AC]; capture, 18 Dec 2026 (2.5 s per 2.5 s) |
 | `playerCurrentPositionTime` | seconds | position | confirmed | [AC]; capture, 18 Dec 2026 |

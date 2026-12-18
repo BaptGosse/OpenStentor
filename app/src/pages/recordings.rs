@@ -177,7 +177,7 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     page.set_room_used(destination.map_or(0.0, Volume::used_fraction));
     let list = recordings::recordings(tree);
     let player = recordings::player(tree);
-    show_player(&page, &list, &player);
+    show_player(ui, &page, &list, &player);
     let mut rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, &player)).collect();
     crate::pages::files::mark_rows(ui, &mut rows, &list);
     set_rows(page.get_recordings(), rows, |m| page.set_recordings(m));
@@ -194,10 +194,49 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     );
 }
 
+/// The console plays a recording, so its strip, and the line saying where the sound goes, are shown.
+pub fn strip_shown(player: &Player) -> bool {
+    player.path.is_some() && player.state != PlayerState::Stopped
+}
+
+/// What is offered to hear the recording the console plays on this computer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Listen {
+    Nothing,
+    /// Its copy is here: play it.
+    Copy,
+    /// No copy yet: copy it, then play it.
+    CopyThenPlay,
+}
+
+impl Listen {
+    /// `shown`: the strip is shown; `has_copy`: a copy is on this computer; `can_copy`: a copy can start now.
+    pub fn choose(shown: bool, has_copy: bool, can_copy: bool) -> Listen {
+        match (shown, has_copy, can_copy) {
+            (false, _, _) => Listen::Nothing,
+            (true, true, _) => Listen::Copy,
+            (true, false, true) => Listen::CopyThenPlay,
+            (true, false, false) => Listen::Nothing,
+        }
+    }
+
+    fn code(self) -> i32 {
+        match self {
+            Listen::Nothing => 0,
+            Listen::Copy => 1,
+            Listen::CopyThenPlay => 2,
+        }
+    }
+}
+
 /// What the page tells of the player: the recording it has loaded and where it stands.
-fn show_player(page: &RecordingsPage<'_>, list: &[Recording], player: &Player) {
+fn show_player(ui: &AppWindow, page: &RecordingsPage<'_>, list: &[Recording], player: &Player) {
     let loaded = list.iter().find(|r| r.path.is_some() && r.path == player.path);
-    let shown = player.path.is_some() && player.state != PlayerState::Stopped;
+    let shown = strip_shown(player);
+    let (has_copy, can_copy) = loaded
+        .and_then(|r| r.uuid.as_deref())
+        .map_or((false, false), |uuid| crate::pages::files::copy_state(ui, uuid));
+    page.set_player_listen(Listen::choose(shown, has_copy, can_copy).code());
     let duration = loaded.and_then(|r| r.duration_s);
     page.set_player_loaded(shown);
     page.set_player_playing(player.state == PlayerState::Playing);
@@ -410,6 +449,13 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
     let send = edit.clone();
     page.on_play_stopped(move || send(Box::new(recordings::player_stop_writes)));
+    let (weak, send) = (ui.as_weak(), edit.clone());
+    page.on_listen_here(move || {
+        if let Some(ui) = weak.upgrade() {
+            send(Box::new(recordings::player_stop_writes));
+            crate::pages::files::listen_here(&ui);
+        }
+    });
     let send = edit.clone();
     page.on_player_toggled(move || {
         send(Box::new(|tree| match recordings::player(tree).state {
@@ -478,6 +524,25 @@ mod tests {
         assert_eq!(date_text(Some(1_793_750_373_509), &TimeZone::UTC), "3 Nov 2026, 23:59");
         assert_eq!(date_text(None, &TimeZone::UTC), "");
         assert_eq!(date_text(Some(i64::MAX), &TimeZone::UTC), "");
+    }
+
+    #[test]
+    fn the_line_shows_while_the_console_plays() {
+        let player =
+            |path: Option<&str>, state| Player { path: path.map(Into::into), state, ..Player::default() };
+        assert!(strip_shown(&player(Some("/a"), PlayerState::Playing)));
+        assert!(strip_shown(&player(Some("/a"), PlayerState::Paused)));
+        assert!(!strip_shown(&player(Some("/a"), PlayerState::Stopped)));
+        assert!(!strip_shown(&player(None, PlayerState::Playing)));
+    }
+
+    #[test]
+    fn the_key_depends_on_the_copy() {
+        assert_eq!(Listen::choose(true, true, true), Listen::Copy);
+        assert_eq!(Listen::choose(true, true, false), Listen::Copy);
+        assert_eq!(Listen::choose(true, false, true), Listen::CopyThenPlay);
+        assert_eq!(Listen::choose(true, false, false), Listen::Nothing);
+        assert_eq!(Listen::choose(false, true, true), Listen::Nothing);
     }
 
     #[test]
