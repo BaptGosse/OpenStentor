@@ -30,3 +30,6 @@ results:
   - id: E13-36
     result: skipped
     note: "Half done: `midi devices` finds the port of the console (/dev/snd/midiC0D0); `midi monitor` with a pad sending a note was not run."
+  - id: E17-08
+    result: failed
+    note: "OpenStentor 0.4.1, 47 minutes after start: PSS 163 MB (72 MB its own, 89 MB shared libraries and fonts), 0.7 % of one core. The processor is fine; the memory is above the aim."

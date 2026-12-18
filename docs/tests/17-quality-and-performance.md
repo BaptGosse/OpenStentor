@@ -44,9 +44,10 @@ entry points on every `cargo test`, with a fixed seed so a failure repeats.
 ## Memory and processor
 
 Measured with `/proc/<pid>/smaps_rollup` (proportional set size, PSS) and the processor time of the process over
-30 seconds, the window open on the Console page.
+30 seconds, the window open on the Console page. In demo mode on a display without a graphics card, 0.6.0 used
+123 MB (52 MB of its own) and 32 % of one core on 18 December 2026: the simulated console moves its meters all
+the time and everything is drawn by the processor, so that is not an idle figure.
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E17-08 | hardware | OpenStentor 0.4.1 on Fedora 44 x86-64, a RØDECaster Pro II connected and silent, 47 minutes after start | under 100 MB, close to 0 % of a processor | 2026-12-18: PSS 163 MB (72 MB of it its own memory, 89 MB shared libraries and fonts), 0.7 % of one core: processor passed, memory above the aim |
-| E17-09 | demo | 0.6.0 in demo mode on a display without a graphics card (software drawing) | under 100 MB, close to 0 % of a processor | 2026-12-18: PSS 123 MB (52 MB its own), 32 % of one core: the simulated console moves its meters all the time and everything is drawn by the processor, so this is not an idle figure |
+| E17-08 | hardware | OpenStentor on Fedora x86-64, a RØDECaster Pro II connected and silent, the window open on the Console page for several minutes: PSS and processor time over 30 s | under 100 MB, close to 0 % of a processor | to run |
