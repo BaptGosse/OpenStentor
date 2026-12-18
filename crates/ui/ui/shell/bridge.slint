@@ -4,7 +4,7 @@ import { ChannelsPage, ChannelTab } from "../pages/channels.slint";
 import { RecordingsPage } from "../pages/recordings.slint";
 
 /// One channel of the bar: a meter, the whole name, its key and its mute. Selected on the
-/// Channels page, the cell takes a plate. Under 84 px the name goes to the tooltip.
+/// Channels page, the cell takes a plate. When the cells are under 84 px the names go to the tooltip.
 export component BridgeChannel inherits Touchable {
     in property <ChannelTab> channel;
     in property <Strip> strip;
@@ -13,7 +13,7 @@ export component BridgeChannel inherits Touchable {
     in property <bool> selected;
     callback mute-toggled();
     property <color> tint: root.channel.has-colour ? root.channel.colour : Theme.blank-key;
-    property <bool> named: root.width >= 84px;
+    in property <bool> named: true;
     property <bool> name-cut: root.named && name-probe.preferred-width > root.width - 26px;
     property <length> key-x: root.named ? 22px : 19px;
     property <length> key-width: root.named ? 30px : 27px;
@@ -159,10 +159,11 @@ export component Bridge inherits Rectangle {
 
     HorizontalLayout {
         padding-left: 4px;
-        HorizontalLayout {
+        channels := HorizontalLayout {
             horizontal-stretch: 1;
             accessible-role: tab-list;
             for channel[i] in ChannelsPage.tabs: BridgeChannel {
+                named: channels.width / max(1, ChannelsPage.tabs.length) >= 84px;
                 property <int> virtual-index: i - root.physical-strips.length;
                 channel: channel;
                 shortcut: "F" + (i + 1);
