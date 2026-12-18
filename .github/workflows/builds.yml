@@ -1276,6 +1276,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           PKG_CONFIG_ALLOW_CROSS: "1"
+          TARGET_CC: clang
         run: cargo check -j 1 --workspace --locked --target "$TARGET"
 
   checks:
