@@ -238,7 +238,7 @@ pub fn may_send_key(url: &str) -> bool {
     if lower.starts_with("https://") {
         return true;
     }
-    host_of_url(&lower).is_some_and(|host| is_local_host(&host))
+    lower.starts_with("http://") && host_of_url(&lower).is_some_and(|host| is_local_host(&host))
 }
 
 /// Reads the stations of the server at `base` with `key`. Blocks for some seconds: call it on a thread.

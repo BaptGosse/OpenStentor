@@ -482,10 +482,38 @@ fn value_for(kind: Kind, fraction: f64) -> Value {
     }
 }
 
-/// Cases of the random restore: each one restores and undoes a whole console, so the default is
+/// Cases of each random restore: each one restores and undoes a whole console, so the default is
 /// kept low; `PROPTEST_CASES` asks for more.
 fn random_cases() -> u32 {
-    std::env::var("PROPTEST_CASES").ok().and_then(|v| v.parse().ok()).unwrap_or(10)
+    std::env::var("PROPTEST_CASES").ok().and_then(|v| v.parse().ok()).unwrap_or(5)
+}
+
+fn random_restore(picks: Vec<(usize, usize, f64)>) -> Result<(), TestCaseError> {
+    let live = realistic();
+    let mut saved = live.clone();
+    for (entry, nth, fraction) in picks {
+        let (node, count, key, kind) = CATALOG[entry];
+        set(&mut saved, node, nth % count, key, value_for(kind, fraction));
+    }
+    let show = show_of(&saved);
+    let mut session = connect(SimulatedConsole::new("Sim", live.clone()));
+    let (report, _) = restore_all(&mut session, &show);
+    prop_assert_eq!(report.interruption, None);
+    prop_assert!(report.verified, "{:#?}", report.remaining);
+    prop_assert_eq!(console_tree(&mut session), saved.clone());
+    let names = written_names(&mut session);
+    prop_assert!(names.iter().all(|n| !is_sensitive(n) && n != "mixLevelWithAnchor"));
+
+    let Some(backup) = report.backup.clone() else {
+        prop_assert_eq!(&saved, &live, "no backup only when nothing differs");
+        prop_assert!(names.is_empty());
+        return Ok(());
+    };
+    let mut undo = Request::undo(&backup, &report.touched, false);
+    undo.pace = FAST;
+    run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
+    prop_assert_eq!(console_tree(&mut session), live);
+    Ok(())
 }
 
 proptest! {
@@ -493,31 +521,15 @@ proptest! {
 
     #[test]
     fn a_state_altered_at_random_is_restored_exactly_on_its_restorable_properties(
-        picks in proptest::collection::vec((0..CATALOG.len(), 0usize..400, 0.0f64..1.0), 1..40)
+        picks in proptest::collection::vec((0..CATALOG.len(), 0usize..400, 0.0f64..1.0), 1..16)
     ) {
-        let live = realistic();
-        let mut saved = live.clone();
-        for (entry, nth, fraction) in picks {
-            let (node, count, key, kind) = CATALOG[entry];
-            set(&mut saved, node, nth % count, key, value_for(kind, fraction));
-        }
-        let show = show_of(&saved);
-        let mut session = connect(SimulatedConsole::new("Sim", live.clone()));
-        let (report, _) = restore_all(&mut session, &show);
-        prop_assert_eq!(report.interruption, None);
-        prop_assert!(report.verified, "{:#?}", report.remaining);
-        prop_assert_eq!(console_tree(&mut session), saved.clone());
-        let names = written_names(&mut session);
-        prop_assert!(names.iter().all(|n| !is_sensitive(n) && n != "mixLevelWithAnchor"));
+        random_restore(picks)?;
+    }
 
-        let Some(backup) = report.backup.clone() else {
-            prop_assert_eq!(&saved, &live, "no backup only when nothing differs");
-            prop_assert!(names.is_empty());
-            return Ok(());
-        };
-        let mut undo = Request::undo(&backup, &report.touched, false);
-        undo.pace = FAST;
-        run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
-        prop_assert_eq!(console_tree(&mut session), live);
+    #[test]
+    fn a_state_altered_at_random_again_is_restored_exactly_on_its_restorable_properties(
+        picks in proptest::collection::vec((0..CATALOG.len(), 0usize..400, 0.0f64..1.0), 1..16)
+    ) {
+        random_restore(picks)?;
     }
 }

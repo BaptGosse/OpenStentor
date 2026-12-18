@@ -1309,32 +1309,31 @@ fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
         crate::pages::recordings::wavecache::peaks(cache.as_deref(), &files, OVERVIEW_COLUMNS)
             .map(|w| (path.clone(), w))
     };
-    let apply = move |ui: AppWindow, result: std::io::Result<(PathBuf, audio::Waveform)>| {
-        with_state(&ui, |shared| {
-            let mut st = shared.borrow_mut();
-            match result {
-                Ok((path, w)) if st.wave_path.as_ref() == Some(&path) => {
-                    let page = ui.global::<RecordingsPage>();
-                    page.set_wave_path(bars::path(&w).into());
-                    page.set_wave_columns(bars::WIDTH);
-                    st.wave_cache.insert(path, w);
-                    st.wave_state = Wave::Ready;
-                }
-                Ok((path, w)) => {
-                    st.wave_cache.insert(path, w);
-                }
-                Err(_) => st.wave_state = Wave::Failed,
+    fn apply(ui: &AppWindow, st: &mut State, result: std::io::Result<(PathBuf, audio::Waveform)>) {
+        match result {
+            Ok((path, w)) if st.wave_path.as_ref() == Some(&path) => {
+                let page = ui.global::<RecordingsPage>();
+                page.set_wave_path(bars::path(&w).into());
+                page.set_wave_columns(bars::WIDTH);
+                st.wave_cache.insert(path, w);
+                st.wave_state = Wave::Ready;
             }
-            push_local(&ui, &st);
-        });
-    };
+            Ok((path, w)) => {
+                st.wave_cache.insert(path, w);
+            }
+            Err(_) => st.wave_state = Wave::Failed,
+        }
+        push_local(ui, st);
+    }
     if st.env.background {
         std::thread::spawn(move || {
             let result = read();
-            let _ = weak.upgrade_in_event_loop(move |ui| apply(ui, result));
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                with_state(&ui, |shared| apply(&ui, &mut shared.borrow_mut(), result));
+            });
         });
     } else if let Some(ui) = weak.upgrade() {
-        apply(ui, read());
+        apply(&ui, st, read());
     }
 }
 

@@ -627,8 +627,8 @@ fn window_size(text: &str) -> Result<(u32, u32), String> {
 
 fn parse_level(text: &str) -> Result<f32, clap::Error> {
     let text = text.trim();
-    let (number, scale) = text.strip_suffix('%').map_or((text, 1.0), |n| (n, 0.01));
-    number.trim().parse::<f32>().ok().filter(|n| n.is_finite()).map(|n| n * scale).ok_or_else(|| {
+    let (number, divisor) = text.strip_suffix('%').map_or((text, 1.0), |n| (n, 100.0));
+    number.trim().parse::<f32>().ok().filter(|n| n.is_finite()).map(|n| n / divisor).ok_or_else(|| {
         usage_error(format!("\"{text}\" is not a level; use 0 to 1 or a percentage such as 80%"))
     })
 }

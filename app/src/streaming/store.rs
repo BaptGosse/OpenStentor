@@ -283,11 +283,11 @@ mod tests {
         assert_eq!(s.put(Destination::default()), "d2");
         s.remove("d1");
         assert_eq!(s.put(Destination::default()), "d1");
-        let mut changed = s.destinations[0].clone();
+        let mut changed = s.destinations.iter().find(|d| d.id == "d1").cloned().expect("d1");
         changed.name = "New".into();
         assert_eq!(s.put(changed), "d1");
         assert_eq!(s.destinations.len(), 2);
-        assert_eq!(s.destinations[0].name, "New");
+        assert_eq!(s.destinations.iter().find(|d| d.id == "d1").map(|d| d.name.as_str()), Some("New"));
     }
 
     #[test]

@@ -143,12 +143,9 @@ fn the_record_button_drives_the_console() {
     assert!(enabled(&ui, "Start recording"));
     control(&ui, "Start recording").invoke_accessible_default_action();
     let sent = std::mem::take(&mut backend.borrow_mut().transport_mut().received);
-    let press = |v: i32| Change::PropertyChanged {
-        path: vec![2],
-        name: "recButtonPressed".into(),
-        value: Value::Int(v),
-    };
-    assert_eq!(sent, vec![press(1), press(0)]);
+    let request =
+        Change::PropertyChanged { path: vec![3], name: "requestRecordState".into(), value: Value::Int(2) };
+    assert_eq!(sent, vec![request]);
 
     refresh(&ui, &backend);
     assert!(page.get_recording() && ui.get_recording());

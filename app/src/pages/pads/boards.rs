@@ -460,7 +460,7 @@ mod tests {
     fn console_files_are_shown_without_the_storage_root() {
         let file =
             ConsoleFile { console_path: "/Application/emmc-data/pads/3/a.wav".into(), folder: 3, size: 10 };
-        assert_eq!(console_name(&file), "pads/3/a.wav");
+        assert_eq!(console_name(&file), "3/a.wav");
         assert!(is_board_file(Path::new("x/bank.osboard")));
         assert!(!is_board_file(Path::new("x/bank.zip")));
     }

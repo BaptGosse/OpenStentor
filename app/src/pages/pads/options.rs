@@ -595,6 +595,23 @@ pub fn needs_test(key: &str) -> bool {
     matches!(key, "reverb.size" | "robot.voice")
 }
 
+/// The write of a knob shown as a whole percent: nothing when the stored value already shows as
+/// `percent`, so that writing back what a row shows never moves the console's finer value.
+fn percent_write(
+    tree: &Node,
+    index: i32,
+    percent: f64,
+    current: impl Fn(&EffectsOptions) -> f64,
+    edit: impl Fn(f64) -> EffectsEdit,
+) -> Vec<Change> {
+    if let Some(PadOptions::Effects(e)) = options::options(tree, index)
+        && (current(&e) * 100.0).round() == percent.round()
+    {
+        return Vec::new();
+    }
+    options::effects_writes(tree, index, &edit(fraction(percent))).unwrap_or_default()
+}
+
 /// The writes that give the setting `key` of pad `index` the value `value`; nothing for a key or a
 /// pad that does not fit.
 pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change> {
@@ -614,13 +631,21 @@ pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change>
         }
         "fx.mode" => options::effect_target_writes(&pad, None, Some(trigger_mode(value))).unwrap_or_default(),
         "reverb.on" => fx(EffectsEdit { reverb_on: Some(on(value)), ..d }),
-        "reverb.mix" => fx(EffectsEdit { reverb_mix: Some(fraction(value)), ..d }),
+        "reverb.mix" => {
+            percent_write(tree, index, value, |e| e.reverb.mix, |v| EffectsEdit { reverb_mix: Some(v), ..d })
+        }
         "reverb.low" => fx(EffectsEdit { reverb_low_cut: Some(value), ..d }),
         "reverb.high" => fx(EffectsEdit { reverb_high_cut: Some(value), ..d }),
         "echo.on" => fx(EffectsEdit { echo_on: Some(on(value)), ..d }),
-        "echo.mix" => fx(EffectsEdit { echo_mix: Some(fraction(value)), ..d }),
-        "echo.decay" => fx(EffectsEdit { echo_decay: Some(fraction(value)), ..d }),
-        "echo.delay" => fx(EffectsEdit { echo_delay: Some(fraction(value)), ..d }),
+        "echo.mix" => {
+            percent_write(tree, index, value, |e| e.echo.mix, |v| EffectsEdit { echo_mix: Some(v), ..d })
+        }
+        "echo.decay" => {
+            percent_write(tree, index, value, |e| e.echo.decay, |v| EffectsEdit { echo_decay: Some(v), ..d })
+        }
+        "echo.delay" => {
+            percent_write(tree, index, value, |e| e.echo.delay, |v| EffectsEdit { echo_delay: Some(v), ..d })
+        }
         "echo.low" => fx(EffectsEdit { echo_low_cut: Some(value), ..d }),
         "echo.high" => fx(EffectsEdit { echo_high_cut: Some(value), ..d }),
         "pitch.on" => fx(EffectsEdit { pitch_shift_on: Some(on(value)), ..d }),

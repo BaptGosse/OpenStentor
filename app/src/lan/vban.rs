@@ -227,7 +227,10 @@ pub fn unpack(format: Format, bytes: &[u8], out: &mut Vec<f32>) {
             Format::I24 => (i32::from_le_bytes([0, c[0], c[1], c[2]]) >> 8) as f32 / 8_388_608.0,
             Format::I32 => (f64::from(i32::from_le_bytes([c[0], c[1], c[2], c[3]])) / 2_147_483_648.0) as f32,
             Format::F32 => f32::from_le_bytes([c[0], c[1], c[2], c[3]]),
-            Format::F64 => f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]) as f32,
+            Format::F64 => {
+                let wide = f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]);
+                if wide.is_finite() { wide.clamp(-1.0, 1.0) as f32 } else { 0.0 }
+            }
         }));
     }
 }
@@ -341,7 +344,7 @@ mod tests {
         packet.extend([0x03, 0x01, 0x01, 0x01]);
         packet.extend(b"Mic\0\0\0\0\0\0\0\0\0\0\0\0\0");
         packet.extend(7u32.to_le_bytes());
-        packet.extend([0x00, 0x40, 0x00, 0xC0, 0x01, 0x80, 0x02, 0x00]);
+        packet.extend([0x00, 0x40, 0x00, 0xC0, 0x01, 0x00, 0x00, 0x80]);
         let (h, data) = Header::decode(&packet).expect("decoded");
         assert_eq!(
             (h.rate(), h.samples, h.channels, h.format, h.counter),

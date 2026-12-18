@@ -487,6 +487,9 @@ impl Session {
                     seen_bytes += r.total;
                     seen_seconds += r.plan.duration_s;
                 }
+                RowState::Waiting | RowState::Copying | RowState::Verifying if r.total == 0 => {
+                    unknown_seconds += r.plan.duration_s;
+                }
                 RowState::Waiting => unknown_seconds += r.plan.duration_s,
                 RowState::Copying | RowState::Verifying => {
                     seen_bytes += r.total;
@@ -683,7 +686,7 @@ mod tests {
         assert_eq!(left_text(3), "A few seconds left");
         assert_eq!(left_text(42), "About 45 s left");
         assert_eq!(left_text(125), "About 3 min left");
-        assert_eq!(left_text(7300), "About 2 h 03 min left");
+        assert_eq!(left_text(7300), "About 2 h 02 min left");
         assert_eq!(speed_text(38_000_000.0), "38.0 MB/s");
     }
 

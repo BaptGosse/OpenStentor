@@ -268,8 +268,10 @@ mod tests {
     fn the_tray_fills_the_free_pads_that_follow() {
         let t = tree();
         let waiting: Vec<PathBuf> = (0..20).map(|i| PathBuf::from(format!("/s/{i}.wav"))).collect();
-        let Ok(Some(Plan::Send { sends, from_tray })) = on_pad(&t, &Payload::Tray, 0, false, &waiting) else {
-            panic!("a plan");
+        let target = (0..64).find(|i| is_free(&t, *i)).expect("a free pad");
+        let planned = on_pad(&t, &Payload::Tray, target, false, &waiting);
+        let Ok(Some(Plan::Send { sends, from_tray })) = planned else {
+            panic!("a plan, got {planned:?}");
         };
         assert!(from_tray && sends.len() <= 8);
         assert!(sends.windows(2).all(|w| w[0].0 < w[1].0));
