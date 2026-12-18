@@ -6,6 +6,8 @@
 //! formatting and the transfer modes are deliberately absent (the guard refuses them without a
 //! permit).
 
+use std::time::Instant;
+
 use openstentor_i18n::tr_noop;
 use openstentor_protocol::{Change, Node, Value};
 
@@ -291,6 +293,98 @@ pub fn is_recording(tree: &Node) -> bool {
     recorder(tree).state.is_running()
 }
 
+/// Counts the time of a recording, which the console does not push while it records
+/// (`recordTimeMs` stays at 0).
+///
+/// Tell it each recorder state seen, with the current `Instant`. It starts at 0 when a recording
+/// begins, counts while recording, freezes while paused and resumes, and goes back to 0 when the
+/// recorder stops or has no storage. A `recordTimeMs` larger than the count wins. A recording that
+/// began before the application connected has an unknown start: the console's value is taken when
+/// it is not 0, else the count starts from the moment the recording was first seen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RecorderClock {
+    phase: ClockPhase,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ClockPhase {
+    #[default]
+    Stopped,
+    Counting {
+        since: Instant,
+        base_ms: i64,
+    },
+    Paused {
+        at_ms: i64,
+    },
+}
+
+impl RecorderClock {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn count(since: Instant, base_ms: i64, now: Instant) -> i64 {
+        let passed = now.saturating_duration_since(since).as_millis();
+        base_ms.saturating_add(i64::try_from(passed).unwrap_or(i64::MAX))
+    }
+
+    /// Takes the state and `recordTimeMs` just seen; gives the elapsed milliseconds.
+    pub fn observe(&mut self, state: RecorderState, console_ms: i64, now: Instant) -> i64 {
+        let console_ms = console_ms.max(0);
+        match state {
+            RecorderState::Recording => {
+                let (since, base_ms) = match self.phase {
+                    ClockPhase::Stopped => (now, console_ms),
+                    ClockPhase::Paused { at_ms } => (now, at_ms.max(console_ms)),
+                    ClockPhase::Counting { since, base_ms } => {
+                        let counted = Self::count(since, base_ms, now);
+                        if console_ms > counted { (now, console_ms) } else { (since, base_ms) }
+                    }
+                };
+                self.phase = ClockPhase::Counting { since, base_ms };
+                Self::count(since, base_ms, now)
+            }
+            RecorderState::Paused => {
+                let at_ms = match self.phase {
+                    ClockPhase::Stopped => console_ms,
+                    ClockPhase::Paused { at_ms } => at_ms.max(console_ms),
+                    ClockPhase::Counting { since, base_ms } => {
+                        Self::count(since, base_ms, now).max(console_ms)
+                    }
+                };
+                self.phase = ClockPhase::Paused { at_ms };
+                at_ms
+            }
+            _ => {
+                self.phase = ClockPhase::Stopped;
+                0
+            }
+        }
+    }
+
+    /// [`RecorderClock::observe`] on the state and the time read from the console's tree.
+    pub fn observe_tree(&mut self, tree: &Node, now: Instant) -> i64 {
+        let rec = tree.find("RECORDER").map(|(_, n)| n);
+        let state = int(rec, "recordState").map(RecorderState::from_code).unwrap_or_default();
+        self.observe(state, int(rec, "recordTimeMs").unwrap_or(0), now)
+    }
+
+    /// Whether the clock is counting, that is, a recording runs and is not paused.
+    pub fn is_counting(&self) -> bool {
+        matches!(self.phase, ClockPhase::Counting { .. })
+    }
+}
+
+/// Writes the counted time into a copy of the console's tree, so that everything that reads
+/// `recordTimeMs` through [`recorder`] shows it. Nothing is added when there is no recorder.
+pub fn stamp_elapsed(tree: &mut Node, elapsed_ms: i64) {
+    let Some((path, _)) = tree.find("RECORDER") else { return };
+    if let Some(node) = tree.at_mut(&path) {
+        node.set("recordTimeMs", Value::Int(i32::try_from(elapsed_ms).unwrap_or(i32::MAX)));
+    }
+}
+
 coded_enum! {
     /// `requestRecordState`: what the host asks of the recorder. The console puts it back to
     /// [`RecordRequest::Idle`] within 5 ms.
@@ -572,6 +666,7 @@ pub fn marker_write(tree: &Node) -> Option<Change> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     const SD: &str = "128171769856|128151715840|1|1|1";
     const CONTENT: &str = "Recording 1|00000000000000000000000000000001|/Application/sd-card-mount/RODECaster/1 - 4 Nov 2026/Stereo Mix.wav||1793750373509|7.44333|1|1|0|0|0|1|1|0";
@@ -769,6 +864,94 @@ mod tests {
         assert_eq!(recorder(&tree(3)).state, RecorderState::Unavailable);
         assert_eq!(recorder(&Node::new("Rodecaster")), Recorder::default());
         assert_eq!(recorder(&Node::new("Rodecaster")).state, RecorderState::Unknown(-1));
+    }
+
+    #[test]
+    fn clock_counts_from_the_start_of_a_recording() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        assert_eq!(clock.observe(RecorderState::Idle, 0, at(0)), 0);
+        assert!(!clock.is_counting());
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(1)), 0);
+        assert!(clock.is_counting());
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(3)), 2_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(7)), 6_000);
+    }
+
+    #[test]
+    fn clock_freezes_when_paused_and_resumes() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        clock.observe(RecorderState::Recording, 0, at(0));
+        assert_eq!(clock.observe(RecorderState::Paused, 0, at(4)), 4_000);
+        assert!(!clock.is_counting());
+        assert_eq!(clock.observe(RecorderState::Paused, 0, at(9)), 4_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(10)), 4_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(13)), 7_000);
+    }
+
+    #[test]
+    fn clock_resets_when_the_recording_ends_and_restarts() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        clock.observe(RecorderState::Recording, 0, at(0));
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(5)), 5_000);
+        assert_eq!(clock.observe(RecorderState::Idle, 0, at(6)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(20)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(22)), 2_000);
+        assert_eq!(clock.observe(RecorderState::Unavailable, 0, at(23)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(24)), 0);
+        assert_eq!(clock.observe(RecorderState::Unknown(-1), 0, at(25)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(26)), 0);
+        clock.observe(RecorderState::Paused, 0, at(28));
+        assert_eq!(clock.observe(RecorderState::Idle, 0, at(29)), 0);
+        assert_eq!(clock.observe(RecorderState::Paused, 0, at(30)), 0);
+    }
+
+    #[test]
+    fn clock_joins_a_recording_already_running() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut known = RecorderClock::new();
+        assert_eq!(known.observe(RecorderState::Recording, 90_000, at(0)), 90_000);
+        assert_eq!(known.observe(RecorderState::Recording, 90_000, at(2)), 92_000);
+        let mut unknown = RecorderClock::new();
+        assert_eq!(unknown.observe(RecorderState::Recording, 0, at(0)), 0);
+        assert_eq!(unknown.observe(RecorderState::Recording, 0, at(5)), 5_000);
+        let mut paused = RecorderClock::new();
+        assert_eq!(paused.observe(RecorderState::Paused, 30_000, at(0)), 30_000);
+        assert_eq!(paused.observe(RecorderState::Recording, 0, at(1)), 30_000);
+        assert_eq!(paused.observe(RecorderState::Recording, 0, at(3)), 32_000);
+    }
+
+    #[test]
+    fn clock_takes_the_console_value_when_larger() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        clock.observe(RecorderState::Recording, 0, at(0));
+        assert_eq!(clock.observe(RecorderState::Recording, 10_000, at(2)), 10_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 10_000, at(4)), 12_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 3_000, at(5)), 13_000);
+        assert_eq!(clock.observe(RecorderState::Recording, -5, at(6)), 14_000);
+    }
+
+    #[test]
+    fn clock_reads_the_tree_and_stamps_it() {
+        let t0 = Instant::now();
+        let mut running = tree(2);
+        let mut clock = RecorderClock::new();
+        assert_eq!(clock.observe_tree(&running, t0), 0);
+        let ms = clock.observe_tree(&running, t0 + Duration::from_secs(3));
+        assert_eq!(ms, 3_000);
+        stamp_elapsed(&mut running, ms);
+        assert_eq!(recorder(&running).elapsed_ms, 3_000);
+        let mut bare = Node::new("Rodecaster");
+        stamp_elapsed(&mut bare, 5);
+        assert_eq!(bare, Node::new("Rodecaster"));
     }
 
     #[test]

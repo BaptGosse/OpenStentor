@@ -1,11 +1,12 @@
 use openstentor_i18n::tr;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use openstentor_device::guard::Refusal;
 use openstentor_device::reconnect::{Patience, Watchdog};
+use openstentor_device::recordings::{RecorderClock, stamp_elapsed};
 use openstentor_device::restore::execute::resync;
 use openstentor_device::{
     Capabilities, Capability, Event, ExportOptions, Health, Session, SessionError, Show, Transport, controls,
@@ -36,6 +37,8 @@ pub struct Backend<T: Transport> {
     /// The edit that waits for an answer of the console, and those that come after it.
     held: Option<Held>,
     later: VecDeque<Later>,
+    /// Counts the recording time, which the console never pushes.
+    clock: Mutex<RecorderClock>,
 }
 
 /// An edit that takes its turn: its writes are made from the state that the one before it left.
@@ -77,6 +80,7 @@ impl<T: Transport> Backend<T> {
             asked: None,
             held: None,
             later: VecDeque::new(),
+            clock: Mutex::default(),
         })
     }
 
@@ -392,8 +396,26 @@ impl<T: Transport> Backend<T> {
             strips: tree.map(|t| self.strips(t)).unwrap_or_default(),
             bank: tree.map(|t| view::pads(t).0).unwrap_or(0),
             pads: tree.map(|t| view::pads(t).1).unwrap_or_default(),
-            tree: tree.map(|t| std::sync::Arc::new(t.clone())),
+            tree: tree.map(|t| {
+                let mut tree = t.clone();
+                let elapsed = self.clock().observe_tree(&tree, Instant::now());
+                stamp_elapsed(&mut tree, elapsed);
+                Arc::new(tree)
+            }),
         }
+    }
+
+    fn clock(&self) -> std::sync::MutexGuard<'_, RecorderClock> {
+        self.clock.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The whole second the recording has reached while the clock counts, `None` otherwise: when it
+    /// changes, the screen and the API have a new time to show.
+    pub fn recording_second(&self) -> Option<i64> {
+        let tree = self.session.tree()?;
+        let mut clock = self.clock();
+        let ms = clock.observe_tree(tree, Instant::now());
+        clock.is_counting().then_some(ms / 1000)
     }
 
     fn strips(&self, tree: &Node) -> Vec<view::StripState> {

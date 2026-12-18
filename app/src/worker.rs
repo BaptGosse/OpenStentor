@@ -567,6 +567,7 @@ fn serve_loop<T: Transport>(
     notify(Update::Shows(ShowsEvent::Backup(backup)));
     let mut dirty = false;
     let mut last = Instant::now();
+    let mut second = None;
     loop {
         match backend.pump(Duration::from_millis(10)) {
             Ok(changed) => dirty |= changed,
@@ -579,6 +580,11 @@ fn serve_loop<T: Transport>(
         }
         tick(backend);
         transfers.observe(backend, notify);
+        let counted = backend.recording_second();
+        if counted != second {
+            dirty |= counted.is_some();
+            second = counted;
+        }
         if dirty && last.elapsed() >= FRAME {
             notify(Update::State(backend.state()));
             dirty = false;

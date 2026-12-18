@@ -460,7 +460,7 @@ restarted a Pro II three times out of three for [AC], so leave it alone.
 | `requestRecordState` | 3 | idle: the console puts it back within 5 ms | confirmed | [MCP] |
 | `requestRecordState` | 255 | idle value before any request | confirmed | dump |
 | `requestDropMarker` | 1 | drops a marker | likely | [CM] writes 1.0; stored as an integer in the dump |
-| `recordTimeMs` | integer, ms | elapsed time, not pushed while recording | confirmed | [MCP] |
+| `recordTimeMs` | integer, ms | elapsed time, not pushed while recording (stays 0 on firmware 1.7.7); the application counts the time itself from the record state, and uses this value only when it is larger | confirmed | [MCP] |
 | `recordBytesPerSecond` | bytes/s | data rate of the next recording | likely | dump: 384000 |
 | `lastRecordingID` | integer | goes up at each start | confirmed | [MCP] |
 | `systemRecButtonSetting` | 0 | a short press pauses, a long press stops | confirmed | [AC] |
