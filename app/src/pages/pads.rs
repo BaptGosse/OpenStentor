@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use openstentor_device::controls::{Button, press_writes};
+use openstentor_device::controls::{Button, hold_writes, press_writes};
 use openstentor_device::pads::ops::PadOperation;
 use openstentor_device::pads::{self, CALL_ME, Envelope, NewPad, Pad, PadColour, PadType, PlayMode};
 use openstentor_protocol::{Change, Node};
@@ -98,6 +98,7 @@ pub fn info(index: i32, pad: Option<&Pad>) -> PadInfo {
         present: true,
         name: p.name.as_str().into(),
         word: longest_word(&p.name).into(),
+        hold: crate::view::is_hold(p),
         kind: p.kind.raw(),
         colour: pad_colour(p.colour),
         colour_index: p.colour,
@@ -411,6 +412,14 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             && valid(&weak, index as i32)
         {
             e(Box::new(move |tree| press_writes(tree, Button::Pad(index))));
+        }
+    });
+    let (weak, e) = (ui.as_weak(), edit.clone());
+    page.on_held(move |index, down| {
+        if let Ok(index) = usize::try_from(index)
+            && valid(&weak, index as i32)
+        {
+            e(Box::new(move |tree| hold_writes(tree, Button::Pad(index), down)));
         }
     });
     let e = edit.clone();

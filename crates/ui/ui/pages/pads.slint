@@ -20,6 +20,7 @@ export component PadsView inherits Rectangle {
     property <int> confirm-bank: floor(max(0, PadsPage.confirm-index) / PadsPage.pads-per-bank);
     property <int> column-height: PadsPage.pads-per-bank / 2;
     property <int> menu-pad: -1;
+    property <int> key-holding: -1;
     property <PadInfo> menu-info: PadsPage.pads[max(0, root.menu-pad)];
     property <int> free-slots: PadsPage.pads-per-bank - PadsPage.bank-overviews[PadsPage.bank].used;
     property <bool> colour-open: false;
@@ -93,6 +94,20 @@ export component PadsView inherits Rectangle {
 
     keys := FocusScope {
         focus-on-click: false;
+        key-released(event) => {
+            if event.text == Key.Return && root.key-holding >= 0 {
+                PadsPage.held(root.key-holding, false);
+                root.key-holding = -1;
+                return accept;
+            }
+            reject
+        }
+        focus-changed-event => {
+            if !self.has-focus && root.key-holding >= 0 {
+                PadsPage.held(root.key-holding, false);
+                root.key-holding = -1;
+            }
+        }
         key-pressed(event) => {
             let slot = PadsPage.selected-slot;
             if event.text == Key.Escape && root.colour-open {
@@ -140,7 +155,12 @@ export component PadsView inherits Rectangle {
             }
             if event.text == Key.Return && slot >= 0 {
                 if !event.repeat {
-                    PadsPage.press(root.slot-index(slot));
+                    if PadsPage.pads[root.slot-index(slot)].hold {
+                        root.key-holding = root.slot-index(slot);
+                        PadsPage.held(root.key-holding, true);
+                    } else {
+                        PadsPage.press(root.slot-index(slot));
+                    }
                 }
                 return accept;
             }
@@ -182,10 +202,11 @@ export component PadsView inherits Rectangle {
                         available-height: root.room-height - root.top - root.bottom - (root.has-waiting ? root.tray + Theme.s3 : 0px);
                         chosen(slot) => {
                             root.select(slot);
-                            if PadsPage.pads[root.slot-index(slot)].present {
+                            if PadsPage.pads[root.slot-index(slot)].present && !PadsPage.pads[root.slot-index(slot)].hold {
                                 PadsPage.press(root.slot-index(slot));
                             }
                         }
+                        held(index, down) => { PadsPage.held(index, down); }
                         context(index, x, y) => { root.open-menu(index, x, y); }
                         bank-chosen(bank) => {
                             PadsPage.bank = bank;

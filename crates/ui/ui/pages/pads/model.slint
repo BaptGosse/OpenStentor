@@ -6,6 +6,8 @@ export struct PadInfo {
     name: string,
     /// Longest word of the name, to make the name smaller rather than cut a word.
     word: string,
+    /// Acts only while pressed: a sound in hold mode, a momentary effect or mixer action.
+    hold: bool,
     kind: int,
     colour: color,
     colour-index: int,
@@ -240,6 +242,8 @@ export global PadsPage {
 
     callback select-bank(int);
     callback press(int);
+    /// A pad that acts only while pressed went down or up.
+    callback held(int, bool);
     callback rename(int, string);
     callback set-colour(int, int);
     callback set-play-mode(int, int);

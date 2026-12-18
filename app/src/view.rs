@@ -95,12 +95,14 @@ pub fn pads_of_bank(tree: &Node, bank: usize) -> Vec<PadState> {
         .collect()
 }
 
-/// Whether the pad plays only while its key is down. `padEffectTriggerMode` 0 is momentary.
-fn is_hold(pad: &openstentor_device::pads::Pad) -> bool {
+/// Whether the pad plays only while its key is down: `padEffectTriggerMode` and `padMixerTriggerMode` 0
+/// are momentary.
+pub fn is_hold(pad: &openstentor_device::pads::Pad) -> bool {
     use openstentor_device::pads::{PadType, PlayMode};
     match pad.kind {
         PadType::Sound => pad.play_mode == PlayMode::Hold,
         PadType::Effect => pad.effect_trigger_mode == 0,
+        PadType::Mixer => pad.mixer.trigger_mode == 0,
         _ => false,
     }
 }
@@ -182,6 +184,25 @@ pub fn show_name(tree: &Node) -> String {
 mod tests {
     use super::*;
     use openstentor_device::SimulatedConsole;
+
+    #[test]
+    fn a_mixer_pad_in_momentary_mode_acts_only_while_held() {
+        use openstentor_device::pads::{PadType, pads};
+        let tree = SimulatedConsole::sample().tree.expect("sample tree");
+        let Some(mut pad) = pads(&tree).into_iter().find(|p| p.kind == PadType::Mixer) else {
+            let mut pad = pads(&tree).into_iter().next().expect("a pad");
+            pad.kind = PadType::Mixer;
+            pad.mixer.trigger_mode = 0;
+            assert!(is_hold(&pad));
+            pad.mixer.trigger_mode = 1;
+            assert!(!is_hold(&pad));
+            return;
+        };
+        pad.mixer.trigger_mode = 0;
+        assert!(is_hold(&pad), "momentary");
+        pad.mixer.trigger_mode = 1;
+        assert!(!is_hold(&pad), "latching");
+    }
 
     #[test]
     fn colours() {
