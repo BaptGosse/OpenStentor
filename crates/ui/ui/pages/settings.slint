@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, Dialog, ScrollArea } from "../components.slint";
+import { Theme, Ui, Button, Dialog, ScrollArea, IconButton, Icons, ExtraIcons } from "../components.slint";
 import { SettingsPage, PrefsPage, UpdatePage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow, ShortcutRow } from "settings/state.slint";
 import { NavRow, GroupHeader, SectionPicker, SettingsSearch, HitRow } from "settings/parts.slint";
 import { ScreenSection, BehaviourSection, StorageSection, NetworkSection, WirelessSection, CallsSection, SyncSection, FirmwareSection } from "settings/console.slint";
@@ -290,94 +290,142 @@ export component SettingsView inherits Rectangle {
         }
     }
 
-    VerticalLayout {
-        padding-left: Ui.compact ? 20px : 28px;
-        padding-right: Ui.compact ? 20px : 32px;
-        padding-top: Ui.compact ? 20px : 28px;
-        spacing: Ui.compact ? Theme.s4 : Theme.s8;
-        search := SettingsSearch {
-            text <=> SettingsPage.query;
-            edited(t) => {
-                SettingsPage.query-changed(t);
-            }
-            accepted => {
-                if SettingsPage.hits.length > 0 {
-                    root.choose(SettingsPage.hits[0]);
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.modifiers.control && (event.text == "z" || event.text == "Z") {
+                if event.modifiers.shift {
+                    SettingsPage.redo();
+                } else {
+                    SettingsPage.undo();
                 }
+                return accept;
             }
-            down => {
-                root.hits-serial += 1;
+            if event.modifiers.control && (event.text == "y" || event.text == "Y") {
+                SettingsPage.redo();
+                return accept;
             }
+            reject
         }
 
-        if root.searching && SettingsPage.hits.length == 0: VerticalLayout {
-            alignment: start;
-            spacing: Theme.s2;
-            padding-left: Theme.s3;
-            Text {
-                text: @tr("No setting found");
-                color: Theme.legend;
-                font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
-                font-weight: Theme.heavy;
-                accessible-live-region: AccessibleLiveness.polite;
-            }
-
-            Text {
-                text: @tr("Nothing matches “{}”. Try another word, such as night, phone or obs.", SettingsPage.query);
-                color: Theme.legend-soft;
-                font-size: Theme.text-strong;
-                wrap: word-wrap;
-            }
-        }
-        if root.searching && SettingsPage.hits.length > 0: HitList {
-            hits: SettingsPage.hits;
-            serial: root.hits-serial;
-            chosen(hit) => {
-                root.choose(hit);
-            }
-            leave => {
-                search.focus-field();
-            }
-        }
-        if !root.searching && !Ui.compact: HorizontalLayout {
-            spacing: Theme.s8;
-            SettingsList {
-                width: 272px;
-                shown: root.shown;
-                go(i) => {
-                    root.go(i);
+        VerticalLayout {
+            padding-left: Ui.compact ? 20px : 28px;
+            padding-right: Ui.compact ? 20px : 32px;
+            padding-top: Ui.compact ? 20px : 28px;
+            spacing: Ui.compact ? Theme.s4 : Theme.s8;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                search := SettingsSearch {
+                    horizontal-stretch: 1;
+                    text <=> SettingsPage.query;
+                    edited(t) => {
+                        SettingsPage.query-changed(t);
+                    }
+                    accepted => {
+                        if SettingsPage.hits.length > 0 {
+                            root.choose(SettingsPage.hits[0]);
+                        }
+                    }
+                    down => {
+                        root.hits-serial += 1;
+                    }
                 }
-            }
 
-            SectionPane {
-                shown: root.shown;
-                section-name: root.names[root.shown];
-                go(i) => {
-                    root.go(i);
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.undo;
+                        label: SettingsPage.can-undo ? SettingsPage.undo-text : @tr("Nothing to undo");
+                        enabled: SettingsPage.can-undo;
+                        clicked => {
+                            SettingsPage.undo();
+                        }
+                    }
                 }
-            }
-        }
-        if !root.searching && Ui.compact: VerticalLayout {
-            spacing: Theme.s3;
-            SectionPicker {
-                text: root.names[root.shown];
-                open: root.list-open;
-                clicked => {
-                    root.list-open = !root.list-open;
+
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: ExtraIcons.redo;
+                        label: SettingsPage.can-redo ? SettingsPage.redo-text : @tr("Nothing to redo");
+                        enabled: SettingsPage.can-redo;
+                        clicked => {
+                            SettingsPage.redo();
+                        }
+                    }
                 }
             }
 
-            if root.list-open: SettingsList {
-                shown: root.shown;
-                go(i) => {
-                    root.go(i);
+            if root.searching && SettingsPage.hits.length == 0: VerticalLayout {
+                alignment: start;
+                spacing: Theme.s2;
+                padding-left: Theme.s3;
+                Text {
+                    text: @tr("No setting found");
+                    color: Theme.legend;
+                    font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+                    font-weight: Theme.heavy;
+                    accessible-live-region: AccessibleLiveness.polite;
+                }
+
+                Text {
+                    text: @tr("Nothing matches “{}”. Try another word, such as night, phone or obs.", SettingsPage.query);
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-strong;
+                    wrap: word-wrap;
                 }
             }
-            if !root.list-open: SectionPane {
-                shown: root.shown;
-                section-name: root.names[root.shown];
-                go(i) => {
-                    root.go(i);
+            if root.searching && SettingsPage.hits.length > 0: HitList {
+                hits: SettingsPage.hits;
+                serial: root.hits-serial;
+                chosen(hit) => {
+                    root.choose(hit);
+                }
+                leave => {
+                    search.focus-field();
+                }
+            }
+            if !root.searching && !Ui.compact: HorizontalLayout {
+                spacing: Theme.s8;
+                SettingsList {
+                    width: 272px;
+                    shown: root.shown;
+                    go(i) => {
+                        root.go(i);
+                    }
+                }
+
+                SectionPane {
+                    shown: root.shown;
+                    section-name: root.names[root.shown];
+                    go(i) => {
+                        root.go(i);
+                    }
+                }
+            }
+            if !root.searching && Ui.compact: VerticalLayout {
+                spacing: Theme.s3;
+                SectionPicker {
+                    text: root.names[root.shown];
+                    open: root.list-open;
+                    clicked => {
+                        root.list-open = !root.list-open;
+                    }
+                }
+
+                if root.list-open: SettingsList {
+                    shown: root.shown;
+                    go(i) => {
+                        root.go(i);
+                    }
+                }
+                if !root.list-open: SectionPane {
+                    shown: root.shown;
+                    section-name: root.names[root.shown];
+                    go(i) => {
+                        root.go(i);
+                    }
                 }
             }
         }

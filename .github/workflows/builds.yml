@@ -306,8 +306,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Add swap, the interface needs more memory than the machine has
-        run: packaging/bsd/linux-swap.sh
       - name: Build and package in Alpine
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -386,8 +384,6 @@ jobs:
       - name: Build
         env:
           VERSION: ${{ needs.meta.outputs.version }}
-          # A container job gets no swap: one crate at a time keeps the interface within the memory.
-          CARGO_BUILD_JOBS: "1"
         run: |
           mkdir -p "$HOME/rpmbuild/SOURCES" "$HOME/rpmbuild/SPECS" dist
           cp -n "sources/openstentor-$VERSION.tar.gz" "sources/openstentor-$VERSION-vendor.tar.gz" "$HOME/rpmbuild/SOURCES/"
@@ -831,7 +827,7 @@ jobs:
       - name: Install Flatpak, its builder, and the tools of the trial
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils librsvg2-common python3-venv xvfb xauth dbus-x11 libxkbcommon-x11-0
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder librsvg2-common python3-venv xvfb xauth dbus-x11 libxkbcommon-x11-0
           # librsvg2-common: AppStream reads the SVG icon through it, and fails with "file-read-error" without.
           # Ubuntu 24.04 forbids the user namespaces that the sandbox of Flatpak needs.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -1265,10 +1261,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev pkg-config
-          case "$TARGET" in
-            s390x-unknown-linux-gnu) sudo apt-get install -y --no-install-recommends gcc-s390x-linux-gnu libc6-dev-s390x-cross ;;
-            powerpc64le-unknown-linux-gnu) sudo apt-get install -y --no-install-recommends gcc-powerpc64le-linux-gnu libc6-dev-ppc64el-cross ;;
-          esac
           rustup toolchain install stable --profile minimal --target "$TARGET"
           rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -1284,8 +1276,6 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           PKG_CONFIG_ALLOW_CROSS: "1"
-          CC_x86_64_unknown_netbsd: gcc
-          CC_x86_64_unknown_freebsd: gcc
         run: cargo check -j 1 --workspace --locked --target "$TARGET"
 
   checks:

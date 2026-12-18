@@ -17,6 +17,7 @@ pub mod computer;
 pub mod computer_sources;
 pub mod files;
 pub mod guide;
+pub mod history;
 pub mod midi_bindings;
 pub mod mixes;
 pub mod mixes_strips;
@@ -137,6 +138,7 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
 pub fn forget_console(ui: &AppWindow) {
     crate::gui::forget(ui);
     channels::forget(ui);
+    settings::forget(ui);
     mixes::forget(ui);
     pads::session::forget(ui);
     guide::forget(ui);

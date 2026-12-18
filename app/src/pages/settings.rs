@@ -15,6 +15,10 @@ use crate::pages::settings_index::{self, Section};
 use crate::window::At;
 use crate::{AppWindow, SearchHit, SettingsPage, SettingsRow, SettingsVolume, UnderTest};
 
+mod undo;
+
+use undo::Recorder;
+
 /// What the user may ask to see. It stays here, off the interface, until it is asked for.
 #[derive(Default)]
 struct Held {
@@ -753,6 +757,12 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
     page.set_firmware_attention(s.system.update_available);
     set_rows(page.get_firmware_rows(), firmware_rows(&s, &update), |m| page.set_firmware_rows(m));
     set_rows(page.get_system_rows(), system_rows(&s), |m| page.set_system_rows(m));
+    undo::chrome(ui);
+}
+
+/// Forgets the steps of the history: they were about the console that was connected.
+pub fn forget(ui: &AppWindow) {
+    undo::forget(ui);
 }
 
 pub fn open_url(url: &str) {
@@ -807,52 +817,81 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         }
     });
 
-    let weak = ui.as_weak();
-    let send = edit.clone();
+    let rec = Recorder::new(ui, &edit);
+    let (weak, history_edit) = (ui.as_weak(), edit.clone());
+    page.on_undo({
+        let weak = weak.clone();
+        let edit = history_edit.clone();
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                undo::step(&ui, &edit, true);
+            }
+        }
+    });
+    page.on_redo({
+        let weak = weak.clone();
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                undo::step(&ui, &history_edit, false);
+            }
+        }
+    });
+
+    let send = rec.clone();
     page.on_brightness_changed(move |percent| {
         let raw = from_percent(percent).max(MIN_SCREEN_BRIGHTNESS);
-        send(Box::new(move |tree| settings::screen_brightness_writes(tree, raw)));
+        send.send("brightness", tr!("Screen brightness"), move |tree| {
+            settings::screen_brightness_writes(tree, raw)
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_brightness(to_percent(raw));
         }
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_auto_brightness_toggled(move |on| {
-        send(Box::new(move |tree| settings::auto_brightness_write(tree, on).into_iter().collect()));
+        send.send("auto-brightness", tr!("Automatic brightness"), move |tree| {
+            settings::auto_brightness_write(tree, on).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_auto_brightness(on);
         }
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_buttons_brightness_changed(move |percent| {
         let raw = from_percent(percent);
-        send(Box::new(move |tree| settings::inactive_buttons_write(tree, raw).into_iter().collect()));
+        send.send("unlit-keys", tr!("Unlit keys brightness"), move |tree| {
+            settings::inactive_buttons_write(tree, raw).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_buttons_brightness(to_percent(raw.max(MIN_SCREEN_BRIGHTNESS)));
         }
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_active_brightness_changed(move |percent| {
         let raw = from_percent(percent);
-        send(Box::new(move |tree| settings::active_buttons_write(tree, raw).into_iter().collect()));
+        send.send("lit-keys", tr!("Lit keys brightness"), move |tree| {
+            settings::active_buttons_write(tree, raw).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_active_brightness(to_percent(raw.max(MIN_SCREEN_BRIGHTNESS)));
         }
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_dim_selected(move |index| {
         let Some(seconds) = usize::try_from(index).ok().and_then(|i| DIM_CHOICES.get(i)).copied() else {
             return;
         };
-        send(Box::new(move |tree| settings::dim_timer_write(tree, seconds).into_iter().collect()));
+        send.send("dim", tr!("Dim the screen after"), move |tree| {
+            settings::dim_timer_write(tree, seconds).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             let page = ui.global::<SettingsPage>();
             page.set_dim_index(index);
@@ -861,61 +900,73 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_haptics_selected(move |index| {
         let Some(choice) = code_at::<Haptics>(index) else { return };
-        send(Box::new(move |tree| settings::haptics_write(tree, choice).into_iter().collect()));
+        send.send("haptics", tr!("Haptic feedback"), move |tree| {
+            settings::haptics_write(tree, choice).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_haptics(index);
         }
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_meters_selected(move |index| {
         let Some(choice) = code_at::<MeterMode>(index) else { return };
-        send(Box::new(move |tree| settings::meter_mode_write(tree, choice).into_iter().collect()));
+        send.send("meters", tr!("Meters on the console screen"), move |tree| {
+            settings::meter_mode_write(tree, choice).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_meters(index);
         }
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_record_selected(move |index| {
         let Some(choice) = code_at::<RecordButton>(index) else { return };
-        send(Box::new(move |tree| settings::record_button_setting_write(tree, choice).into_iter().collect()));
+        send.send("record-key", tr!("Record key"), move |tree| {
+            settings::record_button_setting_write(tree, choice).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_record_button(index);
         }
     });
 
     let weak = ui.as_weak();
-    let send = edit.clone();
+    let send = rec.clone();
     page.on_midi_control_toggled(move |on| {
-        send(Box::new(move |tree| settings::midi_control_write(tree, on).into_iter().collect()));
+        send.send("midi-control", tr!("MIDI control"), move |tree| {
+            settings::midi_control_write(tree, on).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_midi_control(on);
         }
     });
 
-    let (weak, send) = (ui.as_weak(), edit.clone());
+    let (weak, send) = (ui.as_weak(), rec.clone());
     page.on_clock_24h_selected(move |on| {
         let Some(ui) = weak.upgrade() else { return };
         if !ui.global::<UnderTest>().get_clock_display() {
             return;
         }
-        send(Box::new(move |tree| settings::clock_24h_write(tree, on).into_iter().collect()));
+        send.send("clock-format", tr!("Clock format"), move |tree| {
+            settings::clock_24h_write(tree, on).into_iter().collect()
+        });
         ui.global::<SettingsPage>().set_clock_24h(on);
     });
 
-    let (weak, send) = (ui.as_weak(), edit.clone());
+    let (weak, send) = (ui.as_weak(), rec.clone());
     page.on_clock_home_toggled(move |on| {
         let Some(ui) = weak.upgrade() else { return };
         if !ui.global::<UnderTest>().get_clock_display() {
             return;
         }
-        send(Box::new(move |tree| settings::clock_on_home_write(tree, on).into_iter().collect()));
+        send.send("clock-home", tr!("Clock on the home screen"), move |tree| {
+            settings::clock_on_home_write(tree, on).into_iter().collect()
+        });
         ui.global::<SettingsPage>().set_clock_home(on);
     });
 
@@ -924,7 +975,9 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         let Some(language) = usize::try_from(index).ok().and_then(|i| Language::ALL.get(i)).copied() else {
             return;
         };
-        edit(Box::new(move |tree| settings::language_write(tree, language).into_iter().collect()));
+        rec.send("language", tr!("Language of the console"), move |tree| {
+            settings::language_write(tree, language).into_iter().collect()
+        });
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsPage>().set_language(index);
         }

@@ -1,5 +1,5 @@
 //! The Channels page: source, microphone, gain, voice processing, and in advanced mode every
-//! processor of the channel. State lives here, drawing in [`render`], undo in [`history`], own
+//! processor of the channel. State lives here, drawing in [`render`], undo in [`super::history`], own
 //! presets in [`presets`].
 
 use openstentor_i18n::{self as i18n, tr};
@@ -27,13 +27,12 @@ pub mod arrange;
 mod climb;
 mod groups;
 mod handles;
-mod history;
 pub mod plots;
 pub mod presets;
 mod render;
 
+use super::history::History;
 use climb::Climb;
-use history::History;
 pub use render::{channel_label_for, param_label, preset_entries, sync};
 
 /// Largest gain change sent in one write, whatever the slider asks for.
