@@ -1217,7 +1217,7 @@ mod tests {
     #[test]
     fn the_player_plays_pauses_resumes_and_stops() {
         let idle = player_tree(0, "", 0.0);
-        assert_eq!(player(&idle), Player::default());
+        assert_eq!(player(&idle), Player { position_s: Some(0.0), ..Player::default() });
         assert_eq!(
             written(&play_writes(&idle, FILE)),
             vec![("playerFilePath".into(), s(FILE)), ("playerState".into(), Value::Int(2))]

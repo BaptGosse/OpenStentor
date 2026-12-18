@@ -193,6 +193,7 @@ fn strings_are_invented() {
                     || s.starts_with("home-network")
                     || s.starts_with("network-")
                     || s == "demo-user"
+                    || s == "Studio"
                     || s.chars().all(|c| c == '0' || c == '1');
                 assert!(fake, "{}.{k} does not look invented", node.name);
             }

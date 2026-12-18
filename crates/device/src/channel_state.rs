@@ -232,6 +232,8 @@ mod tests {
         let node = tree.at_mut(&path).expect("node");
         node.set("eqMidGain", Value::Double(0.9));
         node.set("compressorOn", Value::Bool(false));
+        let target = processing::scope_path(&tree, Scope::Channel, 1).expect("path 1");
+        tree.at_mut(&target).expect("node 1").set(PRESET, Value::Int(1));
         let values = capture(&tree, 0, &SOUND_SECTIONS);
         let changes = restore(&tree, 1, &values);
         assert!(!changes.is_empty());
@@ -249,6 +251,9 @@ mod tests {
     #[test]
     fn a_copy_that_carries_its_preset_writes_it_last() {
         let tree = tree();
+        let source = processing::scope_path(&tree, Scope::Channel, 0).expect("path 0");
+        let carried = tree.at(&source).and_then(|n| n.prop(PRESET)).cloned().expect("preset of channel 0");
+        assert_ne!(carried, Value::Int(0));
         let values = capture_with_preset(&tree, 0, &[Section::Eq]);
         let mut other = tree.clone();
         let path = processing::scope_path(&other, Scope::Channel, 1).expect("path");
@@ -257,7 +262,7 @@ mod tests {
         let changes = restore(&other, 1, &values);
         let Change::PropertyChanged { name, value, .. } = changes.last().expect("last") else { panic!() };
         assert_eq!(name, PRESET);
-        assert_eq!(*value, tree.at(&path).and_then(|n| n.prop(PRESET)).cloned().unwrap_or(Value::Int(1)));
+        assert_eq!(*value, carried);
     }
 
     #[test]

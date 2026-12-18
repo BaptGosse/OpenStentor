@@ -188,8 +188,11 @@ fn a_pro_ii_show_on_a_duo_never_writes_the_identity_of_the_console() {
 
 #[test]
 fn a_duo_show_planned_on_a_pro_ii_does_not_panic() {
-    let plan = restore::plan(&pro_ii(), &show_of(&duo()), Some("1.7.7"));
-    assert!(!plan.is_identical());
+    let (console, show) = (pro_ii(), show_of(&duo()));
+    let plan = restore::plan(&console, &show, Some("1.7.7"));
+    assert!(plan.is_identical(), "nothing of another model is written");
+    assert!(!plan.not_restorable.is_empty(), "the plan says why");
+    assert!(restore::differs(&console, &show));
 }
 
 #[test]

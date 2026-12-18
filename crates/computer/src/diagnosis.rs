@@ -333,13 +333,13 @@ mod tests {
     #[test]
     fn scans_usb_without_reading_serials() {
         let dir = tempfile::tempdir().unwrap();
-        let dev = dir.path().join("1-1");
+        let dev = dir.path().join("8-1.1");
         std::fs::create_dir(&dev).unwrap();
         std::fs::write(dev.join("idVendor"), "19f7\n").unwrap();
         std::fs::write(dev.join("idProduct"), "0094\n").unwrap();
         std::fs::write(dev.join("product"), "RODECaster Pro II\n").unwrap();
         std::fs::write(dev.join("serial"), "SECRET\n").unwrap();
-        std::fs::create_dir(dir.path().join("1-1:1.0")).unwrap();
+        std::fs::create_dir(dir.path().join("8-1.1:1.0")).unwrap();
         let found = scan_usb(dir.path()).unwrap();
         assert_eq!(found, usb(0x0094));
     }

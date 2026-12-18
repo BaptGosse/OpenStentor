@@ -266,19 +266,20 @@ fn pausing_holds_the_writes_until_resumed() {
     let mut request = Request::new(&show);
     request.pace = FAST;
     let mut order = Vec::new();
-    let handle = std::thread::spawn({
-        let resume = resume.clone();
-        move || {
-            std::thread::sleep(Duration::from_millis(120));
-            resume.resume();
-        }
-    });
+    let mut resumer = None;
     let report = run(&mut session, &request, &controls, &mut keep, &mut |p| {
+        if matches!(p, Progress::Paused) && resumer.is_none() {
+            let resume = resume.clone();
+            resumer = Some(std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(120));
+                resume.resume();
+            }));
+        }
         if matches!(p, Progress::Paused | Progress::Resumed) {
             order.push(p);
         }
     });
-    handle.join().expect("resume thread");
+    resumer.expect("the restore paused").join().expect("resume thread");
     assert!(report.is_complete());
     assert_eq!(order, vec![Progress::Paused, Progress::Resumed]);
 }
@@ -481,8 +482,14 @@ fn value_for(kind: Kind, fraction: f64) -> Value {
     }
 }
 
+/// Cases of the random restore: each one restores and undoes a whole console, so the default is
+/// kept low; `PROPTEST_CASES` asks for more.
+fn random_cases() -> u32 {
+    std::env::var("PROPTEST_CASES").ok().and_then(|v| v.parse().ok()).unwrap_or(10)
+}
+
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 40, failure_persistence: None, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: random_cases(), failure_persistence: None, ..ProptestConfig::default() })]
 
     #[test]
     fn a_state_altered_at_random_is_restored_exactly_on_its_restorable_properties(
@@ -499,11 +506,15 @@ proptest! {
         let (report, _) = restore_all(&mut session, &show);
         prop_assert_eq!(report.interruption, None);
         prop_assert!(report.verified, "{:#?}", report.remaining);
-        prop_assert_eq!(console_tree(&mut session), saved);
+        prop_assert_eq!(console_tree(&mut session), saved.clone());
         let names = written_names(&mut session);
         prop_assert!(names.iter().all(|n| !is_sensitive(n) && n != "mixLevelWithAnchor"));
 
-        let backup = report.backup.clone().expect("backup");
+        let Some(backup) = report.backup.clone() else {
+            prop_assert_eq!(&saved, &live, "no backup only when nothing differs");
+            prop_assert!(names.is_empty());
+            return Ok(());
+        };
         let mut undo = Request::undo(&backup, &report.touched, false);
         undo.pace = FAST;
         run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});

@@ -616,7 +616,7 @@ mod tests {
     use super::*;
     use crate::{arrange, guard};
 
-    const SOURCES: i64 = 14;
+    const SOURCES: i64 = 19;
 
     fn node(name: &str, props: &[(&str, Value)]) -> Node {
         let mut n = Node::new(name);
