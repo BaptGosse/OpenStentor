@@ -823,6 +823,7 @@ impl<'a> Builder<'a> {
         pairs
     }
 
+    #[allow(clippy::too_many_arguments)] // one value per field of the row template; a struct would only rename them
     fn singleton(
         &mut self,
         name: &str,
@@ -849,7 +850,7 @@ impl<'a> Builder<'a> {
         let blocks = |root: &Node| {
             let sources = root.children_named("INPUTSOURCE").count();
             let total = root.children_named("MIX").count();
-            if sources > 0 && total % sources == 0 { total / sources } else { 0 }
+            if sources > 0 && total.is_multiple_of(sources) { total / sources } else { 0 }
         };
         let (per_saved, per_live) = (blocks(saved), blocks(live));
         let saved_cells: Vec<&Node> = saved.children_named("MIX").map(|(_, n)| n).collect();

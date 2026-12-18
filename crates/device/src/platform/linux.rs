@@ -104,7 +104,7 @@ pub fn boot_env() -> BootEnv {
 /// `LoaderInfo` EFI variable: four attribute bytes then UTF-16 text.
 fn loader_info() -> Option<String> {
     let bytes = fs::read("/sys/firmware/efi/efivars/LoaderInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f").ok()?;
-    let units: Vec<u16> = bytes.get(4..)?.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    let units: Vec<u16> = bytes.get(4..)?.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
     Some(String::from_utf16_lossy(&units).trim_end_matches('\0').to_string())
 }
 

@@ -375,7 +375,7 @@ impl<'a> Reading<'a> {
                 Cause::EmergencyMute,
                 None,
                 sure,
-                tr!("Nothing is heard on any output: emergency mute is on.").into(),
+                tr!("Nothing is heard on any output: emergency mute is on."),
             );
             return with_hint(s, tr!("Release it with the emergency mute button on the console."));
         }
@@ -556,7 +556,7 @@ impl<'a> Reading<'a> {
                 Cause::HeadphonesOff,
                 None,
                 Certainty::Confirmed,
-                tr!("Every headphone output is turned off on the console.").into(),
+                tr!("Every headphone output is turned off on the console."),
             );
             return Some(with_hint(s, tr!("Turn them back on in the console's own settings.")));
         }

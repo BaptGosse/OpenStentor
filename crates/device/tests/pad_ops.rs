@@ -29,7 +29,9 @@ fn run(tree: &Node, plan: &Plan, placed: &BTreeMap<FileCopy, String>) -> Node {
     applied(tree, &writes.changes)
 }
 
-fn core(tree: &Node, index: i32) -> Option<(Vec<(String, Value)>, Vec<(String, FileSource)>)> {
+type PadCore = (Vec<(String, Value)>, Vec<(String, FileSource)>);
+
+fn core(tree: &Node, index: i32) -> Option<PadCore> {
     ops::capture(tree, index).map(|c| (c.properties, c.files))
 }
 

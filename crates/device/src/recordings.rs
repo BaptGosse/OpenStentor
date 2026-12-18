@@ -447,17 +447,13 @@ fn same_kind(current: Option<&Value>, on: bool) -> Value {
 coded_enum! {
     /// `playerState`. Writing 1 while playing pauses and writing 2 while paused resumes (firmware
     /// 1.7.7); 3 is stored without a visible effect.
+    #[derive(Default)]
     pub enum PlayerState {
+        #[default]
         0 => Stopped, tr_noop!("Stopped"), Confirmed;
         1 => Paused, tr_noop!("Paused"), Confirmed;
         2 => Playing, tr_noop!("Playing"), Confirmed;
         3 => Stored, "Unknown (3)", Unknown;
-    }
-}
-
-impl Default for PlayerState {
-    fn default() -> Self {
-        PlayerState::Stopped
     }
 }
 
@@ -1134,7 +1130,7 @@ mod tests {
         assert_eq!(request(&tree(2), RecordRequest::Stop), Some(0));
         assert_eq!(request(&tree(1), RecordRequest::Record), Some(2));
         assert_eq!(request(&tree(3), RecordRequest::Record), None);
-        assert_eq!(stop_write(&tree(1)).is_some(), true);
+        assert!(stop_write(&tree(1)).is_some());
     }
 
     #[test]

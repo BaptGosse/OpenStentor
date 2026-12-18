@@ -62,7 +62,7 @@ impl VolumeKind {
 pub fn enter_volume_writes(tree: &Node, volume: VolumeKind) -> Result<Vec<Change>, Error> {
     pads::transfer_mode_write(tree, volume.mode())
         .map(|w| vec![w])
-        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node")))
 }
 
 /// Leaves the transfer mode of `volume`: the pad storage is remounted first, the SD card is
@@ -287,7 +287,7 @@ pub fn check_target(tree: &Node, pad_index: i32) -> Result<Option<Pad>, Error> {
     }
     match pads::find_pad(tree, pad_index) {
         Some(pad) if !matches!(pad.kind, PadType::Sound | PadType::Empty) => {
-            Err(Error::InvalidPad(tr!("only sound pads can play a file").into()))
+            Err(Error::InvalidPad(tr!("only sound pads can play a file")))
         }
         found => Ok(found),
     }
@@ -442,12 +442,12 @@ pub fn creation_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Ch
         Some(old) if old.kind == PadType::Empty => pads::replace_pad_writes(tree, old, &new),
         Some(_) => Some(Vec::new()),
     };
-    creation.ok_or_else(|| Error::Console(tr!("the console state has no SOUNDPADS node").into()))
+    creation.ok_or_else(|| Error::Console(tr!("the console state has no SOUNDPADS node")))
 }
 
 fn transfer_on(tree: &Node) -> Result<Change, Error> {
     pads::transfer_mode_write(tree, TRANSFER_ON)
-        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node")))
 }
 
 /// Enters transfer mode, then creates a sound pad named `name` when the slot is empty or the
@@ -462,8 +462,7 @@ pub fn enter_batch_writes(tree: &Node, sounds: &[(i32, String)]) -> Result<Vec<C
     let mut out = vec![transfer_on(tree)?];
     let mut working = Some(tree.clone());
     for (pad_index, name) in sounds {
-        let current =
-            working.as_ref().ok_or_else(|| Error::Console(tr!("the console state is gone").into()))?;
+        let current = working.as_ref().ok_or_else(|| Error::Console(tr!("the console state is gone")))?;
         let writes = creation_writes(current, *pad_index, name)?;
         for change in &writes {
             apply(&mut working, change);
@@ -477,7 +476,7 @@ pub fn enter_batch_writes(tree: &Node, sounds: &[(i32, String)]) -> Result<Vec<C
 pub fn enter_read_writes(tree: &Node) -> Result<Vec<Change>, Error> {
     pads::transfer_mode_write(tree, TRANSFER_ON)
         .map(|w| vec![w])
-        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node")))
 }
 
 /// Storage remount, then transfer mode off. Always safe to send.
@@ -721,10 +720,10 @@ pub fn convert_with(ffmpeg: &Path, input: &Path, output: &Path, filter: Option<&
     }
     let n = written.map_err(|e| Error::Conversion(e.to_string()))?;
     if n == 0 {
-        return Err(Error::Conversion(tr!("the file has no audio").into()));
+        return Err(Error::Conversion(tr!("the file has no audio")));
     }
     if u32::try_from(n).map_or(true, |len| len > u32::MAX - 36) {
-        return Err(Error::Conversion(tr!("the sound is too long for a WAV file").into()));
+        return Err(Error::Conversion(tr!("the sound is too long for a WAV file")));
     }
     Ok(())
 }
@@ -760,7 +759,7 @@ pub fn render(source: &Path, output: &Path, speed: Option<Speed>) -> Result<(), 
     convert_with(&ffmpeg, source, output, filter.as_deref())?;
     match wav_format(output) {
         Ok(Some(f)) if f.is_console_format() => Ok(()),
-        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file").into())),
+        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file"))),
     }
 }
 
@@ -973,7 +972,7 @@ pub fn volume_relative(root: &Path, relative: &str) -> Result<PathBuf, Error> {
         path.push(part);
         any = true;
     }
-    if any { Ok(path) } else { Err(Error::Refused(tr!("the path is empty").into())) }
+    if any { Ok(path) } else { Err(Error::Refused(tr!("the path is empty"))) }
 }
 
 /// An entry of a folder of a volume.
@@ -1290,7 +1289,7 @@ pub fn measure_loudness(
         return Err(Error::Conversion(detail));
     }
     parse_loudnorm(&text)
-        .ok_or_else(|| Error::Conversion(tr!("the sound is silent: its loudness cannot be measured").into()))
+        .ok_or_else(|| Error::Conversion(tr!("the sound is silent: its loudness cannot be measured")))
 }
 
 /// How a sound is rendered again from its original: the steps of the non-destructive
@@ -1328,7 +1327,7 @@ pub fn render_with(source: &Path, output: &Path, settings: &RenderSettings) -> R
     convert_with(&ffmpeg, source, output, filter.as_deref())?;
     match wav_format(output) {
         Ok(Some(f)) if f.is_console_format() => Ok(()),
-        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file").into())),
+        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file"))),
     }
 }
 
@@ -1716,7 +1715,7 @@ pub(crate) fn unmount(mounted: impl Fn() -> Result<Vec<String>, Error>) -> Resul
     if mounted()?.is_empty() {
         return Ok(());
     }
-    last.and(Err(Error::Command(tr!("the volume is mounted again each time it is unmounted").into())))
+    last.and(Err(Error::Command(tr!("the volume is mounted again each time it is unmounted"))))
 }
 
 #[cfg(test)]
@@ -1840,8 +1839,7 @@ mod tests {
 
     #[test]
     fn a_disk_of_another_console_is_waited_out_and_a_doubtful_one_is_refused() {
-        let mut patient = Hesitation::default();
-        patient.since = Some(Instant::now() - DOUBT_GRACE);
+        let mut patient = Hesitation { since: Some(Instant::now() - DOUBT_GRACE), ..Default::default() };
         let other: Result<Vec<u8>, Error> = patient.weigh(Err(doubtful(Doubt::OtherConsole)));
         assert_eq!(other, Ok(Vec::new()), "ours may still appear");
         assert_eq!(patient.or(Error::CardNotFound), doubtful(Doubt::OtherConsole));

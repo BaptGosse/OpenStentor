@@ -53,7 +53,7 @@ const RING_BARS: usize = 60;
 
 fn ring_bar(second: usize) -> String {
     let (sin, cos) = (-90.0_f64 + 6.0 * second as f64).to_radians().sin_cos();
-    let outer = if second % 15 == 0 { RING_LONG } else { RING_SHORT };
+    let outer = if second.is_multiple_of(15) { RING_LONG } else { RING_SHORT };
     format!(
         "M{:.1} {:.1} L{:.1} {:.1} ",
         RING_CENTRE + RING_INNER * cos,
@@ -88,7 +88,7 @@ fn ring_bars() -> String {
 /// The sixty bars of the record dial, one per second, from the top, clockwise; every fifteenth is longer.
 fn record_bar(second: usize) -> String {
     let angle = (-90.0 + 6.0 * second as f64).to_radians();
-    let outer = if second % 15 == 0 { 256.0 } else { 242.0 };
+    let outer = if second.is_multiple_of(15) { 256.0 } else { 242.0 };
     let (sin, cos) = angle.sin_cos();
     format!(
         "M{:.1} {:.1} L{:.1} {:.1} ",

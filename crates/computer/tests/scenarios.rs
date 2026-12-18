@@ -18,7 +18,7 @@ const DISAPPEARS: &str = include_str!("fixtures/update-disappears.json");
 const RESTART: &str = include_str!("fixtures/restart.json");
 
 fn objects(text: &str) -> Vec<Value> {
-    serde_json::from_str(text).unwrap()
+    serde_json::from_str(text).expect("the fixture is valid JSON")
 }
 
 fn app<'a>(overview: &'a Overview, name: &str) -> Option<&'a openstentor_computer::Application> {

@@ -101,10 +101,8 @@ pub fn restore(tree: &Node, channel: usize, values: &[(String, ParamValue)]) -> 
     {
         let wanted = param.coerce(preset.unwrap_or(ParamValue::Int(-1)));
         let current = param.read(node).map(|c| param.coerce(c));
-        if !changes.is_empty() || preset.is_some() {
-            if current != Some(wanted) {
-                changes.push(processing::set(&path, param, wanted));
-            }
+        if (!changes.is_empty() || preset.is_some()) && current != Some(wanted) {
+            changes.push(processing::set(&path, param, wanted));
         }
     }
     changes
