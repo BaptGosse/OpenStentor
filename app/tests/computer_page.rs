@@ -22,10 +22,12 @@ fn start(scenario: Scenario) -> Harness {
     ui.set_page(8);
     let dir = tempfile::tempdir().expect("dir");
     let (tx, updates) = mpsc::channel();
-    let worker =
-        ComputerWorker::spawn(Mode::Demo { dir: dir.path().to_path_buf(), scenario }, move |update| {
+    let worker = ComputerWorker::spawn(
+        Mode::Demo { dir: dir.path().to_path_buf(), scenario, duo: false },
+        move |update| {
             let _ = tx.send(update);
-        });
+        },
+    );
     page::wire(&ui, worker.sender());
     Harness { ui, worker: Some(worker), updates, dir, notices: Vec::new() }
 }
