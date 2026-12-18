@@ -175,6 +175,15 @@ export component SideSheet inherits Rectangle {
                 }
                 reject
             }
+            guard-first := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        guard-last.focus();
+                    }
+                }
+            }
             VerticalLayout {
                 padding: Theme.s4;
                 spacing: Theme.s3;
@@ -200,6 +209,22 @@ export component SideSheet inherits Rectangle {
                 }
 
                 @children
+            }
+            guard-last := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        closer.focus-now();
+                    }
+                }
+                key-pressed(event) => {
+                    if event.text == Key.Tab {
+                        closer.focus-now();
+                        return accept;
+                    }
+                    reject
+                }
             }
         }
     }

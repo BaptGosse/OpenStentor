@@ -3,7 +3,7 @@ import { FocusRing } from "touch.slint";
 import { IconButton, ButtonKind } from "buttons.slint";
 import { GhostCap, RingKnob, SideCap } from "hardware.slint";
 import { Icons } from "icons.slint";
-import { Ui } from "../state.slint";
+import { Ui, Keyboard } from "../state.slint";
 
 /// A number that can be typed over: click it, or press Enter when it has the focus. Enter applies,
 /// Escape gives up. With `display` another text is shown until it is edited.
@@ -35,6 +35,23 @@ export component Reading inherits Rectangle {
     callback committed(float);
     callback text-committed(string);
     property <bool> editing;
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: scope.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            scope.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     min-width: 64px;
     height: Theme.control-small;
     horizontal-stretch: 0;
@@ -302,6 +319,23 @@ export component Control inherits Rectangle {
     property <bool> travelled;
     property <float> grab-value;
     property <bool> by-keyboard;
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: scope.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            scope.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     forward-focus: scope;
     accessible-role: slider;
     accessible-label: root.label;

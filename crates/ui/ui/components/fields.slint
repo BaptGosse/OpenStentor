@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Icon, Icons, Glyph } from "icons.slint";
 import { Touchable, FocusRing } from "touch.slint";
 import { IconButton } from "buttons.slint";
+import { Keyboard } from "../state.slint";
 
 /// One line of text. `accepted` is sent by Enter, `edited` at each change.
 export component TextField inherits Rectangle {
@@ -20,6 +21,23 @@ export component TextField inherits Rectangle {
     out property <bool> focused: input.has-focus;
     callback accepted(string);
     callback edited(string);
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: input.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            input.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     public function select-all() {
         input.select-all();
     }
@@ -131,6 +149,23 @@ export component TextArea inherits Rectangle {
     in property <length> most: 160px;
     out property <bool> focused: input.has-focus;
     callback edited(string);
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: input.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            input.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     height: max(54px, min(root.most, input.preferred-height + 14px));
     min-width: 96px;
     preferred-width: 220px;

@@ -422,6 +422,13 @@ export component ArrangeView inherits Rectangle {
                     root.last-key();
                 }
             }
+            key-pressed(event) => {
+                if event.text == Key.Backtab {
+                    root.last-key();
+                    return accept;
+                }
+                reject
+            }
         }
 
         VerticalLayout {
