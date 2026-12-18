@@ -105,6 +105,8 @@ struct Inner {
     code: Option<Code>,
     devices: Vec<String>,
     live: Vec<Outbox>,
+    /// The remote is off: a page whose handshake ends now is cut at once.
+    closed: bool,
 }
 
 /// The pairing code and the devices that traded it for a token. Tokens are never kept, only their
@@ -154,7 +156,7 @@ impl Pairing {
                     .collect()
             })
             .unwrap_or_default();
-        Pairing { inner: Mutex::new(Inner { code: None, devices, live: Vec::new() }), path }
+        Pairing { inner: Mutex::new(Inner { code: None, devices, live: Vec::new(), closed: false }), path }
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -250,9 +252,11 @@ impl Pairing {
         Ok(())
     }
 
-    /// Drops the pages connected now, for when the remote is turned off.
+    /// Drops the pages connected now, and the ones still opening, for when the remote is turned off.
     pub fn disconnect_all(&self) {
-        for outbox in self.lock().live.drain(..) {
+        let mut inner = self.lock();
+        inner.closed = true;
+        for outbox in inner.live.drain(..) {
             outbox.close();
         }
     }
@@ -265,6 +269,10 @@ impl Scope for Pairing {
 
     fn opened(&self, outbox: &Outbox) {
         let mut inner = self.lock();
+        if inner.closed {
+            outbox.close();
+            return;
+        }
         inner.live.retain(|o| !o.is_dead());
         inner.live.push(outbox.clone());
     }
@@ -278,7 +286,7 @@ pub fn refusal(line: &str) -> Option<String> {
     if ALLOWED.contains(&method) {
         return None;
     }
-    let id = object.get("id")?.clone();
+    let id = object.get("id").cloned().unwrap_or(Json::Null);
     let error =
         ApiError::new(ErrorCode::NotAllowed, format!("\"{method}\" is not available to a paired phone"));
     Some(json!({ "jsonrpc": "2.0", "id": id, "error": error.to_rpc() }).to_string())
@@ -484,14 +492,14 @@ pub fn upgrade(request: &Request, pairing: &Pairing) -> Result<String, Rejection
         .ok_or_else(|| fail(400, "Bad Request", "bad Sec-WebSocket-Key\n"))
 }
 
-fn read_body(reader: &mut BufReader<TcpStream>, request: &Request) -> io::Result<Vec<u8>> {
+fn read_body(reader: &mut BufReader<TcpStream>, request: &Request, until: Instant) -> io::Result<Vec<u8>> {
     let length: usize = request
         .header("content-length")
         .and_then(|v| v.parse().ok())
         .filter(|n| *n <= MAX_BODY)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "bad body length"))?;
     let mut body = vec![0u8; length];
-    reader.read_exact(&mut body)?;
+    ws::Until::new(reader, until).read_exact(&mut body)?;
     Ok(body)
 }
 
@@ -499,8 +507,9 @@ fn serve(stream: TcpStream, api: &Api, pairing: &Arc<Pairing>) -> io::Result<()>
     stream.set_read_timeout(Some(TIMEOUT))?;
     stream.set_write_timeout(Some(TIMEOUT))?;
     stream.set_nodelay(true)?;
+    let until = Instant::now() + TIMEOUT;
     let mut reader = BufReader::new(stream.try_clone()?);
-    let head = ws::read_head(&mut reader)?;
+    let head = ws::read_head(&mut reader, until)?;
     let mut raw = stream.try_clone()?;
     let request = match Request::parse(&head) {
         Ok(request) => request,
@@ -520,7 +529,7 @@ fn serve(stream: TcpStream, api: &Api, pairing: &Arc<Pairing>) -> io::Result<()>
                 let rejection = Rejection { status: 403, reason: "Forbidden", hint };
                 return raw.write_all(rejection.response().as_bytes());
             }
-            let body = read_body(&mut reader, &request)?;
+            let body = read_body(&mut reader, &request, until)?;
             let (status, reason, answer) =
                 pair_reply(pairing, request.header("content-type"), &body, Instant::now());
             raw.write_all(http(status, reason, "application/json", &answer.to_string(), "").as_bytes())
@@ -547,6 +556,7 @@ impl RemoteServer {
     pub fn start(addr: SocketAddr, api: Arc<Api>, pairing: Arc<Pairing>) -> io::Result<RemoteServer> {
         let listener = TcpListener::bind(addr)?;
         let addr = listener.local_addr()?;
+        pairing.lock().closed = false;
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let clients = Arc::new(AtomicUsize::new(0));
@@ -691,6 +701,19 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_opens_after_the_remote_is_turned_off_is_cut() {
+        let (_dir, pairing) = pairing();
+        pairing.disconnect_all();
+        let (late, _queue) = Outbox::new();
+        pairing.opened(&late);
+        assert!(late.is_dead());
+        pairing.lock().closed = false;
+        let (again, _queue) = Outbox::new();
+        pairing.opened(&again);
+        assert!(!again.is_dead());
+    }
+
+    #[test]
     fn the_oldest_device_goes_when_there_are_too_many() {
         let (_dir, pairing) = pairing();
         let mut tokens = Vec::new();
@@ -729,6 +752,16 @@ mod tests {
         }
         assert!(refusal("not json").is_none());
         assert!(refusal(r#"{"jsonrpc":"2.0","id":1}"#).is_none());
+    }
+
+    #[test]
+    fn a_notification_outside_the_scope_is_refused_too() {
+        let line = r#"{"jsonrpc":"2.0","method":"param.set","params":{"name":"x","value":1}}"#;
+        let answer: Json = serde_json::from_str(&refusal(line).expect("refused")).expect("json");
+        assert_eq!(answer["id"], Json::Null);
+        assert_eq!(answer["error"]["data"]["code"], "not_allowed");
+        assert!(refusal(r#"{"jsonrpc":"2.0","method":"show.save"}"#).is_some());
+        assert!(refusal(r#"{"jsonrpc":"2.0","method":"channel.mute","params":{}}"#).is_none());
     }
 
     #[test]

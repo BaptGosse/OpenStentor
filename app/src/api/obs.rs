@@ -7,7 +7,7 @@
 //! the next presses. The password is kept in a file readable by the user only, like the access
 //! token, and is never written to a log or to an error.
 
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -34,11 +34,12 @@ const IO_TIMEOUT: Duration = Duration::from_secs(4);
 /// A connection that was not used for this long is not trusted any more: a new one is opened.
 const KEEP: Duration = Duration::from_secs(300);
 const MAX_MESSAGE: usize = 1024 * 1024;
-const MAX_HEAD: usize = 8192;
 /// Presses waiting for OBS: more are dropped, so that a closed OBS does not pile up threads.
 const MAX_WAITING: usize = 4;
 const CLOSE_AUTHENTICATION_FAILED: u16 = 4009;
 const CODE_NOT_FOUND: u64 = 600;
+/// Characters of the comment of OBS kept for the message shown to the person.
+const MAX_COMMENT: usize = 200;
 
 /// What a pad asks OBS to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -209,7 +210,8 @@ pub fn parse_response(text: &str, id: &str) -> Option<Result<Value, (u64, String
         return Some(Ok(data.get("responseData").cloned().unwrap_or(Value::Null)));
     }
     let code = status.get("code").and_then(Value::as_u64).unwrap_or(0);
-    let comment = status.get("comment").and_then(Value::as_str).unwrap_or("").to_string();
+    let comment =
+        status.get("comment").and_then(Value::as_str).unwrap_or("").chars().take(MAX_COMMENT).collect();
     Some(Err((code, comment)))
 }
 
@@ -319,6 +321,8 @@ pub struct Conn {
     reader: BufReader<TcpStream>,
     writer: TcpStream,
     next: u64,
+    /// When the exchange under way is given up, however the server trickles or floods.
+    until: Instant,
 }
 
 impl Conn {
@@ -335,7 +339,8 @@ impl Conn {
         stream.set_write_timeout(Some(IO_TIMEOUT)).map_err(|_| unreachable())?;
         let _ = stream.set_nodelay(true);
         let writer = stream.try_clone().map_err(|_| unreachable())?;
-        let mut conn = Conn { reader: BufReader::new(stream), writer, next: 0 };
+        let until = Instant::now() + IO_TIMEOUT;
+        let mut conn = Conn { reader: BufReader::new(stream), writer, next: 0, until };
         conn.upgrade(&target).map_err(|_| unreachable())?;
         conn.identify(&settings.password)?;
         Ok(conn)
@@ -347,16 +352,7 @@ impl Conn {
             "GET / HTTP/1.1\r\nHost: {target}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: {SUBPROTOCOL}\r\n\r\n"
         );
         self.writer.write_all(head.as_bytes())?;
-        let mut answer = String::new();
-        loop {
-            let left = (MAX_HEAD - answer.len()) as u64;
-            if left == 0 || self.reader.by_ref().take(left).read_line(&mut answer)? == 0 {
-                return Err(io::Error::new(io::ErrorKind::InvalidData, "no answer"));
-            }
-            if answer.ends_with("\r\n\r\n") {
-                break;
-            }
-        }
+        let answer = ws::read_head(&mut self.reader, self.until)?;
         let accepted = answer.starts_with("HTTP/1.1 101")
             && answer.lines().any(|line| {
                 line.split_once(':').is_some_and(|(name, value)| {
@@ -374,7 +370,7 @@ impl Conn {
 
     fn receive(&mut self) -> Result<Incoming, Failure> {
         loop {
-            match read_message(&mut self.reader) {
+            match read_message(&mut ws::Until::new(&mut self.reader, self.until)) {
                 Ok(Incoming::Ping(payload)) => {
                     let mask = random::<4>().map_err(|_| Failure::Lost)?;
                     self.writer
@@ -409,6 +405,7 @@ impl Conn {
     /// Sends a request and waits for its answer.
     pub fn call(&mut self, kind: &str, data: Option<Value>) -> Result<Value, Failure> {
         self.next += 1;
+        self.until = Instant::now() + IO_TIMEOUT;
         let id = self.next.to_string();
         self.send(&request(kind, &id, data))?;
         loop {
@@ -431,7 +428,8 @@ impl Conn {
 /// The connection kept between two presses, the settings, and what was already told.
 pub struct Obs {
     settings: Mutex<Settings>,
-    conn: Mutex<Option<(Conn, Instant)>>,
+    /// The connection, when it was last used, and the settings it was opened with.
+    conn: Mutex<Option<(Conn, Instant, Settings)>>,
     told: Mutex<Option<String>>,
     waiting: AtomicUsize,
 }
@@ -458,7 +456,8 @@ impl Obs {
     }
 
     /// Takes the address of the preferences and the password of its file; a connection to another
-    /// server, or with another password, is let go.
+    /// server, or with another password, is let go at the next request. Never waits for a request
+    /// under way: the interface calls it.
     pub fn configure(&self, address: &str) {
         self.set(Settings { address: address.to_string(), password: load_password() });
     }
@@ -467,7 +466,6 @@ impl Obs {
         let mut current = lock(&self.settings);
         if *current != settings {
             *current = settings;
-            *lock(&self.conn) = None;
             *lock(&self.told) = None;
         }
     }
@@ -478,8 +476,9 @@ impl Obs {
 
     fn ask(&self, settings: &Settings, kind: &str, data: Option<Value>) -> Result<Value, Failure> {
         let mut slot = lock(&self.conn);
-        if let Some((conn, used)) = slot.as_mut()
+        if let Some((conn, used, with)) = slot.as_mut()
             && used.elapsed() < KEEP
+            && with == settings
         {
             match conn.call(kind, data.clone()) {
                 Err(Failure::Lost) => {}
@@ -493,7 +492,7 @@ impl Obs {
         let mut conn = Conn::open(settings)?;
         let answer = conn.call(kind, data);
         if !matches!(answer, Err(Failure::Lost)) {
-            *slot = Some((conn, Instant::now()));
+            *slot = Some((conn, Instant::now(), settings.clone()));
         }
         answer
     }
@@ -558,6 +557,7 @@ impl Default for Obs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::BufRead;
     use std::net::TcpListener;
 
     const PASSWORD: &str = "supersecretpassword";
@@ -616,6 +616,16 @@ mod tests {
         let missing = r#"{"op":7,"d":{"requestId":"5","requestStatus":{"result":false,"code":600,"comment":"No scene was found"}}}"#;
         assert_eq!(parse_response(missing, "5"), Some(Err((600, "No scene was found".into()))));
         assert!(parse_response(r#"{"op":5,"d":{}}"#, "5").is_none());
+    }
+
+    #[test]
+    fn a_long_comment_of_the_server_is_cut() {
+        let long = "é".repeat(100_000);
+        let text = json!({ "op": 7, "d": { "requestId": "1",
+            "requestStatus": { "result": false, "code": 702, "comment": long } } })
+        .to_string();
+        let Some(Err((code, comment))) = parse_response(&text, "1") else { panic!("an answer") };
+        assert_eq!((code, comment.chars().count()), (702, MAX_COMMENT));
     }
 
     #[test]
@@ -793,6 +803,83 @@ mod tests {
         obs.set(settings(&free, ""));
         assert_eq!(obs.perform(&Do::ToggleRecording), Err(Failure::Unreachable(free.clone())));
         assert!(Failure::Unreachable(free.clone()).text().contains(&free));
+    }
+
+    /// A server that answers the handshake, then sends events forever instead of the answer.
+    fn flooding_obs() -> (String, std::thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let address = listener.local_addr().expect("address").to_string();
+        let thread = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("accept");
+            stream.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+            let mut writer = stream;
+            let mut head = String::new();
+            while !head.ends_with("\r\n\r\n") {
+                if reader.read_line(&mut head).unwrap_or(0) == 0 {
+                    return;
+                }
+            }
+            let key = head
+                .lines()
+                .find_map(|l| l.strip_prefix("Sec-WebSocket-Key: "))
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            let upgrade = format!(
+                "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
+                ws::accept_key(&key)
+            );
+            let say = |writer: &mut TcpStream, value: Value| {
+                writer.write_all(&ws::encode_frame(ws::TEXT, value.to_string().as_bytes()))
+            };
+            let _ = writer.write_all(upgrade.as_bytes());
+            let _ = say(&mut writer, json!({ "op": 0, "d": { "rpcVersion": 1 } }));
+            let _ = ws::read_frame(&mut reader, 65_536);
+            let _ = say(&mut writer, json!({ "op": 2, "d": { "negotiatedRpcVersion": 1 } }));
+            let _ = ws::read_frame(&mut reader, 65_536);
+            let start = Instant::now();
+            while start.elapsed() < Duration::from_secs(15)
+                && say(&mut writer, json!({ "op": 5, "d": { "eventType": "Noise" } })).is_ok()
+            {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        });
+        (address, thread)
+    }
+
+    #[test]
+    fn a_server_that_floods_instead_of_answering_cannot_hold_a_press() {
+        let (address, server) = flooding_obs();
+        let obs = Obs::new();
+        obs.set(settings(&address, ""));
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(obs.perform(&Do::ToggleRecording));
+        });
+        assert_eq!(rx.recv_timeout(Duration::from_secs(10)), Ok(Err(Failure::Lost)));
+        let _ = server.join();
+    }
+
+    #[test]
+    fn changing_the_settings_does_not_wait_for_a_press() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let address = listener.local_addr().expect("address").to_string();
+        let silent = std::thread::spawn(move || {
+            let held = listener.accept();
+            std::thread::sleep(Duration::from_secs(6));
+            drop(held);
+        });
+        let obs = std::sync::Arc::new(Obs::new());
+        obs.set(settings(&address, ""));
+        let pressing = obs.clone();
+        let press = std::thread::spawn(move || pressing.perform(&Do::ToggleRecording));
+        std::thread::sleep(Duration::from_millis(300));
+        let start = Instant::now();
+        obs.set(settings("127.0.0.1:1", ""));
+        assert!(start.elapsed() < Duration::from_secs(1));
+        assert_eq!(press.join().expect("press"), Err(Failure::Unreachable(address)));
+        let _ = silent.join();
     }
 
     #[test]

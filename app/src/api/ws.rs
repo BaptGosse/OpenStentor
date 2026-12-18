@@ -10,7 +10,7 @@ use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -257,7 +257,48 @@ pub fn encode_frame(opcode: u8, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-pub(super) fn read_head(reader: &mut BufReader<TcpStream>) -> io::Result<String> {
+/// Reads of a connection that give up at `until`, however slowly the bytes come: each read waits
+/// for what is left of the time, not for a fresh timeout.
+pub(super) struct Until<'a> {
+    reader: &'a mut BufReader<TcpStream>,
+    until: Instant,
+}
+
+impl<'a> Until<'a> {
+    pub(super) fn new(reader: &'a mut BufReader<TcpStream>, until: Instant) -> Until<'a> {
+        Until { reader, until }
+    }
+
+    fn wait(&self) -> io::Result<()> {
+        let left = self.until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, "the peer is too slow"));
+        }
+        self.reader.get_ref().set_read_timeout(Some(left))
+    }
+}
+
+impl Read for Until<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.wait()?;
+        self.reader.read(buf)
+    }
+}
+
+impl BufRead for Until<'_> {
+    fn fill_buf(&mut self) -> io::Result<&[u8]> {
+        self.wait()?;
+        self.reader.fill_buf()
+    }
+
+    fn consume(&mut self, amount: usize) {
+        self.reader.consume(amount);
+    }
+}
+
+/// Reads a head up to its empty line, all of it before `until`.
+pub(super) fn read_head(reader: &mut BufReader<TcpStream>, until: Instant) -> io::Result<String> {
+    let mut reader = Until::new(reader, until);
     let mut head = String::new();
     loop {
         let left = (MAX_HEAD - head.len()) as u64;
@@ -285,7 +326,7 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
     stream.set_write_timeout(Some(WRITE_TIMEOUT))?;
     stream.set_nodelay(true)?;
     let mut reader = BufReader::new(stream.try_clone()?);
-    let head = read_head(&mut reader)?;
+    let head = read_head(&mut reader, Instant::now() + HANDSHAKE_TIMEOUT)?;
     let mut raw = stream.try_clone()?;
     let accept = match handshake(&head, policy) {
         Ok(accept) => accept,
@@ -558,5 +599,29 @@ mod tests {
         assert_eq!(encode_frame(TEXT, b"hi"), vec![0x81, 2, b'h', b'i']);
         let big = encode_frame(TEXT, &long);
         assert_eq!(&big[..4], &[0x81, 126, 1, 44]);
+    }
+
+    #[test]
+    fn a_head_sent_a_byte_at_a_time_cannot_hold_the_connection() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let addr = listener.local_addr().expect("address");
+        let trickle = thread::spawn(move || {
+            let mut client = TcpStream::connect(addr).expect("connect");
+            let start = Instant::now();
+            for byte in b"GET / HTTP/1.1\r\nX-Slow: ".iter().cycle() {
+                if start.elapsed() > Duration::from_secs(10) || client.write_all(&[*byte]).is_err() {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(50));
+            }
+        });
+        let (stream, _) = listener.accept().expect("accept");
+        let mut reader = BufReader::new(stream);
+        let start = Instant::now();
+        let kind = read_head(&mut reader, start + Duration::from_millis(500)).err().map(|e| e.kind());
+        assert!(matches!(kind, Some(io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock)), "{kind:?}");
+        assert!(start.elapsed() < Duration::from_secs(3));
+        drop(reader);
+        let _ = trickle.join();
     }
 }

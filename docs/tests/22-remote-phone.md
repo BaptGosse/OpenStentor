@@ -30,6 +30,9 @@ without compiling it on the development computer.
 | E22-19 | unit | `cargo test -p openstentor api::exec::tests::a_hold_edge_needs_a_pad_that_exists` | `pad.hold` on an empty pad or a bad bank is refused | to run |
 | E22-20 | unit | `cargo test -p openstentor prefs` | the remote is off by default; old files still load | to run |
 | E22-21 | static | `just translations-check` | the new texts are translated in the eight languages | to run |
+| E22-22 | unit | `cargo test -p openstentor api::remote::tests::a_notification_outside_the_scope_is_refused_too` | a request without `id` for `param.set` or `show.save` is refused, not run | to run |
+| E22-23 | unit | `cargo test -p openstentor api::ws::tests::a_head_sent_a_byte_at_a_time_cannot_hold_the_connection` | a head sent one byte every 50 ms is dropped at its deadline, within 3 s, on the remote page and the WebSocket bridge alike | to run |
+| E22-24 | unit | `cargo test -p openstentor api::remote::tests::a_page_that_opens_after_the_remote_is_turned_off_is_cut` | a page whose handshake ends after the switch is turned off is cut at once; turning it on again lets pages in | to run |
 | E22-30 | e2e | start the application in demo mode, turn on Remote control in the Settings | the code and the address appear, with the warning that the network can reach the page | to run |
 | E22-31 | e2e | open the address in a desktop browser narrowed to 360 px, then to a tablet width | the pairing form, then after the code the recorder, nine fader cards and the pads, with no horizontal scroll | to run |
 | E22-32 | e2e | same, with the system in dark then light mode | colours follow the system, text stays readable | to run |
