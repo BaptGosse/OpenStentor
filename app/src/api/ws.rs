@@ -259,13 +259,13 @@ pub fn encode_frame(opcode: u8, payload: &[u8]) -> Vec<u8> {
 
 /// Reads of a connection that give up at `until`, however slowly the bytes come: each read waits
 /// for what is left of the time, not for a fresh timeout.
-pub(super) struct Until<'a> {
+pub(crate) struct Until<'a> {
     reader: &'a mut BufReader<TcpStream>,
     until: Instant,
 }
 
 impl<'a> Until<'a> {
-    pub(super) fn new(reader: &'a mut BufReader<TcpStream>, until: Instant) -> Until<'a> {
+    pub(crate) fn new(reader: &'a mut BufReader<TcpStream>, until: Instant) -> Until<'a> {
         Until { reader, until }
     }
 
@@ -297,7 +297,7 @@ impl BufRead for Until<'_> {
 }
 
 /// Reads a head up to its empty line, all of it before `until`.
-pub(super) fn read_head(reader: &mut BufReader<TcpStream>, until: Instant) -> io::Result<String> {
+pub(crate) fn read_head(reader: &mut BufReader<TcpStream>, until: Instant) -> io::Result<String> {
     let mut reader = Until::new(reader, until);
     let mut head = String::new();
     loop {

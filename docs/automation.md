@@ -347,6 +347,12 @@ choice, and it leaves `bridge_listen` and the WebSocket on `127.0.0.1` for every
 - The traffic is plain HTTP: anyone on the network can read it. Use a network you trust, and forget the
   devices when you are done.
 
+## Sharing the sound on the local network
+
+The mix of the console can be served on the local network as an HTTP stream, an RTP stream or a VBAN stream. It is a
+setting, not an API method: see [local-network.md](local-network.md). The phone remote page shows a "Listen to the mix"
+button when the stream is on and open to the whole network.
+
 ## OSC
 
 Off by default (`osc_enabled`), UDP on `bridge_listen` and `osc_port` (default 9172). Addresses:

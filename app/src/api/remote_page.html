@@ -33,6 +33,7 @@ header{display:flex;align-items:center;gap:12px;justify-content:space-between;fl
 label{font-size:.9rem;color:var(--soft)}
 input[type=text]{font:inherit;font-size:2rem;letter-spacing:.35em;text-align:center;min-height:64px;width:100%;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #msg{min-height:1.4em;margin:8px 0 0;color:var(--rec);font-size:.95rem}
+.listen{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;margin-top:12px}
 .rec{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rec .time{font-variant-numeric:tabular-nums;font-size:1.8rem;font-weight:700;min-width:5.5ch}
 .rec .state{color:var(--soft);flex:1;min-width:8ch}
@@ -80,6 +81,7 @@ footer button{background:none;border:0;color:var(--soft);text-decoration:underli
 <h1 id="console"></h1>
 <span class="status" id="status" role="status"><span class="dot"></span><span id="statusText"></span></span>
 </header>
+<a class="listen" id="listenLink" target="_blank" rel="noopener" hidden></a>
 <h2 id="recTitle"></h2>
 <div class="card rec" id="rec">
 <span class="time" id="time" aria-live="off">00:00</span>
@@ -122,6 +124,7 @@ function text(){
   $("bankPrev").textContent="‹";$("bankPrev").setAttribute("aria-label",S.previous);
   $("bankNext").textContent="›";$("bankNext").setAttribute("aria-label",S.next);
   $("unpair").textContent=S.unpair;
+  if(S.listenPort){const a=$("listenLink");a.textContent=S.mixListen;a.href=location.protocol+"//"+location.hostname+":"+S.listenPort+"/";a.hidden=false}
 }
 function say(msg){
   const el=$("live");el.textContent=msg;el.hidden=false;

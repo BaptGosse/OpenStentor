@@ -4717,7 +4717,7 @@ msgstr "在这台电脑上录音"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: app/src/channel_sources.rs
-#: app/src/pages/pads/record.rs
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Main mix"
 msgstr "主混音"
@@ -4867,6 +4867,7 @@ msgid "Mix the selected tracks into one file"
 msgstr "把选中的音轨混成一个文件"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/lan/rows.rs
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Sample rate"
@@ -5343,6 +5344,7 @@ msgid "A password is saved"
 msgstr "已保存密码"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings/streaming.slint
 msgid "No password"
 msgstr "没有密码"
@@ -5690,6 +5692,14 @@ msgstr "这条命令"
 #: crates/ui/ui/shell/connection.slint
 msgid "Copied"
 msgstr "已复制"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A password is set"
+msgstr "已设置密码"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Address copied"
+msgstr "地址已复制"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -6210,6 +6220,8 @@ msgid "Server address"
 msgstr "服务器地址"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Port"
 msgstr "端口"
 
@@ -6220,6 +6232,7 @@ msgid "Mount point"
 msgstr "挂载点"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Password"
@@ -6326,6 +6339,8 @@ msgid "Radio name"
 msgstr "电台名称"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Description"
 msgstr "描述"
 
@@ -6837,6 +6852,7 @@ msgid "Pace of the restore"
 msgstr "还原的节奏"
 
 #: crates/ui/ui/pages/shows/restore.slint
+#: app/src/lan/rows.rs
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Normal"
@@ -7416,6 +7432,11 @@ msgstr "第 {n} 组"
 msgid "The console did not accept this."
 msgstr "调音台没有接受此操作。"
 
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to the mix"
+msgstr "收听混音"
+
 #: app/src/api/sounds.rs
 #, rust-format
 msgid "{count} sounds already play: stop one first"
@@ -7440,8 +7461,8 @@ msgid "The program that plays sounds was not found on this computer."
 msgstr "这台电脑上没有找到播放声音的程序。"
 
 #: app/src/api/sounds.rs
-#: app/src/local.rs
-#: app/src/pages/pads/record.rs
+#: app/src/lan/ffmpeg.rs
+#: app/src/lan/playback.rs
 #, rust-format
 msgid "Cannot start {program}: {error}"
 msgstr "无法启动 {program}：{error}"
@@ -8351,15 +8372,687 @@ msgstr "另一个 OpenStentor 副本已经在运行，因此显示的是它的�
 msgid "no window could be made for the consoles"
 msgstr "无法为调音台创建窗口"
 
-#: app/src/language.rs
+#: app/src/lan/access.rs
 #, rust-format
-msgid "Follow the computer"
-msgstr "跟随电脑"
+msgid "\"{entry}\" is not an address or a range such as 192.168.1.0/24"
+msgstr "“{entry}”不是地址，也不是 192.168.1.0/24 这样的范围"
 
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Anyone on your network"
+msgstr "网络上的任何人"
+
+#: app/src/lan/access.rs
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Only these addresses"
+msgstr "仅限这些地址"
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the private link"
+msgstr "仅限使用私密链接"
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the user name and the password"
+msgstr "仅限使用用户名和密码"
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: Avahi (avahi-publish-service) or dns-sd was not found"
+msgstr "未在网络上公布：找不到 Avahi（avahi-publish-service）或 dns-sd"
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: the announcing program did not start"
+msgstr "未在网络上公布：公布程序未能启动"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "The console's sound is not there"
+msgstr "找不到控制台的声音"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "These channels are not all on the same sound device of the console"
+msgstr "这些通道不在控制台的同一个声音设备上"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "无法读取控制台的声音：PipeWire 没有响应"
+
+#: app/src/lan/bus.rs
+#: app/src/lan/playback.rs
 #: app/src/library.rs
 #, rust-format
 msgid "{tool} is not installed"
 msgstr "没有安装 {tool}"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: winget install ffmpeg"
+msgstr "未安装 ffmpeg。请用以下命令安装：winget install ffmpeg"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: brew install ffmpeg"
+msgstr "未安装 ffmpeg。请用以下命令安装：brew install ffmpeg"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install the ffmpeg package of your distribution"
+msgstr "未安装 ffmpeg。请安装你的发行版中的 ffmpeg 软件包"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "This ffmpeg cannot make {codec}: its {encoder} encoder is missing"
+msgstr "此 ffmpeg 无法生成 {codec}：缺少 {encoder} 编码器"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "The encoder stopped"
+msgstr "编码器已停止"
+
+#: app/src/lan/http.rs
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The console's sound stopped"
+msgstr "控制台的声音已停止"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Address of the stream"
+msgstr "流的地址"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Playlist"
+msgstr "播放列表"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "How to listen"
+msgstr "如何收听"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "VLC: Media, Open Network Stream, then paste the address."
+msgstr "VLC：媒体，打开网络串流，然后粘贴地址。"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "A browser: press play above, or paste the address in a new tab."
+msgstr "浏览器：点击上方的播放，或把地址粘贴到新标签页。"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "OBS: add a Media Source, turn off Local File and paste the address."
+msgstr "OBS：添加媒体源，关闭“本地文件”，然后粘贴地址。"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "私密链接还没有密钥：请先关闭再重新开启"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Choose a user name and a password first"
+msgstr "请先设置用户名和密码"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The port {port} is already used or not allowed"
+msgstr "端口 {port} 已被占用或不允许使用"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Not announced on the network: the private link would show in the announcement"
+msgstr "未在网络上公布：私密链接会出现在公告中"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "No network address was found for this computer"
+msgstr "未找到此电脑的网络地址"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only IPv4 addresses are handled here"
+msgstr "此处仅支持 IPv4 地址"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The group must be a multicast address such as 239.255.74.1"
+msgstr "组必须是组播地址，例如 239.255.74.1"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The reach (TTL) is a number from 1 to 16"
+msgstr "范围（TTL）为 1 到 16 的数字"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The packet time is from 1 to 40 ms"
+msgstr "数据包时长为 1 到 40 毫秒"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only {address}"
+msgstr "仅限 {address}"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: a multicast stream cannot be protected"
+msgstr "网络上的任何人：组播流无法加以保护"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the address of the computer that sends the intercom"
+msgstr "请输入发送对讲的电脑地址"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the name of the stream to listen to"
+msgstr "请输入要收听的流的名称"
+
+#: app/src/lan/playback.rs
+#: crates/computer/src/diagnosis.rs
+#, rust-format
+msgid "PipeWire does not answer"
+msgstr "PipeWire 没有响应"
+
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Playing the intercom into the console is not available on this system yet"
+msgstr "此系统暂不支持将对讲播放到控制台"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
+#, rust-format
+msgid "Chat send"
+msgstr "聊天发送"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "USB 2 capture"
+msgstr "USB 2 采集"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Main mix and faders 1 to 8"
+msgstr "主混音和推子 1 到 8"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Another list of channels"
+msgstr "其他通道列表"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Listen on the local network"
+msgstr "在局域网中收听"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
+msgstr "网络中的任何设备都可以通过一个地址播放控制台的声音：浏览器、VLC、OBS、手机。仅服务于你的局域网。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Share the sound on the local network"
+msgstr "在局域网中共享声音"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Quality"
+msgstr "音质"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr "高"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Lossless"
+msgstr "无损"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC. Changing it makes listeners start again."
+msgstr "普通为 128 kbit/s 的 MP3，高为 320 kbit/s 的 MP3，无损为 FLAC。更改后听众需要重新开始。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Address to copy"
+msgstr "要复制的地址"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{n} listening"
+msgstr "{n} 位听众"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Who can listen: {who}"
+msgstr "谁可以收听：{who}"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Private link"
+msgstr "私密链接"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Adds a secret key to the address. Only people who have the whole address can listen."
+msgstr "在地址中加入一个秘密密钥。只有拥有完整地址的人才能收听。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a new private link"
+msgstr "生成新的私密链接"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The old address stops working."
+msgstr "旧地址将失效。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Codec"
+msgstr "编解码器"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3"
+msgstr "MP3"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus"
+msgstr "Opus"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "AAC"
+msgstr "AAC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "FLAC (lossless)"
+msgstr "FLAC（无损）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "WAV (no compression)"
+msgstr "WAV（无压缩）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3 and AAC are stereo. Opus and FLAC hold up to 8 channels, WAV any number. Changing the codec makes listeners start again."
+msgstr "MP3 和 AAC 为立体声。Opus 和 FLAC 最多 8 个通道，WAV 不限。更换编解码器后听众需要重新开始。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Bit rate (kbit/s)"
+msgstr "码率（kbit/s）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Variable bit rate"
+msgstr "可变码率"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr "48 kHz"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr "44.1 kHz"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "As many as the sound has"
+msgstr "与声音的通道数相同"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Mono"
+msgstr "单声道"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stereo"
+msgstr "立体声"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What is sent"
+msgstr "发送的内容"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Names separated by commas, such as main,fader-1,fader-2 or chat-send."
+msgstr "以逗号分隔的名称，例如 main,fader-1,fader-2 或 chat-send。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Most listeners"
+msgstr "最大听众数"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Path of the stream"
+msgstr "流的路径"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream"
+msgstr "流的名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced on the network"
+msgstr "在网络上公布的名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name and password"
+msgstr "用户名和密码"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them, or take them in the address. They are kept in a private file, not in the settings."
+msgstr "播放器会询问它们，或直接从地址中读取。它们保存在私有文件中，而不是设置里。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name"
+msgstr "用户名"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
+msgstr "以逗号分隔的地址或范围，例如 192.168.1.0/24。留空则允许整个网络。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "低延迟流（RTP 和 SAP）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
+msgstr "约 100 毫秒。VLC 会在网络流中列出它，PipeWire 也可以接收。组播流不能设置密码：在下方指定单台电脑即可保持私密。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Announce a low-latency stream"
+msgstr "公布低延迟流"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Multicast group"
+msgstr "组播组"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "One computer only (private)"
+msgstr "仅一台电脑（私密）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Reach (TTL)"
+msgstr "范围（TTL）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Packet time (ms)"
+msgstr "数据包时长（毫秒）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced"
+msgstr "公布的名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Intercom (VBAN)"
+msgstr "对讲（VBAN）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Talk across the local network with about 20 ms of delay, with Voicemeeter, VBAN phone apps or another OpenStentor. VBAN has no password: only the addresses below are used."
+msgstr "通过局域网以约 20 毫秒的延迟通话，可配合 Voicemeeter、手机 VBAN 应用或另一台 OpenStentor。VBAN 没有密码：只使用下方的地址。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Send the sound to another computer"
+msgstr "将声音发送到另一台电脑"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{n} packets sent"
+msgstr "已发送 {n} 个数据包"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Address of the other computer"
+msgstr "另一台电脑的地址"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stream name"
+msgstr "流名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Samples per packet"
+msgstr "每个数据包的采样数"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sample size"
+msgstr "采样位数"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "16 bits"
+msgstr "16 位"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "24 bits"
+msgstr "24 位"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Play a stream into the console"
+msgstr "将流播放到控制台"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Level: {db} dB"
+msgstr "电平：{db} dB"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream to play"
+msgstr "要播放的流的名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Console channel"
+msgstr "控制台通道"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The channel has its own fader on the console."
+msgstr "该通道在控制台上有自己的推子。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Accept from these addresses"
+msgstr "接受来自这些地址的流"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Empty accepts only the address typed above."
+msgstr "留空则只接受上面输入的地址。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Buffer (ms)"
+msgstr "缓冲（毫秒）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} must be from {low} to {high}"
+msgstr "{what}必须在 {low} 到 {high} 之间"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} is at most 64 characters"
+msgstr "{what}最多 64 个字符"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name"
+msgstr "名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The stream name is 1 to 16 characters"
+msgstr "流名称为 1 到 16 个字符"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Give at least one channel"
+msgstr "请至少指定一个通道"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "\"{name}\" is not a channel of the console"
+msgstr "“{name}”不是控制台的通道"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Not a choice"
+msgstr "这不是可选项"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The bit rate"
+msgstr "码率"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus works at 48 kHz only"
+msgstr "Opus 只支持 48 kHz"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The port"
+msgstr "端口"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The number of listeners"
+msgstr "听众数量"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The path has letters, digits, - and _ only"
+msgstr "路径只能包含字母、数字、- 和 _"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The description"
+msgstr "描述"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name"
+msgstr "用户名"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The password is at least 8 characters"
+msgstr "密码至少 8 个字符"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The address"
+msgstr "地址"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The reach"
+msgstr "范围"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet time"
+msgstr "数据包时长"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet size"
+msgstr "数据包大小"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The buffer"
+msgstr "缓冲"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Not a setting"
+msgstr "没有这个设置"
+
+#: app/src/lan/vban_receive.rs
+#, rust-format
+msgid "The port {port} is already used"
+msgstr "端口 {port} 已被占用"
+
+#: app/src/lan/vban_receive.rs
+#, rust-format
+msgid "The console's channel is not there"
+msgstr "找不到控制台的通道"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "Type the address of the computer that receives the intercom"
+msgstr "请输入接收对讲的电脑地址"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "\"{address}\" cannot be found on the network"
+msgstr "在网络上找不到“{address}”"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The intercom only goes to the local network: this address is on the internet"
+msgstr "对讲只会发送到局域网：此地址在互联网上"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "This stream cannot be sent: too many channels"
+msgstr "无法发送此流：通道太多"
+
+#: app/src/language.rs
+#, rust-format
+msgid "Follow the computer"
+msgstr "跟随电脑"
 
 #: app/src/library.rs
 #: crates/device/src/transfer.rs
@@ -8996,6 +9689,11 @@ msgstr "没有找到调音台的 MIDI 端口。它插好了吗？"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "没有收到任何信号。请把调音台的一个音效垫设为发送 MIDI 音符，然后再试一次。"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr "无法保存密钥：{error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -10160,18 +10858,8 @@ msgstr "不改变采样率"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
-msgid "44.1 kHz"
-msgstr "44.1 kHz"
-
-#: app/src/pages/files/detail.rs
-#, rust-format
 msgid "The rate of CDs and of many music services."
 msgstr "CD 和许多音乐服务使用的采样率。"
-
-#: app/src/pages/files/detail.rs
-#, rust-format
-msgid "48 kHz"
-msgstr "48 kHz"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -12131,17 +12819,6 @@ msgstr "输入 {input}"
 #, rust-format
 msgid "System"
 msgstr "系统"
-
-#: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
-#, rust-format
-msgid "Chat send"
-msgstr "聊天发送"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "USB 2 capture"
-msgstr "USB 2 采集"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -15233,11 +15910,6 @@ msgstr "调音台已就绪：有 {channels} 个可用的播放通道"
 #, rust-format
 msgid "`{binary}` is not installed"
 msgstr "没有安装 `{binary}`"
-
-#: crates/computer/src/diagnosis.rs
-#, rust-format
-msgid "PipeWire does not answer"
-msgstr "PipeWire 没有响应"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs

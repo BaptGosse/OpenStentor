@@ -23,6 +23,7 @@ pub struct Service {
     osc: Option<OscServer>,
     remote: Option<RemoteServer>,
     pairing: Arc<Pairing>,
+    lan: crate::lan::Lan,
     midi: Option<MidiService>,
     show: Show,
     applied: Bridges,
@@ -128,6 +129,7 @@ impl Service {
             osc: None,
             remote: None,
             pairing: Arc::new(Pairing::load(super::remote::devices_path())),
+            lan: crate::lan::Lan::new(crate::lan::access::secrets_path()),
             midi: None,
             show,
             applied: Bridges::of(&Preferences {
@@ -215,6 +217,7 @@ impl Service {
                 }
             }
         }
+        self.lan.apply(&prefs.lan);
         self.applied = Bridges {
             websocket: wanted.websocket.filter(|_| self.websocket.is_some()),
             osc: wanted.osc.filter(|_| self.osc.is_some()),
@@ -236,6 +239,11 @@ impl Service {
     /// The pairing of the remote page, for the settings that show its code.
     pub fn pairing(&self) -> &Arc<Pairing> {
         &self.pairing
+    }
+
+    /// The sharing of the sound on the local network.
+    pub fn lan(&self) -> &crate::lan::Lan {
+        &self.lan
     }
 
     /// Whether the remote page is served.

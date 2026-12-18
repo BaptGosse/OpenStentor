@@ -29,6 +29,22 @@ export struct SearchHit {
     console: bool,
 }
 
+/// One line of the local network settings; the kind says how it is drawn: 0 heading, 1 switch, 2 choice,
+/// 3 text, 4 number, 5 secret, 6 button, 7 line to copy, 8 line to read.
+export struct LanRow {
+    key: string,
+    kind: int,
+    label: string,
+    tip: string,
+    checked: bool,
+    text: string,
+    choices: [string],
+    current: int,
+    min: int,
+    max: int,
+    value: int,
+}
+
 export struct BindingRow {
     name: string,
     trigger: string,
@@ -233,6 +249,9 @@ export global PrefsPage {
     in property <string> remote-address;
     in property <string> remote-devices;
     in property <bool> remote-has-devices;
+    in property <[LanRow]> lan-rows;
+    in property <string> lan-error-key;
+    in property <string> lan-error;
     in-out property <bool> token-shown;
     in property <string> token;
 
@@ -304,6 +323,11 @@ export global PrefsPage {
     callback remote-port-changed(int);
     callback remote-new-code();
     callback remote-forget();
+    callback lan-switched(string, bool);
+    callback lan-chosen(string, int);
+    callback lan-texted(string, string);
+    callback lan-numbered(string, int);
+    callback lan-pressed(string);
     callback token-wanted();
     callback token-forget();
     callback token-regenerated();

@@ -4722,7 +4722,7 @@ msgstr "[Réçörd öñ thíš çömpütér ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: app/src/channel_sources.rs
-#: app/src/pages/pads/record.rs
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Main mix"
 msgstr "[Máíñ míx ñöñöé ñ]"
@@ -4872,6 +4872,7 @@ msgid "Mix the selected tracks into one file"
 msgstr "[Míx thé šéléçtéd tráçkš íñtö öñé fílé ñöñöé ñöÿñö ñö]"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/lan/rows.rs
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Sample rate"
@@ -5350,6 +5351,7 @@ msgid "A password is saved"
 msgstr "[Á páššwörd íš šávéd ñöñöé ñ]"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings/streaming.slint
 msgid "No password"
 msgstr "[Ñö páššwörd ñöñöé ñöÿ]"
@@ -5697,6 +5699,14 @@ msgstr "[thé çömmáñd ñöñöé ñöÿ]"
 #: crates/ui/ui/shell/connection.slint
 msgid "Copied"
 msgstr "[Çöpíéd ñöñöé]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A password is set"
+msgstr "[Á páššwörd íš šét ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Address copied"
+msgstr "[Áddréšš çöpíéd ñöñöé]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -6217,6 +6227,8 @@ msgid "Server address"
 msgstr "[Šérvér áddréšš ñöñöé]"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Port"
 msgstr "[Pört ñöñ]"
 
@@ -6227,6 +6239,7 @@ msgid "Mount point"
 msgstr "[Möüñt pöíñt ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Password"
@@ -6333,6 +6346,8 @@ msgid "Radio name"
 msgstr "[Rádíö ñámé ñöñöé ñö]"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Description"
 msgstr "[Déšçríptíöñ ñöñö]"
 
@@ -6847,6 +6862,7 @@ msgid "Pace of the restore"
 msgstr "[Páçé öf thé réštöré ñöñöé ñ]"
 
 #: crates/ui/ui/pages/shows/restore.slint
+#: app/src/lan/rows.rs
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Normal"
@@ -7428,6 +7444,11 @@ msgstr "[Báñk {n} ñöñö]"
 msgid "The console did not accept this."
 msgstr "[Thé çöñšölé díd ñöt áççépt thíš. ñöñöé ñöÿñö]"
 
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to the mix"
+msgstr "[Líštéñ tö thé míx ñöñöé ñ]"
+
 #: app/src/api/sounds.rs
 #, rust-format
 msgid "{count} sounds already play: stop one first"
@@ -7452,8 +7473,8 @@ msgid "The program that plays sounds was not found on this computer."
 msgstr "[Thé prögrám thát pláýš šöüñdš wáš ñöt föüñd öñ thíš çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
 #: app/src/api/sounds.rs
-#: app/src/local.rs
-#: app/src/pages/pads/record.rs
+#: app/src/lan/ffmpeg.rs
+#: app/src/lan/playback.rs
 #, rust-format
 msgid "Cannot start {program}: {error}"
 msgstr "[Çáññöt štárt {program}: {error} ñöñöé ñöÿñ]"
@@ -8366,15 +8387,687 @@ msgstr "[Áñöthér çöpý öf ÖpéñŠtéñtör íš álréádý rüññíñ
 msgid "no window could be made for the consoles"
 msgstr "[ñö wíñdöw çöüld bé mádé för thé çöñšöléš ñöñöé ñöÿñö ñöé]"
 
-#: app/src/language.rs
+#: app/src/lan/access.rs
 #, rust-format
-msgid "Follow the computer"
-msgstr "[Föllöw thé çömpütér ñöñöé ñö]"
+msgid "\"{entry}\" is not an address or a range such as 192.168.1.0/24"
+msgstr "[\"{entry}\" íš ñöt áñ áddréšš ör á ráñgé šüçh áš 192.168.1.0/24 ñöñöé ñöÿñö ñöé]"
 
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Anyone on your network"
+msgstr "[Áñýöñé öñ ýöür ñétwörk ñöñöé ñöÿ]"
+
+#: app/src/lan/access.rs
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Only these addresses"
+msgstr "[Öñlý théšé áddréššéš ñöñöé ñö]"
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the private link"
+msgstr "[Öñlý wíth thé príváté líñk ñöñöé ñöÿñ]"
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the user name and the password"
+msgstr "[Öñlý wíth thé üšér ñámé áñd thé páššwörd ñöñöé ñöÿñö ñöé]"
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: Avahi (avahi-publish-service) or dns-sd was not found"
+msgstr "[Ñöt áññöüñçéd öñ thé ñétwörk: Áváhí (áváhí-püblíšh-šérvíçé) ör dñš-šd wáš ñöt föüñd ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: the announcing program did not start"
+msgstr "[Ñöt áññöüñçéd öñ thé ñétwörk: thé áññöüñçíñg prögrám díd ñöt štárt ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "The console's sound is not there"
+msgstr "[Thé çöñšölé'š šöüñd íš ñöt théré ñöñöé ñöÿñö]"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "These channels are not all on the same sound device of the console"
+msgstr "[Théšé çháññélš áré ñöt áll öñ thé šámé šöüñd dévíçé öf thé çöñšölé ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "[Thé šöüñd öf thé çöñšölé çáññöt bé réád: PípéWíré döéš ñöt áñšwér ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/lan/bus.rs
+#: app/src/lan/playback.rs
 #: app/src/library.rs
 #, rust-format
 msgid "{tool} is not installed"
 msgstr "[{tool} íš ñöt íñštálléd ñöñöé ñö]"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: winget install ffmpeg"
+msgstr "[ffmpég íš ñöt íñštálléd. Íñštáll ít wíth: wíñgét íñštáll ffmpég ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: brew install ffmpeg"
+msgstr "[ffmpég íš ñöt íñštálléd. Íñštáll ít wíth: bréw íñštáll ffmpég ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install the ffmpeg package of your distribution"
+msgstr "[ffmpég íš ñöt íñštálléd. Íñštáll thé ffmpég páçkágé öf ýöür díštríbütíöñ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "This ffmpeg cannot make {codec}: its {encoder} encoder is missing"
+msgstr "[Thíš ffmpég çáññöt máké {codec}: ítš {encoder} éñçödér íš míššíñg ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "The encoder stopped"
+msgstr "[Thé éñçödér štöppéd ñöñöé ñö]"
+
+#: app/src/lan/http.rs
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The console's sound stopped"
+msgstr "[Thé çöñšölé'š šöüñd štöppéd ñöñöé ñöÿñ]"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Address of the stream"
+msgstr "[Áddréšš öf thé štréám ñöñöé ñö]"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Playlist"
+msgstr "[Pláýlíšt ñöñöé ñ]"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "How to listen"
+msgstr "[Höw tö líštéñ ñöñö]"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "VLC: Media, Open Network Stream, then paste the address."
+msgstr "[VLÇ: Médíá, Öpéñ Ñétwörk Štréám, théñ pášté thé áddréšš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "A browser: press play above, or paste the address in a new tab."
+msgstr "[Á bröwšér: préšš pláý ábövé, ör pášté thé áddréšš íñ á ñéw táb. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "OBS: add a Media Source, turn off Local File and paste the address."
+msgstr "[ÖBŠ: ádd á Médíá Šöürçé, türñ öff Löçál Fílé áñd pášté thé áddréšš. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "[Thé príváté líñk háš ñö kéý ýét: türñ ít öff áñd öñ ágáíñ ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Choose a user name and a password first"
+msgstr "[Çhööšé á üšér ñámé áñd á páššwörd fíršt ñöñöé ñöÿñö ñöé]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The port {port} is already used or not allowed"
+msgstr "[Thé pört {port} íš álréádý üšéd ör ñöt állöwéd ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Not announced on the network: the private link would show in the announcement"
+msgstr "[Ñöt áññöüñçéd öñ thé ñétwörk: thé príváté líñk wöüld šhöw íñ thé áññöüñçéméñt ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "No network address was found for this computer"
+msgstr "[Ñö ñétwörk áddréšš wáš föüñd för thíš çömpütér ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only IPv4 addresses are handled here"
+msgstr "[Öñlý ÍPv4 áddréššéš áré háñdléd héré ñöñöé ñöÿñö ñö]"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The group must be a multicast address such as 239.255.74.1"
+msgstr "[Thé gröüp müšt bé á mültíçášt áddréšš šüçh áš 239.255.74.1 ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The reach (TTL) is a number from 1 to 16"
+msgstr "[Thé réáçh (TTL) íš á ñümbér fröm 1 tö 16 ñöñöé ñöÿñö]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The packet time is from 1 to 40 ms"
+msgstr "[Thé páçkét tímé íš fröm 1 tö 40 mš ñöñöé ñöÿñ]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only {address}"
+msgstr "[Öñlý {address} ñöñö]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: a multicast stream cannot be protected"
+msgstr "[Áñýöñé öñ ýöür ñétwörk: á mültíçášt štréám çáññöt bé prötéçtéd ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the address of the computer that sends the intercom"
+msgstr "[Týpé thé áddréšš öf thé çömpütér thát šéñdš thé íñtérçöm ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the name of the stream to listen to"
+msgstr "[Týpé thé ñámé öf thé štréám tö líštéñ tö ñöñöé ñöÿñö ñöé]"
+
+#: app/src/lan/playback.rs
+#: crates/computer/src/diagnosis.rs
+#, rust-format
+msgid "PipeWire does not answer"
+msgstr "[PípéWíré döéš ñöt áñšwér ñöñöé ñöÿ]"
+
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Playing the intercom into the console is not available on this system yet"
+msgstr "[Pláýíñg thé íñtérçöm íñtö thé çöñšölé íš ñöt áváíláblé öñ thíš šýštém ýét ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
+#, rust-format
+msgid "Chat send"
+msgstr "[Çhát šéñd ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "USB 2 capture"
+msgstr "[ÜŠB 2 çáptüré ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Main mix and faders 1 to 8"
+msgstr "[Máíñ míx áñd fádérš 1 tö 8 ñöñöé ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Another list of channels"
+msgstr "[Áñöthér líšt öf çháññélš ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Listen on the local network"
+msgstr "[Líštéñ öñ thé löçál ñétwörk ñöñöé ñöÿñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
+msgstr "[Áñýthíñg öñ ýöür ñétwörk çáñ pláý thé šöüñd öf thé çöñšölé fröm áñ áddréšš: á bröwšér, VLÇ, ÖBŠ, á phöñé. Ít öñlý šérvéš ýöür löçál ñétwörk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Share the sound on the local network"
+msgstr "[Šháré thé šöüñd öñ thé löçál ñétwörk ñöñöé ñöÿñö ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Quality"
+msgstr "[Qüálítý ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr "[Hígh ñöñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Lossless"
+msgstr "[Löššléšš ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC. Changing it makes listeners start again."
+msgstr "[Ñörmál íš MP3 át 128 kbít/š, Hígh íš MP3 át 320 kbít/š, Löššléšš íš FLÁÇ. Çháñgíñg ít mákéš líštéñérš štárt ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Address to copy"
+msgstr "[Áddréšš tö çöpý ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{n} listening"
+msgstr "[{n} líštéñíñg ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Who can listen: {who}"
+msgstr "[Whö çáñ líštéñ: {who} ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Private link"
+msgstr "[Príváté líñk ñöñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Adds a secret key to the address. Only people who have the whole address can listen."
+msgstr "[Áddš á šéçrét kéý tö thé áddréšš. Öñlý péöplé whö hávé thé whölé áddréšš çáñ líštéñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a new private link"
+msgstr "[Máké á ñéw príváté líñk ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The old address stops working."
+msgstr "[Thé öld áddréšš štöpš wörkíñg. ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Codec"
+msgstr "[Çödéç ñöñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3"
+msgstr "[MP3 ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus"
+msgstr "[Öpüš ñöñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "AAC"
+msgstr "[ÁÁÇ ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "FLAC (lossless)"
+msgstr "[FLÁÇ (löššléšš) ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "WAV (no compression)"
+msgstr "[WÁV (ñö çömpréššíöñ) ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3 and AAC are stereo. Opus and FLAC hold up to 8 channels, WAV any number. Changing the codec makes listeners start again."
+msgstr "[MP3 áñd ÁÁÇ áré štéréö. Öpüš áñd FLÁÇ höld üp tö 8 çháññélš, WÁV áñý ñümbér. Çháñgíñg thé çödéç mákéš líštéñérš štárt ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Bit rate (kbit/s)"
+msgstr "[Bít ráté (kbít/š) ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Variable bit rate"
+msgstr "[Váríáblé bít ráté ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr "[48 kHž ñö]"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr "[44.1 kHž ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "As many as the sound has"
+msgstr "[Áš máñý áš thé šöüñd háš ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Mono"
+msgstr "[Möñö ñöñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stereo"
+msgstr "[Štéréö ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What is sent"
+msgstr "[Whát íš šéñt ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Names separated by commas, such as main,fader-1,fader-2 or chat-send."
+msgstr "[Ñáméš šépárátéd bý çömmáš, šüçh áš máíñ,fádér-1,fádér-2 ör çhát-šéñd. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Most listeners"
+msgstr "[Möšt líštéñérš ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Path of the stream"
+msgstr "[Páth öf thé štréám ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream"
+msgstr "[Ñámé öf thé štréám ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced on the network"
+msgstr "[Ñámé áññöüñçéd öñ thé ñétwörk ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name and password"
+msgstr "[Üšér ñámé áñd páššwörd ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them, or take them in the address. They are kept in a private file, not in the settings."
+msgstr "[Pláýérš ášk för thém, ör táké thém íñ thé áddréšš. Théý áré képt íñ á príváté fílé, ñöt íñ thé šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name"
+msgstr "[Üšér ñámé ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
+msgstr "[Áddréššéš ör ráñgéš šépárátéd bý çömmáš, šüçh áš 192.168.1.0/24. Émptý létš thé whölé ñétwörk íñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "[Löw-látéñçý štréám (RTP áñd ŠÁP) ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
+msgstr "[Áböüt 100 mš. VLÇ líštš ít íñ ítš ñétwörk štréámš áñd PípéWíré çáñ réçéívé ít. Á mültíçášt štréám çáññöt hávé á páššwörd: gívé öñé çömpütér bélöw tö kéép ít príváté. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Announce a low-latency stream"
+msgstr "[Áññöüñçé á löw-látéñçý štréám ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Multicast group"
+msgstr "[Mültíçášt gröüp ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "One computer only (private)"
+msgstr "[Öñé çömpütér öñlý (príváté) ñöñöé ñöÿñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Reach (TTL)"
+msgstr "[Réáçh (TTL) ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Packet time (ms)"
+msgstr "[Páçkét tímé (mš) ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced"
+msgstr "[Ñámé áññöüñçéd ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Intercom (VBAN)"
+msgstr "[Íñtérçöm (VBÁÑ) ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Talk across the local network with about 20 ms of delay, with Voicemeeter, VBAN phone apps or another OpenStentor. VBAN has no password: only the addresses below are used."
+msgstr "[Tálk áçröšš thé löçál ñétwörk wíth áböüt 20 mš öf déláý, wíth Vöíçéméétér, VBÁÑ phöñé áppš ör áñöthér ÖpéñŠtéñtör. VBÁÑ háš ñö páššwörd: öñlý thé áddréššéš bélöw áré üšéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Send the sound to another computer"
+msgstr "[Šéñd thé šöüñd tö áñöthér çömpütér ñöñöé ñöÿñö ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{n} packets sent"
+msgstr "[{n} páçkétš šéñt ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Address of the other computer"
+msgstr "[Áddréšš öf thé öthér çömpütér ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stream name"
+msgstr "[Štréám ñámé ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Samples per packet"
+msgstr "[Šámpléš pér páçkét ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sample size"
+msgstr "[Šámplé šížé ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "16 bits"
+msgstr "[16 bítš ñöñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "24 bits"
+msgstr "[24 bítš ñöñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Play a stream into the console"
+msgstr "[Pláý á štréám íñtö thé çöñšölé ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Level: {db} dB"
+msgstr "[Lévél: {db} dB ñöñöé ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream to play"
+msgstr "[Ñámé öf thé štréám tö pláý ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Console channel"
+msgstr "[Çöñšölé çháññél ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The channel has its own fader on the console."
+msgstr "[Thé çháññél háš ítš öwñ fádér öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Accept from these addresses"
+msgstr "[Áççépt fröm théšé áddréššéš ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Empty accepts only the address typed above."
+msgstr "[Émptý áççéptš öñlý thé áddréšš týpéd ábövé. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Buffer (ms)"
+msgstr "[Büffér (mš) ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} must be from {low} to {high}"
+msgstr "[{what} müšt bé fröm {low} tö {high} ñöñöé ñöÿñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} is at most 64 characters"
+msgstr "[{what} íš át möšt 64 çháráçtérš ñöñöé ñöÿñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name"
+msgstr "[Thé ñámé ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The stream name is 1 to 16 characters"
+msgstr "[Thé štréám ñámé íš 1 tö 16 çháráçtérš ñöñöé ñöÿñö ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Give at least one channel"
+msgstr "[Gívé át léášt öñé çháññél ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "\"{name}\" is not a channel of the console"
+msgstr "[\"{name}\" íš ñöt á çháññél öf thé çöñšölé ñöñöé ñöÿñö ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Not a choice"
+msgstr "[Ñöt á çhöíçé ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The bit rate"
+msgstr "[Thé bít ráté ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus works at 48 kHz only"
+msgstr "[Öpüš wörkš át 48 kHž öñlý ñöñöé ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The port"
+msgstr "[Thé pört ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The number of listeners"
+msgstr "[Thé ñümbér öf líštéñérš ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The path has letters, digits, - and _ only"
+msgstr "[Thé páth háš léttérš, dígítš, - áñd _ öñlý ñöñöé ñöÿñö ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The description"
+msgstr "[Thé déšçríptíöñ ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name"
+msgstr "[Thé üšér ñámé ñöñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The password is at least 8 characters"
+msgstr "[Thé páššwörd íš át léášt 8 çháráçtérš ñöñöé ñöÿñö ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The address"
+msgstr "[Thé áddréšš ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The reach"
+msgstr "[Thé réáçh ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet time"
+msgstr "[Thé páçkét tímé ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet size"
+msgstr "[Thé páçkét šížé ñöñöé]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The buffer"
+msgstr "[Thé büffér ñöñöé ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Not a setting"
+msgstr "[Ñöt á šéttíñg ñöñö]"
+
+#: app/src/lan/vban_receive.rs
+#, rust-format
+msgid "The port {port} is already used"
+msgstr "[Thé pört {port} íš álréádý üšéd ñöñöé ñöÿñö]"
+
+#: app/src/lan/vban_receive.rs
+#, rust-format
+msgid "The console's channel is not there"
+msgstr "[Thé çöñšölé'š çháññél íš ñöt théré ñöñöé ñöÿñö ñ]"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "Type the address of the computer that receives the intercom"
+msgstr "[Týpé thé áddréšš öf thé çömpütér thát réçéívéš thé íñtérçöm ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "\"{address}\" cannot be found on the network"
+msgstr "[\"{address}\" çáññöt bé föüñd öñ thé ñétwörk ñöñöé ñöÿñö ñöé]"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The intercom only goes to the local network: this address is on the internet"
+msgstr "[Thé íñtérçöm öñlý göéš tö thé löçál ñétwörk: thíš áddréšš íš öñ thé íñtérñét ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "This stream cannot be sent: too many channels"
+msgstr "[Thíš štréám çáññöt bé šéñt: töö máñý çháññélš ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/language.rs
+#, rust-format
+msgid "Follow the computer"
+msgstr "[Föllöw thé çömpütér ñöñöé ñö]"
 
 #: app/src/library.rs
 #: crates/device/src/transfer.rs
@@ -9017,6 +9710,11 @@ msgstr "[Thé çöñšölé'š MÍDÍ pört wáš ñöt föüñd. Íš ít plüg
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "[Ñöthíñg wáš réçéívéd. Šét á pád öf thé çöñšölé tö šéñd á MÍDÍ ñöté, théñ trý ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr "[Thé kéýš çöüld ñöt bé šávéd: {error} ñöñöé ñöÿñö ñ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -10186,18 +10884,8 @@ msgstr "[Ñö çháñgé öf šámplé ráté ñöñöé ñöÿ]"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
-msgid "44.1 kHz"
-msgstr "[44.1 kHž ñö]"
-
-#: app/src/pages/files/detail.rs
-#, rust-format
 msgid "The rate of CDs and of many music services."
 msgstr "[Thé ráté öf ÇDš áñd öf máñý müšíç šérvíçéš. ñöñöé ñöÿñö ñöéñ]"
-
-#: app/src/pages/files/detail.rs
-#, rust-format
-msgid "48 kHz"
-msgstr "[48 kHž ñö]"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -12173,17 +12861,6 @@ msgstr "[Íñpüt {input} ñöñöé ñöÿ]"
 #, rust-format
 msgid "System"
 msgstr "[Šýštém ñöñöé]"
-
-#: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
-#, rust-format
-msgid "Chat send"
-msgstr "[Çhát šéñd ñöñöé ñ]"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "USB 2 capture"
-msgstr "[ÜŠB 2 çáptüré ñöñöé ñöÿ]"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -15296,11 +15973,6 @@ msgstr "[Thé çöñšölé íš réádý: {channels} pláýbáçk çháññél�
 #, rust-format
 msgid "`{binary}` is not installed"
 msgstr "[`{binary}` íš ñöt íñštálléd ñöñöé ñöÿ]"
-
-#: crates/computer/src/diagnosis.rs
-#, rust-format
-msgid "PipeWire does not answer"
-msgstr "[PípéWíré döéš ñöt áñšwér ñöñöé ñöÿ]"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs

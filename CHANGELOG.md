@@ -8,6 +8,11 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Sharing the console's sound on the local network (Settings, Remote control): one switch serves the mix as an HTTP stream
+  that a browser, VLC, OBS, a phone or a television plays (MP3 128 or 320 kbit/s, or FLAC), with an address to copy, a private
+  link and playlists. Advanced mode adds the codec, the bit rate, the channels sent, a user name and password, an allow-list of
+  addresses, a low-latency RTP stream announced by SAP, and a VBAN intercom both ways (send the mix, play a stream into a
+  channel of the console). Off by default, local network only. See docs/local-network.md.
 - Remote guests without RØDE's cloud: the Guests tab of the Computer page makes a VDO.Ninja room with a random name, gives the
   guest's link to copy, opens yours, and sends the host's browser (or any call application) to the Chat channel and to USB 1
   chat, a mix-minus. Also `openstentor guest invite`. See docs/guests.md.

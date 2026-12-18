@@ -39,8 +39,8 @@ mod pad_link;
 mod streaming_page;
 mod updates;
 use crate::{
-    AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
-    UnderTest, paths, portable, theme, zoom,
+    AppWindow, BindingRow, FolderRow, GuidePage, LanRow, PrefsPage, ShortcutRow, Theme, ThemeChoice,
+    ToastKind, Ui, UnderTest, paths, portable, theme, zoom,
 };
 pub use obs_page::wire as wire_obs;
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
@@ -77,6 +77,8 @@ pub struct Shared {
     /// What the language choice is now: the saved word, or the one of a command line.
     language: RefCell<String>,
     update: updates::State,
+    /// The row of the local network settings whose last change was refused, and why.
+    lan_error: RefCell<(String, String)>,
 }
 
 /// The page in one window. The preferences are the same in all of them; the editor, the messages
@@ -429,6 +431,40 @@ impl Shared {
         });
     }
 
+    /// The rows of the local network settings, drawn by the page.
+    fn lan_rows(&self, prefs: &Preferences) -> Vec<LanRow> {
+        use crate::lan::rows::{self, Kind};
+        let secrets = crate::lan::access::Secrets::load(&crate::lan::access::secrets_path());
+        let service = self.service.borrow();
+        let state = |id: &str| service.as_ref().map(|s| s.lan().state(id)).unwrap_or_default();
+        rows::rows(&prefs.lan, &secrets, prefs.advanced, &state)
+            .into_iter()
+            .map(|r| LanRow {
+                key: r.key.into(),
+                kind: match r.kind {
+                    Kind::Heading => 0,
+                    Kind::Switch => 1,
+                    Kind::Choice => 2,
+                    Kind::Text => 3,
+                    Kind::Number => 4,
+                    Kind::Secret => 5,
+                    Kind::Action => 6,
+                    Kind::Copy => 7,
+                    Kind::Note => 8,
+                },
+                label: r.label.into(),
+                tip: r.tip.into(),
+                checked: r.checked,
+                text: r.text.into(),
+                choices: strings(r.choices),
+                current: r.current,
+                min: r.min,
+                max: r.max,
+                value: r.value,
+            })
+            .collect()
+    }
+
     /// Fills the page from the preferences and the state of what they control.
     pub fn show(&self) {
         let prefs = self.prefs.borrow().clone();
@@ -456,6 +492,8 @@ impl Shared {
         } else {
             tr!("Waiting for the console's MIDI port")
         };
+        let lan_rows = self.lan_rows(&prefs);
+        let (lan_error_key, lan_error) = self.lan_error.borrow().clone();
         let keys = shortcuts_text();
         self.everywhere(|ui| {
             let page = ui.global::<PrefsPage>();
@@ -493,6 +531,9 @@ impl Shared {
             page.set_remote_code(remote_code.as_str().into());
             page.set_remote_address(remote_address.as_str().into());
             page.set_remote_has_devices(remote_devices > 0);
+            page.set_lan_rows(ModelRc::new(VecModel::from(lan_rows.clone())));
+            page.set_lan_error_key(lan_error_key.as_str().into());
+            page.set_lan_error(lan_error.as_str().into());
             page.set_remote_devices(
                 match remote_devices {
                     0 => tr!("No paired device"),
@@ -780,6 +821,30 @@ impl Panel {
         self.reconfigure();
     }
 
+    /// A change of a row of the local network settings: checked, kept, applied. A refused value
+    /// is said under its row and nothing changes.
+    fn lan_change(&self, key: &str, change: crate::lan::rows::Change) {
+        let mut prefs = self.prefs.borrow().clone();
+        let path = crate::lan::access::secrets_path();
+        let mut secrets = crate::lan::access::Secrets::load(&path);
+        match crate::lan::rows::change(&mut prefs.lan, &mut secrets, key, change) {
+            Ok(secrets_changed) => {
+                *self.lan_error.borrow_mut() = Default::default();
+                if secrets_changed && let Err(e) = secrets.save(&path) {
+                    self.bad_input(&tr!("The keys could not be saved: {error}", error = e));
+                    self.show();
+                    return;
+                }
+                let lan = prefs.lan;
+                self.change(|p| p.lan = lan);
+            }
+            Err(why) => {
+                *self.lan_error.borrow_mut() = (key.to_string(), why);
+                self.show();
+            }
+        }
+    }
+
     fn bad_input(&self, text: &str) {
         self.with_ui(|ui| notify(ui, ToastKind::Warning, text));
     }
@@ -805,6 +870,7 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         learning: RefCell::default(),
         windows: RefCell::default(),
         update: updates::State::new(),
+        lan_error: RefCell::default(),
     })
 }
 
@@ -938,6 +1004,21 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.on_ws_toggled(move |on| s.change(|p| p.websocket_enabled = on));
     let s = shared.clone();
     page.on_ws_port_changed(move |n| s.change(|p| p.websocket_port = u16::try_from(n).unwrap_or(9171)));
+    {
+        use crate::lan::rows::Change;
+        let s = shared.clone();
+        page.on_lan_switched(move |key, on| s.lan_change(key.as_str(), Change::Switch(on)));
+        let s = shared.clone();
+        page.on_lan_chosen(move |key, i| {
+            s.lan_change(key.as_str(), Change::Choice(usize::try_from(i).unwrap_or(0)))
+        });
+        let s = shared.clone();
+        page.on_lan_texted(move |key, text| s.lan_change(key.as_str(), Change::Text(text.to_string())));
+        let s = shared.clone();
+        page.on_lan_numbered(move |key, n| s.lan_change(key.as_str(), Change::Number(i64::from(n))));
+        let s = shared.clone();
+        page.on_lan_pressed(move |key| s.lan_change(key.as_str(), Change::Press));
+    }
     let s = shared.clone();
     page.on_remote_toggled(move |on| s.change(|p| p.remote_enabled = on));
     let s = shared.clone();

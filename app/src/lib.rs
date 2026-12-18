@@ -29,6 +29,7 @@ pub mod guests;
 pub mod gui;
 mod held;
 pub mod kept;
+pub mod lan;
 pub mod language;
 pub mod library;
 pub mod local;

@@ -277,6 +277,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands, sounds and shortcuts through MIDI bindings, set from the Pads page or from Settings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
 | Command line: `save-show`, `info` | none | - | yes (sim) | Not an official feature. |
 | System tray, start at login, disconnect notifications | none | - | yes (sim) | Notifications each have their switch. GNOME shows no tray icon without its extension. |
+| Sharing the mix on the local network: an HTTP stream (browser, VLC, OBS), a low-latency RTP stream announced by SAP, the VBAN intercom both ways | none | - | partial | Not in the official tools. Off until turned on, local network only, written nowhere on the console. Settings, Remote control. Written without a console and without being compiled: see [local-network.md](local-network.md) for what is unverified and what is missing on Windows and macOS. |
 | macOS and Windows | app | - | partial | Both install and open on test machines; neither was used with a console yet. |
 
 ## Not reproduced on purpose

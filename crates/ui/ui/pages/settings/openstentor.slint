@@ -1,5 +1,5 @@
 import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
-import { PrefsPage, UpdatePage, BindingRow, FolderRow } from "state.slint";
+import { PrefsPage, UpdatePage, BindingRow, FolderRow, LanRow } from "state.slint";
 import { UpdateLook } from "update.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
 import { UnderTest, Keyboard } from "../../state.slint";
@@ -397,6 +397,155 @@ export component ShortcutsSection inherits VerticalLayout {
     }
 }
 
+component LanLine inherits VerticalLayout {
+    in property <LanRow> line;
+    spacing: 0px;
+    if root.line.kind == 0: VerticalLayout {
+        padding-top: Theme.s4;
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        spacing: Theme.s1;
+        Text {
+            text: root.line.label;
+            color: Theme.legend;
+            font-size: Theme.text-section-compact;
+            font-weight: Theme.heavy;
+            wrap: word-wrap;
+        }
+
+        if root.line.tip != "": Text {
+            text: root.line.tip;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+    }
+    if root.line.kind == 1: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        Switch {
+            label: root.line.label;
+            text: root.line.checked ? @tr("On") : @tr("Off");
+            checked: root.line.checked;
+            toggled(on) => {
+                PrefsPage.lan-switched(root.line.key, on);
+            }
+        }
+    }
+    if root.line.kind == 2: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        if root.line.choices.length <= 3: Segmented {
+            label: root.line.label;
+            options: root.line.choices;
+            current: root.line.current;
+            selected(i) => {
+                PrefsPage.lan-chosen(root.line.key, i);
+            }
+        }
+        if root.line.choices.length > 3: Select {
+            label: root.line.label;
+            label-beside: true;
+            options: root.line.choices;
+            current: root.line.current;
+            selected(i) => {
+                PrefsPage.lan-chosen(root.line.key, i);
+            }
+        }
+    }
+    if root.line.kind == 3 || root.line.kind == 5: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        VerticalLayout {
+            alignment: center;
+            TextField {
+                preferred-width: 280px;
+                max-width: 280px;
+                label: root.line.label;
+                text: root.line.text;
+                input-type: root.line.kind == 5 ? InputType.password : InputType.text;
+                placeholder: root.line.kind == 5 ? (root.line.checked ? @tr("A password is set") : @tr("No password")) : "";
+                error: PrefsPage.lan-error-key == root.line.key ? PrefsPage.lan-error : "";
+                accepted(t) => {
+                    PrefsPage.lan-texted(root.line.key, t);
+                }
+            }
+        }
+    }
+    if root.line.kind == 4: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        VerticalLayout {
+            alignment: center;
+            NumberField {
+                label: root.line.label;
+                minimum: root.line.min;
+                maximum: root.line.max;
+                step: 1;
+                value: root.line.value;
+                committed(v) => {
+                    PrefsPage.lan-numbered(root.line.key, round(v));
+                }
+            }
+        }
+    }
+    if root.line.kind == 6: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        Button {
+            text: root.line.label;
+            icon: Icons.refresh;
+            clicked => {
+                PrefsPage.lan-pressed(root.line.key);
+            }
+        }
+    }
+    if root.line.kind == 7: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        VerticalLayout {
+            alignment: center;
+            address := TextField {
+                label: root.line.label;
+                read-only: true;
+                text: root.line.text;
+            }
+        }
+
+        Button {
+            text: @tr("Copy");
+            icon: Icons.copy;
+            clicked => {
+                address.copy-all();
+                Ui.notify(ToastKind.success, @tr("Address copied"));
+            }
+        }
+    }
+    if root.line.kind == 8: HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Text {
+            text: root.line.label;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+    }
+    if PrefsPage.lan-error != "" && PrefsPage.lan-error-key == root.line.key && root.line.kind != 3 && root.line.kind != 5: HorizontalLayout {
+        padding-left: Theme.s3;
+        Warning {
+            color: Theme.red-text;
+            text: PrefsPage.lan-error;
+        }
+    }
+}
+
 export component RemoteSection inherits VerticalLayout {
     in-out property <string> listen-draft: PrefsPage.listen;
     in-out property <string> origin-draft;
@@ -764,6 +913,10 @@ export component RemoteSection inherits VerticalLayout {
                 }
             }
         }
+    }
+
+    for entry in PrefsPage.lan-rows: LanLine {
+        line: entry;
     }
 
     Rectangle {

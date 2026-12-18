@@ -431,6 +431,8 @@ pub fn strings() -> Json {
         "next": tr!("Next bank"),
         "empty": tr!("Empty"),
         "refused": tr!("The console did not accept this."),
+        "mixListen": tr!("Listen to the mix"),
+        "listenPort": crate::lan::listening_port(),
         "palette": crate::bridge::PAD_PALETTE.iter().map(|c| format!("#{c:06x}")).collect::<Vec<_>>(),
     })
 }

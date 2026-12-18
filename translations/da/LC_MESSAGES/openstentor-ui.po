@@ -4722,7 +4722,7 @@ msgstr "Optag på denne computer"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: app/src/channel_sources.rs
-#: app/src/pages/pads/record.rs
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Main mix"
 msgstr "Hovedmix"
@@ -4872,6 +4872,7 @@ msgid "Mix the selected tracks into one file"
 msgstr "Bland de valgte spor til én fil"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/lan/rows.rs
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Sample rate"
@@ -5350,6 +5351,7 @@ msgid "A password is saved"
 msgstr "En adgangskode er gemt"
 
 #: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings/streaming.slint
 msgid "No password"
 msgstr "Ingen adgangskode"
@@ -5697,6 +5699,14 @@ msgstr "kommandoen"
 #: crates/ui/ui/shell/connection.slint
 msgid "Copied"
 msgstr "Kopieret"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A password is set"
+msgstr "Der er angivet en adgangskode"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Address copied"
+msgstr "Adressen er kopieret"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -6217,6 +6227,8 @@ msgid "Server address"
 msgstr "Serveradresse"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Port"
 msgstr "Port"
 
@@ -6227,6 +6239,7 @@ msgid "Mount point"
 msgstr "Mountpoint"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Password"
@@ -6333,6 +6346,8 @@ msgid "Radio name"
 msgstr "Radioens navn"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Description"
 msgstr "Beskrivelse"
 
@@ -6847,6 +6862,7 @@ msgid "Pace of the restore"
 msgstr "Gendannelsens tempo"
 
 #: crates/ui/ui/pages/shows/restore.slint
+#: app/src/lan/rows.rs
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Normal"
@@ -7428,6 +7444,11 @@ msgstr "Bank {n}"
 msgid "The console did not accept this."
 msgstr "Konsollen accepterede ikke dette."
 
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to the mix"
+msgstr "Lyt til mixet"
+
 #: app/src/api/sounds.rs
 #, rust-format
 msgid "{count} sounds already play: stop one first"
@@ -7452,8 +7473,8 @@ msgid "The program that plays sounds was not found on this computer."
 msgstr "Programmet, der afspiller lyde, blev ikke fundet på denne computer."
 
 #: app/src/api/sounds.rs
-#: app/src/local.rs
-#: app/src/pages/pads/record.rs
+#: app/src/lan/ffmpeg.rs
+#: app/src/lan/playback.rs
 #, rust-format
 msgid "Cannot start {program}: {error}"
 msgstr "Kan ikke starte {program}: {error}"
@@ -8366,15 +8387,687 @@ msgstr "En anden kopi af OpenStentor kører allerede, så det er dens vindue, de
 msgid "no window could be made for the consoles"
 msgstr "der kunne ikke oprettes noget vindue til konsollerne"
 
-#: app/src/language.rs
+#: app/src/lan/access.rs
 #, rust-format
-msgid "Follow the computer"
-msgstr "Følg computeren"
+msgid "\"{entry}\" is not an address or a range such as 192.168.1.0/24"
+msgstr "\"{entry}\" er hverken en adresse eller et område som 192.168.1.0/24"
 
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Anyone on your network"
+msgstr "Alle på dit netværk"
+
+#: app/src/lan/access.rs
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Only these addresses"
+msgstr "Kun disse adresser"
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the private link"
+msgstr "Kun med det private link"
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the user name and the password"
+msgstr "Kun med brugernavn og adgangskode"
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: Avahi (avahi-publish-service) or dns-sd was not found"
+msgstr "Ikke annonceret på netværket: Avahi (avahi-publish-service) eller dns-sd blev ikke fundet"
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: the announcing program did not start"
+msgstr "Ikke annonceret på netværket: annonceringsprogrammet startede ikke"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "The console's sound is not there"
+msgstr "Konsollens lyd blev ikke fundet"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "These channels are not all on the same sound device of the console"
+msgstr "Disse kanaler ligger ikke alle på den samme lydenhed på konsollen"
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr "Konsollens lyd kan ikke læses: PipeWire svarer ikke"
+
+#: app/src/lan/bus.rs
+#: app/src/lan/playback.rs
 #: app/src/library.rs
 #, rust-format
 msgid "{tool} is not installed"
 msgstr "{tool} er ikke installeret"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: winget install ffmpeg"
+msgstr "ffmpeg er ikke installeret. Installér det med: winget install ffmpeg"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: brew install ffmpeg"
+msgstr "ffmpeg er ikke installeret. Installér det med: brew install ffmpeg"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install the ffmpeg package of your distribution"
+msgstr "ffmpeg er ikke installeret. Installér pakken ffmpeg fra din distribution"
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "This ffmpeg cannot make {codec}: its {encoder} encoder is missing"
+msgstr "Denne ffmpeg kan ikke lave {codec}: dens {encoder}-encoder mangler"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "The encoder stopped"
+msgstr "Encoderen stoppede"
+
+#: app/src/lan/http.rs
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The console's sound stopped"
+msgstr "Konsollens lyd stoppede"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Address of the stream"
+msgstr "Streamens adresse"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Playlist"
+msgstr "Afspilningsliste"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "How to listen"
+msgstr "Sådan lytter du"
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "VLC: Media, Open Network Stream, then paste the address."
+msgstr "VLC: Medie, Åbn netværksstream, og indsæt adressen."
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "A browser: press play above, or paste the address in a new tab."
+msgstr "En browser: tryk på afspil ovenfor, eller indsæt adressen i en ny fane."
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "OBS: add a Media Source, turn off Local File and paste the address."
+msgstr "OBS: tilføj en mediekilde, slå Lokal fil fra, og indsæt adressen."
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The private link has no key yet: turn it off and on again"
+msgstr "Det private link har endnu ingen nøgle: slå det fra og til igen"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Choose a user name and a password first"
+msgstr "Vælg først et brugernavn og en adgangskode"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The port {port} is already used or not allowed"
+msgstr "Porten {port} er allerede i brug eller ikke tilladt"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Not announced on the network: the private link would show in the announcement"
+msgstr "Ikke annonceret på netværket: det private link ville stå i annonceringen"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "No network address was found for this computer"
+msgstr "Der blev ikke fundet nogen netværksadresse til denne computer"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only IPv4 addresses are handled here"
+msgstr "Her understøttes kun IPv4-adresser"
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The group must be a multicast address such as 239.255.74.1"
+msgstr "Gruppen skal være en multicast-adresse som 239.255.74.1"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The reach (TTL) is a number from 1 to 16"
+msgstr "Rækkevidden (TTL) er et tal fra 1 til 16"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The packet time is from 1 to 40 ms"
+msgstr "Pakkevarigheden er fra 1 til 40 ms"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only {address}"
+msgstr "Kun {address}"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: a multicast stream cannot be protected"
+msgstr "Alle på dit netværk: en multicast-stream kan ikke beskyttes"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the address of the computer that sends the intercom"
+msgstr "Skriv adressen på den computer, der sender samtaleanlægget"
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the name of the stream to listen to"
+msgstr "Skriv navnet på den stream, der skal lyttes til"
+
+#: app/src/lan/playback.rs
+#: crates/computer/src/diagnosis.rs
+#, rust-format
+msgid "PipeWire does not answer"
+msgstr "PipeWire svarer ikke"
+
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Playing the intercom into the console is not available on this system yet"
+msgstr "Afspilning af samtaleanlægget i konsollen er endnu ikke tilgængelig på dette system"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
+#, rust-format
+msgid "Chat send"
+msgstr "Chatudgang"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "USB 2 capture"
+msgstr "USB 2-optagelse"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Main mix and faders 1 to 8"
+msgstr "Hovedmix og faders 1 til 8"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Another list of channels"
+msgstr "En anden liste over kanaler"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Listen on the local network"
+msgstr "Lyt på det lokale netværk"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
+msgstr "Alle enheder på dit netværk kan afspille konsollens lyd fra en adresse: browser, VLC, OBS, telefon. Kun dit lokale netværk betjenes."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Share the sound on the local network"
+msgstr "Del lyden på det lokale netværk"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Quality"
+msgstr "Kvalitet"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr "Høj"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Lossless"
+msgstr "Tabsfri"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC. Changing it makes listeners start again."
+msgstr "Normal er MP3 ved 128 kbit/s, Høj er MP3 ved 320 kbit/s, Tabsfri er FLAC. En ændring får lytterne til at starte forfra."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Address to copy"
+msgstr "Adresse til kopiering"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{n} listening"
+msgstr "{n} lytter"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Who can listen: {who}"
+msgstr "Hvem der kan lytte: {who}"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Private link"
+msgstr "Privat link"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Adds a secret key to the address. Only people who have the whole address can listen."
+msgstr "Tilføjer en hemmelig nøgle til adressen. Kun de, der har hele adressen, kan lytte."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a new private link"
+msgstr "Lav et nyt privat link"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The old address stops working."
+msgstr "Den gamle adresse virker ikke længere."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Codec"
+msgstr "Codec"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3"
+msgstr "MP3"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus"
+msgstr "Opus"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "AAC"
+msgstr "AAC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "FLAC (lossless)"
+msgstr "FLAC (tabsfri)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "WAV (no compression)"
+msgstr "WAV (ukomprimeret)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3 and AAC are stereo. Opus and FLAC hold up to 8 channels, WAV any number. Changing the codec makes listeners start again."
+msgstr "MP3 og AAC er stereo. Opus og FLAC rummer op til 8 kanaler, WAV et vilkårligt antal. Et skift af codec får lytterne til at starte forfra."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Bit rate (kbit/s)"
+msgstr "Bitrate (kbit/s)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Variable bit rate"
+msgstr "Variabel bitrate"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr "48 kHz"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr "44,1 kHz"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "As many as the sound has"
+msgstr "Lige så mange som lyden har"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Mono"
+msgstr "Mono"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stereo"
+msgstr "Stereo"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What is sent"
+msgstr "Hvad der sendes"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Names separated by commas, such as main,fader-1,fader-2 or chat-send."
+msgstr "Navne adskilt af kommaer, som main,fader-1,fader-2 eller chat-send."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Most listeners"
+msgstr "Højeste antal lyttere"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Path of the stream"
+msgstr "Streamens sti"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream"
+msgstr "Streamens navn"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced on the network"
+msgstr "Navn annonceret på netværket"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name and password"
+msgstr "Brugernavn og adgangskode"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them, or take them in the address. They are kept in a private file, not in the settings."
+msgstr "Afspillere spørger efter dem eller tager dem fra adressen. De gemmes i en privat fil, ikke i indstillingerne."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name"
+msgstr "Brugernavn"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
+msgstr "Adresser eller områder adskilt af kommaer, som 192.168.1.0/24. Tomt lukker hele netværket ind."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "Stream med lav latenstid (RTP og SAP)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
+msgstr "Omkring 100 ms. VLC viser den blandt netværksstreams, og PipeWire kan modtage den. En multicast-stream kan ikke have en adgangskode: angiv nedenfor én computer for at holde den privat."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Announce a low-latency stream"
+msgstr "Annoncér en stream med lav latenstid"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Multicast group"
+msgstr "Multicast-gruppe"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "One computer only (private)"
+msgstr "Kun én computer (privat)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Reach (TTL)"
+msgstr "Rækkevidde (TTL)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Packet time (ms)"
+msgstr "Pakkevarighed (ms)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced"
+msgstr "Annonceret navn"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Intercom (VBAN)"
+msgstr "Samtaleanlæg (VBAN)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Talk across the local network with about 20 ms of delay, with Voicemeeter, VBAN phone apps or another OpenStentor. VBAN has no password: only the addresses below are used."
+msgstr "Tal over det lokale netværk med omkring 20 ms forsinkelse, med Voicemeeter, VBAN-apps til telefonen eller en anden OpenStentor. VBAN har ingen adgangskode: kun adresserne nedenfor bruges."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Send the sound to another computer"
+msgstr "Send lyden til en anden computer"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{n} packets sent"
+msgstr "{n} pakker sendt"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Address of the other computer"
+msgstr "Den anden computers adresse"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stream name"
+msgstr "Streamnavn"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Samples per packet"
+msgstr "Samples pr. pakke"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sample size"
+msgstr "Samplestørrelse"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "16 bits"
+msgstr "16 bit"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "24 bits"
+msgstr "24 bit"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Play a stream into the console"
+msgstr "Afspil en stream i konsollen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Level: {db} dB"
+msgstr "Niveau: {db} dB"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream to play"
+msgstr "Navn på den stream, der skal afspilles"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Console channel"
+msgstr "Konsollens kanal"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The channel has its own fader on the console."
+msgstr "Denne kanal har sin egen fader på konsollen."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Accept from these addresses"
+msgstr "Modtag fra disse adresser"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Empty accepts only the address typed above."
+msgstr "Tomt accepterer kun adressen skrevet ovenfor."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Buffer (ms)"
+msgstr "Buffer (ms)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} must be from {low} to {high}"
+msgstr "{what} skal være mellem {low} og {high}"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} is at most 64 characters"
+msgstr "{what} må højst være 64 tegn"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name"
+msgstr "Navnet"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The stream name is 1 to 16 characters"
+msgstr "Streamnavnet er på 1 til 16 tegn"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Give at least one channel"
+msgstr "Angiv mindst én kanal"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "\"{name}\" is not a channel of the console"
+msgstr "\"{name}\" er ikke en kanal på konsollen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Not a choice"
+msgstr "Det er ikke et muligt valg"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The bit rate"
+msgstr "Bitraten"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus works at 48 kHz only"
+msgstr "Opus virker kun ved 48 kHz"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The port"
+msgstr "Porten"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The number of listeners"
+msgstr "Antallet af lyttere"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The path has letters, digits, - and _ only"
+msgstr "Stien må kun indeholde bogstaver, cifre, - og _"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The description"
+msgstr "Beskrivelsen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name"
+msgstr "Brugernavnet"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The password is at least 8 characters"
+msgstr "Adgangskoden er på mindst 8 tegn"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The address"
+msgstr "Adressen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The reach"
+msgstr "Rækkevidden"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet time"
+msgstr "Pakkevarigheden"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet size"
+msgstr "Pakkestørrelsen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The buffer"
+msgstr "Bufferen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Not a setting"
+msgstr "Denne indstilling findes ikke"
+
+#: app/src/lan/vban_receive.rs
+#, rust-format
+msgid "The port {port} is already used"
+msgstr "Porten {port} er allerede i brug"
+
+#: app/src/lan/vban_receive.rs
+#, rust-format
+msgid "The console's channel is not there"
+msgstr "Konsollens kanal blev ikke fundet"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "Type the address of the computer that receives the intercom"
+msgstr "Skriv adressen på den computer, der modtager samtaleanlægget"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "\"{address}\" cannot be found on the network"
+msgstr "\"{address}\" blev ikke fundet på netværket"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The intercom only goes to the local network: this address is on the internet"
+msgstr "Samtaleanlægget går kun til det lokale netværk: denne adresse er på internettet"
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "This stream cannot be sent: too many channels"
+msgstr "Denne stream kan ikke sendes: for mange kanaler"
+
+#: app/src/language.rs
+#, rust-format
+msgid "Follow the computer"
+msgstr "Følg computeren"
 
 #: app/src/library.rs
 #: crates/device/src/transfer.rs
@@ -9017,6 +9710,11 @@ msgstr "Konsollens MIDI-port blev ikke fundet. Er den sat i?"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "Der blev intet modtaget. Indstil en pad på konsollen til at sende en MIDI-node, og prøv igen."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr "Nøglerne kunne ikke gemmes: {error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -10186,18 +10884,8 @@ msgstr "Ingen ændring af samplingfrekvens"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
-msgid "44.1 kHz"
-msgstr "44,1 kHz"
-
-#: app/src/pages/files/detail.rs
-#, rust-format
 msgid "The rate of CDs and of many music services."
 msgstr "Samplingfrekvensen på cd’er og mange musiktjenester."
-
-#: app/src/pages/files/detail.rs
-#, rust-format
-msgid "48 kHz"
-msgstr "48 kHz"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -12173,17 +12861,6 @@ msgstr "Indgang {input}"
 #, rust-format
 msgid "System"
 msgstr "System"
-
-#: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
-#, rust-format
-msgid "Chat send"
-msgstr "Chatudgang"
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "USB 2 capture"
-msgstr "USB 2-optagelse"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -15296,11 +15973,6 @@ msgstr "Konsollen er klar: {channels} afspilningskanaler tilgængelige"
 #, rust-format
 msgid "`{binary}` is not installed"
 msgstr "`{binary}` er ikke installeret"
-
-#: crates/computer/src/diagnosis.rs
-#, rust-format
-msgid "PipeWire does not answer"
-msgstr "PipeWire svarer ikke"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs

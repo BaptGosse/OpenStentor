@@ -56,6 +56,8 @@ pub struct Preferences {
     /// Serves the remote page for phones and tablets, on every network address of this computer.
     pub remote_enabled: bool,
     pub remote_port: u16,
+    /// Sharing the console's sound on the local network: all off until turned on.
+    pub lan: crate::lan::LanPrefs,
     pub osc_enabled: bool,
     pub osc_port: u16,
     /// `host:port` receiving OSC feedback; empty to answer whoever sent messages.
@@ -118,6 +120,7 @@ impl Default for Preferences {
             websocket_origins: Vec::new(),
             remote_enabled: false,
             remote_port: 9173,
+            lan: crate::lan::LanPrefs::default(),
             osc_enabled: false,
             osc_port: 9172,
             osc_feedback: String::new(),
@@ -313,6 +316,13 @@ mod tests {
         assert!(defaults.api_socket);
         assert!(!defaults.websocket_enabled && !defaults.osc_enabled && !defaults.midi_enabled);
         assert!(!defaults.remote_enabled);
+        assert_eq!(defaults.lan, crate::lan::LanPrefs::default());
+        assert!(
+            !defaults.lan.http_on
+                && !defaults.lan.rtp_on
+                && !defaults.lan.vban_send_on
+                && !defaults.lan.vban_recv_on
+        );
         assert_eq!(defaults.bridge_listen, "127.0.0.1");
         let text = r#"{ "midi_enabled": true, "midi_bindings": [
             { "trigger": { "kind": "note_on", "number": 36 },
