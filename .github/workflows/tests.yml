@@ -73,7 +73,9 @@ jobs:
           - { name: macos, os: macos-latest }
           - { name: windows, os: windows-latest }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # The interface is a very large crate: on the Windows and macOS machines its test build alone
+    # takes most of an hour the first time.
+    timeout-minutes: 150
     defaults:
       run:
         shell: bash
