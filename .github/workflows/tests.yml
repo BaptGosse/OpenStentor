@@ -45,10 +45,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev desktop-file-utils appstream shellcheck rpm
           pipx install actionlint-py==1.7.12.25
+      - name: Add swap, clippy on the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 10 ? 10 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
       - run: bun install --frozen-lockfile
         working-directory: site
       - run: bun run campaign:static --out ../static.json
         working-directory: site
+        env:
+          CARGO_BUILD_JOBS: "2"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
