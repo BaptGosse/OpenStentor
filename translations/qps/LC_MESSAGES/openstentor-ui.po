@@ -1378,6 +1378,7 @@ msgstr "[Détáílš öf çháññél {} ñöñöé ñ]"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/strip.slint
 #: crates/ui/ui/pages/pads/record.slint
+#, rust-format
 msgid "Listen"
 msgstr "[Líštéñ ñöñöé]"
 
@@ -1534,7 +1535,7 @@ msgstr "[Réçörd ñöñöé]"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/pages/recordings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Ready"
 msgstr "[Réádý ñöñö]"
@@ -1783,11 +1784,15 @@ msgstr "[{}, pláýš whílé préššéd ñöñöé ñö]"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Next bank"
 msgstr "[Ñéxt báñk ñöñöé ñ]"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Previous bank"
 msgstr "[Prévíöüš báñk ñöñöé]"
 
@@ -3382,6 +3387,7 @@ msgstr "[Drág thé twö flágš tö çüt thé štárt áñd thé éñd öf th�
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
 #: crates/ui/ui/pages/pads/wave.slint
+#, rust-format
 msgid "Start"
 msgstr "[Štárt ñöñö]"
 
@@ -4370,6 +4376,7 @@ msgid "Play on the console"
 msgstr "[Pláý öñ thé çöñšölé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
@@ -4977,6 +4984,8 @@ msgid "Clock on the home screen"
 msgstr "[Çlöçk öñ thé hömé šçrééñ ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Recorder"
 msgstr "[Réçördér ñöñöé ñ]"
 
@@ -5341,7 +5350,7 @@ msgstr "[Çöpíéd ñöñöé]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Remote control"
 msgstr "[Rémöté çöñtröl ñöñöé]"
@@ -5471,6 +5480,44 @@ msgstr "[Tökéñ çöpíéd ñöñö]"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Regenerate"
 msgstr "[Régéñéráté ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Remote control from a phone or tablet"
+msgstr "[Rémöté çöñtröl fröm á phöñé ör táblét ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Serves a small page that a phone or tablet on your network opens to move the faders, press the pads and record. Off until you turn it on."
+msgstr "[Šérvéš á šmáll págé thát á phöñé ör táblét öñ ýöür ñétwörk öpéñš tö mövé thé fádérš, préšš thé pádš áñd réçörd. Öff üñtíl ýöü türñ ít öñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Remote control port"
+msgstr "[Rémöté çöñtröl pört ñöñöé ñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Devices on the same network can reach this page. Only a device paired with the code below can control the console."
+msgstr "[Dévíçéš öñ thé šámé ñétwörk çáñ réáçh thíš págé. Öñlý á dévíçé páíréd wíth thé çödé bélöw çáñ çöñtröl thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Pairing code"
+msgstr "[Páíríñg çödé ñöñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Type this code on the phone. It works once and for 10 minutes."
+msgstr "[Týpé thíš çödé öñ thé phöñé. Ít wörkš öñçé áñd för 10 míñütéš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "New code"
+msgstr "[Ñéw çödé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Paired devices"
+msgstr "[Páíréd dévíçéš ñöñöé]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Forget the paired devices"
+msgstr "[Förgét thé páíréd dévíçéš ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/shows/library.slint
@@ -5704,7 +5751,7 @@ msgstr "[Ñöt répörtéd bý thíš çöñšölé. ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/pages/settings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Connected"
 msgstr "[Çöññéçtéd ñöñöé ñö]"
@@ -6665,6 +6712,92 @@ msgstr "[ÖBŠ réfüšéd thé réqüéšt: {why} ñöñöé ñöÿñ]"
 #, rust-format
 msgid "The connection to OBS was lost."
 msgstr "[Thé çöññéçtíöñ tö ÖBŠ wáš löšt. ñöñöé ñöÿñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair this device"
+msgstr "[Páír thíš dévíçé ñöñöé ñ]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Enter the 6-digit code shown in the OpenStentor settings."
+msgstr "[Éñtér thé 6-dígít çödé šhöwñ íñ thé ÖpéñŠtéñtör šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Code"
+msgstr "[Çödé ñöñ]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair"
+msgstr "[Páír ñöñ]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This is not the code. {n} tries left."
+msgstr "[Thíš íš ñöt thé çödé. {n} tríéš léft. ñöñöé ñöÿñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Too many wrong codes. Ask for a new one in OpenStentor."
+msgstr "[Töö máñý wröñg çödéš. Ášk för á ñéw öñé íñ ÖpéñŠtéñtör. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This code is no longer valid. Ask for a new one in OpenStentor."
+msgstr "[Thíš çödé íš ñö löñgér válíd. Ášk för á ñéw öñé íñ ÖpéñŠtéñtör. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pairing did not work. Try again."
+msgstr "[Páíríñg díd ñöt wörk. Trý ágáíñ. ñöñöé ñöÿñö]"
+
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr "[Çöññéçtíñg ñöñöé ñöÿ]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr "[Çöññéçtíöñ löšt. Trýíñg ágáíñ. ñöñöé ñöÿñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr "[Ñö çöñšölé çöññéçtéd ñöñöé ñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Forget this pairing"
+msgstr "[Förgét thíš páíríñg ñöñöé ñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Level of {name}"
+msgstr "[Lévél öf {name} ñöñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr "[Müté {name} ñöñöé ñ]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to {name}"
+msgstr "[Líštéñ tö {name} ñöñöé]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr "[Báñk {n} ñöñö]"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr "[Thé çöñšölé díd ñöt áççépt thíš. ñöñöé ñöÿñö]"
 
 #: app/src/api/sounds.rs
 #, rust-format
@@ -8029,6 +8162,11 @@ msgstr "[Ñö ñötífíçátíöñ áréá föüñd: çlöšíñg thé wíñdö
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "On the phone, open {address}"
+msgstr "[Öñ thé phöñé, öpéñ {address} ñöñöé ñöÿ]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "No binding to run yet"
 msgstr "[Ñö bíñdíñg tö rüñ ýét ñöñöé ñö]"
 
@@ -8041,6 +8179,18 @@ msgstr "[Líštéñíñg tö thé çöñšölé ñöñöé ñöÿ]"
 #, rust-format
 msgid "Waiting for the console's MIDI port"
 msgstr "[Wáítíñg för thé çöñšölé'š MÍDÍ pört ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "No paired device"
+msgstr "[Ñö páíréd dévíçé ñöñöé ñ]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{n} paired device"
+msgid_plural "{n} paired devices"
+msgstr[0] "[{n} páíréd dévíçé ñöñöé]"
+msgstr[1] "[{n} páíréd dévíçéš ñöñöé ñ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8061,6 +8211,16 @@ msgstr "[Ñöthíñg wáš réçéívéd. Šét á pád öf thé çöñšölé t
 #, rust-format
 msgid "Starting at login could not be changed: {error}"
 msgstr "[Štártíñg át lögíñ çöüld ñöt bé çháñgéd: {error} ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The paired devices could not be forgotten: {error}"
+msgstr "[Thé páíréd dévíçéš çöüld ñöt bé förgöttéñ: {error} ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Paired devices forgotten."
+msgstr "[Páíréd dévíçéš förgöttéñ. ñöñöé ñöÿñ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -12729,6 +12889,11 @@ msgstr "[öbš wébšöçkét šçéñé šéçrét ñöñöé ñöÿñ]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "phone tablet web page pairing code android ios network"
+msgstr "[phöñé táblét wéb págé páíríñg çödé áñdröíd íöš ñétwörk ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "open sound control udp port feedback"
 msgstr "[öpéñ šöüñd çöñtröl üdp pört féédbáçk ñöñöé ñöÿñö ñö]"
 
@@ -16382,11 +16547,6 @@ msgstr "[Tö çöññéçt á phöñé, öpéñ Blüétööth íñ thé çöñš
 #, rust-format
 msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
 msgstr "[Á phöñé íš páíréd büt ñöt çöññéçtéd. Šwítçh Blüétööth öñ íñ thé phöñé, théñ çhööšé thé çöñšölé íñ ítš líšt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
-
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
-msgstr "[Çöññéçtíñg ñöñöé ñöÿ]"
 
 #: crates/device/src/settings.rs
 #, rust-format

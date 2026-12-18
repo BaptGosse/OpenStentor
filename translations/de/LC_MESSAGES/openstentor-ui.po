@@ -1378,6 +1378,7 @@ msgstr "Details von Kanal {}"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/strip.slint
 #: crates/ui/ui/pages/pads/record.slint
+#, rust-format
 msgid "Listen"
 msgstr "Abhören"
 
@@ -1534,7 +1535,7 @@ msgstr "Aufnehmen"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/pages/recordings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Ready"
 msgstr "Bereit"
@@ -1783,11 +1784,15 @@ msgstr "{}, spielt, solange es gedrückt ist"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Next bank"
 msgstr "Nächste Bank"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Previous bank"
 msgstr "Vorherige Bank"
 
@@ -3382,6 +3387,7 @@ msgstr "Zieh die beiden Fähnchen, um Anfang und Ende des Sounds abzuschneiden. 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
 #: crates/ui/ui/pages/pads/wave.slint
+#, rust-format
 msgid "Start"
 msgstr "Start"
 
@@ -4370,6 +4376,7 @@ msgid "Play on the console"
 msgstr "Auf der Konsole abspielen"
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
@@ -4977,6 +4984,8 @@ msgid "Clock on the home screen"
 msgstr "Uhr auf dem Startbildschirm"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Recorder"
 msgstr "Recorder"
 
@@ -5341,7 +5350,7 @@ msgstr "Kopiert"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Remote control"
 msgstr "Fernsteuerung"
@@ -5471,6 +5480,44 @@ msgstr "Token kopiert"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Regenerate"
 msgstr "Neu erzeugen"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Remote control from a phone or tablet"
+msgstr "Fernsteuerung per Smartphone oder Tablet"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Serves a small page that a phone or tablet on your network opens to move the faders, press the pads and record. Off until you turn it on."
+msgstr "Stellt eine kleine Seite bereit, die ein Smartphone oder Tablet in Ihrem Netzwerk öffnet, um Fader zu bewegen, Pads zu drücken und aufzunehmen. Aus, bis Sie es einschalten."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Remote control port"
+msgstr "Port der Fernsteuerung"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Devices on the same network can reach this page. Only a device paired with the code below can control the console."
+msgstr "Geräte im selben Netzwerk können diese Seite erreichen. Nur ein Gerät, das mit dem Code unten gekoppelt ist, kann die Konsole steuern."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Pairing code"
+msgstr "Kopplungscode"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Type this code on the phone. It works once and for 10 minutes."
+msgstr "Geben Sie diesen Code am Smartphone ein. Er gilt einmal und 10 Minuten lang."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "New code"
+msgstr "Neuer Code"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Paired devices"
+msgstr "Gekoppelte Geräte"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Forget the paired devices"
+msgstr "Gekoppelte Geräte vergessen"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/shows/library.slint
@@ -5704,7 +5751,7 @@ msgstr "Von dieser Konsole nicht gemeldet."
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/pages/settings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Connected"
 msgstr "Verbunden"
@@ -6665,6 +6712,92 @@ msgstr "OBS hat die Anfrage abgelehnt: {why}"
 #, rust-format
 msgid "The connection to OBS was lost."
 msgstr "Die Verbindung zu OBS wurde unterbrochen."
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair this device"
+msgstr "Dieses Gerät koppeln"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Enter the 6-digit code shown in the OpenStentor settings."
+msgstr "Geben Sie den 6-stelligen Code ein, der in den Einstellungen von OpenStentor steht."
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Code"
+msgstr "Code"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair"
+msgstr "Koppeln"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This is not the code. {n} tries left."
+msgstr "Das ist nicht der Code. Noch {n} Versuche."
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Too many wrong codes. Ask for a new one in OpenStentor."
+msgstr "Zu viele falsche Codes. Fordern Sie in OpenStentor einen neuen an."
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This code is no longer valid. Ask for a new one in OpenStentor."
+msgstr "Dieser Code ist nicht mehr gültig. Fordern Sie in OpenStentor einen neuen an."
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pairing did not work. Try again."
+msgstr "Das Koppeln hat nicht geklappt. Versuchen Sie es erneut."
+
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr "Verbinden…"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr "Verbindung verloren. Neuer Versuch."
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr "Keine Konsole verbunden"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Forget this pairing"
+msgstr "Diese Kopplung vergessen"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Level of {name}"
+msgstr "Pegel von {name}"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr "{name} stummschalten"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to {name}"
+msgstr "{name} abhören"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr "Bank {n}"
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr "Die Konsole hat das nicht angenommen."
 
 #: app/src/api/sounds.rs
 #, rust-format
@@ -8029,6 +8162,11 @@ msgstr "Kein Infobereich gefunden: Das Schließen des Fensters beendet OpenStent
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "On the phone, open {address}"
+msgstr "Öffnen Sie am Smartphone {address}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "No binding to run yet"
 msgstr "Noch keine Zuordnung zum Ausführen"
 
@@ -8041,6 +8179,18 @@ msgstr "Hört der Konsole zu"
 #, rust-format
 msgid "Waiting for the console's MIDI port"
 msgstr "Warte auf den MIDI-Port der Konsole"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "No paired device"
+msgstr "Kein gekoppeltes Gerät"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{n} paired device"
+msgid_plural "{n} paired devices"
+msgstr[0] "{n} gekoppeltes Gerät"
+msgstr[1] "{n} gekoppelte Geräte"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8061,6 +8211,16 @@ msgstr "Es wurde nichts empfangen. Stelle ein Pad der Konsole so ein, dass es ei
 #, rust-format
 msgid "Starting at login could not be changed: {error}"
 msgstr "Der Start bei der Anmeldung konnte nicht geändert werden: {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The paired devices could not be forgotten: {error}"
+msgstr "Die gekoppelten Geräte konnten nicht vergessen werden: {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Paired devices forgotten."
+msgstr "Gekoppelte Geräte vergessen."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -12729,6 +12889,11 @@ msgstr "obs websocket szene geheimnis"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "phone tablet web page pairing code android ios network"
+msgstr "smartphone tablet webseite kopplung code android ios netzwerk"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "open sound control udp port feedback"
 msgstr "open sound control udp port rückmeldung"
 
@@ -16380,11 +16545,6 @@ msgstr "Um ein Telefon zu verbinden, öffne Bluetooth in den Einstellungen der K
 #, rust-format
 msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
 msgstr "Ein Telefon ist gekoppelt, aber nicht verbunden. Schalte Bluetooth am Telefon ein und wähle dann die Konsole in seiner Liste aus."
-
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
-msgstr "Verbinden…"
 
 #: crates/device/src/settings.rs
 #, rust-format

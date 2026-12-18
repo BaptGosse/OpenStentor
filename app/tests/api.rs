@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use openstentor_app::api::exec::Access;
 use openstentor_app::api::osc::{self, Arg, OscConfig, OscServer};
+use openstentor_app::api::remote::{Pairing, RemoteServer};
 use openstentor_app::api::socket::{self, BindError, Client};
 use openstentor_app::api::types::{
     ChannelInfo, ChannelRef, Command, Event, RecorderInfo, StateInfo, SubscribeParams, Topic,
@@ -463,6 +464,86 @@ fn the_websocket_needs_the_token_and_a_local_origin() {
     let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
     assert_eq!(refused["error"]["data"]["code"], "not_allowed");
 
+    server.stop();
+    rig.finish();
+}
+
+fn http(addr: std::net::SocketAddr, request: &str) -> String {
+    let mut stream = TcpStream::connect(addr).expect("connect");
+    stream.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+    stream.write_all(request.as_bytes()).expect("write");
+    let mut reply = String::new();
+    let _ = stream.read_to_string(&mut reply);
+    reply
+}
+
+#[test]
+fn the_remote_page_pairs_a_phone_and_keeps_it_to_its_scope() {
+    let rig = rig();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let pairing = Arc::new(Pairing::load(dir.path().join("remote-devices")));
+    let server = RemoteServer::start(
+        "127.0.0.1:0".parse().expect("address"),
+        rig.service.api().clone(),
+        pairing.clone(),
+    )
+    .expect("start");
+    let addr = server.addr();
+
+    let page = http(addr, &format!("GET /remote HTTP/1.1\r\nHost: {addr}\r\n\r\n"));
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert!(page.contains("text/html") && page.contains("Content-Security-Policy"));
+    assert!(page.contains("pad.hold"));
+    let other = http(addr, &format!("GET /api-token HTTP/1.1\r\nHost: {addr}\r\n\r\n"));
+    assert!(other.starts_with("HTTP/1.1 404"), "{other}");
+    let rebound = http(addr, "GET /remote HTTP/1.1\r\nHost: evil.example.com\r\n\r\n");
+    assert!(rebound.starts_with("HTTP/1.1 403"), "{rebound}");
+
+    let (_, reply) = upgrade(addr, "/remote/ws?token=nope", "");
+    assert!(reply.starts_with("HTTP/1.1 401"), "{reply}");
+
+    let post = |code: &str| {
+        let body = format!(r#"{{"code":"{code}"}}"#);
+        http(
+            addr,
+            &format!(
+                "POST /remote/pair HTTP/1.1\r\nHost: {addr}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            ),
+        )
+    };
+    let code = pairing.code();
+    let wrong = if code == "000000" { "000001" } else { "000000" };
+    assert!(post(wrong).starts_with("HTTP/1.1 403"));
+    let paired = post(&code);
+    assert!(paired.starts_with("HTTP/1.1 200"), "{paired}");
+    let token = paired.rsplit("\r\n\r\n").next().and_then(|b| serde_json::from_str::<Value>(b).ok());
+    let token = token.and_then(|v| v["token"].as_str().map(str::to_string)).expect("token");
+
+    let (mut stream, reply) =
+        upgrade(addr, &format!("/remote/ws?token={token}"), &format!("Origin: http://{addr}\r\n"));
+    assert!(reply.starts_with("HTTP/1.1 101"), "{reply}");
+    stream.write_all(&masked_text(r#"{"jsonrpc":"2.0","id":1,"method":"state.get"}"#)).expect("send");
+    let answer: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+    assert_eq!(answer["result"]["connection"]["state"], "demo");
+    assert!(answer["result"]["pads"]["slots"][0].get("hold").is_some());
+    for (id, method) in [(2, "raw.get"), (3, "param.set"), (4, "show.save"), (5, "pad.save")] {
+        let line = format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{}}}}"#);
+        stream.write_all(&masked_text(&line)).expect("send");
+        let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+        assert_eq!(refused["error"]["data"]["code"], "not_allowed", "{method}");
+    }
+    stream
+        .write_all(&masked_text(
+            r#"{"jsonrpc":"2.0","id":6,"method":"channel.level","params":{"channel":1,"level":0.5}}"#,
+        ))
+        .expect("send");
+    let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+    assert_eq!(refused["error"]["data"]["code"], "not_allowed");
+
+    pairing.forget_all().expect("forget");
+    let (_, reply) = upgrade(addr, &format!("/remote/ws?token={token}"), "");
+    assert!(reply.starts_with("HTTP/1.1 401"), "{reply}");
     server.stop();
     rig.finish();
 }

@@ -165,6 +165,7 @@ enum Plan {
     Listen { strip: usize, on: bool },
     Level { strip: usize, level: f32 },
     Pad { bank: usize, slot: usize },
+    PadEdge { bank: usize, slot: usize, down: bool },
     Bank(usize),
     BankStep(i32),
     Record(Record),
@@ -204,6 +205,11 @@ fn writes(plan: &Plan, tree: &Node) -> Vec<Change> {
         Plan::Pad { bank, slot } => {
             controls::press_writes(tree, controls::Button::Pad(bank * pads::Grid::of(tree).per_bank() + slot))
         }
+        Plan::PadEdge { bank, slot, down } => controls::hold_writes(
+            tree,
+            controls::Button::Pad(bank * pads::Grid::of(tree).per_bank() + slot),
+            *down,
+        ),
         Plan::Bank(bank) => pads::selected_bank_write(tree, *bank).into_iter().collect(),
         Plan::BankStep(step) => {
             let current = pads::selected_bank(tree).unwrap_or(0) as i32;
@@ -302,6 +308,30 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
                 ));
             }
             Plan::Pad { bank, slot }
+        }
+        Command::PadHold { bank, pad, down } => {
+            let tree = snap.tree()?;
+            let bank = bank_index(*bank)?;
+            let grid = pads::Grid::of(tree);
+            let slot = usize::from(*pad)
+                .checked_sub(1)
+                .filter(|s| *s < grid.per_bank())
+                .ok_or_else(|| invalid(format!("pad must be between 1 and {}", grid.per_bank())))?;
+            let found = grid.pad_index(bank, slot).and_then(|i| pads::find_pad(tree, i));
+            let Some(found) = found else {
+                return Err(ApiError::new(
+                    ErrorCode::UnknownPad,
+                    format!("pad {} of bank {} is empty", slot + 1, bank + 1),
+                ));
+            };
+            if !crate::view::is_hold(&found) {
+                return Err(invalid(format!(
+                    "pad {} of bank {} does not play while held; use pad.press",
+                    slot + 1,
+                    bank + 1
+                )));
+            }
+            Plan::PadEdge { bank, slot, down: *down }
         }
         Command::BankSelect { bank } => {
             snap.tree()?;
@@ -956,5 +986,16 @@ mod tests {
         assert_eq!(run(&cmd, &snap, &ctx).err().map(|e| e.code), Some(ErrorCode::InvalidParams));
         let cmd = Command::ChannelLevel { channel: ChannelRef::Number(3), level: 0.5 };
         assert!(matches!(run(&cmd, &snap, &ctx), Ok(Outcome::Edit { .. })));
+    }
+
+    #[test]
+    fn a_hold_edge_needs_a_pad_that_exists() {
+        let mut snap = snap_with_strips();
+        snap.state.tree = Some(std::sync::Arc::new(Node::new("Rodecaster")));
+        let ctx = Context { access: Access::Network, shows_dir: Path::new("/nonexistent") };
+        let cmd = Command::PadHold { bank: 1, pad: 1, down: true };
+        assert_eq!(run(&cmd, &snap, &ctx).err().map(|e| e.code), Some(ErrorCode::UnknownPad));
+        let cmd = Command::PadHold { bank: 9, pad: 1, down: true };
+        assert_eq!(run(&cmd, &snap, &ctx).err().map(|e| e.code), Some(ErrorCode::InvalidParams));
     }
 }

@@ -226,6 +226,13 @@ export global PrefsPage {
     in property <string> obs-address;
     in property <bool> obs-password-set;
     in property <string> bridge-warning;
+    in property <bool> remote-enabled;
+    in property <bool> remote-running;
+    in property <int> remote-port;
+    in property <string> remote-code;
+    in property <string> remote-address;
+    in property <string> remote-devices;
+    in property <bool> remote-has-devices;
     in-out property <bool> token-shown;
     in property <string> token;
 
@@ -293,6 +300,10 @@ export global PrefsPage {
     callback listen-applied(string);
     callback origin-added(string);
     callback origin-removed(int);
+    callback remote-toggled(bool);
+    callback remote-port-changed(int);
+    callback remote-new-code();
+    callback remote-forget();
     callback token-wanted();
     callback token-forget();
     callback token-regenerated();

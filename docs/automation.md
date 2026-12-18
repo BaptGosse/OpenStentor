@@ -93,7 +93,7 @@ supported.
 |---|---|---|
 | `api.version` | none | `{api_version, app, app_version}`; on the local socket also `program`, the copy that answers, and `folder`, where it keeps its files |
 | `consoles.list` | none | `[{number, name, model, state, shown}]`, with `key` on the local socket |
-| `state.get` | none | connection, console, `channels[]`, current pad bank, recorder |
+| `state.get` | none | connection, console, `channels[]`, current pad bank (each slot has `colour`, the index 0 to 11 of the console's pad palette, and `hold`), recorder |
 | `channels.list` | none | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` is the name given to the channel, absent when there is none |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (physical channels) | `{ok}` |
@@ -101,6 +101,7 @@ supported.
 | `pads.list` | none | `[{bank, pad, kind, name, active, file}]` |
 | `pad.press` | `bank` 1 to 8, `pad` 1 to 8 | `{ok}` |
 | `pad.save` | `bank`, `pad`, `cut` (false), `output` (local socket only) | `{folder, files[], skipped[]}`; paths on the local socket only |
+| `pad.hold` | `bank`, `pad`, `down` | `{ok}`: one edge of a pad that plays only while held (`hold` in `state.get`); other pads answer `invalid_params`, use `pad.press` |
 | `bank.select` / `bank.step` | `bank` / `step` (+1, -1) | `{ok}` |
 | `recorder.get` | none | `{state, elapsed_ms, destination, remaining_s}` |
 | `recorder.start` `pause` `resume` `stop` `marker` | none | `{ok}` |
@@ -299,6 +300,39 @@ Off by default. Turn it on in the preferences (`websocket_enabled`); it listens 
 - A request with an `Origin` header (a web page) is refused unless the host is `localhost`,
   `127.0.0.1` or `[::1]`, or the origin is in `websocket_origins`.
 - Not available from the network: `raw.*`, `show.save` with `output`, file paths in answers.
+
+## Remote from a phone
+
+A page served by the application, for a phone or tablet on the same network (Android and iOS alike, no
+app to install). It shows the recorder (start, stop, marker, time), the nine faders (mute and listen keys,
+a slider on the virtual ones, the level of the physical ones read-only) and the pads of the bank with their
+colours, with the previous and next bank. A pad that plays only while held plays while the finger is on it.
+The page follows the colours of the system (light or dark) and speaks the language of the application.
+
+Off by default. Turn on **Remote control from a phone or tablet** in the Settings, under Remote control; the
+page is then at `http://<address of this computer>:9173/remote` (the Settings show the address). It is its own
+listener, on every address of this computer, because the phone is another device: that is your explicit
+choice, and it leaves `bridge_listen` and the WebSocket on `127.0.0.1` for everything else.
+
+- **Pairing.** The page asks for the 6-digit code shown in the Settings. A code works once, for 10 minutes,
+  and dies after 5 wrong tries (the Settings then show a new one; "New code" makes one at any time). The
+  code is traded for a token of 256 random bits that the phone keeps in its browser. This computer keeps only
+  the SHA-256 of each token, in `remote-devices` in the configuration folder (readable by you only), for 16
+  devices at most. "Forget the paired devices" erases them and cuts the pages that are open.
+- **Scope.** A paired token is not the API token. Its WebSocket (`/remote/ws?token=...`) answers `state.get`,
+  `consoles.list`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `channel.listen`,
+  `channel.level`, `pad.press`, `pad.hold`, `bank.select`, `bank.step`, `recorder.start`, `recorder.stop`,
+  `recorder.marker` and the events; any other method is `not_allowed`. The requests go through the same code as
+  the other bridges, so the same guards apply (a physical fader's level is refused, a recorder command needs
+  the right state, two consoles need a name for what cannot be taken back).
+- **Origin.** The page and its WebSocket accept only their own origin, and the page is only served to a request
+  that names this computer by an IP address, `localhost`, a name without dots or ending in `.local`, so that a
+  web page of the internet cannot reach it through a rebinding of its name.
+- **Routes.** `GET /remote` (the page), `GET /remote/ws` (WebSocket), `POST /remote/pair` (JSON `{"code":"..."}`,
+  answers `{"token":"..."}`); `/` redirects to `/remote`; everything else is 404. Nothing listens when the
+  switch is off.
+- The traffic is plain HTTP: anyone on the network can read it. Use a network you trust, and forget the
+  devices when you are done.
 
 ## OSC
 
@@ -593,6 +627,7 @@ shortcut with it.
 | `bridge_listen` | `"127.0.0.1"` | address of the WebSocket and OSC bridges |
 | `websocket_enabled`, `websocket_port` | `false`, `9171` | WebSocket bridge |
 | `websocket_origins` | `[]` | web page origins allowed besides localhost |
+| `remote_enabled`, `remote_port` | `false`, `9173` | the remote page for phones, on every address of this computer |
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC bridge |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
 | `obs_address` | `""` | `host:port` of the WebSocket server of OBS, for the pads that control it |

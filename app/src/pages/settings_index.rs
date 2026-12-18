@@ -330,6 +330,12 @@ pub const ENTRIES: &[Entry] = &[
         Section::Remote,
     ),
     entry("obs-password", tr_noop!("OBS password"), tr_noop!("obs websocket scene secret"), Section::Remote),
+    entry(
+        "remote",
+        tr_noop!("Remote control from a phone or tablet"),
+        tr_noop!("phone tablet web page pairing code android ios network"),
+        Section::Remote,
+    ),
     entry("osc", tr_noop!("OSC"), tr_noop!("open sound control udp port feedback"), Section::Remote),
     entry(
         "midi-bindings",

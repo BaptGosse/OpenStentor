@@ -257,7 +257,7 @@ pub fn encode_frame(opcode: u8, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-fn read_head(reader: &mut BufReader<TcpStream>) -> io::Result<String> {
+pub(super) fn read_head(reader: &mut BufReader<TcpStream>) -> io::Result<String> {
     let mut head = String::new();
     loop {
         let left = (MAX_HEAD - head.len()) as u64;
@@ -273,9 +273,9 @@ fn read_head(reader: &mut BufReader<TcpStream>) -> io::Result<String> {
     }
 }
 
-type Shared = Arc<Mutex<TcpStream>>;
+pub(super) type Shared = Arc<Mutex<TcpStream>>;
 
-fn write_frame(stream: &Shared, opcode: u8, payload: &[u8]) -> io::Result<()> {
+pub(super) fn write_frame(stream: &Shared, opcode: u8, payload: &[u8]) -> io::Result<()> {
     let mut stream = stream.lock().unwrap_or_else(|e| e.into_inner());
     stream.write_all(&encode_frame(opcode, payload))
 }
@@ -294,17 +294,40 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
             return Ok(());
         }
     };
-    raw.write_all(
-        format!(
-            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
-        )
-        .as_bytes(),
-    )?;
+    raw.write_all(switching(&accept).as_bytes())?;
+    serve_frames(stream, reader, api, None)
+}
+
+pub(super) fn switching(accept: &str) -> String {
+    format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
+    )
+}
+
+/// What a connection that is not the full interface may do: the messages it may send and the
+/// queues it must be able to cut.
+pub(super) trait Scope {
+    /// The answer to refuse a message with, or `None` to let it through.
+    fn refuse(&self, line: &str) -> Option<String>;
+    /// Called with the queue of each new connection.
+    fn opened(&self, outbox: &Outbox);
+}
+
+/// Serves the frames of a connection whose handshake is done.
+pub(super) fn serve_frames(
+    stream: TcpStream,
+    mut reader: BufReader<TcpStream>,
+    api: &Api,
+    scope: Option<&dyn Scope>,
+) -> io::Result<()> {
     stream.set_read_timeout(None)?;
 
     let shared: Shared = Arc::new(Mutex::new(stream));
     let (outbox, queue) = Outbox::new();
     let session = api.open_session(outbox.clone());
+    if let Some(scope) = scope {
+        scope.opened(&outbox);
+    }
     let writer = {
         let (shared, dead) = (shared.clone(), outbox.dead_flag());
         thread::spawn(move || {
@@ -375,6 +398,12 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
             let _ = write_frame(&shared, CLOSE, &1007u16.to_be_bytes());
             break Ok(());
         };
+        if let Some(answer) = scope.and_then(|s| s.refuse(&text)) {
+            if !session.outbox().send(answer.into()) {
+                break Ok(());
+            }
+            continue;
+        }
         if !api.serve_line(&text, &session, Access::Network) {
             break Ok(());
         }

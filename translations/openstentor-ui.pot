@@ -1377,6 +1377,7 @@ msgstr ""
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/strip.slint
 #: crates/ui/ui/pages/pads/record.slint
+#, rust-format
 msgid "Listen"
 msgstr ""
 
@@ -1533,7 +1534,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/pages/recordings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Ready"
 msgstr ""
@@ -1782,11 +1783,15 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Next bank"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Previous bank"
 msgstr ""
 
@@ -3381,6 +3386,7 @@ msgstr ""
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
 #: crates/ui/ui/pages/pads/wave.slint
+#, rust-format
 msgid "Start"
 msgstr ""
 
@@ -4369,6 +4375,7 @@ msgid "Play on the console"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
@@ -4976,6 +4983,8 @@ msgid "Clock on the home screen"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Recorder"
 msgstr ""
 
@@ -5340,7 +5349,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Remote control"
 msgstr ""
@@ -5469,6 +5478,44 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Regenerate"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Remote control from a phone or tablet"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Serves a small page that a phone or tablet on your network opens to move the faders, press the pads and record. Off until you turn it on."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Remote control port"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Devices on the same network can reach this page. Only a device paired with the code below can control the console."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Pairing code"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Type this code on the phone. It works once and for 10 minutes."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "New code"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Paired devices"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Forget the paired devices"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5703,7 +5750,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/pages/settings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Connected"
 msgstr ""
@@ -6663,6 +6710,92 @@ msgstr ""
 #: app/src/api/obs.rs
 #, rust-format
 msgid "The connection to OBS was lost."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair this device"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Enter the 6-digit code shown in the OpenStentor settings."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Code"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This is not the code. {n} tries left."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Too many wrong codes. Ask for a new one in OpenStentor."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This code is no longer valid. Ask for a new one in OpenStentor."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pairing did not work. Try again."
+msgstr ""
+
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Forget this pairing"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Level of {name}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to {name}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
 msgstr ""
 
 #: app/src/api/sounds.rs
@@ -8028,6 +8161,11 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "On the phone, open {address}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "No binding to run yet"
 msgstr ""
 
@@ -8040,6 +8178,18 @@ msgstr ""
 #, rust-format
 msgid "Waiting for the console's MIDI port"
 msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "No paired device"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{n} paired device"
+msgid_plural "{n} paired devices"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8059,6 +8209,16 @@ msgstr ""
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Starting at login could not be changed: {error}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The paired devices could not be forgotten: {error}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Paired devices forgotten."
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -12725,6 +12885,11 @@ msgstr ""
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "phone tablet web page pairing code android ios network"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "open sound control udp port feedback"
 msgstr ""
 
@@ -16375,11 +16540,6 @@ msgstr ""
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
-msgstr ""
-
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
 msgstr ""
 
 #: crates/device/src/settings.rs

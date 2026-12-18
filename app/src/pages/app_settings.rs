@@ -15,13 +15,13 @@ use std::time::{Duration, Instant};
 use openstentor_device::Capability;
 use openstentor_device::remedy::{Problem, Remedy};
 use openstentor_device::safety::{self, Protection};
-use openstentor_i18n::{self as i18n, tr, tr_noop};
+use openstentor_i18n::{self as i18n, tr, tr_noop, trn};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::api::Service;
 use crate::api::midi::{self, Binding, Kind, Message};
 use crate::api::obs;
-use crate::api::token;
+use crate::api::{remote, token};
 use crate::background::{self, Tray, TrayActions};
 use crate::desk;
 use crate::desktop::{self, Keys};
@@ -422,6 +422,18 @@ impl Shared {
         let prefs = self.prefs.borrow().clone();
         let running = self.service.borrow().as_ref().map_or((false, false), Service::running);
         let warnings = self.service.borrow().as_ref().map(|s| s.warnings.join("\n")).unwrap_or_default();
+        let remote = self.service.borrow().as_ref().map(|s| (s.remote_running(), s.pairing().clone()));
+        let (remote_code, remote_devices) = match &remote {
+            Some((_, pairing)) if prefs.remote_enabled => (pairing.code(), pairing.device_count()),
+            _ => (String::new(), 0),
+        };
+        let remote_address = if prefs.remote_enabled {
+            remote::lan_address(prefs.remote_port)
+                .map(|address| tr!("On the phone, open {address}", address = address))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         let deleted = self.deleted.borrow().as_ref().map(|(_, b)| binding_name(b)).unwrap_or_default();
         let midi_state = if !prefs.midi_enabled {
             String::new()
@@ -463,6 +475,19 @@ impl Shared {
             page.set_listen(prefs.bridge_listen.as_str().into());
             page.set_listen_exposed(exposes_network(&prefs.bridge_listen));
             page.set_origins(strings(prefs.websocket_origins.iter().cloned()));
+            page.set_remote_enabled(prefs.remote_enabled);
+            page.set_remote_running(remote.as_ref().is_some_and(|r| r.0));
+            page.set_remote_port(i32::from(prefs.remote_port));
+            page.set_remote_code(remote_code.as_str().into());
+            page.set_remote_address(remote_address.as_str().into());
+            page.set_remote_has_devices(remote_devices > 0);
+            page.set_remote_devices(
+                match remote_devices {
+                    0 => tr!("No paired device"),
+                    n => trn!("{n} paired device", "{n} paired devices", n),
+                }
+                .into(),
+            );
             page.set_osc_enabled(prefs.osc_enabled);
             page.set_osc_running(running.1);
             page.set_osc_port(i32::from(prefs.osc_port));
@@ -899,6 +924,34 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.on_ws_toggled(move |on| s.change(|p| p.websocket_enabled = on));
     let s = shared.clone();
     page.on_ws_port_changed(move |n| s.change(|p| p.websocket_port = u16::try_from(n).unwrap_or(9171)));
+    let s = shared.clone();
+    page.on_remote_toggled(move |on| s.change(|p| p.remote_enabled = on));
+    let s = shared.clone();
+    page.on_remote_port_changed(move |n| {
+        s.change(|p| p.remote_port = u16::try_from(n).unwrap_or(remote::DEFAULT_PORT))
+    });
+    let s = shared.clone();
+    page.on_remote_new_code(move || {
+        if let Some(service) = s.service.borrow().as_ref() {
+            service.pairing().new_code();
+        }
+        s.show();
+    });
+    let s = shared.clone();
+    page.on_remote_forget(move || {
+        let forgotten = s.service.borrow().as_ref().map(|service| service.pairing().forget_all());
+        match forgotten {
+            Some(Err(e)) => s.with_ui(|ui| {
+                notify(
+                    ui,
+                    ToastKind::Error,
+                    tr!("The paired devices could not be forgotten: {error}", error = e),
+                )
+            }),
+            _ => s.with_ui(|ui| notify(ui, ToastKind::Success, tr!("Paired devices forgotten."))),
+        }
+        s.show();
+    });
     let s = shared.clone();
     page.on_osc_toggled(move |on| s.change(|p| p.osc_enabled = on));
     let s = shared.clone();

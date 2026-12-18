@@ -737,6 +737,103 @@ export component RemoteSection inherits VerticalLayout {
         }
     }
 
+    Row {
+        key: "remote";
+        label: @tr("Remote control from a phone or tablet");
+        tip: @tr("Serves a small page that a phone or tablet on your network opens to move the faders, press the pads and record. Off until you turn it on.");
+        Switch {
+            label: @tr("Remote control from a phone or tablet");
+            text: PrefsPage.remote-enabled ? (PrefsPage.remote-running ? @tr("On") : @tr("On, not listening")) : @tr("Off");
+            checked: PrefsPage.remote-enabled;
+            toggled(on) => {
+                PrefsPage.remote-toggled(on);
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            NumberField {
+                label: @tr("Remote control port");
+                minimum: 1024;
+                maximum: 65535;
+                step: 1;
+                value: PrefsPage.remote-port;
+                committed(v) => {
+                    PrefsPage.remote-port-changed(round(v));
+                }
+            }
+        }
+    }
+
+    if PrefsPage.remote-enabled: HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            color: Theme.red-text;
+            text: @tr("Devices on the same network can reach this page. Only a device paired with the code below can control the console.");
+        }
+    }
+    if PrefsPage.remote-enabled: Row {
+        key: "remote-pairing";
+        label: @tr("Pairing code");
+        tip: @tr("Type this code on the phone. It works once and for 10 minutes.");
+        VerticalLayout {
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            HorizontalLayout {
+                spacing: Theme.s3;
+                Text {
+                    text: PrefsPage.remote-code;
+                    color: Theme.legend;
+                    font-size: Theme.text-section;
+                    font-weight: Theme.heavy;
+                    vertical-alignment: center;
+                }
+
+                Button {
+                    text: @tr("New code");
+                    icon: Icons.refresh;
+                    clicked => {
+                        PrefsPage.remote-new-code();
+                    }
+                }
+            }
+
+            if PrefsPage.remote-address != "": Text {
+                text: PrefsPage.remote-address;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if PrefsPage.remote-enabled: Row {
+        key: "remote-devices";
+        label: @tr("Paired devices");
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            Text {
+                text: PrefsPage.remote-devices;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+
+            Button {
+                text: @tr("Forget the paired devices");
+                icon: Icons.trash;
+                enabled: PrefsPage.remote-has-devices;
+                clicked => {
+                    PrefsPage.remote-forget();
+                }
+            }
+        }
+    }
+
     Rectangle {
         height: 0px;
         clip: true;

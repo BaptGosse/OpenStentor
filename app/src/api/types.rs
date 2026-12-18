@@ -81,6 +81,10 @@ pub enum Command {
     /// Presses a pad; `bank` and `pad` count from 1.
     #[serde(rename = "pad.press")]
     PadPress { bank: u8, pad: u8 },
+    /// One edge of a pad that plays only while held: `down` presses it, the release comes with
+    /// `down: false`. Refused for the pads that a single press serves.
+    #[serde(rename = "pad.hold")]
+    PadHold { bank: u8, pad: u8, down: bool },
     /// Saves the sound of a pad to this computer, whole or cut at its limits; `bank` and `pad`
     /// count from 1. The sound is read from the console when this computer has no copy of it.
     #[serde(rename = "pad.save")]
@@ -297,6 +301,12 @@ pub struct PadSlotInfo {
     pub name: String,
     pub assigned: bool,
     pub active: bool,
+    /// Index in the console's 12-colour pad palette, from 0.
+    #[serde(default)]
+    pub colour: Option<u8>,
+    /// Plays only while pressed: use `pad.hold`.
+    #[serde(default)]
+    pub hold: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
