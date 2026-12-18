@@ -237,6 +237,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-linux-${{ matrix.arch }}
+          # A release builds rarely and its caches filled the repository's 10 GB, which pushed out
+          # the caches of the tests: it reads them but keeps none.
+          save-if: false
       - name: Install build libraries
         run: |
           sudo apt-get update
@@ -294,6 +297,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-linux-${{ matrix.arch }}
+          save-if: false
       - name: Build
         env:
           TARGET: ${{ matrix.target }}
@@ -1000,6 +1004,7 @@ jobs:
         if: ${{ inputs.programs_run == '' }}
         with:
           shared-key: builds-windows-${{ matrix.arch }}
+          save-if: false
           cache-on-failure: true
       - name: Build
         if: ${{ inputs.programs_run == '' }}
@@ -1218,6 +1223,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-macos-${{ matrix.target }}
+          save-if: false
       - name: Build
         env:
           TARGET: ${{ matrix.target }}
@@ -1308,6 +1314,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-others-${{ matrix.target }}
+          save-if: false
       - name: Add swap, the interface needs more memory than the machine has
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
@@ -1350,6 +1357,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-checks-${{ matrix.target }}
+          save-if: false
       - name: Add swap, the interface needs more memory than the machine has
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
