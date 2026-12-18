@@ -362,7 +362,7 @@ mod tests {
         let sub = bus.subscribe().expect("subscription");
         let sender = Sender::start(Path::new("/bin/sleep"), vec!["30".into()], sub).expect("started");
         thread::sleep(Duration::from_millis(1500));
-        let start = Instant::now();
+        let start = std::time::Instant::now();
         drop(sender);
         assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
     }
