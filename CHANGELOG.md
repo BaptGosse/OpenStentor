@@ -23,6 +23,12 @@ All notable changes to this project are written here. The format follows
   studio mode), a take pad puts the preview on air with a cut or a fade, the pad of the scene on air is lit in the page and,
   if asked, on the console, and a virtual fader can move the volume of an input of OBS. New pad actions: show or hide a
   source, mute an input, save the replay buffer, take a screenshot, start the virtual camera.
+- Recordings on the console (issue #8): the play key now pauses and resumes (checked on a RØDECaster Pro II, firmware 1.7.7),
+  a strip shows the recording that plays with its state and time, and a key stops it. Moving around with the bar and the keys
+  that go back and forward 10 seconds, and deleting recordings from the card (a key on each recording, or on the ticked ones,
+  after a question that says it cannot be undone and whether a copy is kept), stay off until Settings, Under test turns them
+  on. Automation: `recording.play`, `pause`, `resume`, `stop`, `seek` and `delete`, and `openstentor recording ...`. The
+  console has no request to rename a recording, so none is offered.
 
 ## [0.5.0] - 2026-12-18
 

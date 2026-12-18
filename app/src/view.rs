@@ -59,6 +59,8 @@ pub struct ConsoleState {
     pub pads: Vec<PadState>,
     /// The whole console state, for pages that need more than the summary above.
     pub tree: Option<std::sync::Arc<Node>>,
+    /// The behaviour under test that is switched on for this console.
+    pub capabilities: openstentor_device::Capabilities,
 }
 
 /// The pads of the selected bank: eight on a Pro II, six on a Duo.

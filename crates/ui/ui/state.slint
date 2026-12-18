@@ -147,6 +147,8 @@ export global UnderTest {
     in property <bool> unused-files;
     in property <bool> voice-effects;
     in property <bool> clock-display;
+    in property <bool> player-seek;
+    in property <bool> delete-recordings;
     /// Said where one of them would be used.
     out property <string> notice: @tr("Not proven on a real console yet. Turn it on in Settings, Under test.");
     callback restore-toggled(bool);
@@ -154,6 +156,8 @@ export global UnderTest {
     callback unused-files-toggled(bool);
     callback voice-effects-toggled(bool);
     callback clock-display-toggled(bool);
+    callback player-seek-toggled(bool);
+    callback delete-recordings-toggled(bool);
 }
 
 /// Page numbers. The gallery is only reachable with `--page gallery`, the guide has no key in the navigation.

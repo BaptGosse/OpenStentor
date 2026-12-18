@@ -402,6 +402,7 @@ impl<T: Transport> Backend<T> {
                 stamp_elapsed(&mut tree, elapsed);
                 Arc::new(tree)
             }),
+            capabilities: self.capabilities,
         }
     }
 

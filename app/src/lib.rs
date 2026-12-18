@@ -19,6 +19,7 @@ pub mod computer;
 pub mod connection;
 pub mod consoles;
 pub mod copies;
+pub mod deletion;
 pub mod desk;
 pub mod desktop;
 pub mod dialogs;

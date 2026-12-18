@@ -68,6 +68,16 @@ fn what_is_not_proven_on_a_console_is_off_until_it_is_switched_on_one_by_one() {
     assert!(!Preferences::load(&path).voice_effects);
     test.invoke_clock_display_toggled(false);
     assert!(!test.get_clock_display() && !Preferences::load(&path).clock_display);
+    assert!(!test.get_player_seek() && !test.get_delete_recordings());
+    test.invoke_player_seek_toggled(true);
+    assert!(test.get_player_seek() && !test.get_delete_recordings());
+    assert!(Preferences::load(&path).player_seek && !Preferences::load(&path).delete_recordings);
+    test.invoke_delete_recordings_toggled(true);
+    assert!(Preferences::load(&path).delete_recordings && Preferences::load(&path).player_seek);
+    test.invoke_player_seek_toggled(false);
+    test.invoke_delete_recordings_toggled(false);
+    let saved = Preferences::load(&path);
+    assert!(!saved.player_seek && !saved.delete_recordings);
 }
 
 #[test]

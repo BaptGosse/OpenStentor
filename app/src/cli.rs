@@ -25,6 +25,7 @@ Examples:
   openstentor sound stop               Stop every sound of this computer
   openstentor record start             Start recording
   openstentor record toggle            Start recording, or stop it when one runs
+  openstentor recording play 2         Play recording 2 of the console (numbers: openstentor recordings)
   openstentor mute-all                 Mute every channel at once
   openstentor watch --topic pad        Print pad events as they happen
   openstentor consoles                 List the consoles that are connected
@@ -212,6 +213,8 @@ pub enum Cmd {
     /// Control the recorder
     #[command(alias = "recorder")]
     Record(RecordArgs),
+    /// Play, pause, move around in or delete a recording of the console (numbers are in `recordings`)
+    Recording(RecordingArgs),
     /// Saved shows
     Show(ShowArgs),
     /// Documented named parameters
@@ -363,6 +366,53 @@ pub enum SoundAction {
     },
     /// List the tiles page by page
     List,
+}
+
+#[derive(Args, Debug)]
+pub struct RecordingArgs {
+    #[command(subcommand)]
+    pub action: RecordingAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum RecordingAction {
+    /// Play a recording of the console, or resume it when it is paused
+    Play {
+        /// Its number, as `openstentor recordings` lists it
+        uid: i64,
+    },
+    /// Pause what the console plays
+    Pause {
+        /// Only when the console plays this recording
+        uid: Option<i64>,
+    },
+    /// Resume what the console paused
+    Resume {
+        /// Only when the console has this recording
+        uid: Option<i64>,
+    },
+    /// Stop the player
+    Stop {
+        /// Only when the console has this recording
+        uid: Option<i64>,
+    },
+    /// Move to a moment of the recording that is loaded; needs the behaviour under test `player-seek`
+    Seek {
+        /// The recording the console has loaded
+        uid: i64,
+        /// Seconds from the start; the start itself without it
+        seconds: Option<f64>,
+    },
+    /// Delete recordings from the console, which cannot be undone; needs the behaviour under test
+    /// `delete-recordings`
+    Delete {
+        /// Their numbers
+        #[arg(required = true)]
+        uids: Vec<i64>,
+        /// Confirm that you have a copy and want them gone
+        #[arg(long, short)]
+        yes: bool,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -694,6 +744,16 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             RecordAction::Stop => Command::RecorderStop,
             RecordAction::Marker => Command::RecorderMarker,
         }),
+        Cmd::Recording(RecordingArgs { action }) => call(match action {
+            RecordingAction::Play { uid } => Command::RecordingPlay { uid },
+            RecordingAction::Pause { uid } => Command::RecordingPause { uid },
+            RecordingAction::Resume { uid } => Command::RecordingResume { uid },
+            RecordingAction::Stop { uid } => Command::RecordingStop { uid },
+            RecordingAction::Seek { uid, seconds } => {
+                Command::RecordingSeek { uid: Some(uid), seconds: seconds.unwrap_or(0.0) }
+            }
+            RecordingAction::Delete { uids, yes } => Command::RecordingDelete { uids, confirm: yes },
+        }),
         Cmd::Show(ShowArgs { action: ShowAction::List }) => call(Command::Shows),
         Cmd::Param(ParamArgs { action }) => call(match action {
             ParamAction::List => Command::ParamList,
@@ -982,6 +1042,33 @@ mod tests {
         assert!(parse(&["pad", "save", "1"]).is_err());
         assert_eq!(run(&["bank", "previous"]).task, Task::Call(Command::BankStep { step: -1 }));
         assert_eq!(run(&["record", "marker"]).task, Task::Call(Command::RecorderMarker));
+        assert_eq!(run(&["recording", "play", "2"]).task, Task::Call(Command::RecordingPlay { uid: 2 }));
+        assert_eq!(run(&["recording", "pause"]).task, Task::Call(Command::RecordingPause { uid: None }));
+        assert_eq!(
+            run(&["recording", "resume", "2"]).task,
+            Task::Call(Command::RecordingResume { uid: Some(2) })
+        );
+        assert_eq!(run(&["recording", "stop"]).task, Task::Call(Command::RecordingStop { uid: None }));
+        assert_eq!(
+            run(&["recording", "seek", "2", "75.5"]).task,
+            Task::Call(Command::RecordingSeek { uid: Some(2), seconds: 75.5 })
+        );
+        assert_eq!(
+            run(&["recording", "seek", "2"]).task,
+            Task::Call(Command::RecordingSeek { uid: Some(2), seconds: 0.0 })
+        );
+        assert!(parse(&["recording", "play"]).is_err());
+        assert!(parse(&["recording", "seek"]).is_err());
+        assert_eq!(
+            run(&["recording", "delete", "3", "1"]).task,
+            Task::Call(Command::RecordingDelete { uids: vec![3, 1], confirm: false })
+        );
+        assert_eq!(
+            run(&["recording", "delete", "--yes", "3"]).task,
+            Task::Call(Command::RecordingDelete { uids: vec![3], confirm: true })
+        );
+        assert!(parse(&["recording", "delete"]).is_err());
+        assert_eq!(run(&["recordings"]).task, Task::Call(Command::Recordings), "the list keeps its name");
         assert_eq!(run(&["show", "list"]).task, Task::Call(Command::Shows));
         assert_eq!(
             run(&["show", "save", "--include-credentials"]).task,

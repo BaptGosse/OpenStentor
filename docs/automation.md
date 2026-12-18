@@ -32,6 +32,9 @@ openstentor guest invite [--no-open]           # a VDO.Ninja room for a remote g
 openstentor sound list                          # the tiles, page by page
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
+openstentor recording play UID | pause|resume|stop [UID]   # what the console plays (UID: the number `recordings` lists)
+openstentor recording seek UID [SECONDS]       # under test: Settings, Under test (player-seek)
+openstentor recording delete UID... --yes      # under test (delete-recordings); cannot be undone
 openstentor show list | save [--include-credentials] [--output DIR]   # (also: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -107,6 +110,10 @@ supported.
 | `recorder.get` | none | `{state, elapsed_ms, destination, remaining_s}` |
 | `recorder.start` `pause` `resume` `stop` `marker` | none | `{ok}` |
 | `recordings.list` | none | storage volumes, recorder, recordings |
+| `recording.play` | `uid` | `{ok}`: plays that recording of the card on the console, or resumes it when it is paused; `invalid_params` for a number the console does not list, `wrong_state` when it already plays |
+| `recording.pause` `resume` `stop` | optional `uid` | `{ok}`: pause needs a recording that plays, resume a paused one, stop any loaded one; `wrong_state` otherwise, or when `uid` is not the recording the console has loaded |
+| `recording.seek` | `seconds`, optional `uid` | `{ok}`: moves the loaded recording to `seconds` from its start, held between 0 and its length (`playerJumpToSample`, in samples at 48 kHz). `not_allowed` until `player-seek` is on |
+| `recording.delete` | `uids`, `confirm` | `{ok, deleted}`: local socket only; deletes the recordings from the card one at a time, each once the previous one has left the list. `not_allowed` until `delete-recordings` is on and without `"confirm": true` (`--yes`); `failed` when a recording is still listed after a few seconds, the others are then not asked for. The recording that plays is stopped first |
 | `shows.list` | none | `[{name, exported_at, firmware, credentials_removed, file, path}]` |
 | `show.save` | `include_credentials` (false), `output` (local socket only) | `{file, path}` |
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | see below |
@@ -140,6 +147,11 @@ and `marker` a running one; anything else is `wrong_state` (not a toggle that do
 of what you meant). The recorder commands press the record button the way the console does;
 their effect on a real console has not been checked yet.
 
+`recording.play`, `pause`, `resume` and `stop` drive the player of the console and were checked on a RØDECaster Pro II
+(firmware 1.7.7): pause keeps the position and play on a paused recording goes on from it. Moving around and deleting
+write requests that were never seen on a real console, so they stay off until their behaviour under test is on (see
+below); `recording.delete` also refuses to run without `confirm`, because a deleted recording is gone for good.
+
 ### Several consoles
 
 Every method that concerns a console takes `console`, besides its own parameters: the name shown by
@@ -147,7 +159,7 @@ the application (case does not matter), the number of `consoles.list`, the first
 least) of the key, or a word of the name that no other console has (`duo`). `param.set` with `"console": "studio"` is for that one, whatever the window shows.
 
 Without `console`, a command goes to the console the main window shows. With two consoles connected,
-what cannot be taken back (`recorder.*` that write, `param.set`, `raw.set`, `realign`) is refused
+what cannot be taken back (`recorder.*` that write, `recording.delete`, `param.set`, `raw.set`, `realign`) is refused
 with `ambiguous_console` and the list of names. A name nobody has is `unknown_console`.
 
 Events carry `console`, the name of the console they come from. `events.subscribe` follows the console
@@ -700,7 +712,7 @@ shortcut with it.
 | `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` for the first four, `false` | the five notifications |
 | `update_daily` | `false` | looks once a day at most, while the application runs, for a newer version: one ordinary request to `openstentor.baptgosse.eu`, a quiet line only when there is something new (the day of the last look and the version told are kept in `update.json` in the state folder) |
 | `shortcuts_chosen` | `false` | the global shortcuts were chosen once: the portal is asked for them at each start |
-| `physical_level`, `restore`, `board_import`, `unused_files` | `false` | behaviour under test, see below |
+| `physical_level`, `restore`, `board_import`, `unused_files`, `voice_effects`, `clock_display`, `player_seek`, `delete_recordings` | `false` | behaviour under test, see below |
 
 The Settings page of the application edits all of these, applies them at once (no restart),
 shows the token on request, copies it or replaces it, and has an editor for the MIDI bindings with
@@ -709,7 +721,9 @@ on the behaviour under test that sets the level of physical channels; it was fou
 sound on a real console, so leave it off unless you help to test it. `restore` lets a saved show be
 written back, `board_import` lets a board file replace pads and `unused_files` lets sounds be deleted
 from the console. The three have only been tried on a simulated console: save your show on the
-console itself before you switch one of them on.
+console itself before you switch one of them on. `player_seek` lets a recording the console plays be moved to
+another moment, and `delete_recordings` lets recordings be deleted from its card; neither request was seen on a real
+console yet. `OPENSTENTOR_CAPABILITIES` takes the same names with dashes (`player-seek,delete-recordings`).
 
 A bridge that cannot start (port taken, bad address) is reported on the terminal and the
 application keeps running.

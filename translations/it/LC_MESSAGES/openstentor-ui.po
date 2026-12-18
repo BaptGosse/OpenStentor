@@ -2864,6 +2864,7 @@ msgid "Unused files on the console"
 msgstr "File inutilizzati sulla console"
 
 #: crates/ui/ui/pages/pads/board.slint
+#: crates/ui/ui/pages/recordings.slint
 msgid "Delete"
 msgstr "Elimina"
 
@@ -4507,9 +4508,12 @@ msgid "Select {}"
 msgstr "Seleziona {}"
 
 #: crates/ui/ui/pages/recordings/console.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Stop {}"
-msgstr "Ferma {}"
+msgid "Pause {}"
+msgstr "Metti in pausa {}"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Resume {}"
+msgstr "Riprendi {}"
 
 #: crates/ui/ui/pages/recordings/console.slint
 #: crates/ui/ui/pages/recordings/local.slint
@@ -4517,12 +4521,51 @@ msgid "Play {}"
 msgstr "Riproduci {}"
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "The console cannot pause a recording it plays: this stops it"
-msgstr "La console non può mettere in pausa una registrazione che riproduce: così la ferma"
+msgid "Pause on the console"
+msgstr "Metti in pausa sulla console"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Resume on the console"
+msgstr "Riprendi sulla console"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Play on the console"
 msgstr "Riproduci sulla console"
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Position in the recording"
+msgstr "Posizione nella registrazione"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "-10 s"
+msgstr "-10 s"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Back 10 seconds"
+msgstr "Indietro di 10 secondi"
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/shell/bridge.slint
+msgid "Pause the recording"
+msgstr "Metti in pausa la registrazione"
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/shell/bridge.slint
+msgid "Resume the recording"
+msgstr "Riprendi la registrazione"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Stop playing"
+msgstr "Ferma la riproduzione"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "+10 s"
+msgstr "+10 s"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Forward 10 seconds"
+msgstr "Avanti di 10 secondi"
 
 #: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
@@ -4564,6 +4607,18 @@ msgid "Select every recording"
 msgstr "Seleziona tutte le registrazioni"
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete {} from the console"
+msgstr "Elimina {} dalla console"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete the selected recordings from the console"
+msgstr "Elimina dalla console le registrazioni selezionate"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Tick the recordings to delete"
+msgstr "Seleziona le registrazioni da eliminare"
+
+#: crates/ui/ui/pages/recordings/console.slint
 msgid "Nothing to copy: what is ticked is already on this computer."
 msgstr "Niente da copiare: ciò che è spuntato è già su questo computer."
 
@@ -4588,8 +4643,16 @@ msgid "Choose the folder for the copies"
 msgstr "Scegli la cartella per le copie"
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Deleting cannot be undone."
+msgstr "L’eliminazione non si può annullare."
+
+#: crates/ui/ui/pages/recordings/console.slint
 msgid "Deleting is done on the console."
 msgstr "L’eliminazione si fa sulla console."
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "A deleted recording is gone for good. Copy it to this computer first, and check the copy."
+msgstr "Una registrazione eliminata è persa per sempre. Copiala prima su questo computer e controlla la copia."
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
@@ -4707,10 +4770,6 @@ msgid "Look for recordings again"
 msgstr "Cerca di nuovo le registrazioni"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Position in the recording"
-msgstr "Posizione nella registrazione"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Reading the audio…"
 msgstr "Lettura dell’audio…"
 
@@ -4721,6 +4780,10 @@ msgstr "Questo file non si può disegnare"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Choose a track to see it"
 msgstr "Scegli una traccia per vederla"
+
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Stop {}"
+msgstr "Ferma {}"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Listen to this track"
@@ -5933,6 +5996,22 @@ msgid "The 24 hour clock and the clock on the home screen have never been writte
 msgstr "L’orologio a 24 ore e l’orologio nella schermata iniziale non sono mai stati scritti su una console reale. Cambiane uno, poi guarda lo schermo della console e annota ciò che vedi."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Move around in a recording the console plays"
+msgstr "Spostarsi in una registrazione riprodotta dalla console"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Playing, pausing and stopping work on a real console. Jumping to another moment, with the bar or the keys that go back and forward 10 seconds, has not been tried yet. Try it on a recording you do not mind and note where the console goes."
+msgstr "Riprodurre, mettere in pausa e fermare funzionano su una console vera. Saltare a un altro momento, con la barra o i tasti che vanno indietro e avanti di 10 secondi, non è ancora stato provato. Prova con una registrazione che non ti serve e annota dove va la console."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Delete recordings from the console"
+msgstr "Eliminare registrazioni dalla console"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Deleting a recording from the card cannot be undone, and the request has never been tried on a real console. Copy the recording to this computer first, then try it on one you do not need."
+msgstr "Eliminare una registrazione dalla scheda non si può annullare e la richiesta non è mai stata provata su una console vera. Copia prima la registrazione su questo computer, poi prova con una che non ti serve."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -6700,14 +6779,6 @@ msgstr "Togli il mute al canale {} ({})"
 #: crates/ui/ui/shell/bridge.slint
 msgid "Mute channel {} ({})"
 msgstr "Metti in mute il canale {} ({})"
-
-#: crates/ui/ui/shell/bridge.slint
-msgid "Resume the recording"
-msgstr "Riprendi la registrazione"
-
-#: crates/ui/ui/shell/bridge.slint
-msgid "Pause the recording"
-msgstr "Metti in pausa la registrazione"
 
 #: crates/ui/ui/shell/bridge.slint
 msgid "Record now"
@@ -12353,6 +12424,77 @@ msgid_plural "{n} recordings"
 msgstr[0] "{n} registrazione"
 msgstr[1] "{n} registrazioni"
 
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "“{name}”"
+msgstr "«{name}»"
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Delete this recording from the console?"
+msgstr "Eliminare questa registrazione dalla console?"
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Delete {n} recording from the console?"
+msgid_plural "Delete {n} recordings from the console?"
+msgstr[0] "Eliminare {n} registrazione dalla console?"
+msgstr[1] "Eliminare {n} registrazioni dalla console?"
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{names} and {more} more"
+msgstr "{names} e altre {more}"
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "A copy is kept on this computer."
+msgstr "Una copia resta su questo computer."
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Copies are kept on this computer."
+msgstr "Le copie restano su questo computer."
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "There is no copy of it on this computer."
+msgstr "Non ne esiste una copia su questo computer."
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "There is no copy of them on this computer."
+msgstr "Non ne esiste alcuna copia su questo computer."
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{n} of them has no copy on this computer."
+msgid_plural "{n} of them have no copy on this computer."
+msgstr[0] "{n} non ha una copia su questo computer."
+msgstr[1] "{n} non hanno una copia su questo computer."
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{names}. This cannot be undone. {copy}"
+msgstr "{names}. Non si può annullare. {copy}"
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{n} recording deleted from the console."
+msgid_plural "{n} recordings deleted from the console."
+msgstr[0] "{n} registrazione eliminata dalla console."
+msgstr[1] "{n} registrazioni eliminate dalla console."
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "“{name}” is still on the console. Nothing else was deleted. The console may be busy, or may not have accepted the request."
+msgstr "«{name}» è ancora sulla console. Nient’altro è stato eliminato. La console potrebbe essere occupata o non aver accettato la richiesta."
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Deleting {n} of {total}…"
+msgstr "Eliminazione di {n} su {total}…"
+
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "{s} s"
@@ -13467,6 +13609,26 @@ msgstr "sperimentale pad effetti riverbero robot livello voce"
 #, rust-format
 msgid "experimental time hours 24 12 clock home screen"
 msgstr "sperimentale ora ore 24 12 orologio schermata iniziale"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Moving around in a recording"
+msgstr "Spostarsi in una registrazione"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental recordings player seek jump position bar"
+msgstr "sperimentale registrazioni lettore spostare salto posizione barra"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Deleting recordings"
+msgstr "Eliminare registrazioni"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental recordings card delete remove"
+msgstr "sperimentale registrazioni scheda eliminare rimuovere"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -15069,6 +15231,16 @@ msgstr "Scegliere la dimensione del riverbero e la voce robot di un pad effetti"
 #, rust-format
 msgid "Choose the 24 hour clock and show the clock on the console's home screen"
 msgstr "Scegliere l’orologio a 24 ore e mostrare l’orologio nella schermata iniziale della console"
+
+#: crates/device/src/guard.rs
+#, rust-format
+msgid "Move to another moment of the recording the console plays"
+msgstr "Spostarsi in un altro momento della registrazione riprodotta dalla console"
+
+#: crates/device/src/guard.rs
+#, rust-format
+msgid "Delete recordings from the card of the console"
+msgstr "Eliminare registrazioni dalla scheda della console"
 
 #: crates/device/src/guard.rs
 #, rust-format
@@ -17734,6 +17906,9 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "The console cannot pause a recording it plays: this stops it"
+#~ msgstr "La console non può mettere in pausa una registrazione che riproduce: così la ferma"
 
 #~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control."
 #~ msgstr "OBS deve essere aperto, con il server WebSocket attivo. L’indirizzo e la password sono in Impostazioni, Controllo remoto."

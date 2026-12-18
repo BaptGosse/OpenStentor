@@ -8,12 +8,13 @@ use openstentor_device::Transport;
 use openstentor_device::place::Owner;
 use serde_json::Value as Json;
 
-use super::dispatch::saved_json;
+use super::dispatch::{not_deleted, saved_json};
 use super::error::{ApiError, ErrorCode};
 use super::exec::{self, Access, Context, Outcome, Snapshot};
 use super::midi::MidiOut;
 use super::types::Command;
 use crate::backend::Backend;
+use crate::deletion::{Ended, Series};
 use crate::worker::Link;
 
 pub struct Local<T: Transport> {
@@ -64,6 +65,18 @@ impl<T: Transport> Local<T> {
             Outcome::MidiNote { channel, note, velocity, duration_ms } => {
                 MidiOut.play_note(self.owner.as_ref(), channel, note, velocity, duration_ms)?;
                 Ok(serde_json::json!({ "ok": true }))
+            }
+            Outcome::Delete { uids } => {
+                let series = Series::new(uids);
+                loop {
+                    self.backend.edit_guarded(series.step()).map_err(failed)?;
+                    let _ = self.backend.pump(Duration::from_millis(150));
+                    match series.take_ended() {
+                        Some(Ended::Done(n)) => return Ok(serde_json::json!({ "ok": true, "deleted": n })),
+                        Some(Ended::Failed(uid)) => return Err(not_deleted(uid)),
+                        None => {}
+                    }
+                }
             }
             Outcome::PadSave { .. } => Err(ApiError::new(
                 ErrorCode::NotRunning,

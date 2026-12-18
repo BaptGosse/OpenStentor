@@ -516,7 +516,9 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
-| `requestDeleteUID` | a `recordingUID` | deletes a recording | likely | name |
+| `requestDeleteUID` | a `recordingUID`, an integer on the `RECORDINGS` node | deletes a recording | likely | name. Not written on a console yet: OpenStentor sends it only behind Settings, Under test, "Delete recordings from the card of the console", after a question that names the recordings, one at a time and waiting for the recording to leave the list |
+
+No property renames a recording on the console: neither the captures, the dumps nor the other software read or write one. OpenStentor renames the copies on this computer only.
 | `showControlImport`, `showControlDelete`, `showControlExportImport` | -1 idle, else a show | act on one show | likely | dump: -1; [AC] uses import |
 | `showControlExport` | bool | export in progress or requested | likely | dump; [LC]: writing an index returned false and error 8 |
 | `showControlNewFromDefault` | true | **restores the factory show** | confirmed | [AC] |
@@ -532,14 +534,15 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
-| `playerFilePath` | path on the console | file to open | confirmed | [AC] |
-| `playerState` | 0 | stopped | confirmed | [AC] |
-| `playerState` | 2 | plays; position is pushed every 50 ms | confirmed | [AC] |
-| `playerState` | 1 | paused, when the pause is asked on the console's screen | confirmed | capture: 2, 1, 2 while pausing and resuming a recording |
-| `playerState` | writing 1 or 3 | stored, no visible effect | likely | [AC]; to be tried again |
-| `playerProgress` | 0 to 1 | position | confirmed | [AC] |
-| `playerCurrentPositionTime` | seconds | position | confirmed | [AC] |
-| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz | likely | dump: integer plus flag (section 9); name |
+| `playerFilePath` | path on the console | file to open: the path field of `recordingContent`, such as `/Application/sd-card-mount/RODECaster/11 - 18 Dec 2026/Stereo Mix.wav` | confirmed | [AC]; capture, 18 Dec 2026 (firmware 1.7.7) |
+| `playerFilePath` | empty string | unloads the file, after `playerState` 0 | confirmed | capture, 18 Dec 2026 |
+| `playerState` | 0 | stopped; the console writes it by itself, with the position back at 0, at the end of the file | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerState` | 2 | plays once a file is loaded; position is pushed every 50 ms. Written while paused, it resumes from the same position | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerState` | 1 | pauses while playing: the state reads 1 and the position stays (8.043 s after two seconds of pause) | confirmed | capture: 2, 1, 2 on the console's screen; written, capture 18 Dec 2026 (firmware 1.7.7) |
+| `playerState` | 3 | stored, no visible effect | likely | [AC] |
+| `playerProgress` | 0 to 1 | position; advances in step with the time | confirmed | [AC]; capture, 18 Dec 2026 (2.5 s per 2.5 s) |
+| `playerCurrentPositionTime` | seconds | position | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz | likely | dump: integer plus flag (section 9); name. Not written on a console yet: OpenStentor sends it only behind Settings, Under test, "Move to another moment of the recording the console plays" |
 | `playerSpeed` | 0 observed | | unknown | dump |
 
 ## 8. Settings

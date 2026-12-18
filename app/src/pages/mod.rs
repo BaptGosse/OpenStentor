@@ -211,4 +211,5 @@ pub fn wire_reader(ui: &AppWindow, reader: &Reader) {
 /// Wires the pages whose edits hold consents.
 pub fn wire_guarded(ui: &AppWindow, edit: &Editor, guarded: &GuardedEditor) {
     mixes::wire(ui, edit.clone(), guarded.clone());
+    recordings::wire_guarded(ui, guarded.clone());
 }

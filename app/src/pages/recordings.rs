@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use openstentor_device::recordings::{
@@ -7,9 +9,11 @@ use openstentor_i18n::{self as i18n, tr, trn};
 use openstentor_protocol::{Change, Node};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use crate::pages::Editor;
+use crate::deletion::{Ended, Series};
 use crate::pages::settings::size_text;
-use crate::{AppWindow, RecordingRow, RecordingVolume, RecordingsPage};
+use crate::pages::{Editor, GuardedEditor};
+use crate::window::At;
+use crate::{AppWindow, RecordingRow, RecordingVolume, RecordingsPage, UnderTest};
 
 pub(crate) mod bars;
 pub mod cuts;
@@ -95,6 +99,7 @@ fn recording_row(r: &Recording, tz: &TimeZone, player: &Player) -> RecordingRow 
     let path = r.path.clone().unwrap_or_default();
     let loaded = !path.is_empty() && player.path.as_deref() == Some(path.as_str());
     RecordingRow {
+        uid: r.uid.and_then(|u| i32::try_from(u).ok()).unwrap_or(-1),
         playing: loaded && player.state == PlayerState::Playing,
         paused: loaded && player.state == PlayerState::Paused,
         progress: if loaded { player.progress as f32 } else { 0.0 },
@@ -172,6 +177,7 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     page.set_room_used(destination.map_or(0.0, Volume::used_fraction));
     let list = recordings::recordings(tree);
     let player = recordings::player(tree);
+    show_player(&page, &list, &player);
     let mut rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, &player)).collect();
     crate::pages::files::mark_rows(ui, &mut rows, &list);
     set_rows(page.get_recordings(), rows, |m| page.set_recordings(m));
@@ -186,6 +192,198 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
             player,
         },
     );
+}
+
+/// What the page tells of the player: the recording it has loaded and where it stands.
+fn show_player(page: &RecordingsPage<'_>, list: &[Recording], player: &Player) {
+    let loaded = list.iter().find(|r| r.path.is_some() && r.path == player.path);
+    let shown = player.path.is_some() && player.state != PlayerState::Stopped;
+    let duration = loaded.and_then(|r| r.duration_s);
+    page.set_player_loaded(shown);
+    page.set_player_playing(player.state == PlayerState::Playing);
+    page.set_player_name(loaded.map(|r| r.name.as_str()).unwrap_or_default().into());
+    page.set_player_state((if shown { player.state.shown() } else { String::new() }).into());
+    page.set_player_fraction(player.progress as f32);
+    page.set_player_time(crate::pages::files::position_text(player, duration).into());
+    page.set_player_seekable(duration.is_some_and(|d| d > 0.0));
+}
+
+fn quoted(name: &str) -> String {
+    tr!("“{name}”", name = name)
+}
+
+/// The question before recordings are deleted from the console: its title and its message. Each
+/// recording is `(name, a copy is on this computer)`.
+pub fn delete_question(picked: &[(String, bool)]) -> (String, String) {
+    let n = picked.len();
+    let title = if n == 1 {
+        tr!("Delete this recording from the console?")
+    } else {
+        trn!("Delete {n} recording from the console?", "Delete {n} recordings from the console?", n as i64)
+    };
+    let names = if n <= 4 {
+        picked.iter().map(|(name, _)| quoted(name)).collect::<Vec<_>>().join(", ")
+    } else {
+        let shown: Vec<String> = picked.iter().take(4).map(|(name, _)| quoted(name)).collect();
+        tr!("{names} and {more} more", names = shown.join(", "), more = n - 4)
+    };
+    let copies = picked.iter().filter(|(_, copied)| *copied).count();
+    let copy_line = match (copies, n) {
+        (c, n) if c == n && n == 1 => tr!("A copy is kept on this computer."),
+        (c, n) if c == n => tr!("Copies are kept on this computer."),
+        (0, 1) => tr!("There is no copy of it on this computer."),
+        (0, _) => tr!("There is no copy of them on this computer."),
+        (c, n) => trn!(
+            "{n} of them has no copy on this computer.",
+            "{n} of them have no copy on this computer.",
+            (n - c) as i64
+        ),
+    };
+    (title, tr!("{names}. This cannot be undone. {copy}", names = names, copy = copy_line))
+}
+
+struct Job {
+    series: Series,
+    names: Vec<(i64, String)>,
+    timer: slint::Timer,
+}
+
+#[derive(Default)]
+struct Deleting {
+    guarded: Option<GuardedEditor>,
+    asked: Vec<(i64, String)>,
+    job: Option<Job>,
+}
+
+const DELETE_TICK: Duration = Duration::from_millis(300);
+
+fn ask_delete(ui: &AppWindow, index: i32) {
+    if !ui.global::<UnderTest>().get_delete_recordings() {
+        return;
+    }
+    let page = ui.global::<RecordingsPage>();
+    if page.get_delete_busy() {
+        return;
+    }
+    let rows: Vec<RecordingRow> = page.get_recordings().iter().collect();
+    let chosen: Vec<&RecordingRow> = match usize::try_from(index) {
+        Ok(i) => rows.get(i).into_iter().collect(),
+        Err(_) => rows.iter().filter(|r| r.selected).collect(),
+    };
+    let picked: Vec<(i64, String, bool)> = chosen
+        .iter()
+        .filter(|r| r.uid >= 0)
+        .map(|r| (i64::from(r.uid), r.name.to_string(), !r.copied.is_empty()))
+        .collect();
+    if picked.is_empty() {
+        return;
+    }
+    let (title, message) =
+        delete_question(&picked.iter().map(|(_, n, c)| (n.clone(), *c)).collect::<Vec<_>>());
+    ui.state::<Deleting>().borrow_mut().asked = picked.into_iter().map(|(u, n, _)| (u, n)).collect();
+    page.set_delete_title(title.into());
+    page.set_delete_message(message.into());
+    page.set_delete_status(SharedString::new());
+    page.set_delete_failed(false);
+    page.set_delete_asking(true);
+}
+
+fn start_delete(ui: &AppWindow) {
+    if !ui.global::<UnderTest>().get_delete_recordings() {
+        return;
+    }
+    let state = ui.state::<Deleting>();
+    {
+        let mut deleting = state.borrow_mut();
+        let asked = std::mem::take(&mut deleting.asked);
+        if asked.is_empty() || deleting.job.is_some() || deleting.guarded.is_none() {
+            return;
+        }
+        let series = Series::new(asked.iter().map(|(uid, _)| *uid));
+        let timer = slint::Timer::default();
+        let weak = ui.as_weak();
+        timer.start(slint::TimerMode::Repeated, DELETE_TICK, move || {
+            if let Some(ui) = weak.upgrade() {
+                delete_tick(&ui);
+            }
+        });
+        deleting.job = Some(Job { series, names: asked, timer });
+    }
+    ui.global::<RecordingsPage>().set_delete_busy(true);
+    delete_tick(ui);
+}
+
+/// One step of the deletion that runs: tells how far it is, or ends it, or asks the console for the
+/// next request. Called by a timer, and by the tests.
+pub fn delete_tick(ui: &AppWindow) {
+    let state = ui.state::<Deleting>();
+    let (series, names, guarded) = {
+        let deleting = state.borrow();
+        let (Some(job), Some(guarded)) = (&deleting.job, &deleting.guarded) else { return };
+        (job.series.clone(), job.names.clone(), guarded.clone())
+    };
+    let page = ui.global::<RecordingsPage>();
+    match series.take_ended() {
+        Some(Ended::Done(n)) => {
+            finish_delete(ui);
+            let text = trn!(
+                "{n} recording deleted from the console.",
+                "{n} recordings deleted from the console.",
+                n as i64
+            );
+            page.set_delete_status(text.into());
+            page.set_delete_failed(false);
+            return;
+        }
+        Some(Ended::Failed(uid)) => {
+            finish_delete(ui);
+            let name = names.iter().find(|(u, _)| *u == uid).map(|(_, n)| n.as_str()).unwrap_or_default();
+            let text = tr!(
+                "“{name}” is still on the console. Nothing else was deleted. The console may be busy, or may not have accepted the request.",
+                name = name
+            );
+            page.set_delete_status(text.into());
+            page.set_delete_failed(true);
+            return;
+        }
+        None => {}
+    }
+    let at = (names.len().saturating_sub(series.left()) + 1).min(names.len());
+    page.set_delete_status(tr!("Deleting {n} of {total}…", n = at, total = names.len()).into());
+    guarded(series.step());
+}
+
+fn finish_delete(ui: &AppWindow) {
+    let state = ui.state::<Deleting>();
+    if let Some(job) = state.borrow_mut().job.take() {
+        job.timer.stop();
+    }
+    ui.global::<RecordingsPage>().set_delete_busy(false);
+}
+
+/// Wires deleting recordings from the console: the question, then one request at a time. It stays
+/// off until Settings, Under test, allows it.
+pub fn wire_guarded(ui: &AppWindow, guarded: GuardedEditor) {
+    ui.state::<Deleting>().borrow_mut().guarded = Some(guarded);
+    let page = ui.global::<RecordingsPage>();
+    let weak = ui.as_weak();
+    page.on_delete_asked(move |index| {
+        if let Some(ui) = weak.upgrade() {
+            ask_delete(&ui, index);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_delete_confirmed(move || {
+        if let Some(ui) = weak.upgrade() {
+            start_delete(&ui);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_delete_cancelled(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.state::<Deleting>().borrow_mut().asked.clear();
+        }
+    });
 }
 
 fn record_toggle(tree: &Node) -> Vec<Change> {
@@ -212,6 +410,29 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
     let send = edit.clone();
     page.on_play_stopped(move || send(Box::new(recordings::player_stop_writes)));
+    let send = edit.clone();
+    page.on_player_toggled(move || {
+        send(Box::new(|tree| match recordings::player(tree).state {
+            PlayerState::Playing => recordings::pause_writes(tree),
+            _ => recordings::resume_writes(tree),
+        }))
+    });
+    let (weak, send) = (ui.as_weak(), edit.clone());
+    page.on_player_seek(move |fraction| {
+        if weak.upgrade().is_some_and(|ui| ui.global::<UnderTest>().get_player_seek()) {
+            send(Box::new(move |tree| {
+                recordings::seek_fraction_write(tree, f64::from(fraction)).into_iter().collect()
+            }));
+        }
+    });
+    let (weak, send) = (ui.as_weak(), edit.clone());
+    page.on_player_skip(move |seconds| {
+        if weak.upgrade().is_some_and(|ui| ui.global::<UnderTest>().get_player_seek()) {
+            send(Box::new(move |tree| {
+                recordings::seek_by_write(tree, f64::from(seconds)).into_iter().collect()
+            }));
+        }
+    });
     let send = edit.clone();
     page.on_marker_pressed(move || {
         send(Box::new(|tree| recordings::marker_write(tree).into_iter().collect()))

@@ -6,7 +6,7 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use jiff::tz::TimeZone;
 use openstentor_app::backend::Backend;
 use openstentor_app::pages::{EditFn, Editor, recordings as page};
-use openstentor_app::{AppWindow, RecordingsPage};
+use openstentor_app::{AppWindow, RecordingsPage, UnderTest};
 use openstentor_device::SimulatedConsole;
 use openstentor_device::recordings;
 use openstentor_protocol::{Change, Node, Value};
@@ -199,23 +199,25 @@ fn without_a_card_nothing_can_be_recorded() {
     assert!(changes.is_empty(), "there is nowhere to record to");
 }
 
-#[test]
-fn recordings_play_and_stop_on_the_console() {
-    let (ui, backend) = connected();
-    let page = ui.global::<RecordingsPage>();
-    let first = page.get_recordings().row_data(0).expect("row");
-    let label = format!("Play {}", first.name);
-    control(&ui, &label).invoke_accessible_default_action();
-    let sent = std::mem::take(&mut backend.borrow_mut().transport_mut().received);
-    let names: Vec<(String, Value)> = sent
+fn sent(backend: &Console) -> Vec<(String, Value)> {
+    std::mem::take(&mut backend.borrow_mut().transport_mut().received)
         .into_iter()
         .filter_map(|c| match c {
             Change::PropertyChanged { name, value, .. } => Some((name, value)),
             _ => None,
         })
-        .collect();
+        .collect()
+}
+
+#[test]
+fn recordings_play_pause_resume_and_stop_on_the_console() {
+    let (ui, backend) = connected();
+    let page = ui.global::<RecordingsPage>();
+    let first = page.get_recordings().row_data(0).expect("row");
+    assert!(!page.get_player_loaded());
+    control(&ui, &format!("Play {}", first.name)).invoke_accessible_default_action();
     assert_eq!(
-        names,
+        sent(&backend),
         vec![
             ("playerFilePath".to_string(), Value::String(first.path.to_string())),
             ("playerState".to_string(), Value::Int(2)),
@@ -224,13 +226,173 @@ fn recordings_play_and_stop_on_the_console() {
     refresh(&ui, &backend);
     let row = page.get_recordings().row_data(0).expect("row");
     assert!(row.playing && !row.paused);
+    assert!(page.get_player_loaded() && page.get_player_playing());
+    assert_eq!(
+        (page.get_player_name().as_str(), page.get_player_state().as_str()),
+        (first.name.as_str(), "Playing")
+    );
 
-    assert_eq!(control(&ui, &format!("Stop {}", first.name)).accessible_enabled(), Some(true));
-    control(&ui, &format!("Stop {}", first.name)).invoke_accessible_default_action();
+    control(&ui, &format!("Pause {}", first.name)).invoke_accessible_default_action();
+    assert_eq!(sent(&backend), vec![("playerState".to_string(), Value::Int(1))]);
     refresh(&ui, &backend);
     let row = page.get_recordings().row_data(0).expect("row");
-    assert!(!row.playing && !row.paused, "the pause code is never written: the player stops");
+    assert!(row.paused && !row.playing);
+    assert_eq!(page.get_player_state().as_str(), "Paused");
+
+    control(&ui, &format!("Resume {}", first.name)).invoke_accessible_default_action();
+    assert_eq!(sent(&backend), vec![("playerState".to_string(), Value::Int(2))]);
+    refresh(&ui, &backend);
+    assert!(page.get_recordings().row_data(0).expect("row").playing);
+
+    control(&ui, "Pause the recording").invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    assert!(page.get_recordings().row_data(0).expect("row").paused);
+    control(&ui, "Resume the recording").invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    assert!(page.get_recordings().row_data(0).expect("row").playing);
+    sent(&backend);
+
+    control(&ui, "Stop playing").invoke_accessible_default_action();
+    assert_eq!(
+        sent(&backend),
+        vec![
+            ("playerState".to_string(), Value::Int(0)),
+            ("playerFilePath".to_string(), Value::String(String::new())),
+        ]
+    );
+    refresh(&ui, &backend);
+    let row = page.get_recordings().row_data(0).expect("row");
+    assert!(!row.playing && !row.paused);
+    assert!(!page.get_player_loaded());
     assert_eq!(recordings::player(backend.borrow().tree().expect("tree")).path, None);
+}
+
+#[test]
+fn moving_around_in_a_recording_stays_off_until_it_is_allowed() {
+    use openstentor_device::controls::trigger_request;
+    let (ui, backend) = connected();
+    let page = ui.global::<RecordingsPage>();
+    let first = page.get_recordings().row_data(0).expect("row");
+    control(&ui, &format!("Play {}", first.name)).invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    sent(&backend);
+
+    assert!(ElementHandle::find_by_accessible_label(&*ui, "Forward 10 seconds").next().is_none());
+    page.invoke_player_skip(10.0);
+    page.invoke_player_seek(0.5);
+    assert!(sent(&backend).is_empty(), "nothing is written while it is off");
+
+    ui.global::<UnderTest>().set_player_seek(true);
+    assert!(page.get_player_seekable());
+    assert!(enabled(&ui, "Forward 10 seconds") && enabled(&ui, "Back 10 seconds"));
+    control(&ui, "Forward 10 seconds").invoke_accessible_default_action();
+    let writes = sent(&backend);
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].0, "playerJumpToSample");
+    assert_eq!(trigger_request(&writes[0].1), Some(Value::Int(357_280)), "held at the end of 7.44 s");
+    control(&ui, "Back 10 seconds").invoke_accessible_default_action();
+    let writes = sent(&backend);
+    assert_eq!(trigger_request(&writes[0].1), Some(Value::Int(0)), "held at the start");
+    page.invoke_player_seek(0.5);
+    let writes = sent(&backend);
+    assert_eq!(trigger_request(&writes[0].1), Some(Value::Int(178_640)));
+    refresh(&ui, &backend);
+    let position = recordings::player(backend.borrow().tree().expect("tree")).position_s.expect("position");
+    assert!((position - 3.721665).abs() < 1e-3, "{position}");
+}
+
+fn connected_to_delete() -> (AppWindow, Console) {
+    let (ui, backend) = connected();
+    let b = backend.clone();
+    let guarded: openstentor_app::pages::GuardedEditor =
+        Rc::new(move |edit| b.borrow_mut().edit_guarded(edit).expect("edit"));
+    page::wire_guarded(&ui, guarded);
+    (ui, backend)
+}
+
+fn deleted(ui: &AppWindow, backend: &Console) {
+    for _ in 0..10 {
+        refresh(ui, backend);
+        page::delete_tick(ui);
+        if !ui.global::<RecordingsPage>().get_delete_busy() {
+            break;
+        }
+    }
+    refresh(ui, backend);
+}
+
+#[test]
+fn a_recording_is_deleted_only_when_it_is_allowed_and_after_a_question_that_names_it() {
+    let (ui, backend) = connected_to_delete();
+    let page = ui.global::<RecordingsPage>();
+    let second = page.get_recordings().row_data(1).expect("row");
+    assert!(
+        ElementHandle::find_by_accessible_label(&*ui, &format!("Delete {}", second.name)).next().is_none(),
+        "no key while it is off"
+    );
+    page.invoke_delete_asked(1);
+    assert!(!page.get_delete_asking(), "nothing is asked while it is off");
+
+    ui.global::<UnderTest>().set_delete_recordings(true);
+    control(&ui, &format!("Delete {}", second.name)).invoke_accessible_default_action();
+    assert!(page.get_delete_asking());
+    assert_eq!(page.get_delete_title().as_str(), "Delete this recording from the console?");
+    let message = page.get_delete_message().to_string();
+    assert!(message.contains(&format!("“{}”", second.name)), "{message}");
+    assert!(message.contains("This cannot be undone."), "{message}");
+    assert!(message.contains("There is no copy of it on this computer."), "{message}");
+
+    page.set_delete_asking(false);
+    page.invoke_delete_cancelled();
+    page.invoke_delete_confirmed();
+    assert!(!page.get_delete_busy());
+    assert_eq!(page.get_recordings().row_count(), 3, "cancelling deletes nothing");
+    assert!(sent(&backend).iter().all(|(name, _)| name != "requestDeleteUID"));
+
+    page.invoke_delete_asked(1);
+    page.set_delete_asking(false);
+    page.invoke_delete_confirmed();
+    assert!(page.get_delete_busy());
+    deleted(&ui, &backend);
+    assert!(!page.get_delete_busy() && !page.get_delete_failed());
+    assert_eq!(page.get_delete_status().as_str(), "1 recording deleted from the console.");
+    let names: Vec<String> = page.get_recordings().iter().map(|r| r.name.to_string()).collect();
+    assert_eq!(names.len(), 2);
+    assert!(!names.contains(&second.name.to_string()));
+    let asked = sent(&backend);
+    assert_eq!(asked.iter().filter(|(name, _)| name == "requestDeleteUID").count(), 1);
+}
+
+#[test]
+fn ticked_recordings_are_deleted_one_after_the_other_with_one_question() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (ui, backend) = connected_to_delete();
+    openstentor_app::pages::files::wire(&ui, files_env(dir.path()));
+    refresh(&ui, &backend);
+    ui.global::<UnderTest>().set_delete_recordings(true);
+    let page = ui.global::<RecordingsPage>();
+    assert!(!enabled(&ui, "Delete the selected recordings from the console"));
+    page.invoke_toggle_selected(0);
+    page.invoke_toggle_selected(2);
+    let (a, c) =
+        (page.get_recordings().row_data(0).expect("row"), page.get_recordings().row_data(2).expect("row"));
+    assert!(enabled(&ui, "Delete the selected recordings from the console"));
+    control(&ui, "Delete the selected recordings from the console").invoke_accessible_default_action();
+    assert_eq!(page.get_delete_title().as_str(), "Delete 2 recordings from the console?");
+    let message = page.get_delete_message().to_string();
+    assert!(message.contains(a.name.as_str()) && message.contains(c.name.as_str()), "{message}");
+
+    page.set_delete_asking(false);
+    page.invoke_delete_confirmed();
+    deleted(&ui, &backend);
+    assert_eq!(page.get_delete_status().as_str(), "2 recordings deleted from the console.");
+    assert_eq!(page.get_recordings().row_count(), 1);
+    let order: Vec<Value> = sent(&backend)
+        .into_iter()
+        .filter(|(name, _)| name == "requestDeleteUID")
+        .map(|(_, value)| value)
+        .collect();
+    assert_eq!(order, vec![Value::Int(1), Value::Int(3)], "in the order of the list, one request each");
 }
 
 fn files_env(dir: &std::path::Path) -> openstentor_app::pages::files::Env {

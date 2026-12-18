@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use openstentor_device::recordings::DELETE_PATIENCE;
 use openstentor_device::{ExportOptions, Show};
 use serde_json::{Value as Json, json};
 
@@ -15,10 +16,19 @@ use super::hub::{Feed, Filter, Whose};
 use super::midi::MidiOut;
 use super::roster::{Entry, Roster};
 use super::types::Command;
+use crate::deletion::{Ended, Series};
 use crate::fleet::SessionId;
 use crate::pad_save;
 use crate::shows;
 use crate::worker::Command as WorkerCommand;
+
+/// The answer when a recording stays on the console after it was asked to leave.
+pub fn not_deleted(uid: i64) -> ApiError {
+    ApiError::new(
+        ErrorCode::Failed,
+        format!("the recording {uid} is still on the console after a few seconds; nothing else was deleted"),
+    )
+}
 
 /// How long a request may wait for the worker to save a show.
 const SAVE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -285,6 +295,23 @@ impl Api {
                 send(&entry, WorkerCommand::SavePadSounds(request))?;
                 let saved = entry.hub.wait_pads_saved(id, PAD_SAVE_TIMEOUT)?;
                 pads_saved_json(&saved, access)
+            }
+            Outcome::Delete { uids } => {
+                let waited = Instant::now();
+                let limit = DELETE_PATIENCE * u32::try_from(uids.len()).unwrap_or(u32::MAX) + DELETE_PATIENCE;
+                let series = Series::new(uids);
+                loop {
+                    send(&entry, WorkerCommand::EditGuarded(series.step()))?;
+                    std::thread::sleep(Duration::from_millis(150));
+                    match series.take_ended() {
+                        Some(Ended::Done(n)) => return Ok(json!({ "ok": true, "deleted": n })),
+                        Some(Ended::Failed(uid)) => return Err(not_deleted(uid)),
+                        None if waited.elapsed() > limit => {
+                            return Err(ApiError::new(ErrorCode::Timeout, "the console did not answer"));
+                        }
+                        None => {}
+                    }
+                }
             }
             Outcome::AppShow => {
                 (self.show_window)();

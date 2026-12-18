@@ -177,6 +177,23 @@ export component RecordingsView inherits Rectangle {
         }
     }
 
+    if RecordingsPage.delete-asking: Dialog {
+        width: 100%;
+        height: 100%;
+        title: RecordingsPage.delete-title;
+        message: RecordingsPage.delete-message;
+        confirm-text: @tr("Delete");
+        danger: true;
+        accepted => {
+            RecordingsPage.delete-asking = false;
+            RecordingsPage.delete-confirmed();
+        }
+        cancelled => {
+            RecordingsPage.delete-asking = false;
+            RecordingsPage.delete-cancelled();
+        }
+    }
+
     if root.trashing || RecordingsPage.ask-trash: Dialog {
         width: 100%;
         height: 100%;

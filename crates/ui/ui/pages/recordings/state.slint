@@ -9,6 +9,8 @@ export struct RecordingVolume {
 }
 
 export struct RecordingRow {
+    /// The console's number for it, -1 when it gives none.
+    uid: int,
     name: string,
     date: string,
     duration: string,
@@ -231,12 +233,40 @@ export global RecordingsPage {
     in property <float> computer-level;
     in property <string> computer-target;
 
+    // The player of the console: the recording it has loaded and where it stands.
+    in property <bool> player-loaded;
+    in property <string> player-name;
+    in property <string> player-state;
+    in property <bool> player-playing;
+    in property <float> player-fraction;
+    in property <string> player-time;
+    /// The length of the loaded recording is known, so the bar can be used.
+    in property <bool> player-seekable;
+
+    // Deleting recordings from the console, with a question first.
+    in-out property <bool> delete-asking;
+    in property <string> delete-title;
+    in property <string> delete-message;
+    in property <bool> delete-busy;
+    in property <string> delete-status;
+    in property <bool> delete-failed;
+
     callback record-pressed();
     callback marker-pressed();
     callback stop-pressed();
     callback record-held(bool);
     callback play-pressed(string);
     callback play-stopped();
+    /// Pauses the recording the console plays, or resumes it.
+    callback player-toggled();
+    /// Moves it to a share of its length, from 0 to 1.
+    callback player-seek(float);
+    /// Moves it by this many seconds, back when negative.
+    callback player-skip(float);
+    /// A recording of the list, or -1 for the ticked ones.
+    callback delete-asked(int);
+    callback delete-confirmed();
+    callback delete-cancelled();
     callback set-multitrack(int);
     callback set-bypass(bool);
     callback set-key-mode(int);

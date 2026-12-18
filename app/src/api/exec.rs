@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use openstentor_device::Capability;
 use openstentor_device::arrange::{self, Cause, Fault, Places};
 use openstentor_device::inputs::Source;
 use openstentor_device::layout::Layout;
@@ -89,6 +90,10 @@ pub enum Outcome {
         cut: bool,
         output: Option<PathBuf>,
     },
+    /// Deletes these recordings from the console one at a time and answers when they are gone.
+    Delete {
+        uids: Vec<i64>,
+    },
     Subscribe(Filter),
     Unsubscribe,
 }
@@ -169,6 +174,11 @@ enum Plan {
     Bank(usize),
     BankStep(i32),
     Record(Record),
+    PlayRecording { file: String },
+    Pause,
+    Resume,
+    StopPlayer,
+    Seek { seconds: f64 },
     Raw { path: Vec<usize>, name: String, value: Value },
 }
 
@@ -228,6 +238,11 @@ fn writes(plan: &Plan, tree: &Node) -> Vec<Change> {
             };
             write.into_iter().collect()
         }
+        Plan::PlayRecording { file } => recordings::play_writes(tree, file),
+        Plan::Pause => recordings::pause_writes(tree),
+        Plan::Resume => recordings::resume_writes(tree),
+        Plan::StopPlayer => recordings::player_stop_writes(tree),
+        Plan::Seek { seconds } => recordings::seek_write(tree, *seconds).into_iter().collect(),
         Plan::Raw { path, name, value } => {
             vec![Change::PropertyChanged { path: path.clone(), name: name.clone(), value: value.clone() }]
         }
@@ -346,6 +361,49 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
         Command::RecorderResume => record_plan(snap, Record::Resume)?,
         Command::RecorderStop => record_plan(snap, Record::Stop)?,
         Command::RecorderMarker => record_plan(snap, Record::Marker)?,
+        Command::RecordingPlay { uid } => {
+            let tree = snap.tree()?;
+            let file = known_recording(tree, *uid)?
+                .path
+                .ok_or_else(|| invalid("the console gives no file for this recording"))?;
+            let player = recordings::player(tree);
+            if player.path.as_deref() == Some(file.as_str())
+                && player.state == recordings::PlayerState::Playing
+            {
+                return Err(wrong_state("this recording is already playing"));
+            }
+            Plan::PlayRecording { file }
+        }
+        Command::RecordingPause { uid } => {
+            let player = loaded_player(snap.tree()?, *uid)?;
+            if player.state != recordings::PlayerState::Playing {
+                return Err(wrong_state("only a recording that plays can be paused"));
+            }
+            Plan::Pause
+        }
+        Command::RecordingResume { uid } => {
+            let player = loaded_player(snap.tree()?, *uid)?;
+            if player.state != recordings::PlayerState::Paused {
+                return Err(wrong_state("only a paused recording can be resumed"));
+            }
+            Plan::Resume
+        }
+        Command::RecordingStop { uid } => {
+            loaded_player(snap.tree()?, *uid)?;
+            Plan::StopPlayer
+        }
+        Command::RecordingSeek { uid, seconds } => {
+            let tree = snap.tree()?;
+            snap.state
+                .capabilities
+                .require(Capability::PlayerSeek)
+                .map_err(|_| off(Capability::PlayerSeek, "moving around in a recording"))?;
+            if !seconds.is_finite() || *seconds < 0.0 {
+                return Err(invalid("seconds must be a number from 0"));
+            }
+            loaded_player(tree, *uid)?;
+            Plan::Seek { seconds: *seconds }
+        }
         Command::RawSet { path, name, value, allow_unsafe } => {
             let reason = snap.tree().ok().and_then(|tree| source_reason(tree, path, name, value));
             raw_guard(ctx, *allow_unsafe, reason)?;
@@ -404,6 +462,41 @@ fn pad_save(
         ));
     }
     Ok(Outcome::PadSave { index, cut, output: output.cloned() })
+}
+
+fn wrong_state(why: &str) -> ApiError {
+    ApiError::new(ErrorCode::WrongState, why)
+}
+
+fn off(capability: Capability, what: &str) -> ApiError {
+    ApiError::new(
+        ErrorCode::NotAllowed,
+        format!(
+            "{what} is still being checked on a real console: turn it on in Settings, Under test, or name \"{}\" in OPENSTENTOR_CAPABILITIES",
+            capability.name()
+        ),
+    )
+}
+
+/// The player has a recording, and it is `uid` when one is given.
+fn loaded_player(tree: &Node, uid: Option<i64>) -> Result<recordings::Player, ApiError> {
+    let player = recordings::player(tree);
+    if player.path.is_none() {
+        return Err(wrong_state("the player has no recording; start one with recording.play"));
+    }
+    if let Some(uid) = uid
+        && recordings::loaded_recording(tree).and_then(|r| r.uid) != Some(uid)
+    {
+        return Err(wrong_state("the player has another recording"));
+    }
+    Ok(player)
+}
+
+fn known_recording(tree: &Node, uid: i64) -> Result<recordings::Recording, ApiError> {
+    recordings::recordings(tree)
+        .into_iter()
+        .find(|r| r.uid == Some(uid))
+        .ok_or_else(|| invalid(format!("no recording has the number {uid}; recordings.list gives them")))
 }
 
 fn record_plan(snap: &Snapshot, action: Record) -> Result<Plan, ApiError> {
@@ -574,6 +667,36 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
         }
         Command::Subscribe(params) => Ok(Outcome::Subscribe(filter_for(params, snap)?)),
         Command::Unsubscribe => Ok(Outcome::Unsubscribe),
+        Command::RecordingDelete { uids, confirm } => {
+            if ctx.access != Access::Local {
+                return Err(ApiError::new(
+                    ErrorCode::NotAllowed,
+                    "deleting recordings is only possible on the local socket",
+                ));
+            }
+            let tree = snap.tree()?;
+            snap.state
+                .capabilities
+                .require(Capability::DeleteRecordings)
+                .map_err(|_| off(Capability::DeleteRecordings, "deleting recordings from the console"))?;
+            if uids.is_empty() {
+                return Err(invalid("uids must name at least one recording"));
+            }
+            let mut seen = std::collections::BTreeSet::new();
+            for uid in uids {
+                known_recording(tree, *uid)?;
+                if !seen.insert(*uid) {
+                    return Err(invalid(format!("the recording {uid} is named twice")));
+                }
+            }
+            if !confirm {
+                return Err(ApiError::new(
+                    ErrorCode::NotAllowed,
+                    "deleting a recording cannot be undone: pass \"confirm\": true (--yes) once you know you have a copy",
+                ));
+            }
+            Ok(Outcome::Delete { uids: uids.clone() })
+        }
         _ => Err(ApiError::new(ErrorCode::Internal, "command without an implementation")),
     }
 }
@@ -795,6 +918,7 @@ pub fn param_docs() -> Vec<ParamDoc> {
 mod tests {
     use super::*;
     use crate::view::StripState;
+    use openstentor_device::Capabilities;
 
     fn strip(label: &str, is_virtual: bool) -> StripState {
         StripState {
@@ -997,5 +1121,132 @@ mod tests {
         assert_eq!(run(&cmd, &snap, &ctx).err().map(|e| e.code), Some(ErrorCode::UnknownPad));
         let cmd = Command::PadHold { bank: 9, pad: 1, down: true };
         assert_eq!(run(&cmd, &snap, &ctx).err().map(|e| e.code), Some(ErrorCode::InvalidParams));
+    }
+
+    fn console_snap(state: i32, loaded: Option<usize>, capabilities: Capabilities) -> Snapshot {
+        let mut tree = openstentor_device::SimulatedConsole::realistic().tree.expect("tree");
+        let file = loaded.and_then(|i| recordings::recordings(&tree)[i].path.clone()).unwrap_or_default();
+        let (path, _) = tree.find("PLAYER").expect("player");
+        let node = tree.at_mut(&path).expect("player node");
+        node.set("playerState", Value::Int(state));
+        node.set("playerFilePath", Value::String(file));
+        let mut snap = Snapshot::empty();
+        snap.state.tree = Some(std::sync::Arc::new(tree));
+        snap.state.capabilities = capabilities;
+        snap
+    }
+
+    fn local() -> Context<'static> {
+        Context { access: Access::Local, shows_dir: Path::new("/nonexistent") }
+    }
+
+    fn code(result: Result<Outcome, ApiError>) -> Option<ErrorCode> {
+        result.err().map(|e| e.code)
+    }
+
+    fn written(outcome: Result<Outcome, ApiError>, tree: &Node) -> Vec<(String, Value)> {
+        let Ok(Outcome::Edit { edit, .. }) = outcome else { panic!("an edit was expected") };
+        edit(tree)
+            .into_iter()
+            .filter_map(|c| match c {
+                Change::PropertyChanged { name, value, .. } => Some((name, value)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_player_commands_follow_the_state_of_the_player() {
+        let off = Capabilities::none();
+        let idle = console_snap(0, None, off);
+        let tree = idle.state.tree.clone().expect("tree");
+        let uid = recordings::recordings(&tree)[1].uid.expect("uid");
+        let play = Command::RecordingPlay { uid };
+        let names: Vec<String> =
+            written(run(&play, &idle, &local()), &tree).into_iter().map(|w| w.0).collect();
+        assert_eq!(names, ["playerFilePath", "playerState"]);
+        assert_eq!(
+            code(run(&Command::RecordingPlay { uid: 99 }, &idle, &local())),
+            Some(ErrorCode::InvalidParams)
+        );
+        for command in [
+            Command::RecordingPause { uid: None },
+            Command::RecordingResume { uid: None },
+            Command::RecordingStop { uid: None },
+        ] {
+            assert_eq!(code(run(&command, &idle, &local())), Some(ErrorCode::WrongState), "{command:?}");
+        }
+
+        let playing = console_snap(2, Some(1), off);
+        let tree = playing.state.tree.clone().expect("tree");
+        assert_eq!(code(run(&play, &playing, &local())), Some(ErrorCode::WrongState));
+        let pause = written(run(&Command::RecordingPause { uid: Some(uid) }, &playing, &local()), &tree);
+        assert_eq!(pause, vec![("playerState".to_string(), Value::Int(1))]);
+        assert_eq!(
+            code(run(&Command::RecordingResume { uid: None }, &playing, &local())),
+            Some(ErrorCode::WrongState)
+        );
+        let other = recordings::recordings(&tree)[0].uid;
+        assert_eq!(
+            code(run(&Command::RecordingPause { uid: other }, &playing, &local())),
+            Some(ErrorCode::WrongState),
+            "another recording is loaded"
+        );
+        let stop = written(run(&Command::RecordingStop { uid: None }, &playing, &local()), &tree);
+        assert_eq!(stop.len(), 2);
+
+        let paused = console_snap(1, Some(1), off);
+        let tree = paused.state.tree.clone().expect("tree");
+        let resume = written(run(&Command::RecordingResume { uid: None }, &paused, &local()), &tree);
+        assert_eq!(resume, vec![("playerState".to_string(), Value::Int(2))]);
+        assert_eq!(
+            code(run(&Command::RecordingPause { uid: None }, &paused, &local())),
+            Some(ErrorCode::WrongState)
+        );
+        let again = written(run(&play, &paused, &local()), &tree);
+        assert_eq!(
+            again,
+            vec![("playerState".to_string(), Value::Int(2))],
+            "play on a paused recording resumes it"
+        );
+    }
+
+    #[test]
+    fn a_seek_needs_the_behaviour_under_test_and_a_loaded_recording() {
+        let seek = |seconds: f64| Command::RecordingSeek { uid: None, seconds };
+        let off = console_snap(2, Some(1), Capabilities::none());
+        assert_eq!(code(run(&seek(5.0), &off, &local())), Some(ErrorCode::NotAllowed));
+        let on = Capabilities::none().with(Capability::PlayerSeek);
+        let playing = console_snap(2, Some(1), on);
+        let tree = playing.state.tree.clone().expect("tree");
+        let writes = written(run(&seek(5.0), &playing, &local()), &tree);
+        assert_eq!(writes.len(), 1);
+        assert_eq!(writes[0].0, "playerJumpToSample");
+        assert_eq!(openstentor_device::controls::trigger_request(&writes[0].1), Some(Value::Int(240_000)));
+        assert_eq!(code(run(&seek(-1.0), &playing, &local())), Some(ErrorCode::InvalidParams));
+        assert_eq!(code(run(&seek(f64::NAN), &playing, &local())), Some(ErrorCode::InvalidParams));
+        let nothing = console_snap(0, None, on);
+        assert_eq!(code(run(&seek(5.0), &nothing, &local())), Some(ErrorCode::WrongState));
+    }
+
+    #[test]
+    fn deleting_needs_the_behaviour_under_test_the_local_socket_and_a_confirmation() {
+        let off = console_snap(0, None, Capabilities::none());
+        let tree = off.state.tree.clone().expect("tree");
+        let uid = recordings::recordings(&tree)[0].uid.expect("uid");
+        let delete = |uids: Vec<i64>, confirm: bool| Command::RecordingDelete { uids, confirm };
+        assert_eq!(code(run(&delete(vec![uid], true), &off, &local())), Some(ErrorCode::NotAllowed));
+
+        let on = console_snap(0, None, Capabilities::none().with(Capability::DeleteRecordings));
+        assert!(
+            matches!(run(&delete(vec![uid], true), &on, &local()), Ok(Outcome::Delete { uids }) if uids == [uid])
+        );
+        assert_eq!(code(run(&delete(vec![uid], false), &on, &local())), Some(ErrorCode::NotAllowed));
+        let network = Context { access: Access::Network, shows_dir: Path::new("/nonexistent") };
+        assert_eq!(code(run(&delete(vec![uid], true), &on, &network)), Some(ErrorCode::NotAllowed));
+        assert_eq!(code(run(&delete(Vec::new(), true), &on, &local())), Some(ErrorCode::InvalidParams));
+        assert_eq!(code(run(&delete(vec![99], true), &on, &local())), Some(ErrorCode::InvalidParams));
+        assert_eq!(code(run(&delete(vec![uid, uid], true), &on, &local())), Some(ErrorCode::InvalidParams));
+        assert!(delete(vec![uid], true).cannot_be_undone());
     }
 }

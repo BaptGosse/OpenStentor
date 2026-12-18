@@ -42,10 +42,16 @@ pub enum Capability {
     /// Choosing the 24 hour clock and showing the clock on the home screen. Both properties were
     /// seen written by other software, never by OpenStentor.
     ClockDisplay,
+    /// Moving to another moment of the recording the console plays (`playerJumpToSample`). Play,
+    /// pause, resume and stop passed their check on a RØDECaster Pro II; the jump did not yet.
+    PlayerSeek,
+    /// Deleting recordings from the card of the console (`requestDeleteUID`), after a question that
+    /// names them. The request was never checked on a console.
+    DeleteRecordings,
 }
 
 impl Capability {
-    pub const ALL: [Capability; 7] = [
+    pub const ALL: [Capability; 9] = [
         Capability::PhysicalLevel,
         Capability::Restore,
         Capability::BoardImport,
@@ -53,6 +59,8 @@ impl Capability {
         Capability::StateRequest,
         Capability::VoiceEffects,
         Capability::ClockDisplay,
+        Capability::PlayerSeek,
+        Capability::DeleteRecordings,
     ];
 
     /// Stable name, as typed in `OPENSTENTOR_CAPABILITIES`.
@@ -65,6 +73,8 @@ impl Capability {
             Capability::StateRequest => "state-request",
             Capability::VoiceEffects => "voice-effects",
             Capability::ClockDisplay => "clock-display",
+            Capability::PlayerSeek => "player-seek",
+            Capability::DeleteRecordings => "delete-recordings",
         }
     }
 
@@ -79,6 +89,8 @@ impl Capability {
             Capability::ClockDisplay => {
                 tr!("Choose the 24 hour clock and show the clock on the console's home screen")
             }
+            Capability::PlayerSeek => tr!("Move to another moment of the recording the console plays"),
+            Capability::DeleteRecordings => tr!("Delete recordings from the card of the console"),
         }
     }
 }
@@ -93,6 +105,8 @@ pub struct Capabilities {
     state_request: bool,
     voice_effects: bool,
     clock_display: bool,
+    player_seek: bool,
+    delete_recordings: bool,
 }
 
 impl Capabilities {
@@ -114,6 +128,8 @@ impl Capabilities {
             Capability::StateRequest => self.state_request = on,
             Capability::VoiceEffects => self.voice_effects = on,
             Capability::ClockDisplay => self.clock_display = on,
+            Capability::PlayerSeek => self.player_seek = on,
+            Capability::DeleteRecordings => self.delete_recordings = on,
         }
     }
 
@@ -126,6 +142,8 @@ impl Capabilities {
             Capability::StateRequest => self.state_request,
             Capability::VoiceEffects => self.voice_effects,
             Capability::ClockDisplay => self.clock_display,
+            Capability::PlayerSeek => self.player_seek,
+            Capability::DeleteRecordings => self.delete_recordings,
         }
     }
 

@@ -111,6 +111,42 @@ pub enum Command {
     RecorderStop,
     #[serde(rename = "recorder.marker")]
     RecorderMarker,
+    /// Plays the recording `uid` of the card on the console, or resumes it when it is paused.
+    #[serde(rename = "recording.play")]
+    RecordingPlay { uid: i64 },
+    /// Pauses what the console plays. `uid`, when given, must be the recording it plays.
+    #[serde(rename = "recording.pause")]
+    RecordingPause {
+        #[serde(default)]
+        uid: Option<i64>,
+    },
+    #[serde(rename = "recording.resume")]
+    RecordingResume {
+        #[serde(default)]
+        uid: Option<i64>,
+    },
+    /// Stops the player and unloads its recording.
+    #[serde(rename = "recording.stop")]
+    RecordingStop {
+        #[serde(default)]
+        uid: Option<i64>,
+    },
+    /// Moves what the console plays to `seconds` from its start. Needs the behaviour under test
+    /// `player-seek`.
+    #[serde(rename = "recording.seek")]
+    RecordingSeek {
+        #[serde(default)]
+        uid: Option<i64>,
+        seconds: f64,
+    },
+    /// Deletes recordings from the card of the console, one at a time. Local socket only; needs the
+    /// behaviour under test `delete-recordings` and `confirm: true`: it cannot be undone.
+    #[serde(rename = "recording.delete")]
+    RecordingDelete {
+        uids: Vec<i64>,
+        #[serde(default)]
+        confirm: bool,
+    },
     #[serde(rename = "show.save")]
     ShowSave {
         #[serde(default)]
@@ -207,6 +243,7 @@ impl Command {
                 | Command::RecorderPause
                 | Command::RecorderResume
                 | Command::RecorderStop
+                | Command::RecordingDelete { .. }
                 | Command::ParamSet { .. }
                 | Command::RawSet { .. }
         )
