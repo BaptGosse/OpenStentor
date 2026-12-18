@@ -2885,23 +2885,28 @@ msgid "{} files chosen, {} to free."
 msgstr "[{} fíléš çhöšéñ, {} tö fréé. ñöñöé ñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys…"
 msgstr "[Préšš thé kéýš… ñöñöé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Record the keys"
 msgstr "[Réçörd thé kéýš ñöñöé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Keyboard shortcut"
 msgstr "[Kéýböárd šhörtçüt ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys, or Escape to stop."
 msgstr "[Préšš thé kéýš, ör Éšçápé tö štöp. ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Clear"
 msgstr "[Çléár ñöñö]"
 
@@ -9535,13 +9540,13 @@ msgstr[1] "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
-msgstr "[Ýöür déšktöp áškš öñçé béföré ÖpéñŠtéñtör çáñ préšš kéýš. Ñöthíñg íš préššéd wíthöüt ýöür áñšwér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+msgid "macOS asks once, in System Settings, Privacy & Security, Accessibility, before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "[máçÖŠ áškš öñçé, íñ Šýštém Šéttíñgš, Príváçý & Šéçürítý, Áççéššíbílítý, béföré ÖpéñŠtéñtör çáñ préšš kéýš. Ñöthíñg íš préššéd wíthöüt ýöür áñšwér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "OpenStentor cannot press keys on Windows and macOS yet."
-msgstr "[ÖpéñŠtéñtör çáññöt préšš kéýš öñ Wíñdöwš áñd máçÖŠ ýét. ñöñöé ñöÿñö ñöéñö ÿñö]"
+msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "[Ýöür déšktöp áškš öñçé béföré ÖpéñŠtéñtör çáñ préšš kéýš. Ñöthíñg íš préššéd wíthöüt ýöür áñšwér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #: app/src/pages/app_settings.rs
@@ -9551,8 +9556,8 @@ msgstr "[Löökíñg för thé pörtál öf ýöür déšktöp ñöñöé ñöÿ
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
-msgstr "[Thíš déšktöp döéš ñöt lét áñ ápplíçátíöñ préšš kéýš. GÑÖMÉ áñd KDÉ dö, thröügh théír pörtál. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+msgid "This Wayland desktop has no portal to press keys. GNOME and KDE have one."
+msgstr "[Thíš Wáýláñd déšktöp háš ñö pörtál tö préšš kéýš. GÑÖMÉ áñd KDÉ hávé öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -9728,18 +9733,23 @@ msgstr "[Pörtáblé földér ñöñöé ñ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "No portal for shortcuts"
-msgstr "[Ñö pörtál för šhörtçütš ñöñöé ñöÿ]"
+msgid "No way to register shortcuts"
+msgstr "[Ñö wáý tö régíštér šhörtçütš ñöñöé ñöÿñö]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
-msgstr "[Thíš déšktöp háš ñö pörtál för glöbál šhörtçütš, áñd ÖpéñŠtéñtör šétš ñöñé bý ítšélf ýét öñ Wíñdöwš áñd máçÖŠ. Bíñd thé çömmáñdš bélöw íñ thé kéýböárd šéttíñgš öf ýöür šýštém. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñ]"
+msgid "This desktop has no portal for global shortcuts, and a Wayland session offers no other way. Bind the commands below in the keyboard settings of your system."
+msgstr "[Thíš déšktöp háš ñö pörtál för glöbál šhörtçütš, áñd á Wáýláñd šéššíöñ öfférš ñö öthér wáý. Bíñd thé çömmáñdš bélöw íñ thé kéýböárd šéttíñgš öf ýöür šýštém. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No shortcut set"
 msgstr "[Ñö šhörtçüt šét ñöñöé]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Record the keys of each action below: they work whatever program is in front. OpenStentor never picks a key for you."
+msgstr "[Réçörd thé kéýš öf éáçh áçtíöñ bélöw: théý wörk whátévér prögrám íš íñ fröñt. ÖpéñŠtéñtör ñévér píçkš á kéý för ýöü. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9758,6 +9768,11 @@ msgstr "[Šhörtçütš régíštéréd ñöñöé ñöÿ]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "OpenStentor keeps these keys while it runs. Record another key to change one, or clear it."
+msgstr "[ÖpéñŠtéñtör kéépš théšé kéýš whílé ít rüñš. Réçörd áñöthér kéý tö çháñgé öñé, ör çléár ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."
 msgstr "[Ýöür déšktöp kéépš thé kéýš. Çháñgé thém íñ ítš díálög ör íñ ítš kéýböárd šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
 
@@ -9766,6 +9781,11 @@ msgstr "[Ýöür déšktöp kéépš thé kéýš. Çháñgé thém íñ ítš d
 #, rust-format
 msgid "Not registered"
 msgstr "[Ñöt régíštéréd ñöñöé]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The shortcuts were not registered: {why}"
+msgstr "[Thé šhörtçütš wéré ñöt régíštéréd: {why} ñöñöé ñöÿñö ñöé]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9893,6 +9913,17 @@ msgstr "[Thé çöñšölé'š MÍDÍ pört wáš ñöt föüñd. Íš ít plüg
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "[Ñöthíñg wáš réçéívéd. Šét á pád öf thé çöñšölé tö šéñd á MÍDÍ ñöté, théñ trý ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/pages/app_settings.rs
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} would take a key from every program: add Ctrl, Alt or Super"
+msgstr "[{keys} wöüld táké á kéý fröm évérý prögrám: ádd Çtrl, Ált ör Šüpér ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{keys} already belongs to {action}"
+msgstr "[{keys} álréádý bélöñgš tö {action} ñöñöé ñöÿñö]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15329,6 +15360,16 @@ msgstr "[thé šöüñd öütpüt üšéš {other}, whíçh íš ñöt háñdlé
 msgid "this computer has no sound output"
 msgstr "[thíš çömpütér háš ñö šöüñd öütpüt ñöñöé ñöÿñö ñ]"
 
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "macOS has not allowed OpenStentor to press keys. Open System Settings, Privacy & Security, Accessibility, and switch OpenStentor on"
+msgstr "[máçÖŠ háš ñöt állöwéd ÖpéñŠtéñtör tö préšš kéýš. Öpéñ Šýštém Šéttíñgš, Príváçý & Šéçürítý, Áççéššíbílítý, áñd šwítçh ÖpéñŠtéñtör öñ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñ]"
+
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "This key cannot be pressed on this system"
+msgstr "[Thíš kéý çáññöt bé préššéd öñ thíš šýštém ñöñöé ñöÿñö ñöéñ]"
+
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
 #, rust-format
@@ -15367,15 +15408,45 @@ msgstr "[Pláýíñg šöüñdš wíthöüt pw-pláý ñöñöé ñöÿñö]"
 msgid "pw-play could not play the file"
 msgstr "[pw-pláý çöüld ñöt pláý thé fílé ñöñöé ñöÿñö]"
 
-#: app/src/platform/no_keys.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "Pressing a key"
-msgstr "[Préššíñg á kéý ñöñöé]"
+msgid "{keys} is not a shortcut"
+msgstr "[{keys} íš ñöt á šhörtçüt ñöñöé ñö]"
 
-#: app/src/platform/no_shortcuts.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "A global shortcut"
-msgstr "[Á glöbál šhörtçüt ñöñöé ñ]"
+msgid "{keys} cannot be a global shortcut on this system"
+msgstr "[{keys} çáññöt bé á glöbál šhörtçüt öñ thíš šýštém ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "The same keys are chosen for {first} and {second}"
+msgstr "[Thé šámé kéýš áré çhöšéñ för {first} áñd {second} ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the window is not running"
+msgstr "[thé wíñdöw íš ñöt rüññíñg ñöñöé ñöÿ]"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system did not answer"
+msgstr "[thé šýštém díd ñöt áñšwér ñöñöé ñöÿ]"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system gave no way to register shortcuts"
+msgstr "[thé šýštém gávé ñö wáý tö régíštér šhörtçütš ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} is already used by another program"
+msgstr "[{keys} íš álréádý üšéd bý áñöthér prögrám ñöñöé ñöÿñö ñöé]"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} could not be registered: {why}"
+msgstr "[{keys} çöüld ñöt bé régíštéréd: {why} ñöñöé ñöÿñö ñ]"
 
 #: app/src/platform/portal_keys.rs
 #, rust-format

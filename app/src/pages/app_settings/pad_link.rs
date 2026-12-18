@@ -267,16 +267,18 @@ fn show_keys(page: &PadsComputer<'_>, keys: &str) {
 }
 
 fn keys_note(offered: Option<bool>) -> String {
-    if offered == Some(true) {
+    if offered == Some(true) && cfg!(target_os = "macos") {
+        tr!(
+            "macOS asks once, in System Settings, Privacy & Security, Accessibility, before OpenStentor can press keys. Nothing is pressed without your answer."
+        )
+    } else if offered == Some(true) {
         tr!(
             "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
         )
-    } else if cfg!(any(windows, target_os = "macos")) {
-        tr!("OpenStentor cannot press keys on Windows and macOS yet.")
     } else if offered.is_none() {
         tr!("Looking for the portal of your desktop")
     } else {
-        tr!("This desktop does not let an application press keys. GNOME and KDE do, through their portal.")
+        tr!("This Wayland desktop has no portal to press keys. GNOME and KDE have one.")
     }
 }
 

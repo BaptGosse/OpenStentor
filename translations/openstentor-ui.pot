@@ -2884,23 +2884,28 @@ msgid "{} files chosen, {} to free."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys…"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Record the keys"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Keyboard shortcut"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys, or Escape to stop."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Clear"
 msgstr ""
 
@@ -9534,12 +9539,12 @@ msgstr[1] ""
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
+msgid "macOS asks once, in System Settings, Privacy & Security, Accessibility, before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "OpenStentor cannot press keys on Windows and macOS yet."
+msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
@@ -9550,7 +9555,7 @@ msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
+msgid "This Wayland desktop has no portal to press keys. GNOME and KDE have one."
 msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
@@ -9727,17 +9732,22 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "No portal for shortcuts"
+msgid "No way to register shortcuts"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
+msgid "This desktop has no portal for global shortcuts, and a Wayland session offers no other way. Bind the commands below in the keyboard settings of your system."
 msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No shortcut set"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Record the keys of each action below: they work whatever program is in front. OpenStentor never picks a key for you."
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -9757,6 +9767,11 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "OpenStentor keeps these keys while it runs. Record another key to change one, or clear it."
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."
 msgstr ""
 
@@ -9764,6 +9779,11 @@ msgstr ""
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Not registered"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The shortcuts were not registered: {why}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -9891,6 +9911,17 @@ msgstr ""
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} would take a key from every program: add Ctrl, Alt or Super"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{keys} already belongs to {action}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -15325,6 +15356,16 @@ msgstr ""
 msgid "this computer has no sound output"
 msgstr ""
 
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "macOS has not allowed OpenStentor to press keys. Open System Settings, Privacy & Security, Accessibility, and switch OpenStentor on"
+msgstr ""
+
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "This key cannot be pressed on this system"
+msgstr ""
+
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
 #, rust-format
@@ -15363,14 +15404,44 @@ msgstr ""
 msgid "pw-play could not play the file"
 msgstr ""
 
-#: app/src/platform/no_keys.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "Pressing a key"
+msgid "{keys} is not a shortcut"
 msgstr ""
 
-#: app/src/platform/no_shortcuts.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "A global shortcut"
+msgid "{keys} cannot be a global shortcut on this system"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "The same keys are chosen for {first} and {second}"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the window is not running"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system did not answer"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system gave no way to register shortcuts"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} is already used by another program"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} could not be registered: {why}"
 msgstr ""
 
 #: app/src/platform/portal_keys.rs

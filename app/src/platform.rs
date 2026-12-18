@@ -17,7 +17,8 @@
 //! | `midi` | the MIDI ports of the consoles |
 //! | `tray` | the icon in the notification area |
 //! | `notify` | notifications of the desktop |
-//! | `shortcuts` | global keyboard shortcuts, through the desktop's portal |
+//! | `shortcuts` | global keyboard shortcuts: the portal of the desktop, else the keys OpenStentor registers itself (Windows, macOS, X11) |
+//! | `keys` | a keyboard shortcut pressed for a pad: the portal of the desktop, else the system's own input (Windows, macOS, X11) |
 //! | `autostart_enabled`, `set_autostart` | start at login |
 //! | `reduced_motion`, `increased_contrast`, `language` | preferences of the system |
 //! | `chinese_font` | the family that draws Simplified Chinese |
@@ -76,11 +77,13 @@ pub struct Toast {
 }
 
 /// A global shortcut the desktop is told about: a name that comes back when it is pressed, and what
-/// it does, which the desktop shows when it asks for the keys.
+/// it does, which the desktop shows when it asks for the keys. `key` is the shortcut the person chose in
+/// OpenStentor ("Ctrl+Alt+R"); a desktop that chooses the keys itself ignores it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Shortcut {
     pub id: String,
     pub description: String,
+    pub key: Option<String>,
 }
 
 /// What the desktop says of the shortcuts.

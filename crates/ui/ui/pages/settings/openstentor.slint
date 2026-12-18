@@ -300,8 +300,62 @@ export component NotificationsSection inherits VerticalLayout {
     }
 }
 
-/// Keys that work whatever program is in front. The desktop keeps them: the person chooses them in
-/// its dialog, and none is set at first.
+/// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
+component ShortcutKey inherits FocusScope {
+    in property <int> index;
+    in property <string> keys;
+    property <bool> recording: PrefsPage.shortcut-recording == root.index;
+    height: Theme.control;
+    changed recording => {
+        if root.recording {
+            root.focus();
+        }
+    }
+    key-pressed(event) => {
+        if !root.recording {
+            return reject;
+        }
+        if event.text == Key.Escape {
+            PrefsPage.shortcut-recording = -1;
+            return accept;
+        }
+        if event.repeat {
+            return accept;
+        }
+        PrefsPage.shortcut-key-recorded(root.index, event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+        return accept;
+    }
+    changed has-focus => {
+        if !root.has-focus && root.recording {
+            PrefsPage.shortcut-recording = -1;
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        ToggleButton {
+            text: root.recording ? @tr("Press the keys…") : root.keys == "" ? @tr("Record the keys") : root.keys;
+            label: @tr("Keyboard shortcut");
+            checked: root.recording;
+            tip: root.recording ? @tr("Press the keys, or Escape to stop.") : "";
+            min-width: 190px;
+            clicked => {
+                PrefsPage.shortcut-recording = root.recording ? -1 : root.index;
+            }
+        }
+
+        if root.keys != "": Button {
+            text: @tr("Clear");
+            kind: ButtonKind.quiet;
+            clicked => {
+                PrefsPage.shortcut-key-clear(root.index);
+            }
+        }
+    }
+}
+
+/// Keys that work whatever program is in front. The desktop keeps them where it has a portal: the person
+/// chooses them in its dialog. Elsewhere they are chosen here, row by row. None is set at first.
 export component ShortcutsSection inherits VerticalLayout {
     spacing: 0px;
     SectionTitle {
@@ -328,7 +382,7 @@ export component ShortcutsSection inherits VerticalLayout {
         }
     }
 
-    if PrefsPage.keys-portal: Row {
+    if PrefsPage.keys-portal && !PrefsPage.keys-own: Row {
         label: @tr("Keys");
         Button {
             text: PrefsPage.keys-ok ? @tr("Change the keys") : @tr("Choose the keys");
@@ -339,10 +393,14 @@ export component ShortcutsSection inherits VerticalLayout {
     }
     if PrefsPage.keys-portal: VerticalLayout {
         spacing: 0px;
-        for shortcut in PrefsPage.shortcuts: Row {
+        for shortcut[row] in PrefsPage.shortcuts: Row {
             label: shortcut.name;
             row-height: 40px;
-            Text {
+            if PrefsPage.keys-own: ShortcutKey {
+                index: row;
+                keys: shortcut.key;
+            }
+            if !PrefsPage.keys-own: Text {
                 text: shortcut.key != "" ? shortcut.key : @tr("No key");
                 color: shortcut.key != "" ? Theme.legend : Theme.legend-soft;
                 font-size: Theme.text-body;

@@ -23,6 +23,7 @@ use crate::api::midi::{self, Binding, Kind, Message};
 use crate::api::obs;
 use crate::api::{remote, token};
 use crate::background::{self, Tray, TrayActions};
+use crate::chord::{Chord, Modifiers};
 use crate::desk;
 use crate::desktop::{self, Keys};
 use crate::language;
@@ -31,6 +32,7 @@ use crate::pages::midi_bindings::{
 };
 use crate::pages::settings::open_url;
 use crate::prefs::Preferences;
+use crate::shortcuts::Action;
 use crate::window::{self, At, Component};
 use crate::worker::Command;
 
@@ -167,6 +169,7 @@ fn folder_list() -> Vec<(&'static str, PathBuf)> {
 /// What the page of the shortcuts says, in the language in force.
 struct ShortcutsText {
     keys_portal: bool,
+    own: bool,
     ok: bool,
     state: String,
     note: String,
@@ -175,12 +178,19 @@ struct ShortcutsText {
 
 fn shortcuts_text() -> ShortcutsText {
     let view = desktop::shortcut_view();
+    let own = crate::platform::shortcuts::own_keys();
     let (state, note) = match &view.keys {
         Keys::Asking => (tr!("Looking for the portal of your desktop"), String::new()),
         Keys::NoPortal => (
-            tr!("No portal for shortcuts"),
+            tr!("No way to register shortcuts"),
             tr!(
-                "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
+                "This desktop has no portal for global shortcuts, and a Wayland session offers no other way. Bind the commands below in the keyboard settings of your system."
+            ),
+        ),
+        Keys::NotChosen if own => (
+            tr!("No shortcut set"),
+            tr!(
+                "Record the keys of each action below: they work whatever program is in front. OpenStentor never picks a key for you."
             ),
         ),
         Keys::NotChosen => (
@@ -188,10 +198,17 @@ fn shortcuts_text() -> ShortcutsText {
             tr!("Choose the keys: your desktop shows its own dialog. OpenStentor never picks a key for you."),
         ),
         Keys::Waiting => (tr!("Waiting for your desktop"), tr!("Answer the dialog of your desktop.")),
+        Keys::Bound if own => (
+            tr!("Shortcuts registered"),
+            tr!("OpenStentor keeps these keys while it runs. Record another key to change one, or clear it."),
+        ),
         Keys::Bound => (
             tr!("Shortcuts registered"),
             tr!("Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."),
         ),
+        Keys::Failed(why) if own => {
+            (tr!("Not registered"), tr!("The shortcuts were not registered: {why}", why = why))
+        }
         Keys::Failed(why) => {
             (tr!("Not registered"), tr!("The desktop did not register the shortcuts: {why}", why = why))
         }
@@ -200,14 +217,18 @@ fn shortcuts_text() -> ShortcutsText {
     let rows = view
         .rows
         .iter()
-        .map(|(action, key)| ShortcutRow {
-            name: action.name().into(),
-            key: key.as_str().into(),
-            command: action.command().into(),
+        .map(|(action, key)| {
+            let shown = if own {
+                Chord::parse(key).map(|chord| chord.shown()).unwrap_or_default()
+            } else {
+                key.clone()
+            };
+            ShortcutRow { name: action.name().into(), key: shown.into(), command: action.command().into() }
         })
         .collect();
     ShortcutsText {
         keys_portal: !matches!(view.keys, Keys::Asking | Keys::NoPortal),
+        own,
         ok: view.keys == Keys::Bound,
         state,
         note,
@@ -628,6 +649,7 @@ impl Shared {
             page.set_notify_ok(desktop::notifications_available() == Some(true));
             page.set_notify_note(desktop::notifications_note().into());
             page.set_keys_portal(keys.keys_portal);
+            page.set_keys_own(keys.own);
             page.set_keys_ok(keys.ok);
             page.set_keys_state(keys.state.as_str().into());
             page.set_keys_note(keys.note.as_str().into());
@@ -963,6 +985,50 @@ impl Panel {
         }
     }
 
+    /// The keys heard for the shortcut of row `row`, which the person was recording.
+    fn record_key(&self, row: i32, text: &str, ctrl: bool, alt: bool, shift: bool, meta: bool) {
+        let Some(chord) = Chord::from_event(text, Modifiers { ctrl, alt, shift, meta }) else { return };
+        if !chord.is_global_safe() {
+            self.bad_input(&tr!(
+                "{keys} would take a key from every program: add Ctrl, Alt or Super",
+                keys = chord.shown()
+            ));
+            return;
+        }
+        self.set_key(row, Some(chord.text()));
+    }
+
+    /// Keeps the keys of the shortcut of row `row`, or none, and registers the shortcuts again.
+    fn set_key(&self, row: i32, keys: Option<String>) {
+        let Some(action) = usize::try_from(row).ok().and_then(|i| Action::all().get(i).copied()) else {
+            return;
+        };
+        self.everywhere(|ui| ui.global::<PrefsPage>().set_shortcut_recording(-1));
+        let taken = keys.as_ref().and_then(|text| {
+            let prefs = self.prefs.borrow();
+            let (id, _) =
+                prefs.shortcut_keys.iter().find(|(id, other)| *other == text && **id != action.id())?;
+            Action::from_id(id)
+        });
+        if let Some(other) = taken {
+            let text = keys.unwrap_or_default();
+            self.bad_input(&tr!(
+                "{keys} already belongs to {action}",
+                keys = Chord::parse(&text).map(|chord| chord.shown()).unwrap_or(text),
+                action = other.name()
+            ));
+            return;
+        }
+        self.change(|p| match keys {
+            Some(text) => {
+                p.shortcut_keys.insert(action.id(), text);
+            }
+            None => {
+                p.shortcut_keys.remove(&action.id());
+            }
+        });
+    }
+
     fn bad_input(&self, text: &str) {
         self.with_ui(|ui| notify(ui, ToastKind::Warning, text));
     }
@@ -1163,6 +1229,12 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         });
     });
     page.on_keys_choose(desktop::choose_keys);
+    let s = shared.clone();
+    page.on_shortcut_key_recorded(move |row, text, ctrl, alt, shift, meta| {
+        s.record_key(row, &text, ctrl, alt, shift, meta)
+    });
+    let s = shared.clone();
+    page.on_shortcut_key_clear(move |row| s.set_key(row, None));
     let s = shared.clone();
     page.on_autostart_toggled(move |on| {
         if let Err(e) = background::set_autostart(on) {

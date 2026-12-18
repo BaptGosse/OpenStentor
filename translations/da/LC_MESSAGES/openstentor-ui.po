@@ -2885,23 +2885,28 @@ msgid "{} files chosen, {} to free."
 msgstr "{} filer valgt, {} at frigøre."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys…"
 msgstr "Tryk på tasterne…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Record the keys"
 msgstr "Optag tasterne"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Keyboard shortcut"
 msgstr "Tastaturgenvej"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys, or Escape to stop."
 msgstr "Tryk på tasterne, eller på Esc for at stoppe."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Clear"
 msgstr "Ryd"
 
@@ -9535,13 +9540,13 @@ msgstr[1] "Bindingerne er slået fra, så denne pad gør ingenting på computere
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
-msgstr "Dit skrivebord spørger én gang, før OpenStentor må trykke på taster. Uden dit svar trykkes der ikke på noget."
+msgid "macOS asks once, in System Settings, Privacy & Security, Accessibility, before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "macOS spørger én gang i Systemindstillinger, Anonymitet og sikkerhed, Tilgængelighed, før OpenStentor kan trykke på taster. Der trykkes ikke på noget uden dit svar."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "OpenStentor cannot press keys on Windows and macOS yet."
-msgstr "OpenStentor kan endnu ikke trykke på taster på Windows og macOS."
+msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "Dit skrivebord spørger én gang, før OpenStentor må trykke på taster. Uden dit svar trykkes der ikke på noget."
 
 #: app/src/pages/app_settings/pad_link.rs
 #: app/src/pages/app_settings.rs
@@ -9551,8 +9556,8 @@ msgstr "Leder efter skrivebordets portal"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
-msgstr "Dette skrivebord lader ikke et program trykke på taster. GNOME og KDE gør det via deres portal."
+msgid "This Wayland desktop has no portal to press keys. GNOME and KDE have one."
+msgstr "Dette Wayland-skrivebord har ingen portal til at trykke på taster. GNOME og KDE har en."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -9728,18 +9733,23 @@ msgstr "Bærbar mappe"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "No portal for shortcuts"
-msgstr "Ingen portal til genveje"
+msgid "No way to register shortcuts"
+msgstr "Ingen måde at registrere genveje på"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
-msgstr "Dette skrivebord har ingen portal til globale genveje, og OpenStentor opretter endnu ingen selv på Windows og macOS. Knyt kommandoerne nedenfor til taster i systemets tastaturindstillinger."
+msgid "This desktop has no portal for global shortcuts, and a Wayland session offers no other way. Bind the commands below in the keyboard settings of your system."
+msgstr "Dette skrivebord har ingen portal til globale genveje, og en Wayland-session tilbyder ingen anden måde. Knyt kommandoerne herunder i systemets tastaturindstillinger."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No shortcut set"
 msgstr "Ingen genvej sat"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Record the keys of each action below: they work whatever program is in front. OpenStentor never picks a key for you."
+msgstr "Optag tasterne til hver handling herunder: de virker, uanset hvilket program der er forrest. OpenStentor vælger aldrig en tast for dig."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9758,6 +9768,11 @@ msgstr "Genveje registreret"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "OpenStentor keeps these keys while it runs. Record another key to change one, or clear it."
+msgstr "OpenStentor beholder disse taster, mens det kører. Optag en anden tast for at ændre en, eller ryd den."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."
 msgstr "Dit skrivebord gemmer tasterne. Skift dem i dets dialog eller i tastaturindstillingerne."
 
@@ -9766,6 +9781,11 @@ msgstr "Dit skrivebord gemmer tasterne. Skift dem i dets dialog eller i tastatur
 #, rust-format
 msgid "Not registered"
 msgstr "Ikke registreret"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The shortcuts were not registered: {why}"
+msgstr "Genvejene blev ikke registreret: {why}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9893,6 +9913,17 @@ msgstr "Konsollens MIDI-port blev ikke fundet. Er den sat i?"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "Der blev intet modtaget. Indstil en pad på konsollen til at sende en MIDI-node, og prøv igen."
+
+#: app/src/pages/app_settings.rs
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} would take a key from every program: add Ctrl, Alt or Super"
+msgstr "{keys} ville tage en tast fra alle programmer: tilføj Ctrl, Alt eller Super"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{keys} already belongs to {action}"
+msgstr "{keys} hører allerede til {action}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15329,6 +15360,16 @@ msgstr "lydudgangen bruger {other}, som ikke understøttes"
 msgid "this computer has no sound output"
 msgstr "denne computer har ingen lydudgang"
 
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "macOS has not allowed OpenStentor to press keys. Open System Settings, Privacy & Security, Accessibility, and switch OpenStentor on"
+msgstr "macOS har ikke givet OpenStentor lov til at trykke på taster. Åbn Systemindstillinger, Anonymitet og sikkerhed, Tilgængelighed, og slå OpenStentor til"
+
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "This key cannot be pressed on this system"
+msgstr "Denne tast kan ikke trykkes på dette system"
+
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
 #, rust-format
@@ -15367,15 +15408,45 @@ msgstr "Afspilning af lyde uden pw-play"
 msgid "pw-play could not play the file"
 msgstr "pw-play kunne ikke afspille filen"
 
-#: app/src/platform/no_keys.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "Pressing a key"
-msgstr "At trykke på en tast"
+msgid "{keys} is not a shortcut"
+msgstr "{keys} er ikke en genvej"
 
-#: app/src/platform/no_shortcuts.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "A global shortcut"
-msgstr "En global genvej"
+msgid "{keys} cannot be a global shortcut on this system"
+msgstr "{keys} kan ikke være en global genvej på dette system"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "The same keys are chosen for {first} and {second}"
+msgstr "De samme taster er valgt til {first} og {second}"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the window is not running"
+msgstr "vinduet kører ikke"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system did not answer"
+msgstr "systemet svarede ikke"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system gave no way to register shortcuts"
+msgstr "systemet tilbyder ingen måde at registrere genveje på"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} is already used by another program"
+msgstr "{keys} bruges allerede af et andet program"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} could not be registered: {why}"
+msgstr "{keys} kunne ikke registreres: {why}"
 
 #: app/src/platform/portal_keys.rs
 #, rust-format
@@ -19584,6 +19655,30 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "OpenStentor cannot press keys on Windows and macOS yet."
+#~ msgstr "OpenStentor kan endnu ikke trykke på taster på Windows og macOS."
+
+#, rust-format
+#~ msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
+#~ msgstr "Dette skrivebord lader ikke et program trykke på taster. GNOME og KDE gør det via deres portal."
+
+#, rust-format
+#~ msgid "No portal for shortcuts"
+#~ msgstr "Ingen portal til genveje"
+
+#, rust-format
+#~ msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
+#~ msgstr "Dette skrivebord har ingen portal til globale genveje, og OpenStentor opretter endnu ingen selv på Windows og macOS. Knyt kommandoerne nedenfor til taster i systemets tastaturindstillinger."
+
+#, rust-format
+#~ msgid "Pressing a key"
+#~ msgstr "At trykke på en tast"
+
+#, rust-format
+#~ msgid "A global shortcut"
+#~ msgstr "En global genvej"
 
 #, rust-format
 #~ msgid "Only the sound files were added to the soundboard."

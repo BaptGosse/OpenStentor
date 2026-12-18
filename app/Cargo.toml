@@ -63,6 +63,11 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 [target.'cfg(all(unix, not(target_os = "linux")))'.dependencies]
 nix = { version = "0.31", default-features = false, features = ["socket", "user"] }
 
+# Global shortcuts and pressed keys where there is no portal: Windows, macOS and X11 desktops.
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
+enigo = { version = "0.6", default-features = false, features = ["x11rb"] }
+global-hotkey = "0.11"
+
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 cpal = { version = "0.18", default-features = false }
 midir = { version = "0.11", default-features = false }

@@ -26,6 +26,11 @@ All notable changes to this project are written here. The format follows
   its disk switched off (udisks on Linux, `diskutil` on macOS, the Shell "Eject" on Windows), and given back to the
   console. When a program keeps the card, nothing changes and the message names it where the system tells. Only the
   SD card can be ejected, never the pad storage.
+- Global keyboard shortcuts on Windows, macOS and X11 desktops without the GlobalShortcuts portal: Settings, Keyboard
+  shortcuts has a field for each action, where you record the keys (Ctrl, Alt or Super required, except for function
+  keys); they are registered at each start. A pad can press a keyboard shortcut there too: on macOS OpenStentor asks for
+  the Accessibility permission and says where to give it. Wayland without the portal still has no way, and the pages say
+  so. Written, not yet run on Windows and macOS. Adds the `global-hotkey` and `enigo` crates.
 
 - The automation interface reaches what leaves the application: `obs.state`, `obs.scene`, `obs.transition` and `obs.studio`
   (switch scenes, take the preview on air, studio mode), `streaming.state`, `streaming.start` and `streaming.stop` (go on

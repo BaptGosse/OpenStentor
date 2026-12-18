@@ -67,9 +67,9 @@ not supported.
 | Start at login | desktop entry | registry `Run` key, the startup task of the package in an MSIX | launch agent | desktop entry |
 | Icon in the notification area, to stay open without a window | yes | no | no | no |
 | Desktop notifications | the service of the desktop | a toast made by PowerShell, no button | `osascript`, no button | the service of the desktop |
-| Global keyboard shortcuts | the GlobalShortcuts portal, where the desktop has it | none: the page gives the command to bind | none: the page gives the command to bind | the GlobalShortcuts portal, where the desktop has it |
+| Global keyboard shortcuts | the GlobalShortcuts portal, where the desktop has it; else keys chosen in OpenStentor on X11; none on Wayland without the portal (the page gives the command to bind) | keys chosen in OpenStentor | keys chosen in OpenStentor | the GlobalShortcuts portal, where the desktop has it |
 | Sounds played by a pad | `pw-play`, on the usual output or a console channel | the application itself | `afplay` | `pw-play` when installed |
-| Keyboard shortcuts pressed by a pad | the RemoteDesktop portal, where the desktop has it | none: the page says so | none: the page says so | the RemoteDesktop portal, where the desktop has it |
+| Keyboard shortcuts pressed by a pad | the RemoteDesktop portal, where the desktop has it; else the X server on X11; none on Wayland without the portal | `enigo`, nothing to allow | `enigo`, with the Accessibility permission | the RemoteDesktop portal, where the desktop has it |
 | Sound conversion | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 | Sharing the mix on the local network (HTTP, RTP, VBAN) | `pw-record`; ffmpeg for MP3, Opus, AAC, FLAC | the console's sound devices through `cpal` (WASAPI), one stream for all outputs; 48 kHz only | the same through Core Audio; the microphone permission; 48 kHz only | `pw-record`, where PipeWire is |
 | Playing the VBAN intercom into the console | `pw-cat` | `cpal` output device whose name carries the channel's name | the same | `pw-cat` where PipeWire is |

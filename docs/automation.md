@@ -540,8 +540,14 @@ symbols with `NotifyKeyboardKeysym`, modifiers first and released last. Nothing 
 person chose "Allow pressing keys" in the pad editor. If the permission was withdrawn, the desktop may ask once at
 a press; when it is refused, or nobody answers within 20 seconds, the token is forgotten and the pad offers "Allow
 pressing keys" again. A shortcut that cannot be pressed within a second is dropped, so that it does not go to
-another window. The token is readable by you only. On
-Windows and macOS, and on a desktop without that portal, `keys` does nothing and the Pads page says so.
+another window. The token is readable by you only.
+
+On Windows, macOS and X11 desktops without that portal, the keys are pressed with the `enigo` crate, in the same
+order. Windows asks nothing. macOS asks for the Accessibility permission: "Allow pressing keys" shows the question of
+the system, and the permission is given in System Settings, Privacy & Security, Accessibility (OpenStentor has to be
+switched on there; the page and the error say so). Without it nothing is pressed. On a Wayland desktop without the
+portal `keys` does nothing and the Pads page says so; an X11 session under Wayland (XWayland) is not enough, because
+it only reaches the windows of X11 programs.
 
 None of this works while OpenStentor is not running: the bindings are run by the application, which has to
 be running, in the background when the window is closed (Settings, Background, "Keep running in the
@@ -758,8 +764,14 @@ start once chosen. Pressing a key is one action even if the window has the focus
 action heard twice within 0.4 s runs once, and a key held down acts once. When the portal starts again the shortcuts
 are registered again; when the desktop ends them, the window and the settings say so.
 
-On Windows, macOS and desktops without the portal, OpenStentor sets no shortcut by itself yet. The page says so and
-gives the exact command of each action with a Copy key: bind it in the keyboard settings of your system. With a
+On Windows, macOS and X11 desktops without the portal, OpenStentor registers the keys itself (the `global-hotkey`
+crate). The page then lists every action with a field: press "Record the keys", then the shortcut. It must hold Ctrl,
+Alt or Super, unless it is a function key, Pause, Scroll Lock or Print Screen, so that a plain letter is never taken
+from every program. Two actions cannot share the same keys, and keys another program already holds are refused with
+a sentence. The keys are kept in the settings (`shortcut_keys`) and registered at each start. Letters, digits, the
+signs `- = [ ] \ ; ' , . / \``, the named keys and F1 to F24 can be used; F21 to F24 are refused by macOS, which has no
+key for them. A Wayland session without the portal has no way to register a global key: the page says so and gives
+the exact command of each action with a Copy key, to bind in the keyboard settings of your system. With a
 Flatpak the command is `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
 
 ### The icon of the notification area

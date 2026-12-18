@@ -222,12 +222,16 @@ export global PrefsPage {
 
     /// The desktop has a portal for global shortcuts.
     in property <bool> keys-portal;
+    /// The keys are chosen here, not by the desktop.
+    in property <bool> keys-own;
     in property <bool> keys-ok;
     in property <string> keys-state;
     in property <string> keys-note;
     in property <[ShortcutRow]> shortcuts;
     in property <[string]> shortcut-names;
     in-out property <int> shortcut-pick;
+    /// Row of the shortcut whose keys are being recorded, -1 for none.
+    in-out property <int> shortcut-recording: -1;
 
     in property <string> socket-path;
     in property <bool> ws-enabled;
@@ -316,6 +320,8 @@ export global PrefsPage {
     callback hidden-toggled(bool);
     callback notify-toggled(int, bool);
     callback keys-choose();
+    callback shortcut-key-recorded(int, string, bool, bool, bool, bool);
+    callback shortcut-key-clear(int);
     callback autostart-toggled(bool);
     callback ws-toggled(bool);
     callback ws-port-changed(int);

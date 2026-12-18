@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 use super::Bases;
 use super::unix::{answer, home, launch, put_or_remove};
 
-#[path = "no_keys.rs"]
+#[path = "enigo_keys.rs"]
 pub mod keys;
 #[path = "notify_macos.rs"]
 pub mod notify;
-#[path = "no_shortcuts.rs"]
+#[path = "hotkeys.rs"]
 pub mod shortcuts;
 
 pub use super::native::*;

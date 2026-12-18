@@ -55,7 +55,7 @@ settle). Anything that fails is fixed before anything new is added.
 | [#9 Shows and backups](https://github.com/BaptGosse/OpenStentor/issues/9) | switching between the shows stored on the console, importing shows exported by the console |
 | [#11 Console settings, network and calls](https://github.com/BaptGosse/OpenStentor/issues/11) | changing the Wi-Fi, Bluetooth, CallMe and SIP settings (they are shown today), RØDECaster Sync, the firmware check |
 | [#12 Computer audio integration](https://github.com/BaptGosse/OpenStentor/issues/12) | pad sounds played from the computer, checked on a real console and on Windows and macOS |
-| [#13 Automation and remote control](https://github.com/BaptGosse/OpenStentor/issues/13) | global shortcuts and shortcuts pressed by a pad on Windows, macOS and desktops without the portal, notifications with a button on Windows and macOS, all of it checked on real desktops |
+| [#13 Automation and remote control](https://github.com/BaptGosse/OpenStentor/issues/13) | global shortcuts and shortcuts pressed by a pad written for Windows, macOS and X11 desktops without the portal but not yet run there (Wayland without the portal has no way), notifications with a button on Windows and macOS, all of it checked on real desktops |
 | [#3 Beautiful interface](https://github.com/BaptGosse/OpenStentor/issues/3) | undo for the settings changed from OpenStentor |
 | [#22 Android](https://github.com/BaptGosse/OpenStentor/issues/22) | a study on a real device, then a remote page for phones and tablets, or the console plugged into the device |
 

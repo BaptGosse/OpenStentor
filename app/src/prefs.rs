@@ -45,6 +45,9 @@ pub struct Preferences {
     pub notify_back: bool,
     /// The global shortcuts were chosen once: the portal is asked for them again at each start.
     pub shortcuts_chosen: bool,
+    /// The keys chosen in OpenStentor for each global shortcut, where the desktop does not choose them:
+    /// the name of the action and its shortcut ("Ctrl+Alt+R").
+    pub shortcut_keys: std::collections::BTreeMap<String, String>,
     /// Serves the local control socket, which also keeps the application to one instance.
     pub api_socket: bool,
     /// Address the network bridges listen on; only this computer by default.
@@ -113,6 +116,7 @@ impl Default for Preferences {
             notify_copied: true,
             notify_back: false,
             shortcuts_chosen: false,
+            shortcut_keys: Default::default(),
             api_socket: true,
             bridge_listen: "127.0.0.1".into(),
             websocket_enabled: false,

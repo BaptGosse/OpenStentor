@@ -2880,23 +2880,28 @@ msgid "{} files chosen, {} to free."
 msgstr "已选择 {} 个文件，可释放 {}。"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys…"
 msgstr "请按下按键…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Record the keys"
 msgstr "录入按键"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Keyboard shortcut"
 msgstr "键盘快捷键"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys, or Escape to stop."
 msgstr "请按键，或按 Esc 停止。"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Clear"
 msgstr "清除"
 
@@ -9514,13 +9519,13 @@ msgstr[0] "绑定已关闭，因此这个音效垫在电脑上什么也不做。
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
-msgstr "OpenStentor 按键之前，你的桌面会先询问一次。没有你的答复，不会按下任何键。"
+msgid "macOS asks once, in System Settings, Privacy & Security, Accessibility, before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "macOS 会先在“系统设置”的“隐私与安全性”、“辅助功能”中询问一次，之后 OpenStentor 才能按键。没有您的许可，不会按下任何键。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "OpenStentor cannot press keys on Windows and macOS yet."
-msgstr "OpenStentor 目前还不能在 Windows 和 macOS 上按键。"
+msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "OpenStentor 按键之前，你的桌面会先询问一次。没有你的答复，不会按下任何键。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #: app/src/pages/app_settings.rs
@@ -9530,8 +9535,8 @@ msgstr "正在查找桌面的门户"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
-msgstr "这个桌面不允许应用程序按下按键。GNOME 和 KDE 可以通过各自的门户实现。"
+msgid "This Wayland desktop has no portal to press keys. GNOME and KDE have one."
+msgstr "此 Wayland 桌面没有按键用的门户。GNOME 和 KDE 有。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -9706,18 +9711,23 @@ msgstr "便携版文件夹"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "No portal for shortcuts"
-msgstr "没有快捷键门户"
+msgid "No way to register shortcuts"
+msgstr "无法注册快捷键"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
-msgstr "此桌面没有全局快捷键门户，OpenStentor 在 Windows 和 macOS 上也暂不自行设置快捷键。请在系统的键盘设置中绑定下面的命令。"
+msgid "This desktop has no portal for global shortcuts, and a Wayland session offers no other way. Bind the commands below in the keyboard settings of your system."
+msgstr "此桌面没有全局快捷键门户，Wayland 会话也没有其他方式。请在系统的键盘设置中绑定下面的命令。"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No shortcut set"
 msgstr "未设置快捷键"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Record the keys of each action below: they work whatever program is in front. OpenStentor never picks a key for you."
+msgstr "请在下面录制每个操作的按键：无论哪个程序在前台，它们都有效。OpenStentor 绝不会替您选择按键。"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9736,6 +9746,11 @@ msgstr "快捷键已注册"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "OpenStentor keeps these keys while it runs. Record another key to change one, or clear it."
+msgstr "OpenStentor 运行期间会保留这些按键。录制另一个按键即可更改，也可以清除。"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."
 msgstr "按键由桌面保管。可在其对话框或键盘设置中更改。"
 
@@ -9744,6 +9759,11 @@ msgstr "按键由桌面保管。可在其对话框或键盘设置中更改。"
 #, rust-format
 msgid "Not registered"
 msgstr "未注册"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The shortcuts were not registered: {why}"
+msgstr "快捷键未能注册：{why}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9870,6 +9890,17 @@ msgstr "没有找到调音台的 MIDI 端口。它插好了吗？"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "没有收到任何信号。请把调音台的一个音效垫设为发送 MIDI 音符，然后再试一次。"
+
+#: app/src/pages/app_settings.rs
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} would take a key from every program: add Ctrl, Alt or Super"
+msgstr "{keys} 会占用所有程序的一个按键：请加上 Ctrl、Alt 或 Super"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{keys} already belongs to {action}"
+msgstr "{keys} 已属于 {action}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -15265,6 +15296,16 @@ msgstr "声音输出使用 {other}，暂不支持"
 msgid "this computer has no sound output"
 msgstr "这台电脑没有声音输出"
 
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "macOS has not allowed OpenStentor to press keys. Open System Settings, Privacy & Security, Accessibility, and switch OpenStentor on"
+msgstr "macOS 未允许 OpenStentor 按键。请打开“系统设置”，进入“隐私与安全性”、“辅助功能”，然后打开 OpenStentor"
+
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "This key cannot be pressed on this system"
+msgstr "此系统无法按下这个键"
+
 #: app/src/platform/freedesktop.rs
 #: app/src/shows.rs
 #, rust-format
@@ -15303,15 +15344,45 @@ msgstr "没有 pw-play 的声音播放"
 msgid "pw-play could not play the file"
 msgstr "pw-play 无法播放该文件"
 
-#: app/src/platform/no_keys.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "Pressing a key"
-msgstr "按键"
+msgid "{keys} is not a shortcut"
+msgstr "{keys} 不是快捷键"
 
-#: app/src/platform/no_shortcuts.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "A global shortcut"
-msgstr "全局快捷键"
+msgid "{keys} cannot be a global shortcut on this system"
+msgstr "{keys} 在此系统上不能作为全局快捷键"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "The same keys are chosen for {first} and {second}"
+msgstr "{first} 和 {second} 选了相同的按键"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the window is not running"
+msgstr "窗口未在运行"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system did not answer"
+msgstr "系统没有响应"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system gave no way to register shortcuts"
+msgstr "系统没有提供注册快捷键的方式"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} is already used by another program"
+msgstr "{keys} 已被其他程序使用"
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} could not be registered: {why}"
+msgstr "{keys} 无法注册：{why}"
 
 #: app/src/platform/portal_keys.rs
 #, rust-format
@@ -19516,6 +19587,30 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "OpenStentor cannot press keys on Windows and macOS yet."
+#~ msgstr "OpenStentor 目前还不能在 Windows 和 macOS 上按键。"
+
+#, rust-format
+#~ msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
+#~ msgstr "这个桌面不允许应用程序按下按键。GNOME 和 KDE 可以通过各自的门户实现。"
+
+#, rust-format
+#~ msgid "No portal for shortcuts"
+#~ msgstr "没有快捷键门户"
+
+#, rust-format
+#~ msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
+#~ msgstr "此桌面没有全局快捷键门户，OpenStentor 在 Windows 和 macOS 上也暂不自行设置快捷键。请在系统的键盘设置中绑定下面的命令。"
+
+#, rust-format
+#~ msgid "Pressing a key"
+#~ msgstr "按键"
+
+#, rust-format
+#~ msgid "A global shortcut"
+#~ msgstr "全局快捷键"
 
 #, rust-format
 #~ msgid "Only the sound files were added to the soundboard."

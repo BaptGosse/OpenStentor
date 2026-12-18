@@ -83,6 +83,8 @@ struct Inner {
     tray: Mutex<Option<Tray>>,
     sent: Mutex<Vec<Notice>>,
     keys: Mutex<(Keys, HashMap<String, String>)>,
+    /// The keys chosen in OpenStentor, for a system where the desktop does not choose them.
+    chosen: Mutex<HashMap<String, String>>,
     link: Mutex<Link>,
     /// 0 not known, 1 the desktop shows notifications, 2 it does not.
     service: AtomicU8,
@@ -120,6 +122,7 @@ impl Inner {
             tray: Mutex::default(),
             sent: Mutex::default(),
             keys: Mutex::new((Keys::Asking, HashMap::new())),
+            chosen: Mutex::new(prefs.shortcut_keys.clone().into_iter().collect()),
             link: Mutex::default(),
             service: AtomicU8::new(0),
         }
@@ -299,8 +302,11 @@ impl Inner {
     /// Opens a session with the portal and registers the shortcuts in it. No lock is held while the
     /// desktop and the person answer.
     fn register(self: &Arc<Inner>, serial: u32) -> Result<Vec<(String, String)>, String> {
-        let wanted: Vec<Shortcut> =
-            Action::all().into_iter().map(|a| Shortcut { id: a.id(), description: a.name() }).collect();
+        let chosen = lock(&self.chosen).clone();
+        let wanted: Vec<Shortcut> = Action::all()
+            .into_iter()
+            .map(|a| Shortcut { id: a.id(), description: a.name(), key: chosen.get(&a.id()).cloned() })
+            .collect();
         let weak: Weak<Inner> = Arc::downgrade(self);
         let heard = Arc::new(move |event| {
             if let Some(inner) = weak.upgrade().filter(|inner| inner.is_current(serial)) {
@@ -367,9 +373,26 @@ impl Inner {
             return;
         }
         self.set_keys(Keys::NotChosen);
-        if chosen {
+        if platform::shortcuts::own_keys() {
+            if !lock(&self.chosen).is_empty() {
+                self.bind();
+            }
+        } else if chosen {
             self.bind();
         }
+    }
+
+    /// The keys chosen in OpenStentor changed: they are registered again, or given back when none is left.
+    fn rebind(self: &Arc<Inner>) {
+        if self.demo || !matches!(lock(&self.keys).0, Keys::NotChosen | Keys::Bound | Keys::Failed(_)) {
+            return;
+        }
+        if lock(&self.chosen).is_empty() {
+            self.end_session();
+            *lock(&self.keys) = (Keys::NotChosen, HashMap::new());
+            return refresh_page();
+        }
+        self.bind();
     }
 
     fn state_for_pictures(&self, words: &[String]) {
@@ -475,6 +498,12 @@ pub fn sent() -> Vec<Notice> {
 pub fn prefs_changed(prefs: &Preferences) {
     if let Some(inner) = ACTIVE.get() {
         lock(&inner.policy).set_switches(Switches::of(prefs));
+        let before =
+            std::mem::replace(&mut *lock(&inner.chosen), prefs.shortcut_keys.clone().into_iter().collect());
+        if before != *lock(&inner.chosen) && platform::shortcuts::own_keys() {
+            let inner = inner.clone();
+            std::thread::spawn(move || inner.rebind());
+        }
     }
 }
 
@@ -488,7 +517,13 @@ pub fn notifications_available() -> Option<bool> {
 }
 
 pub fn shortcut_view() -> ShortcutView {
-    let keys = ACTIVE.get().map(|inner| lock(&inner.keys).clone()).unwrap_or((Keys::Asking, HashMap::new()));
+    let mut keys =
+        ACTIVE.get().map(|inner| lock(&inner.keys).clone()).unwrap_or((Keys::Asking, HashMap::new()));
+    if platform::shortcuts::own_keys()
+        && let Some(inner) = ACTIVE.get().filter(|inner| !inner.demo)
+    {
+        keys.1 = lock(&inner.chosen).clone();
+    }
     let rows = Action::all()
         .into_iter()
         .map(|action| {
