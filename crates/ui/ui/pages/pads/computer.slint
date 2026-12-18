@@ -455,6 +455,99 @@ export component ComputerActions inherits VerticalLayout {
             }
         }
     }
+    if PadsComputer.kind == 5: VerticalLayout {
+        spacing: Theme.s3;
+        Field {
+            label: @tr("Action");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Action");
+                    label-beside: true;
+                    min-width: 260px;
+                    options: PadsComputer.obs-actions;
+                    current: PadsComputer.obs-action;
+                    selected(i) => {
+                        PadsComputer.obs-action = i;
+                        PadsComputer.changed();
+                    }
+                }
+            }
+        }
+
+        if PadsComputer.obs-action == 0: VerticalLayout {
+            spacing: Theme.s2;
+            scene-field := TextField {
+                label: @tr("Scene name");
+                text <=> PadsComputer.scene;
+                placeholder: @tr("The name of the scene, as OBS shows it");
+                edited(text) => {
+                    PadsComputer.typed();
+                }
+                accepted(text) => {
+                    PadsComputer.typing-done();
+                }
+                changed focused => {
+                    if !self.focused {
+                        PadsComputer.typing-done();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.s2;
+                alignment: start;
+                Button {
+                    text: PadsComputer.obs-busy ? @tr("Asking OBS…") : @tr("Load the scenes");
+                    enabled: !PadsComputer.obs-busy && !PadsComputer.demo;
+                    clicked => {
+                        PadsComputer.obs-load-scenes();
+                    }
+                }
+            }
+
+            if PadsComputer.obs-scenes.length > 0: Field {
+                label: @tr("Scenes of OBS");
+                HorizontalLayout {
+                    alignment: start;
+                    Select {
+                        label: @tr("Scenes of OBS");
+                        label-beside: true;
+                        min-width: 260px;
+                        list-height: 220px;
+                        options: PadsComputer.obs-scenes;
+                        current: -1;
+                        selected(i) => {
+                            PadsComputer.obs-scene-picked(i);
+                        }
+                    }
+                }
+            }
+            if PadsComputer.obs-note != "": Text {
+                text: PadsComputer.obs-note;
+                color: Theme.orange-text;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+        }
+        Legend {
+            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control.");
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                small: true;
+                kind: ButtonKind.quiet;
+                text: @tr("Open the OBS settings");
+                clicked => {
+                    SettingsPage.open-setting("obs-address");
+                    Ui.page = Pages.settings;
+                }
+            }
+        }
+    }
     if PadsComputer.missing != "": Legend {
         text: PadsComputer.missing;
         wrap: word-wrap;

@@ -59,6 +59,8 @@ pub struct Preferences {
     /// Reads the console's MIDI port and runs the bindings below.
     pub midi_enabled: bool,
     pub midi_bindings: Vec<Binding>,
+    /// `host:port` of the WebSocket server of OBS, for the pads that control it; empty for this computer.
+    pub obs_address: String,
     /// Folders of sounds the Pads page reads for its library; none until the user adds one.
     pub library_folders: Vec<PathBuf>,
     /// Behaviour that is still being checked on a console: the level of physical channels, writing
@@ -105,6 +107,7 @@ impl Default for Preferences {
             osc_feedback: String::new(),
             midi_enabled: false,
             midi_bindings: Vec::new(),
+            obs_address: String::new(),
             library_folders: Vec::new(),
             physical_level: false,
             restore: false,

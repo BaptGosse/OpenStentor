@@ -2935,6 +2935,34 @@ msgid "A custom command written in the preferences file. It is kept as it is."
 msgstr "写在偏好设置文件里的自定义命令。它会原样保留。"
 
 #: crates/ui/ui/pages/pads/computer.slint
+msgid "Scene name"
+msgstr "场景名称"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The name of the scene, as OBS shows it"
+msgstr "场景的名称，与 OBS 中显示的一致"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Asking OBS…"
+msgstr "正在询问 OBS…"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Load the scenes"
+msgstr "载入场景"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Scenes of OBS"
+msgstr "OBS 的场景"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control."
+msgstr "OBS 必须已打开，并开启其 WebSocket 服务器。地址和密码在“设置”的“远程控制”中。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the OBS settings"
+msgstr "打开 OBS 设置"
+
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "This only works while OpenStentor is running."
 msgstr "只有在 OpenStentor 运行时才有效。"
 
@@ -5352,6 +5380,38 @@ msgstr "主机:端口，留空则回复发送者"
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "OBS address"
+msgstr "OBS 地址"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The WebSocket server of OBS, used by the pads that control OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr "OBS 的 WebSocket 服务器，供控制 OBS 的 pad 使用。在 OBS 中：工具，WebSocket 服务器设置。"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr "OBS 密码"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr "保存在只有您能读取的文件中。如果 OBS 的服务器没有密码，请留空。"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A password is saved"
+msgstr "已保存密码"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "No password"
+msgstr "没有密码"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Forget it"
+msgstr "忘记密码"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "Access token"
 msgstr "访问令牌"
 
@@ -6530,6 +6590,41 @@ msgstr "重命名调音台"
 #: crates/ui/ui/state.slint
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "还没有在真实的调音台上验证过。请在“设置”的“测试中”里打开它。"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS is not answering at {address}. In OBS, Tools, WebSocket Server Settings, turn the server on."
+msgstr "OBS 在 {address} 没有响应。请在 OBS 的“工具”，“WebSocket 服务器设置”中开启服务器。"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS asks for a password. Enter it in Settings, Remote control, OBS."
+msgstr "OBS 需要密码。请在“设置”，“远程控制”，OBS 中输入。"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the password. Check it in Settings, Remote control, OBS."
+msgstr "OBS 拒绝了密码。请在“设置”，“远程控制”，OBS 中检查。"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS has no scene called “{scene}”."
+msgstr "OBS 中没有名为“{scene}”的场景。"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the request."
+msgstr "OBS 拒绝了该请求。"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the request: {why}"
+msgstr "OBS 拒绝了该请求：{why}"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "The connection to OBS was lost."
+msgstr "与 OBS 的连接已断开。"
 
 #: app/src/api/sounds.rs
 #, rust-format
@@ -7728,6 +7823,11 @@ msgstr "在此之前，这个音效垫仍会执行：{action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
+msgid "OBS has no scene yet."
+msgstr "OBS 中还没有场景。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
 msgid "The desktop did not allow it: {why}"
 msgstr "桌面没有允许：{why}"
 
@@ -7914,6 +8014,11 @@ msgstr "没有收到任何信号。请把调音台的一个音效垫设为发送
 #, rust-format
 msgid "Starting at login could not be changed: {error}"
 msgstr "无法更改登录时启动：{error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The password could not be saved: {error}"
+msgstr "无法保存密码：{error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9533,6 +9638,21 @@ msgstr "按下键盘快捷键"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Switch the OBS scene"
+msgstr "切换 OBS 场景"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop recording in OBS"
+msgstr "在 OBS 中开始或停止录制"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop streaming in OBS"
+msgstr "在 OBS 中开始或停止直播"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Custom command"
 msgstr "自定义命令"
 
@@ -9635,6 +9755,11 @@ msgstr "按下 {keys}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Switch OBS to {scene}"
+msgstr "将 OBS 切换到 {scene}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Command {name}"
 msgstr "命令 {name}"
 
@@ -9687,6 +9812,12 @@ msgstr "组"
 #, rust-format
 msgid "The pad"
 msgstr "音效垫"
+
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS scene"
+msgstr "请输入 OBS 场景的名称"
 
 #: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
@@ -10126,6 +10257,11 @@ msgstr "运行命令"
 #, rust-format
 msgid "Do an action of OpenStentor"
 msgstr "执行 OpenStentor 的一项操作"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Control OBS"
+msgstr "控制 OBS"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -12507,6 +12643,16 @@ msgstr "网页 CORS 浏览器"
 #, rust-format
 msgid "secret password copy regenerate"
 msgstr "密钥 密码 复制 重新生成"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs websocket scene pad studio host port"
+msgstr "obs websocket 场景 pad 工作室 主机 端口"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs websocket scene secret"
+msgstr "obs websocket 场景 密码"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

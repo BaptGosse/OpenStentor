@@ -415,6 +415,12 @@ fn say_in_window(text: String) {
     });
 }
 
+/// Tells the person something that went wrong away from the window, such as a pad that could not
+/// reach OBS.
+pub fn say(text: String) {
+    say_in_window(text);
+}
+
 /// Runs an action and, when the API refuses it, says why in the window.
 pub fn run_and_tell(action: Action) {
     if let Err(why) = shortcuts::runner().run(action) {

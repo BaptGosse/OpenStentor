@@ -448,6 +448,15 @@ export global PadsComputer {
     in property <int> p1-max: 8;
     in property <bool> custom;
 
+    /// What OBS is asked: switch the scene, start or stop the recording, start or stop the stream.
+    in property <[string]> obs-actions;
+    in-out property <int> obs-action;
+    in-out property <string> scene;
+    /// The scenes OBS answered with, and what to say when it did not answer.
+    in property <[string]> obs-scenes;
+    in property <string> obs-note;
+    in property <bool> obs-busy;
+
     /// The editor opens or the pad's message changed: fill everything again.
     callback refresh(int);
     /// The person chose what the pad does.
@@ -468,6 +477,8 @@ export global PadsComputer {
     callback keys-clear();
     callback allow-keys();
     callback action-selected(int);
+    callback obs-load-scenes();
+    callback obs-scene-picked(int);
 }
 
 export struct SoundTile {

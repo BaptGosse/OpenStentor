@@ -18,10 +18,12 @@ use serde::{Deserialize, Serialize};
 use super::dispatch::Api;
 use super::error::{ApiError, ErrorCode};
 use super::exec::Access;
+use super::obs::{self, Do};
 use super::roster::Entry;
 use super::sounds::{self, Play, SoundMode};
 use super::types::Command;
 use crate::chord::Chord;
+use crate::desktop;
 use crate::fleet::SessionId;
 use crate::platform::{self, midi as port};
 
@@ -187,6 +189,12 @@ pub enum Action {
     Keys { keys: String },
     /// Stops every sound the bindings started.
     StopSounds,
+    /// Switches the program scene of OBS.
+    ObsScene { scene: String },
+    /// Starts or stops the recording of OBS.
+    ObsRecording,
+    /// Starts or stops the stream of OBS.
+    ObsStreaming,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -399,6 +407,9 @@ fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, run
         Action::StopSounds => {
             sounds::board().stop_all();
         }
+        Action::ObsScene { scene } => obs::global().run(Do::Scene(scene.clone()), desktop::say),
+        Action::ObsRecording => obs::global().run(Do::ToggleRecording, desktop::say),
+        Action::ObsStreaming => obs::global().run(Do::ToggleStreaming, desktop::say),
         Action::Keys { keys } => {
             if let Ok(chord) = Chord::parse(keys) {
                 thread::spawn(move || {
@@ -565,7 +576,11 @@ mod tests {
             {"trigger":{"kind":"note_on","number":42,"channel":1},
              "action":{"type":"stop_sounds"}},
             {"trigger":{"kind":"note_on","number":43},
-             "action":{"type":"sound","file":"/sounds/a.wav"}}
+             "action":{"type":"sound","file":"/sounds/a.wav"}},
+            {"trigger":{"kind":"note_on","number":44},
+             "action":{"type":"obs_scene","scene":"Interview"}},
+            {"trigger":{"kind":"note_on","number":45},"action":{"type":"obs_recording"}},
+            {"trigger":{"kind":"note_on","number":46},"action":{"type":"obs_streaming"}}
         ]"#;
         let bindings: Vec<Binding> = serde_json::from_str(text).expect("parse");
         assert!(
@@ -574,6 +589,9 @@ mod tests {
         assert!(matches!(&bindings[1].action, Action::Keys { keys } if keys == "Ctrl+Shift+M"));
         assert_eq!(bindings[2].action, Action::StopSounds);
         assert!(matches!(&bindings[3].action, Action::Sound(p) if p.volume == 100 && p.output.is_none()));
+        assert_eq!(bindings[4].action, Action::ObsScene { scene: "Interview".into() });
+        assert_eq!(bindings[5].action, Action::ObsRecording);
+        assert_eq!(bindings[6].action, Action::ObsStreaming);
         let again: Vec<Binding> =
             serde_json::from_str(&serde_json::to_string(&bindings).expect("write")).expect("read");
         assert_eq!(again, bindings);

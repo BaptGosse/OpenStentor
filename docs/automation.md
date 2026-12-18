@@ -439,6 +439,39 @@ message" and "Controller" rows. The binding of a pad follows its message when it
 another pad sends the old or the new one, or the new one has a binding already: then it stays on the old message,
 and the page says so with a key to remove it.
 
+### OBS scenes from a pad
+
+A pad can switch the scene of OBS Studio, or start and stop its recording or its stream. OpenStentor talks to the
+WebSocket server built into OBS (obs-websocket 5, OBS 28 and later). In OBS, turn it on in Tools, WebSocket Server
+Settings; the port is 4455 by default, and a password is optional on this computer.
+
+In the editor of a pad, "On this computer", "Control OBS" offers "Switch the OBS scene", "Start or stop recording
+in OBS" and "Start or stop streaming in OBS". The scene is typed by its name, as OBS shows it, or chosen from the
+list that "Load the scenes" asks OBS for (`GetSceneList`). When OBS does not answer, the editor says so and
+where to turn the server on. The binding is an ordinary one of this list, and can be written by hand:
+
+```json
+{ "trigger": { "kind": "note_on", "number": 44, "channel": 1 },
+  "action": { "type": "obs_scene", "scene": "Interview" } },
+{ "trigger": { "kind": "note_on", "number": 45, "channel": 1 }, "action": { "type": "obs_recording" } },
+{ "trigger": { "kind": "note_on", "number": 46, "channel": 1 }, "action": { "type": "obs_streaming" } }
+```
+
+- `obs_scene` sends `SetCurrentProgramScene` with `sceneName`; `obs_recording` and `obs_streaming` send
+  `ToggleRecord` and `ToggleStream`: the same pad starts, then stops.
+- The address is `obs_address` in the preferences, `host:port` (this computer, port 4455, when empty), and the
+  password is kept in Settings, Remote control, OBS, in the file `obs-password` of the configuration folder, readable
+  by you only, like the access token. It is never written to a log or to an error message, and it is not in
+  `preferences.json`.
+- OpenStentor connects when a pad runs, with a timeout of two seconds, identifies itself (the password goes through
+  the challenge of the protocol, base64 of the SHA-256 of the base64 of the SHA-256 of the password and the salt,
+  followed by the challenge; it is never sent as it is) and keeps the connection for five minutes of silence. It
+  never waits on the interface: a press that finds OBS closed does nothing else than tell it.
+- A problem is told once in the window: OBS closed or its server off, a missing or a wrong password, a scene that does
+  not exist. The same problem is not told again until a request worked or the settings changed. At most four presses
+  wait for OBS at a time.
+- It only works while OpenStentor runs, like the other actions of a pad.
+
 ## The soundboard of this computer
 
 The Pads page has two sides, "On the console" and "On this computer". The second is a board of tiles that play
@@ -562,6 +595,7 @@ shortcut with it.
 | `websocket_origins` | `[]` | web page origins allowed besides localhost |
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC bridge |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
+| `obs_address` | `""` | `host:port` of the WebSocket server of OBS, for the pads that control it |
 | `keep_in_background`, `start_hidden` | `false`, `false` | closing the window keeps the application running (icon in the notification area, Linux); open without a window |
 | `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` for the first four, `false` | the five notifications |
 | `update_daily` | `false` | looks once a day at most, while the application runs, for a newer version: one ordinary request to `openstentor.baptgosse.eu`, a quiet line only when there is something new (the day of the last look and the version told are kept in `update.json` in the state folder) |

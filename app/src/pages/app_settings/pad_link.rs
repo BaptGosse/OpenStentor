@@ -11,6 +11,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::{Panel, Shared, binding_name, strings};
 use crate::api::midi::Binding;
+use crate::api::obs;
 use crate::api::sounds::{self, Play, SoundMode};
 use crate::chord::{Chord, Modifiers};
 use crate::pages::computer;
@@ -470,6 +471,10 @@ pub fn show(shared: &Shared, ui: &AppWindow) {
     let labels = fields.action.map(ActionKind::parameters).unwrap_or_default();
     page.set_p1_label(labels.first().map(|l| i18n::t(l)).unwrap_or_default().into());
     page.set_p2_label(labels.get(1).map(|l| i18n::t(l)).unwrap_or_default().into());
+    let obs_kinds = obs_choices();
+    page.set_obs_actions(strings(obs_kinds.iter().map(|k| i18n::t(k.label()))));
+    page.set_obs_action(obs_kinds.iter().position(|k| *k == fields.obs).map_or(0, |i| i as i32));
+    page.set_scene(fields.scene.as_str().into());
     page.set_p1_max(if matches!(fields.action, Some(ActionKind::Mute | ActionKind::Unmute)) { 9 } else { 8 });
     let built = pad_actions::build(&fields, original.as_ref());
     let missing = match &built {
@@ -501,6 +506,11 @@ pub fn show_everywhere(shared: &Shared) {
     }
 }
 
+/// What OBS can be asked, in the order of the list of the editor.
+fn obs_choices() -> [ActionKind; 3] {
+    [ActionKind::ObsScene, ActionKind::ObsRecording, ActionKind::ObsStreaming]
+}
+
 fn read_fields(ui: &AppWindow) -> Fields {
     let page = ui.global::<PadsComputer>();
     let outputs = ui.state::<Linked>().borrow().outputs.clone();
@@ -519,6 +529,11 @@ fn read_fields(ui: &AppWindow) -> Fields {
         args: page.get_args().to_string(),
         action,
         params: [page.get_p1(), page.get_p2()],
+        obs: usize::try_from(page.get_obs_action())
+            .ok()
+            .and_then(|i| obs_choices().get(i).copied())
+            .unwrap_or(ActionKind::ObsScene),
+        scene: page.get_scene().to_string(),
     }
 }
 
@@ -642,6 +657,35 @@ impl Panel {
         });
     }
 
+    /// Asks OBS for its scenes, to offer them in a list; says plainly when it does not answer.
+    fn load_scenes(&self, ui: &AppWindow) {
+        let page = ui.global::<PadsComputer>();
+        if page.get_demo() || page.get_obs_busy() {
+            return;
+        }
+        page.set_obs_busy(true);
+        page.set_obs_note(SharedString::new());
+        let window = self.window.clone();
+        std::thread::spawn(move || {
+            let result = obs::global().scenes();
+            later(window, move |_, ui| {
+                let page = ui.global::<PadsComputer>();
+                page.set_obs_busy(false);
+                match result {
+                    Ok(scenes) if scenes.is_empty() => {
+                        page.set_obs_scenes(strings(std::iter::empty()));
+                        page.set_obs_note(tr!("OBS has no scene yet.").into());
+                    }
+                    Ok(scenes) => page.set_obs_scenes(strings(scenes.into_iter())),
+                    Err(failure) => {
+                        page.set_obs_scenes(strings(std::iter::empty()));
+                        page.set_obs_note(failure.text().into());
+                    }
+                }
+            });
+        });
+    }
+
     fn allow_keys(&self, ui: &AppWindow) {
         let page = ui.global::<PadsComputer>();
         if page.get_demo() || page.get_keys_busy() {
@@ -691,6 +735,8 @@ pub fn wire(ui: &AppWindow, panel: &Panel) {
         page.set_pad(index);
         page.set_error(SharedString::new());
         page.set_sound_error(SharedString::new());
+        page.set_obs_note(SharedString::new());
+        page.set_obs_scenes(strings(std::iter::empty()));
         page.set_recording(false);
         linked.borrow_mut().asked = false;
         p.follow(&ui);
@@ -745,6 +791,23 @@ pub fn wire(ui: &AppWindow, panel: &Panel) {
             let fields = read_fields(&ui);
             p.commit(&ui, fields);
         }
+    });
+    let p = panel.clone();
+    page.on_obs_load_scenes(move || {
+        if let Some(ui) = p.ui() {
+            p.load_scenes(&ui);
+        }
+    });
+    let p = panel.clone();
+    page.on_obs_scene_picked(move |row| {
+        let Some(ui) = p.ui() else { return };
+        let page = ui.global::<PadsComputer>();
+        let Some(name) = usize::try_from(row).ok().and_then(|i| page.get_obs_scenes().row_data(i)) else {
+            return;
+        };
+        page.set_scene(name);
+        let fields = read_fields(&ui);
+        p.commit(&ui, fields);
     });
     let p = panel.clone();
     page.on_pick_sound(move || {

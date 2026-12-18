@@ -131,6 +131,7 @@ impl Service {
     }
 
     pub fn reconfigure_with(&mut self, prefs: &Preferences, token_path: &std::path::Path) {
+        super::obs::global().configure(&prefs.obs_address);
         let wanted = Bridges::of(prefs);
         let mut warnings = Vec::new();
         let listen_changed = wanted.listen != self.applied.listen;

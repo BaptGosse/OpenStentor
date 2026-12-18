@@ -2940,6 +2940,34 @@ msgid "A custom command written in the preferences file. It is kept as it is."
 msgstr "En brugerdefineret kommando skrevet i indstillingsfilen. Den bevares, som den er."
 
 #: crates/ui/ui/pages/pads/computer.slint
+msgid "Scene name"
+msgstr "Scenenavn"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The name of the scene, as OBS shows it"
+msgstr "Navnet på scenen, som OBS viser det"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Asking OBS…"
+msgstr "Spørger OBS …"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Load the scenes"
+msgstr "Indlæs scenerne"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Scenes of OBS"
+msgstr "OBS’ scener"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control."
+msgstr "OBS skal være åben med sin WebSocket-server slået til. Adressen og adgangskoden står i Indstillinger, Fjernstyring."
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the OBS settings"
+msgstr "Åbn OBS-indstillingerne"
+
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "This only works while OpenStentor is running."
 msgstr "Det virker kun, mens OpenStentor kører."
 
@@ -5359,6 +5387,38 @@ msgstr "vært:port, tom for at svare afsenderen"
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "OBS address"
+msgstr "OBS-adresse"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The WebSocket server of OBS, used by the pads that control OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr "OBS’ WebSocket-server, som bruges af de pads, der styrer OBS. I OBS: Værktøjer, Indstillinger for WebSocket-server."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr "OBS-adgangskode"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr "Gemt i en fil, som kun du kan læse. Lad feltet stå tomt, hvis OBS’ server ikke har en adgangskode."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A password is saved"
+msgstr "En adgangskode er gemt"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "No password"
+msgstr "Ingen adgangskode"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Forget it"
+msgstr "Glem den"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "Access token"
 msgstr "Adgangstoken"
 
@@ -6542,6 +6602,41 @@ msgstr "Omdøb konsollen"
 #: crates/ui/ui/state.slint
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "Endnu ikke bevist på en rigtig konsol. Slå det til i Indstillinger, Under afprøvning."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS is not answering at {address}. In OBS, Tools, WebSocket Server Settings, turn the server on."
+msgstr "OBS svarer ikke på {address}. Slå serveren til i OBS under Værktøjer, Indstillinger for WebSocket-server."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS asks for a password. Enter it in Settings, Remote control, OBS."
+msgstr "OBS beder om en adgangskode. Skriv den i Indstillinger, Fjernstyring, OBS."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the password. Check it in Settings, Remote control, OBS."
+msgstr "OBS afviste adgangskoden. Tjek den i Indstillinger, Fjernstyring, OBS."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS has no scene called “{scene}”."
+msgstr "OBS har ingen scene, der hedder “{scene}”."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the request."
+msgstr "OBS afviste anmodningen."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the request: {why}"
+msgstr "OBS afviste anmodningen: {why}"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "The connection to OBS was lost."
+msgstr "Forbindelsen til OBS blev afbrudt."
 
 #: app/src/api/sounds.rs
 #, rust-format
@@ -7747,6 +7842,11 @@ msgstr "Indtil da gør denne pad stadig dette: {action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
+msgid "OBS has no scene yet."
+msgstr "OBS har ingen scener endnu."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
 msgid "The desktop did not allow it: {why}"
 msgstr "Skrivebordet tillod det ikke: {why}"
 
@@ -7933,6 +8033,11 @@ msgstr "Der blev intet modtaget. Indstil en pad på konsollen til at sende en MI
 #, rust-format
 msgid "Starting at login could not be changed: {error}"
 msgstr "Start ved login kunne ikke ændres: {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The password could not be saved: {error}"
+msgstr "Adgangskoden kunne ikke gemmes: {error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -9565,6 +9670,21 @@ msgstr "Tryk på en tastaturgenvej"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Switch the OBS scene"
+msgstr "Skift OBS-scene"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop recording in OBS"
+msgstr "Start eller stop optagelse i OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop streaming in OBS"
+msgstr "Start eller stop streaming i OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Custom command"
 msgstr "Brugerdefineret kommando"
 
@@ -9667,6 +9787,11 @@ msgstr "Tryk på {keys}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Switch OBS to {scene}"
+msgstr "Skift OBS til {scene}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Command {name}"
 msgstr "Kommando {name}"
 
@@ -9719,6 +9844,12 @@ msgstr "Banken"
 #, rust-format
 msgid "The pad"
 msgstr "Padden"
+
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS scene"
+msgstr "Skriv navnet på OBS-scenen"
 
 #: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
@@ -10162,6 +10293,11 @@ msgstr "Kør en kommando"
 #, rust-format
 msgid "Do an action of OpenStentor"
 msgstr "Udfør en handling i OpenStentor"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Control OBS"
+msgstr "Styr OBS"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -12552,6 +12688,16 @@ msgstr "webside cors browser"
 #, rust-format
 msgid "secret password copy regenerate"
 msgstr "hemmelighed adgangskode kopiér generer ny"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs websocket scene pad studio host port"
+msgstr "obs websocket scene pad studio vært port"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs websocket scene secret"
+msgstr "obs websocket scene hemmelighed"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

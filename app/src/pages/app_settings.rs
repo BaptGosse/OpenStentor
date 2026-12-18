@@ -20,6 +20,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::api::Service;
 use crate::api::midi::{self, Binding, Kind, Message};
+use crate::api::obs;
 use crate::api::token;
 use crate::background::{self, Tray, TrayActions};
 use crate::desk;
@@ -466,6 +467,8 @@ impl Shared {
             page.set_osc_running(running.1);
             page.set_osc_port(i32::from(prefs.osc_port));
             page.set_osc_feedback(prefs.osc_feedback.as_str().into());
+            page.set_obs_address(prefs.obs_address.as_str().into());
+            page.set_obs_password_set(obs::password_path().is_file());
             page.set_bridge_warning(warnings.as_str().into());
             page.set_midi_enabled(prefs.midi_enabled);
             page.set_midi_state(midi_state.as_str().into());
@@ -583,6 +586,7 @@ impl Panel {
             params: [page.get_e_p1(), page.get_e_p2()],
             program: page.get_e_program().to_string(),
             args: page.get_e_args().to_string(),
+            scene: String::new(),
         }
     }
 
@@ -901,6 +905,21 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.on_osc_port_changed(move |n| s.change(|p| p.osc_port = u16::try_from(n).unwrap_or(9172)));
     let s = shared.clone();
     page.on_osc_feedback_applied(move |text| s.change(|p| p.osc_feedback = text.trim().to_string()));
+    let s = shared.clone();
+    page.on_obs_address_applied(move |text| s.change(|p| p.obs_address = text.trim().to_string()));
+    let s = shared.clone();
+    page.on_obs_password_applied(move |text| match obs::save_password(text.trim()) {
+        Err(e) => s.with_ui(|ui| {
+            notify(ui, ToastKind::Error, tr!("The password could not be saved: {error}", error = e))
+        }),
+        Ok(()) => {
+            let address = s.prefs.borrow().obs_address.clone();
+            obs::global().configure(&address);
+            s.with_ui(|ui| {
+                ui.global::<PrefsPage>().set_obs_password_set(obs::password_path().is_file());
+            });
+        }
+    });
     let s = shared.clone();
     page.on_listen_applied(move |text| {
         let text = text.trim().to_string();

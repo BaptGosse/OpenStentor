@@ -19,10 +19,12 @@ pub enum What {
     Keys,
     Command,
     Openstentor,
+    Obs,
 }
 
 impl What {
-    pub const ALL: [What; 5] = [What::Nothing, What::Sound, What::Keys, What::Command, What::Openstentor];
+    pub const ALL: [What; 6] =
+        [What::Nothing, What::Sound, What::Keys, What::Command, What::Openstentor, What::Obs];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -31,6 +33,7 @@ impl What {
             What::Keys => tr_noop!("Press a keyboard shortcut"),
             What::Command => tr_noop!("Run a command"),
             What::Openstentor => tr_noop!("Do an action of OpenStentor"),
+            What::Obs => tr_noop!("Control OBS"),
         }
     }
 
@@ -49,6 +52,7 @@ impl What {
             Action::Keys { .. } => What::Keys,
             Action::Shell { .. } => What::Command,
             Action::Api { .. } | Action::StopSounds => What::Openstentor,
+            Action::ObsScene { .. } | Action::ObsRecording | Action::ObsStreaming => What::Obs,
         }
     }
 }
@@ -293,6 +297,9 @@ pub struct Fields {
     /// The action of OpenStentor; `None` for one the editor cannot show, or not chosen yet.
     pub action: Option<ActionKind>,
     pub params: [i32; 2],
+    /// What is asked of OBS: one of `ObsScene`, `ObsRecording` and `ObsStreaming`.
+    pub obs: ActionKind,
+    pub scene: String,
 }
 
 impl Default for Fields {
@@ -308,6 +315,8 @@ impl Default for Fields {
             args: String::new(),
             action: Some(ActionKind::Mute),
             params: [1, 1],
+            obs: ActionKind::ObsScene,
+            scene: String::new(),
         }
     }
 }
@@ -328,6 +337,12 @@ impl Fields {
                 fields.program = program.clone();
                 fields.args = join_args(args);
             }
+            Action::ObsScene { scene } => {
+                fields.obs = ActionKind::ObsScene;
+                fields.scene = scene.clone();
+            }
+            Action::ObsRecording => fields.obs = ActionKind::ObsRecording,
+            Action::ObsStreaming => fields.obs = ActionKind::ObsStreaming,
             Action::Api { .. } | Action::StopSounds => {
                 let (kind, params) = classify(action);
                 fields.action = (kind != ActionKind::Custom).then_some(kind);
@@ -384,6 +399,12 @@ pub fn build(fields: &Fields, original: Option<&Action>) -> Result<Built, String
             };
             Ok(Built::Set(draft.build(None)?.action))
         }
+        What::Obs => Ok(match fields.obs {
+            ActionKind::ObsRecording => Built::Set(Action::ObsRecording),
+            ActionKind::ObsStreaming => Built::Set(Action::ObsStreaming),
+            _ if fields.scene.trim().is_empty() => Built::Incomplete(tr!("Enter the name of the OBS scene")),
+            _ => Built::Set(Action::ObsScene { scene: fields.scene.trim().to_string() }),
+        }),
         What::Openstentor => match fields.action {
             Some(kind) => {
                 let draft = Draft { action: kind, params: fields.params, ..Draft::default() };
@@ -756,6 +777,36 @@ mod tests {
         assert_eq!(build(&stop, None), Ok(Built::Set(Action::StopSounds)));
         let bad = Fields { action: Some(ActionKind::Mute), params: [12, 1], ..internal.clone() };
         assert!(build(&bad, None).is_err());
+    }
+
+    #[test]
+    fn the_obs_actions_are_built_and_read_back() {
+        let base = Fields { what: What::Obs, ..Fields::default() };
+        assert!(matches!(build(&base, None), Ok(Built::Incomplete(_))));
+        let scene = Fields { scene: "  Interview ".into(), ..base.clone() };
+        let action = Action::ObsScene { scene: "Interview".into() };
+        assert_eq!(build(&scene, None), Ok(Built::Set(action.clone())));
+        let fields = Fields::of(&action);
+        assert_eq!(
+            (fields.what, fields.obs, fields.scene.as_str()),
+            (What::Obs, ActionKind::ObsScene, "Interview")
+        );
+        for (kind, action) in [
+            (ActionKind::ObsRecording, Action::ObsRecording),
+            (ActionKind::ObsStreaming, Action::ObsStreaming),
+        ] {
+            let fields = Fields { obs: kind, ..base.clone() };
+            assert_eq!(build(&fields, None), Ok(Built::Set(action.clone())));
+            assert_eq!(Fields::of(&action).obs, kind);
+        }
+        let mut list = Vec::new();
+        let pad = own(1, false, 20, 1);
+        assert_eq!(apply(&mut list, &pad, Built::Set(action.clone())), Applied::Changed);
+        assert_eq!(list[0].action, action, "stored, then read back by the message of the pad");
+        assert_eq!(own_binding(&list, &pad), Some(0));
+        let text = serde_json::to_string(&list).expect("write");
+        let again: Vec<Binding> = serde_json::from_str(&text).expect("read");
+        assert_eq!(again, list);
     }
 
     #[test]

@@ -323,6 +323,13 @@ pub const ENTRIES: &[Entry] = &[
     ),
     entry("origins", tr_noop!("Allowed origins"), tr_noop!("web page cors browser"), Section::Remote),
     entry("token", tr_noop!("Access token"), tr_noop!("secret password copy regenerate"), Section::Remote),
+    entry(
+        "obs-address",
+        tr_noop!("OBS address"),
+        tr_noop!("obs websocket scene pad studio host port"),
+        Section::Remote,
+    ),
+    entry("obs-password", tr_noop!("OBS password"), tr_noop!("obs websocket scene secret"), Section::Remote),
     entry("osc", tr_noop!("OSC"), tr_noop!("open sound control udp port feedback"), Section::Remote),
     entry(
         "midi-bindings",

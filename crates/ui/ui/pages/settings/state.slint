@@ -223,6 +223,8 @@ export global PrefsPage {
     in property <bool> osc-running;
     in property <int> osc-port;
     in property <string> osc-feedback;
+    in property <string> obs-address;
+    in property <bool> obs-password-set;
     in property <string> bridge-warning;
     in-out property <bool> token-shown;
     in property <string> token;
@@ -297,6 +299,8 @@ export global PrefsPage {
     callback osc-toggled(bool);
     callback osc-port-changed(int);
     callback osc-feedback-applied(string);
+    callback obs-address-applied(string);
+    callback obs-password-applied(string);
     callback midi-toggled(bool);
     callback binding-new();
     callback binding-edit(int);

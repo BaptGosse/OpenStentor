@@ -6,6 +6,12 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A pad can control OBS Studio (issue #13): switch the scene, start or stop the recording, start or stop the stream, through
+  the WebSocket server of OBS (obs-websocket 5). The editor of the pad loads the scenes of OBS into a list; the address and the
+  password are in Settings, Remote control. Problems are told once, in plain words.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

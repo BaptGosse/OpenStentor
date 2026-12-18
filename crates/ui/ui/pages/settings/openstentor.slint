@@ -401,6 +401,8 @@ export component RemoteSection inherits VerticalLayout {
     in-out property <string> listen-draft: PrefsPage.listen;
     in-out property <string> origin-draft;
     in-out property <string> feedback-draft: PrefsPage.osc-feedback;
+    in-out property <string> obs-address-draft: PrefsPage.obs-address;
+    in-out property <string> obs-password-draft;
     spacing: 0px;
     SectionTitle {
         text: @tr("Remote control");
@@ -603,6 +605,72 @@ export component RemoteSection inherits VerticalLayout {
             enabled: root.feedback-draft != PrefsPage.osc-feedback;
             clicked => {
                 PrefsPage.osc-feedback-applied(root.feedback-draft);
+            }
+        }
+    }
+
+    Row {
+        key: "obs-address";
+        label: @tr("OBS address");
+        tip: @tr("The WebSocket server of OBS, used by the pads that control OBS. In OBS: Tools, WebSocket Server Settings.");
+        VerticalLayout {
+            alignment: center;
+            TextField {
+                preferred-width: 260px;
+                max-width: 260px;
+                label: @tr("OBS address");
+                text <=> root.obs-address-draft;
+                placeholder: "127.0.0.1:4455";
+                accepted(t) => {
+                    PrefsPage.obs-address-applied(t);
+                }
+            }
+        }
+
+        Button {
+            text: @tr("Apply");
+            enabled: root.obs-address-draft != PrefsPage.obs-address;
+            clicked => {
+                PrefsPage.obs-address-applied(root.obs-address-draft);
+            }
+        }
+    }
+
+    Row {
+        key: "obs-password";
+        label: @tr("OBS password");
+        tip: @tr("Kept in a file that only you can read. Leave it empty if the server of OBS has no password.");
+        VerticalLayout {
+            alignment: center;
+            TextField {
+                preferred-width: 260px;
+                max-width: 260px;
+                label: @tr("OBS password");
+                text <=> root.obs-password-draft;
+                input-type: InputType.password;
+                placeholder: PrefsPage.obs-password-set ? @tr("A password is saved") : @tr("No password");
+                accepted(t) => {
+                    PrefsPage.obs-password-applied(t);
+                    root.obs-password-draft = "";
+                }
+            }
+        }
+
+        Button {
+            text: @tr("Apply");
+            enabled: root.obs-password-draft != "";
+            clicked => {
+                PrefsPage.obs-password-applied(root.obs-password-draft);
+                root.obs-password-draft = "";
+            }
+        }
+
+        if PrefsPage.obs-password-set: Button {
+            text: @tr("Forget it");
+            kind: ButtonKind.quiet;
+            clicked => {
+                PrefsPage.obs-password-applied("");
+                root.obs-password-draft = "";
             }
         }
     }

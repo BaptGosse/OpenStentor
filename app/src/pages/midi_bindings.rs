@@ -29,6 +29,12 @@ pub enum ActionKind {
     PlaySound,
     /// A keyboard shortcut pressed on this computer; set from the pad, kept as it is here.
     PressKeys,
+    /// The scene of OBS to switch to; set from the pad, kept as it is here.
+    ObsScene,
+    /// Start or stop the recording of OBS; set from the pad.
+    ObsRecording,
+    /// Start or stop the stream of OBS; set from the pad.
+    ObsStreaming,
     Custom,
 }
 
@@ -60,7 +66,14 @@ impl ActionKind {
 
     /// Whether the editor of the settings only shows this action: the pad sets it.
     pub fn from_pad(self) -> bool {
-        matches!(self, ActionKind::PlaySound | ActionKind::PressKeys)
+        matches!(
+            self,
+            ActionKind::PlaySound
+                | ActionKind::PressKeys
+                | ActionKind::ObsScene
+                | ActionKind::ObsRecording
+                | ActionKind::ObsStreaming
+        )
     }
 
     pub fn label(self) -> &'static str {
@@ -82,6 +95,9 @@ impl ActionKind {
             ActionKind::StopSounds => tr_noop!("Stop all sounds of this computer"),
             ActionKind::PlaySound => tr_noop!("Play a sound"),
             ActionKind::PressKeys => tr_noop!("Press a keyboard shortcut"),
+            ActionKind::ObsScene => tr_noop!("Switch the OBS scene"),
+            ActionKind::ObsRecording => tr_noop!("Start or stop recording in OBS"),
+            ActionKind::ObsStreaming => tr_noop!("Start or stop streaming in OBS"),
             ActionKind::Custom => tr_noop!("Custom command"),
         }
     }
@@ -149,6 +165,9 @@ pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
         Action::Sound(_) => (ActionKind::PlaySound, [0, 0]),
         Action::Keys { .. } => (ActionKind::PressKeys, [0, 0]),
         Action::StopSounds => (ActionKind::StopSounds, [0, 0]),
+        Action::ObsScene { .. } => (ActionKind::ObsScene, [0, 0]),
+        Action::ObsRecording => (ActionKind::ObsRecording, [0, 0]),
+        Action::ObsStreaming => (ActionKind::ObsStreaming, [0, 0]),
         Action::Api { command } => match command {
             Command::ChannelMute { channel, muted } => match number(channel) {
                 Some(n) => (if *muted { ActionKind::Mute } else { ActionKind::Unmute }, [i32::from(n), 0]),
@@ -199,6 +218,7 @@ pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<Strin
             let shown = crate::chord::Chord::parse(keys).map_or_else(|_| keys.clone(), |c| c.shown());
             tr!("Press {keys}", keys = shown)
         }
+        (ActionKind::ObsScene, Action::ObsScene { scene }) => tr!("Switch OBS to {scene}", scene = scene),
         (ActionKind::Custom, Action::Api { command }) => {
             let text = serde_json::to_value(command).ok();
             let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));
@@ -258,6 +278,8 @@ pub struct Draft {
     pub params: [i32; 2],
     pub program: String,
     pub args: String,
+    /// The scene of OBS.
+    pub scene: String,
 }
 
 impl Default for Draft {
@@ -272,6 +294,7 @@ impl Default for Draft {
             params: [1, 1],
             program: String::new(),
             args: String::new(),
+            scene: String::new(),
         }
     }
 }
@@ -281,9 +304,11 @@ impl Draft {
         let (action, params) = classify(&binding.action);
         let (program, args) = match &binding.action {
             Action::Shell { program, args } => (program.clone(), join_args(args)),
-            Action::Api { .. } | Action::Sound(_) | Action::Keys { .. } | Action::StopSounds => {
-                (String::new(), String::new())
-            }
+            _ => (String::new(), String::new()),
+        };
+        let scene = match &binding.action {
+            Action::ObsScene { scene } => scene.clone(),
+            _ => String::new(),
         };
         Draft {
             name: binding.name.clone(),
@@ -295,6 +320,7 @@ impl Draft {
             params,
             program,
             args,
+            scene,
         }
     }
 
@@ -369,6 +395,27 @@ impl Draft {
                     action: Action::StopSounds,
                 });
             }
+            ActionKind::ObsScene => {
+                let scene = self.scene.trim();
+                if scene.is_empty() {
+                    return Err(tr!("Enter the name of the OBS scene").into());
+                }
+                return Ok(Binding {
+                    name: self.name.trim().to_string(),
+                    console,
+                    source,
+                    trigger,
+                    action: Action::ObsScene { scene: scene.to_string() },
+                });
+            }
+            ActionKind::ObsRecording | ActionKind::ObsStreaming => {
+                let action = if self.action == ActionKind::ObsRecording {
+                    Action::ObsRecording
+                } else {
+                    Action::ObsStreaming
+                };
+                return Ok(Binding { name: self.name.trim().to_string(), console, source, trigger, action });
+            }
             ActionKind::Program => {
                 let program = self.program.trim();
                 if program.is_empty() {
@@ -429,6 +476,9 @@ mod tests {
         assert_eq!(action_summary(&Action::Api { command: Command::Version }), "Command api.version");
         assert_eq!(action_summary(&Action::Keys { keys: "Alt+F4".into() }), "Press Alt+F4");
         assert_eq!(action_summary(&Action::StopSounds), "Stop all sounds of this computer");
+        assert_eq!(action_summary(&Action::ObsScene { scene: "Intro".into() }), "Switch OBS to Intro");
+        assert_eq!(action_summary(&Action::ObsRecording), "Start or stop recording in OBS");
+        assert_eq!(action_summary(&Action::ObsStreaming), "Start or stop streaming in OBS");
         let sound =
             Play { file: "/sounds/horn.wav".into(), output: None, volume: 100, mode: SoundMode::Toggle };
         assert_eq!(action_summary(&Action::Sound(sound)), "Play horn.wav");
@@ -444,6 +494,9 @@ mod tests {
             Action::Shell { program: "notify-send".into(), args: vec!["Hello".into(), "world".into()] },
             Action::Shell { program: "notify-send".into(), args: vec!["Fader at the top".into()] },
             Action::StopSounds,
+            Action::ObsScene { scene: "Interview".into() },
+            Action::ObsRecording,
+            Action::ObsStreaming,
             Action::Keys { keys: "Ctrl+Shift+M".into() },
             Action::Sound(Play {
                 file: "/sounds/horn.wav".into(),
@@ -522,6 +575,8 @@ mod tests {
         assert_eq!(classify(&sound).0, ActionKind::PlaySound);
         assert!(ActionKind::PlaySound.from_pad() && ActionKind::PressKeys.from_pad());
         assert!(!ActionKind::Mute.from_pad());
+        assert!(ActionKind::ObsScene.from_pad() && ActionKind::ObsRecording.from_pad());
+        assert_eq!(ActionKind::ObsScene.index(), -1);
         assert_eq!(ActionKind::PlaySound.index(), -1);
         let list = ActionKind::of_openstentor();
         assert!(!list.contains(&ActionKind::Program) && list.contains(&ActionKind::StopSounds));
