@@ -1261,6 +1261,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev pkg-config
+          case "$TARGET" in
+            s390x-unknown-linux-gnu) sudo apt-get install -y --no-install-recommends gcc-s390x-linux-gnu libc6-dev-s390x-cross ;;
+            powerpc64le-unknown-linux-gnu) sudo apt-get install -y --no-install-recommends gcc-powerpc64le-linux-gnu libc6-dev-ppc64el-cross ;;
+          esac
           rustup toolchain install stable --profile minimal --target "$TARGET"
           rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -1276,7 +1280,8 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           PKG_CONFIG_ALLOW_CROSS: "1"
-          TARGET_CC: clang
+          CC_x86_64_unknown_netbsd: gcc
+          CC_x86_64_unknown_freebsd: gcc
         run: cargo check -j 1 --workspace --locked --target "$TARGET"
 
   checks:
