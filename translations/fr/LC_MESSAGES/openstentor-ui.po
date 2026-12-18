@@ -788,7 +788,6 @@ msgid "This effect has no settings."
 msgstr "Cet effet n’a aucun réglage."
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr "Traitement de la voix"
 
@@ -1399,16 +1398,20 @@ msgid "Close channel {}"
 msgstr "Fermer la voie {}"
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr "Gain de la voie {}"
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr "Niveau de la voie {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
-msgstr "Baisser le gain"
+msgid "Lower the gain of channel {}"
+msgstr "Baisser le gain de la voie {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
-msgstr "Monter le gain"
+msgid "Raise the gain of channel {}"
+msgstr "Monter le gain de la voie {}"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "No signal yet"
@@ -1457,12 +1460,16 @@ msgid "Heard at {}, fader at {}"
 msgstr "Entendu à {}, fader à {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
-msgstr "Source d’entrée"
+msgid "Input source of channel {}"
+msgstr "Source d’entrée de la voie {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
-msgstr "Alimentation fantôme"
+msgid "Phantom power of channel {}"
+msgstr "Alimentation fantôme de la voie {}"
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
+msgstr "Traitement de la voix de la voie {}"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "All settings"
@@ -2195,6 +2202,10 @@ msgstr "Niveau propre"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Only a custom mix can set a source apart"
 msgstr "Seul un mixage personnalisé peut mettre une source à part"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
+msgstr "Niveau de la cellule"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Show all the sources, not only the ones on a fader"
@@ -16839,6 +16850,18 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Lower the gain"
+#~ msgstr "Baisser le gain"
+
+#~ msgid "Raise the gain"
+#~ msgstr "Monter le gain"
+
+#~ msgid "Input source"
+#~ msgstr "Source d’entrée"
+
+#~ msgid "Phantom power"
+#~ msgstr "Alimentation fantôme"
 
 #~ msgid "Level of the sound to record"
 #~ msgstr "Niveau du son à enregistrer"

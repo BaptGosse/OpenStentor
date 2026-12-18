@@ -279,6 +279,7 @@ export component Select inherits Touchable {
         popup.show();
     }
     if root.captioned: Text {
+        accessible-role: none;
         x: 0px;
         y: 0px;
         width: parent.width;
@@ -288,6 +289,7 @@ export component Select inherits Touchable {
         overflow: elide;
     }
     Text {
+        accessible-role: none;
         x: 0px;
         y: root.captioned ? 15px : 0px;
         width: parent.width - 30px;
@@ -377,7 +379,10 @@ export component Select inherits Touchable {
                     background: i == root.current ? Theme.main-key : row.has-hover || i == keys.cursor ? Theme.plate : transparent;
                     accessible-role: list-item;
                     accessible-label: option;
+                    accessible-item-selectable: true;
                     accessible-item-selected: i == root.current;
+                    accessible-item-index: i;
+                    accessible-item-count: root.options.length;
                     row := TouchArea {
                         clicked => {
                             root.pick(i);
@@ -386,6 +391,7 @@ export component Select inherits Touchable {
                     }
 
                     Text {
+                        accessible-role: none;
                         x: 8px;
                         width: parent.width - 16px;
                         height: 100%;
@@ -486,8 +492,11 @@ export component Palette inherits Rectangle {
             label: root.name-of(i);
             tab-stop: i == root.stop;
             aimed: i == root.cursor;
+            accessible-role: radio-button;
             accessible-checkable: true;
             accessible-checked: i == root.current;
+            accessible-item-index: i;
+            accessible-item-count: root.colours.length;
             init => {
                 if root.grab && i == root.stop {
                     self.focus-now();

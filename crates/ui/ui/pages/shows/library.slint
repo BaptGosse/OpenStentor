@@ -19,6 +19,7 @@ component ShowRow inherits Touchable {
     property <length> picture: Ui.compact ? 96px : 144px;
     label: root.entry.name;
     accessible-role: list-item;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-description: root.entry.date;
     height: root.picture * 1443 / 1626 + 20px;

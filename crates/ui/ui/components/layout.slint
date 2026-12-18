@@ -326,6 +326,7 @@ export component ListRow inherits Touchable {
     in property <bool> cursor;
     label: root.text;
     accessible-role: list-item;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-description: root.detail;
     height: Theme.row;
@@ -347,6 +348,7 @@ export component ListRow inherits Touchable {
             }
         }
         Text {
+            accessible-role: none;
             text: root.text;
             color: root.enabled ? Theme.legend : Theme.legend-off;
             font-size: Theme.text-body;
@@ -357,6 +359,7 @@ export component ListRow inherits Touchable {
         }
 
         Text {
+            accessible-role: none;
             text: root.detail;
             color: Theme.legend-soft;
             font-size: Theme.text-small;

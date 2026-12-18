@@ -788,7 +788,6 @@ msgid "This effect has no settings."
 msgstr "[Thíš éfféçt háš ñö šéttíñgš. ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr "[Vöíçé pröçéššíñg ñöñöé ñ]"
 
@@ -1399,16 +1398,20 @@ msgid "Close channel {}"
 msgstr "[Çlöšé çháññél {} ñöñöé]"
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr "[Gáíñ öf çháññél {} ñöñöé]"
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr "[Lévél öf çháññél {} ñöñöé ñ]"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
-msgstr "[Löwér thé gáíñ ñöñöé]"
+msgid "Lower the gain of channel {}"
+msgstr "[Löwér thé gáíñ öf çháññél {} ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
-msgstr "[Ráíšé thé gáíñ ñöñöé]"
+msgid "Raise the gain of channel {}"
+msgstr "[Ráíšé thé gáíñ öf çháññél {} ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "No signal yet"
@@ -1457,12 +1460,16 @@ msgid "Heard at {}, fader at {}"
 msgstr "[Héárd át {}, fádér át {} ñöñöé ñ]"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
-msgstr "[Íñpüt šöürçé ñöñö]"
+msgid "Input source of channel {}"
+msgstr "[Íñpüt šöürçé öf çháññél {} ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
-msgstr "[Pháñtöm pöwér ñöñöé]"
+msgid "Phantom power of channel {}"
+msgstr "[Pháñtöm pöwér öf çháññél {} ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
+msgstr "[Vöíçé pröçéššíñg öf çháññél {} ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "All settings"
@@ -2195,6 +2202,10 @@ msgstr "[Öwñ lévél ñöñöé ñ]"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Only a custom mix can set a source apart"
 msgstr "[Öñlý á çüštöm míx çáñ šét á šöürçé ápárt ñöñöé ñöÿñö ñöé]"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
+msgstr "[Lévél öf thé çéll ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Show all the sources, not only the ones on a fader"

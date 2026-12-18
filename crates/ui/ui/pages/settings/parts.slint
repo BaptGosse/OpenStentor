@@ -227,6 +227,7 @@ export component NavRow inherits Touchable {
     label: root.text;
     tab-stop: false;
     accessible-role: list-item;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     changed cursor => {
         if self.cursor {
@@ -471,6 +472,7 @@ export component HitRow inherits Touchable {
     tab-stop: false;
     accessible-role: list-item;
     accessible-description: root.section;
+    accessible-item-selectable: true;
     accessible-item-selected: root.first;
     changed cursor => {
         if self.cursor {

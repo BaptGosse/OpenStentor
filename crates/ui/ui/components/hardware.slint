@@ -159,6 +159,7 @@ export component Key inherits LitKey {
             width: 9px;
         }
         word := Text {
+            accessible-role: none;
             text: root.text;
             color: root.ink;
             font-size: root.small ? Theme.text-body - 1px : Theme.text-body;
@@ -190,6 +191,7 @@ export component ChannelKey inherits LitKey {
     heart: root.small ? 0.12 : 0.18;
     face: root.shown;
     Text {
+        accessible-role: none;
         text: root.text;
         color: Theme.ink-on(root.shown);
         font-size: root.text-size;

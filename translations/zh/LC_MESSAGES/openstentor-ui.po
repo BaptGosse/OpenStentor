@@ -788,7 +788,6 @@ msgid "This effect has no settings."
 msgstr "这个效果没有设置。"
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr "人声处理"
 
@@ -1399,16 +1398,20 @@ msgid "Close channel {}"
 msgstr "关闭通道 {}"
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr "通道 {} 的增益"
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr "通道 {} 的电平"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
-msgstr "降低增益"
+msgid "Lower the gain of channel {}"
+msgstr "降低通道 {} 的增益"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
-msgstr "提高增益"
+msgid "Raise the gain of channel {}"
+msgstr "提高通道 {} 的增益"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "No signal yet"
@@ -1457,12 +1460,16 @@ msgid "Heard at {}, fader at {}"
 msgstr "听到的是 {}，推子在 {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
-msgstr "输入来源"
+msgid "Input source of channel {}"
+msgstr "通道 {} 的输入源"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
-msgstr "幻象电源"
+msgid "Phantom power of channel {}"
+msgstr "通道 {} 的幻象电源"
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
+msgstr "通道 {} 的人声处理"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "All settings"
@@ -2192,6 +2199,10 @@ msgstr "独立电平"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Only a custom mix can set a source apart"
 msgstr "只有自定义混音才能把某个来源区分出来"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
+msgstr "单元格的电平"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Show all the sources, not only the ones on a fader"
@@ -16780,6 +16791,18 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Lower the gain"
+#~ msgstr "降低增益"
+
+#~ msgid "Raise the gain"
+#~ msgstr "提高增益"
+
+#~ msgid "Input source"
+#~ msgstr "输入来源"
+
+#~ msgid "Phantom power"
+#~ msgstr "幻象电源"
 
 #~ msgid "Level of the sound to record"
 #~ msgstr "要录制的声音的电平"

@@ -18,7 +18,7 @@ export component Switch inherits Touchable {
     callback toggled(bool);
     label: root.text;
     cut-text: root.text != "" && label-word.height + 0.5px < label-word.preferred-height ? root.text : "";
-    accessible-role: checkbox;
+    accessible-role: switch;
     accessible-checkable: true;
     accessible-checked: root.checked;
     height: Theme.control;
@@ -61,6 +61,7 @@ export component Switch inherits Touchable {
         }
 
         label-word := Text {
+            accessible-role: none;
             text: root.text;
             color: !root.enabled ? Theme.legend-off : root.on-black ? Hardware.glass-text : Theme.legend;
             font-size: Theme.text-body;
@@ -106,6 +107,7 @@ export component Checkbox inherits Touchable {
         }
 
         Text {
+            accessible-role: none;
             text: root.text;
             color: root.enabled ? Theme.legend : Theme.legend-off;
             font-size: Theme.text-body;
@@ -132,6 +134,7 @@ component Segment inherits Touchable {
     min-width: min(root.margin * 2 + word.preferred-width, 16px + word.preferred-width);
     label: root.text;
     cut-text: root.text != "" && word.width + 0.5px < word.preferred-width ? root.text : "";
+    accessible-role: radio-button;
     accessible-checkable: true;
     accessible-checked: root.selected;
     horizontal-stretch: 1;
@@ -148,6 +151,7 @@ component Segment inherits Touchable {
     HorizontalLayout {
         alignment: center;
         word := Text {
+            accessible-role: none;
             text: root.text;
             color: !root.enabled ? Theme.legend-off : root.selected ? Theme.on-chosen : root.hovered ? Theme.legend : Theme.legend-soft;
             font-size: root.font-size;
@@ -232,6 +236,8 @@ export component Segmented inherits Rectangle {
                 selected: i == root.current;
                 enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
                 tip: i < root.item-tips.length ? root.item-tips[i] : "";
+                accessible-item-index: i;
+                accessible-item-count: root.options.length;
                 tab-stop: i == root.stop || !root.usable(root.stop);
                 aimed: i == root.cursor;
                 focused-in => {
@@ -264,12 +270,16 @@ export component Tabs inherits Rectangle {
         for option[i] in root.options: tab := Touchable {
             label: option;
             accessible-role: AccessibleRole.tab;
+            accessible-item-selectable: true;
             accessible-item-selected: i == root.current;
+            accessible-item-index: i;
+            accessible-item-count: root.options.length;
             clicked => {
                 root.selected(i);
             }
             HorizontalLayout {
                 Text {
+                    accessible-role: none;
                     text: option;
                     color: i == root.current || tab.hovered ? Theme.legend : Theme.legend-soft;
                     font-size: Theme.text-body;

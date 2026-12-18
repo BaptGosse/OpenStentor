@@ -788,7 +788,6 @@ msgid "This effect has no settings."
 msgstr "У этого эффекта нет настроек."
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr "Обработка голоса"
 
@@ -1399,16 +1398,20 @@ msgid "Close channel {}"
 msgstr "Закрыть канал {}"
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr "Гейн канала {}"
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr "Уровень канала {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
-msgstr "Уменьшить гейн"
+msgid "Lower the gain of channel {}"
+msgstr "Уменьшить гейн канала {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
-msgstr "Увеличить гейн"
+msgid "Raise the gain of channel {}"
+msgstr "Увеличить гейн канала {}"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "No signal yet"
@@ -1457,12 +1460,16 @@ msgid "Heard at {}, fader at {}"
 msgstr "Слышно на {}, фейдер на {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
-msgstr "Источник входа"
+msgid "Input source of channel {}"
+msgstr "Источник входа канала {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
-msgstr "Фантомное питание"
+msgid "Phantom power of channel {}"
+msgstr "Фантомное питание канала {}"
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
+msgstr "Обработка голоса канала {}"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "All settings"
@@ -2198,6 +2205,10 @@ msgstr "Свой уровень"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Only a custom mix can set a source apart"
 msgstr "Выделить источник можно только в своём миксе"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
+msgstr "Уровень ячейки"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Show all the sources, not only the ones on a fader"
@@ -16898,6 +16909,18 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Lower the gain"
+#~ msgstr "Уменьшить гейн"
+
+#~ msgid "Raise the gain"
+#~ msgstr "Увеличить гейн"
+
+#~ msgid "Input source"
+#~ msgstr "Источник входа"
+
+#~ msgid "Phantom power"
+#~ msgstr "Фантомное питание"
 
 #~ msgid "Level of the sound to record"
 #~ msgstr "Уровень записываемого звука"

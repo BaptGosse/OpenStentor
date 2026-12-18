@@ -260,6 +260,7 @@ export component SourcePicker inherits Touchable {
                     accessible-role: list-item;
                     accessible-label: name;
                     accessible-description: i < root.details.length ? root.details[i] : "";
+                    accessible-item-selectable: true;
                     accessible-item-selected: i == root.current;
                     hit := TouchArea {
                         clicked => {

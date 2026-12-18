@@ -576,6 +576,7 @@ export component Slider inherits HorizontalLayout {
         padding-top: 2px;
         alignment: start;
         Reading {
+            label: root.label;
             width: root.reading-width;
             editable: root.typed || root.text-entry;
             text-entry: root.text-entry;
@@ -701,6 +702,7 @@ export component Knob inherits VerticalLayout {
         height: 5px;
     }
     if root.show-text: Text {
+        accessible-role: none;
         text: root.label;
         color: root.enabled ? Theme.legend : Theme.legend-off;
         font-size: Theme.text-strong;
@@ -710,6 +712,7 @@ export component Knob inherits VerticalLayout {
     if root.show-text: HorizontalLayout {
         alignment: center;
         Reading {
+            label: root.label;
             alignment: center;
             height: 26px;
             min-width: max(76px, root.size);

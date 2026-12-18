@@ -787,7 +787,6 @@ msgid "This effect has no settings."
 msgstr ""
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr ""
 
@@ -1398,15 +1397,19 @@ msgid "Close channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr ""
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
+msgid "Lower the gain of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
+msgid "Raise the gain of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
@@ -1456,11 +1459,15 @@ msgid "Heard at {}, fader at {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
+msgid "Input source of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
+msgid "Phantom power of channel {}"
+msgstr ""
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
@@ -2193,6 +2200,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Only a custom mix can set a source apart"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/matrix.slint

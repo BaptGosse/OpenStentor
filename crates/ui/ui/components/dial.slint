@@ -181,6 +181,7 @@ export component GainDial inherits Control {
     }
 
     Reading {
+        label: root.label;
         x: 150 * root.s;
         y: 241 * root.s;
         width: 300 * root.s;
@@ -203,6 +204,7 @@ export component GainDial inherits Control {
     }
 
     Text {
+        accessible-role: none;
         x: 200 * root.s;
         y: 361 * root.s;
         width: 200 * root.s;

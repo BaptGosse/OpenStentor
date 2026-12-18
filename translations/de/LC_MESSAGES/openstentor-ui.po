@@ -788,7 +788,6 @@ msgid "This effect has no settings."
 msgstr "Dieser Effekt hat keine Einstellungen."
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr "Stimmbearbeitung"
 
@@ -1399,16 +1398,20 @@ msgid "Close channel {}"
 msgstr "Kanal {} schließen"
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr "Gain von Kanal {}"
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr "Pegel von Kanal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
-msgstr "Gain senken"
+msgid "Lower the gain of channel {}"
+msgstr "Gain von Kanal {} senken"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
-msgstr "Gain anheben"
+msgid "Raise the gain of channel {}"
+msgstr "Gain von Kanal {} anheben"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "No signal yet"
@@ -1457,12 +1460,16 @@ msgid "Heard at {}, fader at {}"
 msgstr "Zu hören bei {}, Fader bei {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
-msgstr "Eingangsquelle"
+msgid "Input source of channel {}"
+msgstr "Eingangsquelle von Kanal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
-msgstr "Phantomspeisung"
+msgid "Phantom power of channel {}"
+msgstr "Phantomspeisung von Kanal {}"
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
+msgstr "Stimmbearbeitung von Kanal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "All settings"
@@ -2195,6 +2202,10 @@ msgstr "Eigener Pegel"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Only a custom mix can set a source apart"
 msgstr "Nur ein eigener Mix kann eine Quelle absetzen"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
+msgstr "Pegel der Zelle"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Show all the sources, not only the ones on a fader"
@@ -16839,6 +16850,18 @@ msgstr "Dez"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Lower the gain"
+#~ msgstr "Gain senken"
+
+#~ msgid "Raise the gain"
+#~ msgstr "Gain anheben"
+
+#~ msgid "Input source"
+#~ msgstr "Eingangsquelle"
+
+#~ msgid "Phantom power"
+#~ msgstr "Phantomspeisung"
 
 #~ msgid "Level of the sound to record"
 #~ msgstr "Pegel des aufzunehmenden Sounds"

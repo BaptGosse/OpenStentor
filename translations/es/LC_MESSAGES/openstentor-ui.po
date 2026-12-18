@@ -788,7 +788,6 @@ msgid "This effect has no settings."
 msgstr "Este efecto no tiene ajustes."
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr "Procesamiento de voz"
 
@@ -1399,16 +1398,20 @@ msgid "Close channel {}"
 msgstr "Cerrar el canal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr "Ganancia del canal {}"
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr "Nivel del canal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
-msgstr "Bajar la ganancia"
+msgid "Lower the gain of channel {}"
+msgstr "Bajar la ganancia del canal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
-msgstr "Subir la ganancia"
+msgid "Raise the gain of channel {}"
+msgstr "Subir la ganancia del canal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "No signal yet"
@@ -1457,12 +1460,16 @@ msgid "Heard at {}, fader at {}"
 msgstr "Se oye a {}, fader en {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
-msgstr "Fuente de entrada"
+msgid "Input source of channel {}"
+msgstr "Fuente de entrada del canal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
-msgstr "Alimentación phantom"
+msgid "Phantom power of channel {}"
+msgstr "Alimentación phantom del canal {}"
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
+msgstr "Procesamiento de voz del canal {}"
 
 #: crates/ui/ui/pages/console/detail.slint
 msgid "All settings"
@@ -2195,6 +2202,10 @@ msgstr "Nivel propio"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Only a custom mix can set a source apart"
 msgstr "Solo una mezcla personalizada puede apartar una fuente"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
+msgstr "Nivel de la celda"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Show all the sources, not only the ones on a fader"
@@ -16839,6 +16850,18 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Lower the gain"
+#~ msgstr "Bajar la ganancia"
+
+#~ msgid "Raise the gain"
+#~ msgstr "Subir la ganancia"
+
+#~ msgid "Input source"
+#~ msgstr "Fuente de entrada"
+
+#~ msgid "Phantom power"
+#~ msgstr "Alimentación phantom"
 
 #~ msgid "Level of the sound to record"
 #~ msgstr "Nivel del sonido que se graba"

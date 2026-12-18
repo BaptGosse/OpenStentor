@@ -123,6 +123,7 @@ export component ContextMenu inherits Rectangle {
                                 }
                             }
                             Text {
+                                accessible-role: none;
                                 text: entry.text;
                                 color: !entry.enabled ? Theme.legend-off : entry.danger ? Theme.red-text : Theme.legend;
                                 font-size: Theme.text-body;
