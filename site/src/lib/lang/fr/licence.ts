@@ -3,13 +3,13 @@ import type { LicenceCopy } from '../types.ts';
 
 export const LICENCE: LicenceCopy = {
 	title: 'Licence et droits réservés',
-	description: `Ce que la licence publique Mozilla 2.0 vous permet de faire du code de ${NAME}, ce qu’elle demande en retour et ce qui reste réservé, avec des exemples.`,
+	description: `Ce que la licence publique Mozilla 2.0 vous permet de faire du code d’${NAME}, ce qu’elle demande en retour et ce qui reste réservé, avec des exemples.`,
 	heading: 'La licence, en clair',
-	lead: `Le code de ${NAME} est un logiciel libre sous licence publique Mozilla 2.0. Son nom et ses signes ne sont pas sous cette licence. Voici ce que chacun permet, avec des exemples.`,
+	lead: `Le code d’${NAME} est un logiciel libre sous licence publique Mozilla 2.0. Son nom et ses signes ne sont pas sous cette licence. Voici ce que chacun permet, avec des exemples.`,
 	advice: 'Cette page n’est pas un conseil juridique : seuls les textes indiqués en bas de page font foi.',
 	mpl: {
 		title: 'Le code : licence publique Mozilla 2.0',
-		text: `Elle couvre le code source de ${NAME}. Sa règle s’applique fichier par fichier : les fichiers du projet restent libres, et ce que vous écrivez vous-même reste à vous.`,
+		text: `Elle couvre le code source d’${NAME}. Sa règle s’applique fichier par fichier : les fichiers du projet restent libres, et ce que vous écrivez vous-même reste à vous.`,
 		may: {
 			title: 'Vous pouvez',
 			items: [
