@@ -34,12 +34,14 @@ use crate::prefs::Preferences;
 use crate::window::{self, At, Component};
 use crate::worker::Command;
 
+mod obs_page;
 mod pad_link;
 mod updates;
 use crate::{
     AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
     UnderTest, paths, portable, theme, zoom,
 };
+pub use obs_page::wire as wire_obs;
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 
 /// Longest wait for a pad press while the editor learns a trigger.
@@ -966,8 +968,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
             notify(ui, ToastKind::Error, tr!("The password could not be saved: {error}", error = e))
         }),
         Ok(()) => {
-            let address = s.prefs.borrow().obs_address.clone();
-            obs::global().configure(&address);
+            s.reconfigure();
             s.with_ui(|ui| {
                 ui.global::<PrefsPage>().set_obs_password_set(obs::password_path().is_file());
             });

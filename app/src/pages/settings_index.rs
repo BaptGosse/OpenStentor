@@ -21,6 +21,7 @@ pub enum Section {
     Shortcuts,
     Remote,
     Midi,
+    Obs,
     Protection,
     UnderTest,
     Diagnostics,
@@ -28,7 +29,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 19] = [
+    pub const ALL: [Section; 20] = [
         Section::Screen,
         Section::Behaviour,
         Section::Storage,
@@ -44,6 +45,7 @@ impl Section {
         Section::Shortcuts,
         Section::Remote,
         Section::Midi,
+        Section::Obs,
         Section::Protection,
         Section::UnderTest,
         Section::Diagnostics,
@@ -68,6 +70,7 @@ impl Section {
             Section::Shortcuts => tr_noop!("Keyboard shortcuts"),
             Section::Remote => tr_noop!("Remote control"),
             Section::Midi => tr_noop!("MIDI bindings"),
+            Section::Obs => tr_noop!("OBS"),
             Section::Protection => tr_noop!("Freeze protection"),
             Section::UnderTest => tr_noop!("Under test"),
             Section::Diagnostics => tr_noop!("Diagnostics"),
@@ -324,12 +327,32 @@ pub const ENTRIES: &[Entry] = &[
     entry("origins", tr_noop!("Allowed origins"), tr_noop!("web page cors browser"), Section::Remote),
     entry("token", tr_noop!("Access token"), tr_noop!("secret password copy regenerate"), Section::Remote),
     entry(
+        "obs-control",
+        tr_noop!("Control OBS"),
+        tr_noop!("obs scene switcher video stream deck studio take tally"),
+        Section::Obs,
+    ),
+    entry(
         "obs-address",
         tr_noop!("OBS address"),
         tr_noop!("obs websocket scene pad studio host port"),
-        Section::Remote,
+        Section::Obs,
     ),
-    entry("obs-password", tr_noop!("OBS password"), tr_noop!("obs websocket scene secret"), Section::Remote),
+    entry("obs-password", tr_noop!("OBS password"), tr_noop!("obs websocket scene secret"), Section::Obs),
+    entry(
+        "obs-bank",
+        tr_noop!("Bank of the switcher"),
+        tr_noop!("obs scene pads switcher video"),
+        Section::Obs,
+    ),
+    entry("obs-take", tr_noop!("Take pad"), tr_noop!("obs studio mode preview transition"), Section::Obs),
+    entry("obs-transition", tr_noop!("Transition"), tr_noop!("obs cut fade duration"), Section::Obs),
+    entry(
+        "obs-tally",
+        tr_noop!("Light the pads as the scene on air"),
+        tr_noop!("obs tally colour pad red on air"),
+        Section::Obs,
+    ),
     entry(
         "remote",
         tr_noop!("Remote control from a phone or tablet"),

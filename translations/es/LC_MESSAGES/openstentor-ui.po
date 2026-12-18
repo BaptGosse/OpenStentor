@@ -79,8 +79,8 @@ msgid "A show is being restored. You can still mute channels; everything else wa
 msgstr "Se está restaurando un show. Aún puedes silenciar canales; todo lo demás espera."
 
 #: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/library.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Show"
 msgstr "Mostrar"
@@ -1140,6 +1140,7 @@ msgid "A preset sends each kind of application to its own channel. You see the r
 msgstr "Un preset envía cada tipo de aplicación a su propio canal. Ves el resultado antes de que se mueva nada."
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/settings/obs.slint
 msgid "Preview"
 msgstr "Vista previa"
 
@@ -1484,6 +1485,7 @@ msgstr "Abrir el canal {}"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "Unmute"
 msgstr "Quitar mute"
 
@@ -2967,8 +2969,29 @@ msgid "Scenes of OBS"
 msgstr "Escenas de OBS"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control."
-msgstr "OBS debe estar abierto, con su servidor WebSocket activado. La dirección y la contraseña están en Ajustes, Control remoto."
+msgid "Source name"
+msgstr "Nombre de la fuente"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Audio source name"
+msgstr "Nombre de la fuente de audio"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The name, as OBS shows it"
+msgstr "El nombre, como lo muestra OBS"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "What it does"
+msgstr "Qué hace"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Hide"
+msgstr "Ocultar"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
+msgstr "OBS debe estar abierto, con su servidor WebSocket activado. La dirección y la contraseña están en Ajustes, OBS."
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
@@ -3353,8 +3376,8 @@ msgid "to be confirmed"
 msgstr "por confirmar"
 
 #: crates/ui/ui/pages/pads/options.slint
+#: crates/ui/ui/pages/settings/obs.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/channels/render.rs
 #, rust-format
 msgid "On"
 msgstr "Activado"
@@ -4124,6 +4147,7 @@ msgid "Every sound of this bank as the console holds it."
 msgstr "Todos los sonidos de este banco tal como los tiene la consola."
 
 #: crates/ui/ui/pages/pads.slint
+#: crates/ui/ui/pages/settings/obs.slint
 msgid "Cut"
 msgstr "Cortado"
 
@@ -5088,6 +5112,134 @@ msgstr "OpenStentor nunca actualiza, restablece ni formatea la consola. Actualí
 msgid "Open RØDE Central"
 msgstr "Abrir RØDE Central"
 
+#: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS"
+msgstr "OBS"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/pad_actions.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Control OBS"
+msgstr "Controlar OBS"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
+msgstr "Los pads cambian las escenas de OBS y OpenStentor sigue lo que hace OBS. En OBS: Herramientas, Ajustes del servidor WebSocket."
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Connection"
+msgstr "Conexión"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS address"
+msgstr "Dirección de OBS"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr "El servidor WebSocket de OBS. En OBS: Herramientas, Ajustes del servidor WebSocket."
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr "Contraseña de OBS"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr "Guardada en un archivo que solo usted puede leer. Déjela vacía si el servidor de OBS no tiene contraseña."
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "A password is saved"
+msgstr "Hay una contraseña guardada"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "No password"
+msgstr "Sin contraseña"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Forget it"
+msgstr "Olvidarla"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bank of the switcher"
+msgstr "Banco del mezclador"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
+msgstr "Los pads de este banco cambian las escenas de OBS. El pad en el aire se ilumina; en modo estudio, el de la vista previa es verde."
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "On air"
+msgstr "En el aire"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Off air"
+msgstr "Fuera del aire"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Takes the preview on air"
+msgstr "Pasa la vista previa al aire"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Test"
+msgstr "Probar"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Take pad"
+msgstr "Pad Take"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
+msgstr "En modo estudio, un pad pone una escena en la vista previa y este pad pasa la vista previa al aire."
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Transition"
+msgstr "Transición"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr "Fundido"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Duration of the fade"
+msgstr "Duración del fundido"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Set up the pads"
+msgstr "Configurar los pads"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Make the empty pads trigger pads"
+msgstr "Convertir los pads vacíos en pads de disparo"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr "Iluminar los pads según la escena en el aire"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr "El pad en el aire se vuelve rojo y el de la vista previa verde. Los colores vuelven al desactivar esto o al salir."
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
+msgstr "El volumen de este fader virtual mueve el volumen de la fuente de OBS. Nunca se mueve un fader de la consola."
+
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
@@ -5424,38 +5576,6 @@ msgstr "host:puerto, vacío para responder a quien envía"
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "OBS address"
-msgstr "Dirección de OBS"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "The WebSocket server of OBS, used by the pads that control OBS. In OBS: Tools, WebSocket Server Settings."
-msgstr "El servidor WebSocket de OBS, que usan los pads que controlan OBS. En OBS: Herramientas, Ajustes del servidor WebSocket."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS password"
-msgstr "Contraseña de OBS"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
-msgstr "Guardada en un archivo que solo usted puede leer. Déjela vacía si el servidor de OBS no tiene contraseña."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A password is saved"
-msgstr "Hay una contraseña guardada"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "No password"
-msgstr "Sin contraseña"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Forget it"
-msgstr "Olvidarla"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "Access token"
 msgstr "Token de acceso"
 
@@ -5468,10 +5588,6 @@ msgstr "El socket y la línea de comandos no necesitan token: solo responden a p
 #, rust-format
 msgid "Hidden"
 msgstr "Oculto"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Hide"
-msgstr "Ocultar"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Token copied"
@@ -6685,18 +6801,33 @@ msgstr "OBS no responde en {address}. En OBS, Herramientas, Ajustes del servidor
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS asks for a password. Enter it in Settings, Remote control, OBS."
-msgstr "OBS pide una contraseña. Introdúzcala en Ajustes, Control remoto, OBS."
+msgid "OBS asks for a password. Enter it in Settings, OBS."
+msgstr "OBS pide una contraseña. Introdúzcala en Ajustes, OBS."
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS refused the password. Check it in Settings, Remote control, OBS."
-msgstr "OBS rechazó la contraseña. Compruébela en Ajustes, Control remoto, OBS."
+msgid "OBS refused the password. Check it in Settings, OBS."
+msgstr "OBS rechazó la contraseña. Compruébela en Ajustes, OBS."
 
 #: app/src/api/obs.rs
 #, rust-format
 msgid "OBS has no scene called “{scene}”."
 msgstr "OBS no tiene ninguna escena llamada «{scene}»."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS has no source called “{name}” there."
+msgstr "OBS no tiene allí una fuente llamada «{name}»."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "Studio mode is off in OBS. Turn it on to use the Take pad."
+msgstr "El modo estudio está desactivado en OBS. Actívelo para usar el pad Take."
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "The replay buffer is off in OBS. Turn it on in OBS, Settings, Output, Replay Buffer, then start it."
+msgstr "El búfer de repetición está desactivado en OBS. Actívalo en OBS, Ajustes, Salida, Búfer de repetición, y luego inícialo."
 
 #: app/src/api/obs.rs
 #, rust-format
@@ -6712,6 +6843,21 @@ msgstr "OBS rechazó la petición: {why}"
 #, rust-format
 msgid "The connection to OBS was lost."
 msgstr "Se perdió la conexión con OBS."
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Control OBS is off."
+msgstr "El control de OBS está desactivado."
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Connecting to OBS…"
+msgstr "Conectando con OBS…"
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Connected to OBS."
+msgstr "Conectado con OBS."
 
 #: app/src/api/remote.rs
 #, rust-format
@@ -7855,8 +8001,8 @@ msgid "Bank {bank} pad {pad}"
 msgstr "Banco {bank}, pad {pad}"
 
 #: app/src/pad_save.rs
+#: app/src/pages/app_settings/obs_page.rs
 #: app/src/pages/mixes.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pad {number}"
 msgstr "Pad {number}"
@@ -7890,6 +8036,67 @@ msgstr "su inicio y su final están en el mismo punto, así que no quedaría nad
 #, rust-format
 msgid "there are too many files named {stem} in {file}"
 msgstr "hay demasiados archivos llamados {stem} en {file}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
+msgstr "Algunos pads de este banco reproducen un sonido o hacen otra cosa. Un pad debe ser un pad de disparo MIDI para cambiar de escena: cambie su tipo en Pads. Aquí no se modifica ningún pad con contenido."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Some pads are empty. A pad must be a MIDI trigger pad to switch a scene: the second key makes the empty ones trigger pads and leaves every other pad alone."
+msgstr "Algunos pads están vacíos. Un pad debe ser un pad de disparo MIDI para cambiar de escena: la segunda tecla convierte los vacíos en pads de disparo y no toca ningún otro pad."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "These pads send a MIDI message that OpenStentor answers. “Set up the pads” links each one to its scene. It turns on the MIDI bindings of Settings."
+msgstr "Estos pads envían un mensaje MIDI al que OpenStentor responde. «Configurar los pads» vincula cada uno con su escena. Activa las asignaciones MIDI de los ajustes."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "No scene"
+msgstr "Ninguna escena"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "No take pad"
+msgstr "Ningún pad Take"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Nothing"
+msgstr "Nada"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Virtual fader {number}"
+msgstr "Fader virtual {number}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank {number}"
+msgstr "Banco {number}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads set up: {count}."
+msgstr "Pads configurados: {count}."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads {numbers} already do something else and were left as they are."
+msgstr "Los pads {numbers} ya hacen otra cosa y se dejaron como estaban."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The pads that are not MIDI trigger pads were skipped."
+msgstr "Los pads que no son pads de disparo MIDI se omitieron."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
+msgstr "Pads convertidos en pads de disparo MIDI: {count}. Ahora pulse «Configurar los pads»."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -9873,6 +10080,41 @@ msgstr "Iniciar o detener la emisión en OBS"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Pad of the OBS scene switcher"
+msgstr "Pad del selector de escenas de OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take the preview on air in OBS"
+msgstr "Pasar la vista previa al aire en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide a source in OBS"
+msgstr "Mostrar u ocultar una fuente en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute a source in OBS"
+msgstr "Silenciar o activar el sonido de una fuente en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Save the replay buffer of OBS"
+msgstr "Guardar el búfer de repetición de OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take a screenshot in OBS"
+msgstr "Hacer una captura de pantalla en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop the virtual camera of OBS"
+msgstr "Iniciar o detener la cámara virtual de OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Custom command"
 msgstr "Comando personalizado"
 
@@ -9977,6 +10219,41 @@ msgstr "Pulsar {keys}"
 #, rust-format
 msgid "Switch OBS to {scene}"
 msgstr "Pasar OBS a {scene}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "OBS switcher: {scene}"
+msgstr "Selector de OBS: {scene}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show {source} in OBS"
+msgstr "Mostrar {source} en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Hide {source} in OBS"
+msgstr "Ocultar {source} en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide {source} in OBS"
+msgstr "Mostrar u ocultar {source} en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute {source} in OBS"
+msgstr "Silenciar {source} en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute {source} in OBS"
+msgstr "Activar el sonido de {source} en OBS"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute {source} in OBS"
+msgstr "Silenciar o activar el sonido de {source} en OBS"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -10469,11 +10746,6 @@ msgstr "Cambiar modo USB"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Nothing"
-msgstr "Nada"
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
 msgid "Run a command"
 msgstr "Ejecutar un comando"
 
@@ -10481,11 +10753,6 @@ msgstr "Ejecutar un comando"
 #, rust-format
 msgid "Do an action of OpenStentor"
 msgstr "Hacer una acción de OpenStentor"
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
-msgid "Control OBS"
-msgstr "Controlar OBS"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -10501,6 +10768,11 @@ msgstr "Pulsa las teclas que quieras usar."
 #, rust-format
 msgid "{keys} is not a keyboard shortcut"
 msgstr "{keys} no es un atajo de teclado"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS source"
+msgstr "Introduzca el nombre de la fuente de OBS"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -10902,11 +11174,6 @@ msgstr "Censor"
 #, rust-format
 msgid "Trash talk"
 msgstr "Trash talk"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade"
-msgstr "Fundido"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -12879,6 +13146,11 @@ msgstr "secreto contraseña copiar regenerar"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs scene switcher video stream deck studio take tally"
+msgstr "obs escena selector vídeo stream deck estudio take tally aire"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "obs websocket scene pad studio host port"
 msgstr "obs websocket escena pad estudio host puerto"
 
@@ -12886,6 +13158,26 @@ msgstr "obs websocket escena pad estudio host puerto"
 #, rust-format
 msgid "obs websocket scene secret"
 msgstr "obs websocket escena secreto"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs scene pads switcher video"
+msgstr "obs escena pads selector vídeo banco"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs studio mode preview transition"
+msgstr "obs modo estudio vista previa transición take"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs cut fade duration"
+msgstr "obs corte fundido duración transición"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs tally colour pad red on air"
+msgstr "obs tally color pad rojo aire"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -17228,6 +17520,20 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control."
+#~ msgstr "OBS debe estar abierto, con su servidor WebSocket activado. La dirección y la contraseña están en Ajustes, Control remoto."
+
+#~ msgid "The WebSocket server of OBS, used by the pads that control OBS. In OBS: Tools, WebSocket Server Settings."
+#~ msgstr "El servidor WebSocket de OBS, que usan los pads que controlan OBS. En OBS: Herramientas, Ajustes del servidor WebSocket."
+
+#, rust-format
+#~ msgid "OBS asks for a password. Enter it in Settings, Remote control, OBS."
+#~ msgstr "OBS pide una contraseña. Introdúzcala en Ajustes, Control remoto, OBS."
+
+#, rust-format
+#~ msgid "OBS refused the password. Check it in Settings, Remote control, OBS."
+#~ msgstr "OBS rechazó la contraseña. Compruébela en Ajustes, Control remoto, OBS."
 
 #, rust-format
 #~ msgid "it was saved on another model of console, so nothing of it is restored"

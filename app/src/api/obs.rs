@@ -2,21 +2,25 @@
 //! and later), so that a pad can switch the scene or start and stop the recording or the stream.
 //!
 //! The client is small on purpose: the handshake of the WebSocket, text frames, and the few
-//! messages of the protocol that are needed (`Hello`, `Identify`, `Identified`, requests and their
-//! answers). It connects when an action runs, with a short timeout, and keeps the connection for
-//! the next presses. The password is kept in a file readable by the user only, like the access
-//! token, and is never written to a log or to an error.
+//! messages of the protocol that are needed (`Hello`, `Identify`, `Identified`, requests, their
+//! answers and events). It connects when an action runs, with a short timeout, and keeps the
+//! connection for the next presses. A second connection, the [`Feed`], stays open while the person
+//! controls OBS and keeps a small [`State`] up to date from the events of OBS. The password is kept
+//! in a file readable by the user only, like the access token, and is never written to a log or to
+//! an error.
 
 use std::io::{self, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use openstentor_i18n::tr;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -40,13 +44,222 @@ const CLOSE_AUTHENTICATION_FAILED: u16 = 4009;
 const CODE_NOT_FOUND: u64 = 600;
 /// Characters of the comment of OBS kept for the message shown to the person.
 const MAX_COMMENT: usize = 200;
+const CODE_STUDIO_OFF: u64 = 506;
+/// `InvalidResourceState`: for the replay buffer, that it is not turned on in OBS.
+const CODE_BAD_STATE: u64 = 604;
+/// Event categories the feed listens to: General (1), Scenes (4), Inputs (8), Outputs (64) and Ui (1024).
+pub const SUBSCRIPTIONS: u64 = 1 | (1 << 2) | (1 << 3) | (1 << 6) | (1 << 10);
+/// The silence after which the feed asks OBS something, to know whether it is still there.
+const FEED_IDLE: Duration = Duration::from_secs(20);
+const FEED_BACKOFF_FIRST: Duration = Duration::from_secs(1);
+const FEED_BACKOFF_LAST: Duration = Duration::from_secs(15);
+const MAX_INPUTS: usize = 64;
+const MAX_EVENTS: usize = 256;
+/// The range of `SetInputVolume` in decibels.
+pub const VOLUME_MIN_DB: f64 = -100.0;
+pub const VOLUME_MAX_DB: f64 = 26.0;
+
+/// What a binding does to something that is on or off.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Toggle {
+    On,
+    Off,
+    #[default]
+    Flip,
+}
+
+/// How a scene change is made: a cut, or a fade of `duration_ms`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Transition {
+    pub fade: bool,
+    pub duration_ms: u32,
+}
+
+impl Default for Transition {
+    fn default() -> Self {
+        Transition { fade: false, duration_ms: 300 }
+    }
+}
 
 /// What a pad asks OBS to do.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Do {
+    /// Puts the scene on air, whatever the mode.
     Scene(String),
     ToggleRecording,
     ToggleStreaming,
+    /// A pad of the switcher: on air in the normal mode, in preview in studio mode.
+    Switch(String),
+    /// Takes the preview on air with the transition chosen.
+    Take,
+    Source {
+        scene: String,
+        source: String,
+        show: Toggle,
+    },
+    Mute {
+        input: String,
+        mute: Toggle,
+    },
+    SaveReplay,
+    Screenshot,
+    VirtualCam,
+    Volume {
+        input: String,
+        db: f64,
+    },
+}
+
+/// Where a connection to OBS stands, for the person.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Link {
+    #[default]
+    Off,
+    Connecting,
+    Connected,
+    Down(Failure),
+}
+
+/// An input of OBS with what is known of its audio.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Input {
+    pub name: String,
+    pub muted: bool,
+    pub volume_db: Option<f64>,
+}
+
+/// What OBS is doing, kept up to date from its events.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct State {
+    pub link: Link,
+    /// The scenes in the order OBS shows them to the person.
+    pub scenes: Vec<String>,
+    pub program: Option<String>,
+    pub preview: Option<String>,
+    pub studio: bool,
+    pub recording: bool,
+    pub streaming: bool,
+    pub inputs: Vec<Input>,
+}
+
+fn text_of<'a>(data: &'a Value, key: &str) -> Option<&'a str> {
+    data.get(key).and_then(Value::as_str)
+}
+
+impl State {
+    fn input_mut(&mut self, name: &str) -> Option<&mut Input> {
+        self.inputs.iter_mut().find(|i| i.name == name)
+    }
+
+    /// Takes an event of OBS into account; true when something changed.
+    pub fn apply_event(&mut self, kind: &str, data: &Value) -> bool {
+        let before = self.clone();
+        match kind {
+            "CurrentProgramSceneChanged" => self.program = text_of(data, "sceneName").map(str::to_string),
+            "CurrentPreviewSceneChanged" => self.preview = text_of(data, "sceneName").map(str::to_string),
+            "StudioModeStateChanged" => {
+                self.studio = data.get("studioModeEnabled").and_then(Value::as_bool).unwrap_or(false);
+                if !self.studio {
+                    self.preview = None;
+                }
+            }
+            "SceneListChanged" => self.scenes = scene_names(data),
+            "InputMuteStateChanged" => {
+                let muted = data.get("inputMuted").and_then(Value::as_bool).unwrap_or(false);
+                if let Some(input) = text_of(data, "inputName").and_then(|n| self.input_mut(n)) {
+                    input.muted = muted;
+                }
+            }
+            "InputVolumeChanged" => {
+                let db = data.get("inputVolumeDb").and_then(Value::as_f64);
+                if let Some(input) = text_of(data, "inputName").and_then(|n| self.input_mut(n)) {
+                    input.volume_db = db;
+                }
+            }
+            "InputCreated" => {
+                if let Some(name) = text_of(data, "inputName")
+                    && self.input_mut(name).is_none()
+                    && self.inputs.len() < MAX_INPUTS
+                {
+                    self.inputs.push(Input { name: name.to_string(), muted: false, volume_db: None });
+                }
+            }
+            "InputRemoved" => {
+                if let Some(name) = text_of(data, "inputName") {
+                    self.inputs.retain(|i| i.name != name);
+                }
+            }
+            "InputNameChanged" => {
+                if let (Some(old), Some(new)) = (text_of(data, "oldInputName"), text_of(data, "inputName"))
+                    && let Some(input) = self.input_mut(old)
+                {
+                    input.name = new.to_string();
+                }
+            }
+            "RecordStateChanged" => {
+                self.recording = data.get("outputActive").and_then(Value::as_bool).unwrap_or(false)
+            }
+            "StreamStateChanged" => {
+                self.streaming = data.get("outputActive").and_then(Value::as_bool).unwrap_or(false)
+            }
+            _ => {}
+        }
+        *self != before
+    }
+
+    /// The scene list with the scene on air and the one in preview, from `GetSceneList`.
+    pub fn apply_scene_list(&mut self, data: &Value) {
+        self.scenes = scene_names(data);
+        self.program = text_of(data, "currentProgramSceneName").map(str::to_string);
+        self.preview = text_of(data, "currentPreviewSceneName").map(str::to_string);
+    }
+}
+
+/// The names of the inputs of a `GetInputList` answer.
+pub fn input_names(data: &Value) -> Vec<String> {
+    let Some(list) = data.get("inputs").and_then(Value::as_array) else { return Vec::new() };
+    list.iter().filter_map(|i| text_of(i, "inputName")).map(str::to_string).take(MAX_INPUTS).collect()
+}
+
+/// The name of the cut or of the fade among the transitions of `GetSceneTransitionList`, by their
+/// kind, since the names follow the language of OBS.
+pub fn transition_name(list: &Value, fade: bool) -> Option<String> {
+    let (kind, fallback) = if fade { ("fade_transition", "Fade") } else { ("cut_transition", "Cut") };
+    let all = list.get("transitions")?.as_array()?;
+    let named = |wanted: &dyn Fn(&Value) -> bool| {
+        all.iter().find(|t| wanted(t)).and_then(|t| text_of(t, "transitionName")).map(str::to_string)
+    };
+    named(&|t| text_of(t, "transitionKind") == Some(kind))
+        .or_else(|| named(&|t| text_of(t, "transitionName") == Some(fallback)))
+}
+
+/// What a pad of the switcher does: the scene goes on air, or in preview in studio mode.
+pub fn switch_request(studio: bool, scene: &str) -> (&'static str, Option<Value>) {
+    let kind = if studio { "SetCurrentPreviewScene" } else { "SetCurrentProgramScene" };
+    (kind, Some(json!({ "sceneName": scene })))
+}
+
+/// A volume in decibels as OBS takes it: nothing below its floor, nothing above its ceiling.
+pub fn volume_for_obs(db: f64) -> f64 {
+    if db.is_nan() { VOLUME_MIN_DB } else { db.clamp(VOLUME_MIN_DB, VOLUME_MAX_DB) }
+}
+
+/// The folder where the screenshots go: the pictures of the person, or their home folder.
+pub fn pictures_dir() -> PathBuf {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from);
+    std::env::var_os("XDG_PICTURES_DIR")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| home.clone().map(|h| h.join("Pictures")).filter(|p| p.is_dir()))
+        .or(home)
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+/// The file of a screenshot taken at `stamp` (`2026-12-18 21.04.05`).
+pub fn screenshot_file(dir: &std::path::Path, stamp: &str) -> PathBuf {
+    dir.join(format!("OBS {stamp}.png"))
 }
 
 /// Why OBS could not be asked, in words the person reads.
@@ -56,6 +269,11 @@ pub enum Failure {
     PasswordNeeded,
     WrongPassword,
     SceneMissing(String),
+    SourceMissing(String),
+    StudioOff,
+    /// The thing asked for is not in a state that allows it; the comment of OBS says why.
+    BadState(String),
+    ReplayOff,
     Refused(String),
     Lost,
 }
@@ -68,14 +286,25 @@ impl Failure {
                 address = address
             ),
             Failure::PasswordNeeded => {
-                tr!("OBS asks for a password. Enter it in Settings, Remote control, OBS.")
+                tr!("OBS asks for a password. Enter it in Settings, OBS.")
             }
             Failure::WrongPassword => {
-                tr!("OBS refused the password. Check it in Settings, Remote control, OBS.")
+                tr!("OBS refused the password. Check it in Settings, OBS.")
             }
             Failure::SceneMissing(scene) => {
                 tr!("OBS has no scene called “{scene}”.", scene = scene)
             }
+            Failure::SourceMissing(name) => {
+                tr!("OBS has no source called “{name}” there.", name = name)
+            }
+            Failure::StudioOff => tr!("Studio mode is off in OBS. Turn it on to use the Take pad."),
+            Failure::ReplayOff => {
+                tr!(
+                    "The replay buffer is off in OBS. Turn it on in OBS, Settings, Output, Replay Buffer, then start it."
+                )
+            }
+            Failure::BadState(why) if why.is_empty() => tr!("OBS refused the request."),
+            Failure::BadState(why) => tr!("OBS refused the request: {why}", why = why),
             Failure::Refused(why) if why.is_empty() => tr!("OBS refused the request."),
             Failure::Refused(why) => tr!("OBS refused the request: {why}", why = why),
             Failure::Lost => tr!("The connection to OBS was lost."),
@@ -163,9 +392,9 @@ pub fn parse_hello(text: &str) -> Option<Hello> {
     Some(Hello { authentication })
 }
 
-/// The `Identify` message; no event is asked for, since none is read.
-pub fn identify(authentication: Option<&str>) -> String {
-    let mut data = json!({ "rpcVersion": RPC_VERSION, "eventSubscriptions": 0 });
+/// The `Identify` message; `events` is the `eventSubscriptions` bitmask, 0 for none.
+pub fn identify(authentication: Option<&str>, events: u64) -> String {
+    let mut data = json!({ "rpcVersion": RPC_VERSION, "eventSubscriptions": events });
     if let (Some(auth), Some(map)) = (authentication, data.as_object_mut()) {
         map.insert("authentication".into(), json!(auth));
     }
@@ -186,12 +415,16 @@ pub fn request(kind: &str, id: &str, data: Option<Value>) -> String {
 }
 
 /// The request and its data that make OBS do `what`.
-pub fn request_for(what: &Do) -> (&'static str, Option<Value>) {
-    match what {
+/// The one request that does `what`, for what one request does.
+pub fn request_for(what: &Do) -> Option<(&'static str, Option<Value>)> {
+    Some(match what {
         Do::Scene(name) => ("SetCurrentProgramScene", Some(json!({ "sceneName": name }))),
         Do::ToggleRecording => ("ToggleRecord", None),
         Do::ToggleStreaming => ("ToggleStream", None),
-    }
+        Do::SaveReplay => ("SaveReplayBuffer", None),
+        Do::VirtualCam => ("ToggleVirtualCam", None),
+        _ => return None,
+    })
 }
 
 /// The answer to the request `id`: its data, or the code and the comment of OBS. `None` when the
@@ -213,6 +446,19 @@ pub fn parse_response(text: &str, id: &str) -> Option<Result<Value, (u64, String
     let comment =
         status.get("comment").and_then(Value::as_str).unwrap_or("").chars().take(MAX_COMMENT).collect();
     Some(Err((code, comment)))
+}
+
+/// The type and the data of an event (`op` 5); `None` for any other message.
+pub fn parse_event(text: &str) -> Option<(String, Value)> {
+    let message: Value = serde_json::from_str(text).ok()?;
+    if message.get("op")?.as_u64()? != 5 {
+        return None;
+    }
+    let data = message.get("d")?;
+    Some((
+        data.get("eventType")?.as_str()?.to_string(),
+        data.get("eventData").cloned().unwrap_or(Value::Null),
+    ))
 }
 
 /// The names of the scenes of a `GetSceneList` answer, in the order OBS shows them (OBS numbers
@@ -323,11 +569,18 @@ pub struct Conn {
     next: u64,
     /// When the exchange under way is given up, however the server trickles or floods.
     until: Instant,
+    /// Events that arrived while an answer was awaited.
+    events: Vec<String>,
 }
 
 impl Conn {
     /// Opens the WebSocket, then identifies with the password when OBS wants one.
     pub fn open(settings: &Settings) -> Result<Conn, Failure> {
+        Conn::open_for(settings, 0)
+    }
+
+    /// [`Conn::open`], asking OBS for the events of the categories in the bitmask `events`.
+    pub fn open_for(settings: &Settings, events: u64) -> Result<Conn, Failure> {
         let target = settings.target();
         let unreachable = || Failure::Unreachable(target.clone());
         let stream = target
@@ -340,9 +593,9 @@ impl Conn {
         let _ = stream.set_nodelay(true);
         let writer = stream.try_clone().map_err(|_| unreachable())?;
         let until = Instant::now() + IO_TIMEOUT;
-        let mut conn = Conn { reader: BufReader::new(stream), writer, next: 0, until };
+        let mut conn = Conn { reader: BufReader::new(stream), writer, next: 0, until, events: Vec::new() };
         conn.upgrade(&target).map_err(|_| unreachable())?;
-        conn.identify(&settings.password)?;
+        conn.identify(&settings.password, events)?;
         Ok(conn)
     }
 
@@ -391,14 +644,14 @@ impl Conn {
         }
     }
 
-    fn identify(&mut self, password: &str) -> Result<(), Failure> {
+    fn identify(&mut self, password: &str, events: u64) -> Result<(), Failure> {
         let hello = parse_hello(&self.text()?).ok_or(Failure::Lost)?;
         let auth = match hello.authentication {
             Some(_) if password.is_empty() => return Err(Failure::PasswordNeeded),
             Some((challenge, salt)) => Some(auth_string(password, &salt, &challenge)),
             None => None,
         };
-        self.send(&identify(auth.as_deref()))?;
+        self.send(&identify(auth.as_deref(), events))?;
         if is_identified(&self.text()?) { Ok(()) } else { Err(Failure::Lost) }
     }
 
@@ -413,13 +666,53 @@ impl Conn {
             match parse_response(&text, &id) {
                 Some(Ok(data)) => return Ok(data),
                 Some(Err((code, comment))) => {
-                    return Err(if code == CODE_NOT_FOUND {
-                        Failure::SceneMissing(String::new())
-                    } else {
-                        Failure::Refused(comment)
+                    return Err(match code {
+                        CODE_NOT_FOUND => Failure::SceneMissing(String::new()),
+                        CODE_STUDIO_OFF => Failure::StudioOff,
+                        CODE_BAD_STATE => Failure::BadState(comment),
+                        _ => Failure::Refused(comment),
                     });
                 }
-                None => {}
+                None => {
+                    if parse_event(&text).is_some() && self.events.len() < MAX_EVENTS {
+                        self.events.push(text);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The events that came in while requests were answered, oldest first.
+    pub fn take_events(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// Closes both directions; a thread waiting on this connection wakes up.
+    pub fn close(&self) {
+        let _ = self.writer.shutdown(std::net::Shutdown::Both);
+    }
+
+    fn socket(&self) -> io::Result<TcpStream> {
+        self.writer.try_clone()
+    }
+
+    /// The next message, or `None` when nothing came for `wait`.
+    fn receive_within(&mut self, wait: Duration) -> Result<Option<String>, Failure> {
+        let _ = self.writer.set_read_timeout(Some(wait));
+        loop {
+            match read_message(&mut self.reader) {
+                Ok(Incoming::Text(text)) => return Ok(Some(text)),
+                Ok(Incoming::Ping(payload)) => {
+                    let mask = random::<4>().map_err(|_| Failure::Lost)?;
+                    self.writer
+                        .write_all(&client_frame(ws::PONG, &payload, mask))
+                        .map_err(|_| Failure::Lost)?;
+                }
+                Ok(Incoming::Close(_)) => return Err(Failure::Lost),
+                Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {
+                    return Ok(None);
+                }
+                Err(_) => return Err(Failure::Lost),
             }
         }
     }
@@ -432,6 +725,7 @@ pub struct Obs {
     conn: Mutex<Option<(Conn, Instant, Settings)>>,
     told: Mutex<Option<String>>,
     waiting: AtomicUsize,
+    transition: Mutex<Transition>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -452,7 +746,13 @@ impl Obs {
             conn: Mutex::new(None),
             told: Mutex::new(None),
             waiting: AtomicUsize::new(0),
+            transition: Mutex::new(Transition::default()),
         }
+    }
+
+    /// The transition the switcher uses when a scene goes on air.
+    pub fn set_transition(&self, transition: Transition) {
+        *lock(&self.transition) = transition;
     }
 
     /// Takes the address of the preferences and the password of its file; a connection to another
@@ -499,11 +799,124 @@ impl Obs {
 
     /// Asks OBS to do `what`, and waits for the answer.
     pub fn perform(&self, what: &Do) -> Result<(), Failure> {
-        let (kind, data) = request_for(what);
-        self.ask(&self.settings(), kind, data).map(|_| ()).map_err(|failure| match (failure, what) {
-            (Failure::SceneMissing(_), Do::Scene(name)) => Failure::SceneMissing(name.clone()),
+        let settings = self.settings();
+        self.carry_out(&settings, what).map_err(|failure| match (failure, what) {
+            (Failure::SceneMissing(_), Do::Scene(name) | Do::Switch(name)) => {
+                Failure::SceneMissing(name.clone())
+            }
+            (Failure::SceneMissing(_), Do::Source { source, .. }) => Failure::SourceMissing(source.clone()),
+            (Failure::SceneMissing(_), Do::Mute { input, .. } | Do::Volume { input, .. }) => {
+                Failure::SourceMissing(input.clone())
+            }
+            (Failure::BadState(_), Do::SaveReplay) => Failure::ReplayOff,
             (other, _) => other,
         })
+    }
+
+    fn carry_out(&self, settings: &Settings, what: &Do) -> Result<(), Failure> {
+        match what {
+            Do::Scene(_) | Do::ToggleRecording | Do::ToggleStreaming | Do::SaveReplay | Do::VirtualCam => {
+                let (kind, data) = request_for(what).ok_or(Failure::Lost)?;
+                self.ask(settings, kind, data).map(|_| ())
+            }
+            Do::Switch(scene) => {
+                let studio = self
+                    .ask(settings, "GetStudioModeEnabled", None)?
+                    .get("studioModeEnabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                if !studio {
+                    self.prepare_transition(settings);
+                }
+                let (kind, data) = switch_request(studio, scene);
+                self.ask(settings, kind, data).map(|_| ())
+            }
+            Do::Take => {
+                self.prepare_transition(settings);
+                self.ask(settings, "TriggerStudioModeTransition", None).map(|_| ())
+            }
+            Do::Source { scene, source, show } => {
+                let found = self.ask(
+                    settings,
+                    "GetSceneItemId",
+                    Some(json!({ "sceneName": scene, "sourceName": source })),
+                )?;
+                let id = found.get("sceneItemId").and_then(Value::as_u64).ok_or(Failure::Lost)?;
+                let enabled = match show {
+                    Toggle::On => true,
+                    Toggle::Off => false,
+                    Toggle::Flip => {
+                        let now = self.ask(
+                            settings,
+                            "GetSceneItemEnabled",
+                            Some(json!({ "sceneName": scene, "sceneItemId": id })),
+                        )?;
+                        !now.get("sceneItemEnabled").and_then(Value::as_bool).unwrap_or(false)
+                    }
+                };
+                self.ask(
+                    settings,
+                    "SetSceneItemEnabled",
+                    Some(json!({ "sceneName": scene, "sceneItemId": id, "sceneItemEnabled": enabled })),
+                )
+                .map(|_| ())
+            }
+            Do::Mute { input, mute: Toggle::Flip } => {
+                self.ask(settings, "ToggleInputMute", Some(json!({ "inputName": input }))).map(|_| ())
+            }
+            Do::Mute { input, mute } => self
+                .ask(
+                    settings,
+                    "SetInputMute",
+                    Some(json!({ "inputName": input, "inputMuted": *mute == Toggle::On })),
+                )
+                .map(|_| ()),
+            Do::Screenshot => {
+                let answer = self.ask(settings, "GetCurrentProgramScene", None)?;
+                let scene = text_of(&answer, "currentProgramSceneName")
+                    .or_else(|| text_of(&answer, "sceneName"))
+                    .ok_or(Failure::Lost)?
+                    .to_string();
+                let stamp = jiff::Zoned::now().strftime("%Y-%m-%d %H.%M.%S").to_string();
+                let file = screenshot_file(&pictures_dir(), &stamp);
+                self.ask(
+                    settings,
+                    "SaveSourceScreenshot",
+                    Some(json!({
+                        "sourceName": scene,
+                        "imageFormat": "png",
+                        "imageFilePath": file.to_string_lossy(),
+                    })),
+                )
+                .map(|_| ())
+            }
+            Do::Volume { input, db } => self
+                .ask(
+                    settings,
+                    "SetInputVolume",
+                    Some(json!({ "inputName": input, "inputVolumeDb": volume_for_obs(*db) })),
+                )
+                .map(|_| ()),
+        }
+    }
+
+    /// Chooses the transition of the switcher before a scene goes on air. OBS refusing it does not
+    /// stop the scene from changing.
+    fn prepare_transition(&self, settings: &Settings) {
+        let transition = *lock(&self.transition);
+        let Ok(list) = self.ask(settings, "GetSceneTransitionList", None) else { return };
+        let Some(name) = transition_name(&list, transition.fade) else { return };
+        if text_of(&list, "currentSceneTransitionName") != Some(name.as_str()) {
+            let _ = self.ask(settings, "SetCurrentSceneTransition", Some(json!({ "transitionName": name })));
+        }
+        if transition.fade {
+            let ms = transition.duration_ms.clamp(50, 20_000);
+            let _ = self.ask(
+                settings,
+                "SetCurrentSceneTransitionDuration",
+                Some(json!({ "transitionDuration": ms })),
+            );
+        }
     }
 
     /// The names of the scenes of OBS.
@@ -554,6 +967,208 @@ impl Default for Obs {
     }
 }
 
+/// Something told whenever the state of OBS changes; it must be quick and never block.
+pub type Listener = Arc<dyn Fn(&State) + Send + Sync>;
+
+/// The state of OBS shared between the feed that updates it and whoever reads it.
+#[derive(Default)]
+pub struct Live {
+    state: Mutex<State>,
+    listeners: Mutex<Vec<(u64, Listener)>>,
+    next: AtomicU64,
+}
+
+static LIVE: OnceLock<Arc<Live>> = OnceLock::new();
+
+/// The state of the application.
+pub fn live() -> &'static Arc<Live> {
+    LIVE.get_or_init(|| Arc::new(Live::default()))
+}
+
+impl Live {
+    pub fn state(&self) -> State {
+        lock(&self.state).clone()
+    }
+
+    /// Calls `listener` with the new state at each change, until [`Live::unwatch`].
+    pub fn watch(&self, listener: Listener) -> u64 {
+        let id = self.next.fetch_add(1, Ordering::Relaxed);
+        lock(&self.listeners).push((id, listener));
+        id
+    }
+
+    pub fn unwatch(&self, id: u64) {
+        lock(&self.listeners).retain(|(i, _)| *i != id);
+    }
+
+    /// Changes the state; the listeners hear of it when `change` says something changed.
+    pub fn update(&self, change: impl FnOnce(&mut State) -> bool) {
+        let snapshot = {
+            let mut state = lock(&self.state);
+            change(&mut state).then(|| state.clone())
+        };
+        if let Some(state) = snapshot {
+            let listeners: Vec<Listener> = lock(&self.listeners).iter().map(|(_, l)| l.clone()).collect();
+            for listener in listeners {
+                listener(&state);
+            }
+        }
+    }
+
+    fn set_link(&self, link: Link) {
+        self.update(|s| {
+            let changed = s.link != link;
+            s.link = link;
+            changed
+        });
+    }
+
+    /// Forgets what was known, as when OBS goes away.
+    fn forget(&self, link: Link) {
+        self.update(|s| {
+            let fresh = State { link, ..State::default() };
+            let changed = *s != fresh;
+            *s = fresh;
+            changed
+        });
+    }
+}
+
+/// Reads the whole state of OBS with requests, once the connection is identified.
+fn load(conn: &mut Conn) -> Result<State, Failure> {
+    let mut state = State { link: Link::Connected, ..State::default() };
+    state.apply_scene_list(&conn.call("GetSceneList", None)?);
+    state.studio = conn
+        .call("GetStudioModeEnabled", None)?
+        .get("studioModeEnabled")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if !state.studio {
+        state.preview = None;
+    }
+    let active = |data: &Value| data.get("outputActive").and_then(Value::as_bool).unwrap_or(false);
+    state.recording = active(&conn.call("GetRecordStatus", None)?);
+    state.streaming = active(&conn.call("GetStreamStatus", None)?);
+    for name in input_names(&conn.call("GetInputList", None)?) {
+        let named = || Some(json!({ "inputName": name }));
+        let muted = conn
+            .call("GetInputMute", named())
+            .ok()
+            .and_then(|d| d.get("inputMuted").and_then(Value::as_bool))
+            .unwrap_or(false);
+        let volume_db = conn
+            .call("GetInputVolume", named())
+            .ok()
+            .and_then(|d| d.get("inputVolumeDb").and_then(Value::as_f64));
+        state.inputs.push(Input { name, muted, volume_db });
+    }
+    Ok(state)
+}
+
+/// Waits for `delay`, or until `stop` is set.
+fn pause(delay: Duration, stop: &AtomicBool) {
+    let end = Instant::now() + delay;
+    while !stop.load(Ordering::Relaxed) && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// Follows one connection until it breaks or `stop` is set.
+fn follow(conn: &mut Conn, live: &Live, stop: &AtomicBool) -> Failure {
+    let first = match load(conn) {
+        Ok(state) => state,
+        Err(failure) => return failure,
+    };
+    live.update(|s| {
+        *s = first;
+        true
+    });
+    let mut silent = 0;
+    loop {
+        for text in conn.take_events() {
+            if let Some((kind, data)) = parse_event(&text) {
+                live.update(|s| s.apply_event(&kind, &data));
+            }
+        }
+        if stop.load(Ordering::Relaxed) {
+            return Failure::Lost;
+        }
+        match conn.receive_within(FEED_IDLE) {
+            Ok(Some(text)) => {
+                silent = 0;
+                if let Some((kind, data)) = parse_event(&text) {
+                    live.update(|s| s.apply_event(&kind, &data));
+                }
+            }
+            Ok(None) if silent == 0 => {
+                silent = 1;
+                conn.next += 1;
+                let id = conn.next.to_string();
+                if conn.send(&request("GetVersion", &id, None)).is_err() {
+                    return Failure::Lost;
+                }
+            }
+            Ok(None) | Err(_) => return Failure::Lost,
+        }
+    }
+}
+
+/// A connection kept open to learn what OBS does, which comes back when OBS comes back.
+pub struct Feed {
+    stop: Arc<AtomicBool>,
+    socket: Arc<Mutex<Option<TcpStream>>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Feed {
+    /// Starts on its own thread; the interface never waits for it.
+    pub fn start(settings: Settings, live: Arc<Live>) -> Feed {
+        let stop = Arc::new(AtomicBool::new(false));
+        let socket: Arc<Mutex<Option<TcpStream>>> = Arc::default();
+        let (flag, slot) = (stop.clone(), socket.clone());
+        let thread = std::thread::spawn(move || {
+            let mut delay = FEED_BACKOFF_FIRST;
+            while !flag.load(Ordering::Relaxed) {
+                live.set_link(Link::Connecting);
+                let down = match Conn::open_for(&settings, SUBSCRIPTIONS) {
+                    Ok(mut conn) => {
+                        *lock(&slot) = conn.socket().ok();
+                        delay = FEED_BACKOFF_FIRST;
+                        let failure = if flag.load(Ordering::Relaxed) {
+                            Failure::Lost
+                        } else {
+                            follow(&mut conn, &live, &flag)
+                        };
+                        conn.close();
+                        *lock(&slot) = None;
+                        failure
+                    }
+                    Err(failure) => failure,
+                };
+                if flag.load(Ordering::Relaxed) {
+                    break;
+                }
+                live.forget(Link::Down(down));
+                pause(delay, &flag);
+                delay = (delay * 2).min(FEED_BACKOFF_LAST);
+            }
+            live.forget(Link::Off);
+        });
+        Feed { stop, socket, thread: Some(thread) }
+    }
+
+    /// Stops it and waits for its thread.
+    pub fn stop(mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(socket) = lock(&self.socket).as_ref() {
+            let _ = socket.shutdown(std::net::Shutdown::Both);
+        }
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -586,21 +1201,25 @@ mod tests {
     #[test]
     fn messages_are_built_as_the_protocol_says() {
         let value = |text: String| serde_json::from_str::<Value>(&text).expect("json");
-        let sent = value(identify(Some(AUTH)));
+        let sent = value(identify(Some(AUTH), 0));
         assert_eq!(sent["op"], 1);
         assert_eq!(sent["d"]["rpcVersion"], 1);
         assert_eq!(sent["d"]["authentication"], AUTH);
         assert_eq!(sent["d"]["eventSubscriptions"], 0);
-        assert!(value(identify(None))["d"].get("authentication").is_none());
+        assert!(value(identify(None, 0))["d"].get("authentication").is_none());
+        assert_eq!(value(identify(None, SUBSCRIPTIONS))["d"]["eventSubscriptions"], 1101);
 
-        let (kind, data) = request_for(&Do::Scene("Interview".into()));
+        let (kind, data) = request_for(&Do::Scene("Interview".into())).expect("request");
         let sent = value(request(kind, "7", data));
         assert_eq!(sent["op"], 6);
         assert_eq!(sent["d"]["requestType"], "SetCurrentProgramScene");
         assert_eq!(sent["d"]["requestId"], "7");
         assert_eq!(sent["d"]["requestData"]["sceneName"], "Interview");
-        assert_eq!(request_for(&Do::ToggleRecording), ("ToggleRecord", None));
-        assert_eq!(request_for(&Do::ToggleStreaming), ("ToggleStream", None));
+        assert_eq!(request_for(&Do::ToggleRecording), Some(("ToggleRecord", None)));
+        assert_eq!(request_for(&Do::ToggleStreaming), Some(("ToggleStream", None)));
+        assert_eq!(request_for(&Do::SaveReplay), Some(("SaveReplayBuffer", None)));
+        assert_eq!(request_for(&Do::VirtualCam), Some(("ToggleVirtualCam", None)));
+        assert_eq!(request_for(&Do::Take), None);
         assert!(value(request("ToggleRecord", "1", None))["d"].get("requestData").is_none());
     }
 
@@ -676,6 +1295,17 @@ mod tests {
     }
 
     fn fake_obs(password: Option<&'static str>, scenes: &'static [&'static str]) -> FakeObs {
+        fake_obs_with(password, scenes, false, Vec::new())
+    }
+
+    /// Like [`fake_obs`], with the studio mode on or off and events sent while the state is read
+    /// (the first) and once it is read (the others).
+    fn fake_obs_with(
+        password: Option<&'static str>,
+        scenes: &'static [&'static str],
+        studio: bool,
+        events: Vec<Value>,
+    ) -> FakeObs {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let address = listener.local_addr().expect("address").to_string();
         let thread = std::thread::spawn(move || {
@@ -712,6 +1342,7 @@ mod tests {
             }
             say(&mut writer, json!({ "op": 0, "d": hello }));
             let mut seen = Vec::new();
+            let mut events = events.into_iter();
             let Ok(frame) = ws::read_frame(&mut reader, 65_536) else { return seen };
             let identify: Value = serde_json::from_slice(&frame.payload).expect("json");
             if let Some(password) = password
@@ -733,7 +1364,8 @@ mod tests {
                 let status = |result: bool, code: u64| json!({ "result": result, "code": code });
                 let answer = match kind.as_str() {
                     "GetSceneList" => json!({ "requestId": id, "requestStatus": status(true, 100),
-                        "responseData": { "scenes": scenes.iter().enumerate()
+                        "responseData": { "currentProgramSceneName": scenes.first().copied().unwrap_or(""),
+                            "scenes": scenes.iter().enumerate()
                             .map(|(i, n)| json!({ "sceneIndex": scenes.len() - 1 - i, "sceneName": n }))
                             .collect::<Vec<_>>() } }),
                     "SetCurrentProgramScene"
@@ -743,10 +1375,40 @@ mod tests {
                         json!({ "requestId": id, "requestStatus":
                             { "result": false, "code": 600, "comment": "No scene was found" } })
                     }
+                    "GetStudioModeEnabled" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "studioModeEnabled": studio } }),
+                    "GetRecordStatus" | "GetStreamStatus" => json!({ "requestId": id,
+                        "requestStatus": status(true, 100), "responseData": { "outputActive": false } }),
+                    "GetInputList" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "inputs": [{ "inputName": "Mic/Aux", "inputKind": "x" }] } }),
+                    "GetInputMute" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "inputMuted": false } }),
+                    "GetInputVolume" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "inputVolumeDb": -6.0, "inputVolumeMul": 0.5 } }),
+                    "GetSceneTransitionList" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "currentSceneTransitionName": "Cut", "transitions": [
+                            { "transitionName": "Fondu", "transitionKind": "fade_transition" },
+                            { "transitionName": "Cut", "transitionKind": "cut_transition" }] } }),
+                    "GetSceneItemId" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "sceneItemId": 7 } }),
+                    "GetSceneItemEnabled" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "sceneItemEnabled": true } }),
+                    "GetCurrentProgramScene" => json!({ "requestId": id, "requestStatus": status(true, 100),
+                        "responseData": { "currentProgramSceneName": scenes.first().copied().unwrap_or("") } }),
                     _ => json!({ "requestId": id, "requestStatus": status(true, 100) }),
                 };
+                let before_answer = kind == "GetRecordStatus";
+                let last = kind == "GetInputVolume";
                 seen.push(asked);
+                if before_answer && let Some(event) = events.next() {
+                    say(&mut writer, event);
+                }
                 say(&mut writer, json!({ "op": 7, "d": answer }));
+                if last {
+                    for event in events.by_ref() {
+                        say(&mut writer, event);
+                    }
+                }
             }
             seen
         });
@@ -891,5 +1553,227 @@ mod tests {
         assert!(obs.is_new(&Failure::WrongPassword));
         obs.forget_failure();
         assert!(obs.is_new(&Failure::WrongPassword));
+    }
+    fn event(kind: &str, data: Value) -> Value {
+        json!({ "op": 5, "d": { "eventType": kind, "eventIntent": 4, "eventData": data } })
+    }
+
+    fn with_inputs() -> State {
+        State {
+            scenes: vec!["Intro".into(), "Interview".into()],
+            program: Some("Intro".into()),
+            inputs: vec![Input { name: "Mic/Aux".into(), muted: false, volume_db: Some(-6.0) }],
+            ..State::default()
+        }
+    }
+
+    #[test]
+    fn each_event_of_obs_updates_the_state() {
+        let mut s = with_inputs();
+        assert!(s.apply_event("CurrentProgramSceneChanged", &json!({ "sceneName": "Interview" })));
+        assert_eq!(s.program.as_deref(), Some("Interview"));
+        assert!(!s.apply_event("CurrentProgramSceneChanged", &json!({ "sceneName": "Interview" })));
+        assert!(s.apply_event("StudioModeStateChanged", &json!({ "studioModeEnabled": true })));
+        assert!(s.studio);
+        assert!(s.apply_event("CurrentPreviewSceneChanged", &json!({ "sceneName": "Intro" })));
+        assert_eq!(s.preview.as_deref(), Some("Intro"));
+        assert!(s.apply_event("StudioModeStateChanged", &json!({ "studioModeEnabled": false })));
+        assert!(!s.studio && s.preview.is_none(), "no preview outside the studio mode");
+        let list = json!({ "scenes": [{ "sceneIndex": 0, "sceneName": "B" }, { "sceneIndex": 1, "sceneName": "A" }] });
+        assert!(s.apply_event("SceneListChanged", &list));
+        assert_eq!(s.scenes, ["A", "B"]);
+        assert!(
+            s.apply_event("InputMuteStateChanged", &json!({ "inputName": "Mic/Aux", "inputMuted": true }))
+        );
+        assert!(s.inputs[0].muted);
+        assert!(
+            s.apply_event("InputVolumeChanged", &json!({ "inputName": "Mic/Aux", "inputVolumeDb": -12.5 }))
+        );
+        assert_eq!(s.inputs[0].volume_db, Some(-12.5));
+        assert!(!s.apply_event("InputMuteStateChanged", &json!({ "inputName": "Nope", "inputMuted": true })));
+        assert!(s.apply_event("RecordStateChanged", &json!({ "outputActive": true, "outputState": "x" })));
+        assert!(s.recording);
+        assert!(s.apply_event("StreamStateChanged", &json!({ "outputActive": true })));
+        assert!(s.streaming);
+        assert!(s.apply_event("StreamStateChanged", &json!({ "outputActive": false })));
+        assert!(!s.streaming);
+        assert!(s.apply_event("InputCreated", &json!({ "inputName": "Music" })));
+        assert!(
+            s.apply_event("InputNameChanged", &json!({ "oldInputName": "Music", "inputName": "Jingles" }))
+        );
+        assert!(s.inputs.iter().any(|i| i.name == "Jingles"));
+        assert!(s.apply_event("InputRemoved", &json!({ "inputName": "Jingles" })));
+        assert_eq!(s.inputs.len(), 1);
+        assert!(!s.apply_event("SomethingElse", &json!({})));
+    }
+
+    #[test]
+    fn events_and_lists_are_read() {
+        let text =
+            event("InputMuteStateChanged", json!({ "inputName": "A", "inputMuted": true })).to_string();
+        let (kind, data) = parse_event(&text).expect("event");
+        assert_eq!((kind.as_str(), data["inputMuted"].as_bool()), ("InputMuteStateChanged", Some(true)));
+        assert!(parse_event(r#"{"op":7,"d":{}}"#).is_none() && parse_event("nonsense").is_none());
+        assert_eq!(
+            input_names(&json!({ "inputs": [{ "inputName": "A" }, { "inputName": "B" }] })),
+            ["A", "B"]
+        );
+        let list = json!({ "transitions": [
+            { "transitionName": "Fondu", "transitionKind": "fade_transition" },
+            { "transitionName": "Coupure", "transitionKind": "cut_transition" }] });
+        assert_eq!(transition_name(&list, true).as_deref(), Some("Fondu"));
+        assert_eq!(transition_name(&list, false).as_deref(), Some("Coupure"));
+        let named = json!({ "transitions": [{ "transitionName": "Fade" }] });
+        assert_eq!(transition_name(&named, true).as_deref(), Some("Fade"));
+        assert_eq!(transition_name(&named, false), None);
+    }
+
+    #[test]
+    fn a_pad_of_the_switcher_puts_a_scene_on_air_or_in_preview() {
+        let (kind, data) = switch_request(false, "Intro");
+        assert_eq!((kind, data), ("SetCurrentProgramScene", Some(json!({ "sceneName": "Intro" }))));
+        let (kind, data) = switch_request(true, "Intro");
+        assert_eq!((kind, data), ("SetCurrentPreviewScene", Some(json!({ "sceneName": "Intro" }))));
+    }
+
+    #[test]
+    fn volumes_stay_inside_what_obs_takes() {
+        assert_eq!(volume_for_obs(f64::NEG_INFINITY), VOLUME_MIN_DB);
+        assert_eq!(volume_for_obs(-300.0), VOLUME_MIN_DB);
+        assert_eq!(volume_for_obs(-6.0), -6.0);
+        assert_eq!(volume_for_obs(40.0), VOLUME_MAX_DB);
+        assert_eq!(volume_for_obs(f64::NAN), VOLUME_MIN_DB);
+        let file = screenshot_file(std::path::Path::new("/home/x/Pictures"), "2026-12-18 21.04.05");
+        assert_eq!(file, PathBuf::from("/home/x/Pictures/OBS 2026-12-18 21.04.05.png"));
+    }
+
+    fn asked(seen: &[Value], kind: &str) -> Vec<Value> {
+        seen.iter().filter(|m| m["d"]["requestType"] == kind).cloned().collect()
+    }
+
+    #[test]
+    fn the_switcher_follows_the_mode_and_the_transition() {
+        let server = fake_obs_with(None, &["Intro", "Interview"], false, Vec::new());
+        let obs = Obs::new();
+        obs.set(settings(&server.address, ""));
+        obs.set_transition(Transition { fade: true, duration_ms: 500 });
+        assert_eq!(obs.perform(&Do::Switch("Interview".into())), Ok(()));
+        assert_eq!(obs.perform(&Do::Take), Ok(()));
+        drop(obs);
+        let seen = server.thread.join().expect("server");
+        assert_eq!(asked(&seen, "SetCurrentProgramScene")[0]["d"]["requestData"]["sceneName"], "Interview");
+        assert_eq!(
+            asked(&seen, "SetCurrentSceneTransition")[0]["d"]["requestData"]["transitionName"],
+            "Fondu"
+        );
+        assert_eq!(
+            asked(&seen, "SetCurrentSceneTransitionDuration")[0]["d"]["requestData"]["transitionDuration"],
+            500
+        );
+        assert_eq!(asked(&seen, "TriggerStudioModeTransition").len(), 1);
+
+        let server = fake_obs_with(None, &["Intro", "Interview"], true, Vec::new());
+        let obs = Obs::new();
+        obs.set(settings(&server.address, ""));
+        assert_eq!(obs.perform(&Do::Switch("Interview".into())), Ok(()));
+        drop(obs);
+        let seen = server.thread.join().expect("server");
+        assert!(asked(&seen, "SetCurrentProgramScene").is_empty(), "the preview is set, not the program");
+        assert_eq!(asked(&seen, "SetCurrentPreviewScene")[0]["d"]["requestData"]["sceneName"], "Interview");
+        assert!(asked(&seen, "SetCurrentSceneTransition").is_empty(), "nothing to prepare for a preview");
+    }
+
+    #[test]
+    fn sources_inputs_and_the_rest_are_asked_the_way_the_protocol_says() {
+        let server = fake_obs(None, &["Intro"]);
+        let obs = Obs::new();
+        obs.set(settings(&server.address, ""));
+        let source = |show| Do::Source { scene: "Intro".into(), source: "Webcam".into(), show };
+        assert_eq!(obs.perform(&source(Toggle::Off)), Ok(()));
+        assert_eq!(obs.perform(&source(Toggle::Flip)), Ok(()));
+        let mute = |mute| Do::Mute { input: "Mic/Aux".into(), mute };
+        assert_eq!(obs.perform(&mute(Toggle::On)), Ok(()));
+        assert_eq!(obs.perform(&mute(Toggle::Flip)), Ok(()));
+        assert_eq!(obs.perform(&Do::SaveReplay), Ok(()));
+        assert_eq!(obs.perform(&Do::VirtualCam), Ok(()));
+        assert_eq!(obs.perform(&Do::Screenshot), Ok(()));
+        assert_eq!(obs.perform(&Do::Volume { input: "Mic/Aux".into(), db: -400.0 }), Ok(()));
+        drop(obs);
+        let seen = server.thread.join().expect("server");
+        let item = asked(&seen, "GetSceneItemId");
+        assert_eq!(item[0]["d"]["requestData"], json!({ "sceneName": "Intro", "sourceName": "Webcam" }));
+        let set = asked(&seen, "SetSceneItemEnabled");
+        assert_eq!(
+            set[0]["d"]["requestData"],
+            json!({ "sceneName": "Intro", "sceneItemId": 7, "sceneItemEnabled": false })
+        );
+        assert_eq!(set[1]["d"]["requestData"]["sceneItemEnabled"], false, "the item was on, so it goes off");
+        assert_eq!(
+            asked(&seen, "SetInputMute")[0]["d"]["requestData"],
+            json!({ "inputName": "Mic/Aux", "inputMuted": true })
+        );
+        assert_eq!(asked(&seen, "ToggleInputMute")[0]["d"]["requestData"]["inputName"], "Mic/Aux");
+        assert_eq!(asked(&seen, "SaveReplayBuffer").len() + asked(&seen, "ToggleVirtualCam").len(), 2);
+        let shot = &asked(&seen, "SaveSourceScreenshot")[0]["d"]["requestData"];
+        assert_eq!((shot["sourceName"].as_str(), shot["imageFormat"].as_str()), (Some("Intro"), Some("png")));
+        assert!(shot["imageFilePath"].as_str().is_some_and(|p| p.contains("OBS ") && p.ends_with(".png")));
+        assert_eq!(asked(&seen, "SetInputVolume")[0]["d"]["requestData"]["inputVolumeDb"], -100.0);
+    }
+
+    #[test]
+    fn a_missing_source_and_a_closed_studio_are_told_apart() {
+        assert_eq!(Failure::SourceMissing("Mic".into()).text(), "OBS has no source called “Mic” there.");
+        assert!(Failure::StudioOff.text().contains("Studio mode"));
+    }
+
+    #[test]
+    fn the_feed_keeps_the_state_from_the_events_of_obs() {
+        let events = vec![
+            event("CurrentProgramSceneChanged", json!({ "sceneName": "Interview" })),
+            event("InputMuteStateChanged", json!({ "inputName": "Mic/Aux", "inputMuted": true })),
+            event(
+                "RecordStateChanged",
+                json!({ "outputActive": true, "outputState": "OBS_WEBSOCKET_OUTPUT_STARTED" }),
+            ),
+        ];
+        let server = fake_obs_with(None, &["Intro", "Interview"], false, events);
+        let live = Arc::new(Live::default());
+        let heard = Arc::new(AtomicUsize::new(0));
+        let counter = heard.clone();
+        live.watch(Arc::new(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }));
+        let feed = Feed::start(settings(&server.address, ""), live.clone());
+        let end = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < end && !live.state().recording {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let state = live.state();
+        assert_eq!(state.link, Link::Connected);
+        assert_eq!(state.scenes, ["Intro", "Interview"]);
+        assert_eq!(state.program.as_deref(), Some("Interview"), "an event that came during the load counts");
+        assert!(state.inputs[0].muted && state.recording && !state.studio);
+        assert_eq!(state.inputs[0].volume_db, Some(-6.0));
+        assert!(heard.load(Ordering::SeqCst) >= 3);
+        feed.stop();
+        assert_eq!(live.state().link, Link::Off);
+        let seen = server.thread.join().expect("server");
+        assert_eq!(seen[0]["d"]["eventSubscriptions"], SUBSCRIPTIONS);
+    }
+
+    #[test]
+    fn the_feed_comes_back_when_obs_comes_back() {
+        let free = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let address = free.local_addr().expect("address").to_string();
+        drop(free);
+        let live = Arc::new(Live::default());
+        let feed = Feed::start(settings(&address, ""), live.clone());
+        let end = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < end && !matches!(live.state().link, Link::Down(_)) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(live.state().link, Link::Down(Failure::Unreachable(address)));
+        feed.stop();
+        assert_eq!(live.state().link, Link::Off);
     }
 }

@@ -198,6 +198,7 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
     channels::wire(ui, edit.clone());
     pads::wire(ui, edit.clone());
     settings::wire(ui, edit.clone());
+    app_settings::wire_obs(ui, edit.clone());
     recordings::wire(ui, edit.clone());
     guide::wire(ui);
 }

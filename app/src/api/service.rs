@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use super::dispatch::Api;
 use super::midi::MidiService;
+use super::obs_show::Show;
 use super::osc::{OscConfig, OscServer};
 use super::remote::{Pairing, RemoteServer};
 use super::roster::Roster;
@@ -23,6 +24,7 @@ pub struct Service {
     remote: Option<RemoteServer>,
     pairing: Arc<Pairing>,
     midi: Option<MidiService>,
+    show: Show,
     applied: Bridges,
     /// Things that could not be started, in words for the user.
     pub warnings: Vec<String>,
@@ -118,6 +120,7 @@ impl Service {
     ) -> Service {
         let api = Api::new(roster, shows_dir, show_window);
         let socket = socket.map(|(listener, path)| SocketServer::start(listener, path, api.clone()));
+        let show = Show::new(api.clone());
         let mut service = Service {
             api,
             socket,
@@ -126,6 +129,7 @@ impl Service {
             remote: None,
             pairing: Arc::new(Pairing::load(super::remote::devices_path())),
             midi: None,
+            show,
             applied: Bridges::of(&Preferences {
                 websocket_enabled: false,
                 osc_enabled: false,
@@ -147,6 +151,7 @@ impl Service {
 
     pub fn reconfigure_with(&mut self, prefs: &Preferences, token_path: &std::path::Path) {
         super::obs::global().configure(&prefs.obs_address);
+        self.show.apply(prefs);
         let wanted = Bridges::of(prefs);
         let mut warnings = Vec::new();
         let listen_changed = wanted.listen != self.applied.listen;
@@ -271,6 +276,7 @@ impl Service {
         if let Some(s) = self.midi {
             s.stop();
         }
+        self.show.stop();
         super::sounds::board().stop_all();
     }
 }

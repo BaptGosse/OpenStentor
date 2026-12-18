@@ -9,6 +9,7 @@ use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::api::midi::Binding;
+use crate::api::obs_show::Setup as ObsSetup;
 use crate::paths;
 
 pub const FILE: &str = "preferences.json";
@@ -64,6 +65,10 @@ pub struct Preferences {
     pub midi_bindings: Vec<Binding>,
     /// `host:port` of the WebSocket server of OBS, for the pads that control it; empty for this computer.
     pub obs_address: String,
+    /// Controls OBS: keeps a connection open to follow what it does. Off until chosen.
+    pub obs_control: bool,
+    /// The scene switcher, the tally and the faders that follow OBS.
+    pub obs_setup: ObsSetup,
     /// Folders of sounds the Pads page reads for its library; none until the user adds one.
     pub library_folders: Vec<PathBuf>,
     /// Behaviour that is still being checked on a console: the level of physical channels, writing
@@ -113,6 +118,8 @@ impl Default for Preferences {
             midi_enabled: false,
             midi_bindings: Vec::new(),
             obs_address: String::new(),
+            obs_control: false,
+            obs_setup: ObsSetup::default(),
             library_folders: Vec::new(),
             physical_level: false,
             restore: false,

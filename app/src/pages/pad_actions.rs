@@ -7,6 +7,7 @@ use openstentor_device::discovery::ConsoleKey;
 use openstentor_i18n::{tr, tr_noop};
 
 use crate::api::midi::{Action, Binding, Kind, Message, Trigger};
+use crate::api::obs::Toggle;
 use crate::api::sounds::{Play, SoundMode};
 use crate::chord::Chord;
 use crate::pages::midi_bindings::{ActionKind, Draft, classify, join_args, trigger_summary};
@@ -52,7 +53,16 @@ impl What {
             Action::Keys { .. } => What::Keys,
             Action::Shell { .. } => What::Command,
             Action::Api { .. } | Action::StopSounds => What::Openstentor,
-            Action::ObsScene { .. } | Action::ObsRecording | Action::ObsStreaming => What::Obs,
+            Action::ObsScene { .. }
+            | Action::ObsRecording
+            | Action::ObsStreaming
+            | Action::ObsSwitch { .. }
+            | Action::ObsTake
+            | Action::ObsSource { .. }
+            | Action::ObsMute { .. }
+            | Action::ObsReplay
+            | Action::ObsScreenshot
+            | Action::ObsVirtualCam => What::Obs,
         }
     }
 }
@@ -297,10 +307,27 @@ pub struct Fields {
     /// The action of OpenStentor; `None` for one the editor cannot show, or not chosen yet.
     pub action: Option<ActionKind>,
     pub params: [i32; 2],
-    /// What is asked of OBS: one of `ObsScene`, `ObsRecording` and `ObsStreaming`.
+    /// What is asked of OBS: one of [`OBS_CHOICES`].
     pub obs: ActionKind,
     pub scene: String,
+    /// The source of a scene, or the audio source to mute.
+    pub source: String,
+    pub toggle: Toggle,
 }
+
+/// What OBS can be asked, in the order of the list of the editor; the first three keep their place.
+pub const OBS_CHOICES: [ActionKind; 10] = [
+    ActionKind::ObsScene,
+    ActionKind::ObsRecording,
+    ActionKind::ObsStreaming,
+    ActionKind::ObsSwitch,
+    ActionKind::ObsTake,
+    ActionKind::ObsSource,
+    ActionKind::ObsMute,
+    ActionKind::ObsReplay,
+    ActionKind::ObsScreenshot,
+    ActionKind::ObsVirtualCam,
+];
 
 impl Default for Fields {
     fn default() -> Self {
@@ -317,6 +344,8 @@ impl Default for Fields {
             params: [1, 1],
             obs: ActionKind::ObsScene,
             scene: String::new(),
+            source: String::new(),
+            toggle: Toggle::Flip,
         }
     }
 }
@@ -343,6 +372,25 @@ impl Fields {
             }
             Action::ObsRecording => fields.obs = ActionKind::ObsRecording,
             Action::ObsStreaming => fields.obs = ActionKind::ObsStreaming,
+            Action::ObsSwitch { scene } => {
+                fields.obs = ActionKind::ObsSwitch;
+                fields.scene = scene.clone();
+            }
+            Action::ObsTake => fields.obs = ActionKind::ObsTake,
+            Action::ObsSource { scene, source, show } => {
+                fields.obs = ActionKind::ObsSource;
+                fields.scene = scene.clone();
+                fields.source = source.clone();
+                fields.toggle = *show;
+            }
+            Action::ObsMute { input, mute } => {
+                fields.obs = ActionKind::ObsMute;
+                fields.source = input.clone();
+                fields.toggle = *mute;
+            }
+            Action::ObsReplay => fields.obs = ActionKind::ObsReplay,
+            Action::ObsScreenshot => fields.obs = ActionKind::ObsScreenshot,
+            Action::ObsVirtualCam => fields.obs = ActionKind::ObsVirtualCam,
             Action::Api { .. } | Action::StopSounds => {
                 let (kind, params) = classify(action);
                 fields.action = (kind != ActionKind::Custom).then_some(kind);
@@ -399,12 +447,28 @@ pub fn build(fields: &Fields, original: Option<&Action>) -> Result<Built, String
             };
             Ok(Built::Set(draft.build(None)?.action))
         }
-        What::Obs => Ok(match fields.obs {
-            ActionKind::ObsRecording => Built::Set(Action::ObsRecording),
-            ActionKind::ObsStreaming => Built::Set(Action::ObsStreaming),
-            _ if fields.scene.trim().is_empty() => Built::Incomplete(tr!("Enter the name of the OBS scene")),
-            _ => Built::Set(Action::ObsScene { scene: fields.scene.trim().to_string() }),
-        }),
+        What::Obs => {
+            let (scene, source) = (fields.scene.trim().to_string(), fields.source.trim().to_string());
+            let no_scene = || Built::Incomplete(tr!("Enter the name of the OBS scene"));
+            let no_source = || Built::Incomplete(tr!("Enter the name of the OBS source"));
+            Ok(match fields.obs {
+                ActionKind::ObsRecording => Built::Set(Action::ObsRecording),
+                ActionKind::ObsStreaming => Built::Set(Action::ObsStreaming),
+                ActionKind::ObsTake => Built::Set(Action::ObsTake),
+                ActionKind::ObsReplay => Built::Set(Action::ObsReplay),
+                ActionKind::ObsScreenshot => Built::Set(Action::ObsScreenshot),
+                ActionKind::ObsVirtualCam => Built::Set(Action::ObsVirtualCam),
+                ActionKind::ObsSwitch if scene.is_empty() => no_scene(),
+                ActionKind::ObsSwitch => Built::Set(Action::ObsSwitch { scene }),
+                ActionKind::ObsSource if scene.is_empty() => no_scene(),
+                ActionKind::ObsSource if source.is_empty() => no_source(),
+                ActionKind::ObsSource => Built::Set(Action::ObsSource { scene, source, show: fields.toggle }),
+                ActionKind::ObsMute if source.is_empty() => no_source(),
+                ActionKind::ObsMute => Built::Set(Action::ObsMute { input: source, mute: fields.toggle }),
+                _ if scene.is_empty() => no_scene(),
+                _ => Built::Set(Action::ObsScene { scene }),
+            })
+        }
         What::Openstentor => match fields.action {
             Some(kind) => {
                 let draft = Draft { action: kind, params: fields.params, ..Draft::default() };
@@ -807,6 +871,48 @@ mod tests {
         let text = serde_json::to_string(&list).expect("write");
         let again: Vec<Binding> = serde_json::from_str(&text).expect("read");
         assert_eq!(again, list);
+    }
+
+    #[test]
+    fn the_other_obs_actions_are_built_and_read_back() {
+        let base = Fields { what: What::Obs, ..Fields::default() };
+        let source = Fields { obs: ActionKind::ObsSource, scene: "Intro".into(), ..base.clone() };
+        assert!(matches!(build(&source, None), Ok(Built::Incomplete(_))), "the source is missing");
+        let source = Fields { source: " Logo ".into(), toggle: Toggle::Off, ..source };
+        let action = Action::ObsSource { scene: "Intro".into(), source: "Logo".into(), show: Toggle::Off };
+        assert_eq!(build(&source, None), Ok(Built::Set(action.clone())));
+        let read = Fields::of(&action);
+        assert_eq!(
+            (read.obs, read.scene.as_str(), read.source.as_str(), read.toggle),
+            (ActionKind::ObsSource, "Intro", "Logo", Toggle::Off)
+        );
+        let mute = Action::ObsMute { input: "Mic/Aux".into(), mute: Toggle::Flip };
+        let fields = Fields { obs: ActionKind::ObsMute, source: "Mic/Aux".into(), ..base.clone() };
+        assert_eq!(build(&fields, None), Ok(Built::Set(mute.clone())));
+        assert_eq!(Fields::of(&mute).source, "Mic/Aux");
+        let switch = Action::ObsSwitch { scene: "Intro".into() };
+        let fields = Fields { obs: ActionKind::ObsSwitch, scene: "Intro".into(), ..base.clone() };
+        assert_eq!(build(&fields, None), Ok(Built::Set(switch.clone())));
+        assert!(matches!(
+            build(&Fields { obs: ActionKind::ObsSwitch, ..base.clone() }, None),
+            Ok(Built::Incomplete(_))
+        ));
+        for (kind, action) in [
+            (ActionKind::ObsTake, Action::ObsTake),
+            (ActionKind::ObsReplay, Action::ObsReplay),
+            (ActionKind::ObsScreenshot, Action::ObsScreenshot),
+            (ActionKind::ObsVirtualCam, Action::ObsVirtualCam),
+        ] {
+            assert_eq!(build(&Fields { obs: kind, ..base.clone() }, None), Ok(Built::Set(action.clone())));
+            assert_eq!((Fields::of(&action).what, Fields::of(&action).obs), (What::Obs, kind));
+        }
+        for kind in OBS_CHOICES {
+            assert!(kind.from_pad(), "{kind:?}");
+        }
+        assert_eq!(
+            &OBS_CHOICES[..3],
+            &[ActionKind::ObsScene, ActionKind::ObsRecording, ActionKind::ObsStreaming]
+        );
     }
 
     #[test]

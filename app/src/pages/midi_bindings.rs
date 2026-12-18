@@ -3,6 +3,7 @@
 
 use crate::api::Command;
 use crate::api::midi::{Action, Binding, Kind, Message, Trigger};
+use crate::api::obs::Toggle;
 use crate::api::types::ChannelRef;
 use openstentor_i18n::{self as i18n, tr, tr_noop};
 
@@ -35,6 +36,14 @@ pub enum ActionKind {
     ObsRecording,
     /// Start or stop the stream of OBS; set from the pad.
     ObsStreaming,
+    /// A pad of the scene switcher of OBS; set from the OBS page.
+    ObsSwitch,
+    ObsTake,
+    ObsSource,
+    ObsMute,
+    ObsReplay,
+    ObsScreenshot,
+    ObsVirtualCam,
     Custom,
 }
 
@@ -73,6 +82,13 @@ impl ActionKind {
                 | ActionKind::ObsScene
                 | ActionKind::ObsRecording
                 | ActionKind::ObsStreaming
+                | ActionKind::ObsSwitch
+                | ActionKind::ObsTake
+                | ActionKind::ObsSource
+                | ActionKind::ObsMute
+                | ActionKind::ObsReplay
+                | ActionKind::ObsScreenshot
+                | ActionKind::ObsVirtualCam
         )
     }
 
@@ -98,6 +114,13 @@ impl ActionKind {
             ActionKind::ObsScene => tr_noop!("Switch the OBS scene"),
             ActionKind::ObsRecording => tr_noop!("Start or stop recording in OBS"),
             ActionKind::ObsStreaming => tr_noop!("Start or stop streaming in OBS"),
+            ActionKind::ObsSwitch => tr_noop!("Pad of the OBS scene switcher"),
+            ActionKind::ObsTake => tr_noop!("Take the preview on air in OBS"),
+            ActionKind::ObsSource => tr_noop!("Show or hide a source in OBS"),
+            ActionKind::ObsMute => tr_noop!("Mute or unmute a source in OBS"),
+            ActionKind::ObsReplay => tr_noop!("Save the replay buffer of OBS"),
+            ActionKind::ObsScreenshot => tr_noop!("Take a screenshot in OBS"),
+            ActionKind::ObsVirtualCam => tr_noop!("Start or stop the virtual camera of OBS"),
             ActionKind::Custom => tr_noop!("Custom command"),
         }
     }
@@ -168,6 +191,13 @@ pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
         Action::ObsScene { .. } => (ActionKind::ObsScene, [0, 0]),
         Action::ObsRecording => (ActionKind::ObsRecording, [0, 0]),
         Action::ObsStreaming => (ActionKind::ObsStreaming, [0, 0]),
+        Action::ObsSwitch { .. } => (ActionKind::ObsSwitch, [0, 0]),
+        Action::ObsTake => (ActionKind::ObsTake, [0, 0]),
+        Action::ObsSource { .. } => (ActionKind::ObsSource, [0, 0]),
+        Action::ObsMute { .. } => (ActionKind::ObsMute, [0, 0]),
+        Action::ObsReplay => (ActionKind::ObsReplay, [0, 0]),
+        Action::ObsScreenshot => (ActionKind::ObsScreenshot, [0, 0]),
+        Action::ObsVirtualCam => (ActionKind::ObsVirtualCam, [0, 0]),
         Action::Api { command } => match command {
             Command::ChannelMute { channel, muted } => match number(channel) {
                 Some(n) => (if *muted { ActionKind::Mute } else { ActionKind::Unmute }, [i32::from(n), 0]),
@@ -219,6 +249,17 @@ pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<Strin
             tr!("Press {keys}", keys = shown)
         }
         (ActionKind::ObsScene, Action::ObsScene { scene }) => tr!("Switch OBS to {scene}", scene = scene),
+        (ActionKind::ObsSwitch, Action::ObsSwitch { scene }) => tr!("OBS switcher: {scene}", scene = scene),
+        (ActionKind::ObsSource, Action::ObsSource { source, show, .. }) => match show {
+            Toggle::On => tr!("Show {source} in OBS", source = source),
+            Toggle::Off => tr!("Hide {source} in OBS", source = source),
+            Toggle::Flip => tr!("Show or hide {source} in OBS", source = source),
+        },
+        (ActionKind::ObsMute, Action::ObsMute { input, mute }) => match mute {
+            Toggle::On => tr!("Mute {source} in OBS", source = input),
+            Toggle::Off => tr!("Unmute {source} in OBS", source = input),
+            Toggle::Flip => tr!("Mute or unmute {source} in OBS", source = input),
+        },
         (ActionKind::Custom, Action::Api { command }) => {
             let text = serde_json::to_value(command).ok();
             let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));
@@ -430,7 +471,16 @@ impl Draft {
                     action: Action::Shell { program: program.to_string(), args },
                 });
             }
-            ActionKind::Custom | ActionKind::PlaySound | ActionKind::PressKeys => {
+            ActionKind::Custom
+            | ActionKind::PlaySound
+            | ActionKind::PressKeys
+            | ActionKind::ObsSwitch
+            | ActionKind::ObsTake
+            | ActionKind::ObsSource
+            | ActionKind::ObsMute
+            | ActionKind::ObsReplay
+            | ActionKind::ObsScreenshot
+            | ActionKind::ObsVirtualCam => {
                 let action = original
                     .map(|b| b.action.clone())
                     .ok_or_else(|| tr!("This action cannot be created here"))?;
@@ -577,6 +627,35 @@ mod tests {
         assert!(!ActionKind::Mute.from_pad());
         assert!(ActionKind::ObsScene.from_pad() && ActionKind::ObsRecording.from_pad());
         assert_eq!(ActionKind::ObsScene.index(), -1);
+        let kept = [
+            Action::ObsSwitch { scene: "Intro".into() },
+            Action::ObsTake,
+            Action::ObsSource { scene: "Intro".into(), source: "Logo".into(), show: Toggle::Off },
+            Action::ObsMute { input: "Mic/Aux".into(), mute: Toggle::Flip },
+            Action::ObsReplay,
+            Action::ObsScreenshot,
+            Action::ObsVirtualCam,
+        ];
+        for action in kept {
+            let (kind, _) = classify(&action);
+            assert!(kind.from_pad() && kind.index() == -1, "{kind:?} is made on the OBS page");
+            let draft = Draft { action: kind, ..Draft::default() };
+            assert_eq!(draft.build(Some(&binding(action.clone()))).expect("kept").action, action);
+            assert!(draft.build(None).is_err());
+        }
+        assert_eq!(
+            action_summary(&Action::ObsSource {
+                scene: "A".into(),
+                source: "Logo".into(),
+                show: Toggle::Off
+            }),
+            "Hide Logo in OBS"
+        );
+        assert_eq!(
+            action_summary(&Action::ObsMute { input: "Mic".into(), mute: Toggle::Flip }),
+            "Mute or unmute Mic in OBS"
+        );
+        assert_eq!(action_summary(&Action::ObsSwitch { scene: "Intro".into() }), "OBS switcher: Intro");
         assert_eq!(ActionKind::PlaySound.index(), -1);
         let list = ActionKind::of_openstentor();
         assert!(!list.contains(&ActionKind::Program) && list.contains(&ActionKind::StopSounds));

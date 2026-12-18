@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use super::dispatch::Api;
 use super::error::{ApiError, ErrorCode};
 use super::exec::Access;
-use super::obs::{self, Do};
+use super::obs::{self, Do, Toggle};
 use super::roster::Entry;
 use super::sounds::{self, Play, SoundMode};
 use super::types::Command;
@@ -195,6 +195,50 @@ pub enum Action {
     ObsRecording,
     /// Starts or stops the stream of OBS.
     ObsStreaming,
+    /// A pad of the scene switcher: the scene goes on air, or in preview in studio mode.
+    ObsSwitch { scene: String },
+    /// Takes the preview of the studio mode on air with the transition chosen.
+    ObsTake,
+    /// Shows or hides a source of a scene.
+    ObsSource {
+        scene: String,
+        source: String,
+        #[serde(default)]
+        show: Toggle,
+    },
+    /// Mutes or unmutes an audio source of OBS.
+    ObsMute {
+        input: String,
+        #[serde(default)]
+        mute: Toggle,
+    },
+    /// Saves the replay buffer.
+    ObsReplay,
+    /// Saves a screenshot of the program in the pictures folder.
+    ObsScreenshot,
+    /// Starts or stops the virtual camera.
+    ObsVirtualCam,
+}
+
+impl Action {
+    /// What this action asks of OBS, when it asks something.
+    pub fn for_obs(&self) -> Option<Do> {
+        Some(match self {
+            Action::ObsScene { scene } => Do::Scene(scene.clone()),
+            Action::ObsRecording => Do::ToggleRecording,
+            Action::ObsStreaming => Do::ToggleStreaming,
+            Action::ObsSwitch { scene } => Do::Switch(scene.clone()),
+            Action::ObsTake => Do::Take,
+            Action::ObsSource { scene, source, show } => {
+                Do::Source { scene: scene.clone(), source: source.clone(), show: *show }
+            }
+            Action::ObsMute { input, mute } => Do::Mute { input: input.clone(), mute: *mute },
+            Action::ObsReplay => Do::SaveReplay,
+            Action::ObsScreenshot => Do::Screenshot,
+            Action::ObsVirtualCam => Do::VirtualCam,
+            _ => return None,
+        })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -397,6 +441,10 @@ impl MidiService {
 fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, running: &Arc<AtomicUsize>) {
     let own = from.remote.seat().key().map(|k| k.to_hex());
     let console = binding.console.clone().or(own);
+    if let Some(what) = binding.action.for_obs() {
+        obs::global().run(what, desktop::say);
+        return;
+    }
     match &binding.action {
         Action::Api { command } => {
             let _ = api.execute_on(console.as_deref(), command.clone(), None, Access::Local);
@@ -407,9 +455,6 @@ fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, run
         Action::StopSounds => {
             sounds::board().stop_all();
         }
-        Action::ObsScene { scene } => obs::global().run(Do::Scene(scene.clone()), desktop::say),
-        Action::ObsRecording => obs::global().run(Do::ToggleRecording, desktop::say),
-        Action::ObsStreaming => obs::global().run(Do::ToggleStreaming, desktop::say),
         Action::Keys { keys } => {
             if let Ok(chord) = Chord::parse(keys) {
                 thread::spawn(move || {
@@ -441,6 +486,7 @@ fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, run
                 });
             }
         }
+        _ => {}
     }
 }
 
@@ -580,7 +626,17 @@ mod tests {
             {"trigger":{"kind":"note_on","number":44},
              "action":{"type":"obs_scene","scene":"Interview"}},
             {"trigger":{"kind":"note_on","number":45},"action":{"type":"obs_recording"}},
-            {"trigger":{"kind":"note_on","number":46},"action":{"type":"obs_streaming"}}
+            {"trigger":{"kind":"note_on","number":46},"action":{"type":"obs_streaming"}},
+            {"trigger":{"kind":"note_on","number":47},"action":{"type":"obs_switch","scene":"Intro"}},
+            {"trigger":{"kind":"note_on","number":48},"action":{"type":"obs_take"}},
+            {"trigger":{"kind":"note_on","number":49},
+             "action":{"type":"obs_source","scene":"Intro","source":"Webcam","show":"off"}},
+            {"trigger":{"kind":"note_on","number":50},"action":{"type":"obs_source","scene":"Intro","source":"Logo"}},
+            {"trigger":{"kind":"note_on","number":51},"action":{"type":"obs_mute","input":"Mic/Aux","mute":"on"}},
+            {"trigger":{"kind":"note_on","number":52},"action":{"type":"obs_mute","input":"Mic/Aux"}},
+            {"trigger":{"kind":"note_on","number":53},"action":{"type":"obs_replay"}},
+            {"trigger":{"kind":"note_on","number":54},"action":{"type":"obs_screenshot"}},
+            {"trigger":{"kind":"note_on","number":55},"action":{"type":"obs_virtual_cam"}}
         ]"#;
         let bindings: Vec<Binding> = serde_json::from_str(text).expect("parse");
         assert!(
@@ -592,6 +648,36 @@ mod tests {
         assert_eq!(bindings[4].action, Action::ObsScene { scene: "Interview".into() });
         assert_eq!(bindings[5].action, Action::ObsRecording);
         assert_eq!(bindings[6].action, Action::ObsStreaming);
+        assert_eq!(bindings[7].action, Action::ObsSwitch { scene: "Intro".into() });
+        assert_eq!(bindings[8].action, Action::ObsTake);
+        assert_eq!(
+            bindings[9].action,
+            Action::ObsSource { scene: "Intro".into(), source: "Webcam".into(), show: Toggle::Off }
+        );
+        assert!(matches!(&bindings[10].action, Action::ObsSource { show: Toggle::Flip, .. }));
+        assert_eq!(bindings[11].action, Action::ObsMute { input: "Mic/Aux".into(), mute: Toggle::On });
+        assert!(matches!(&bindings[12].action, Action::ObsMute { mute: Toggle::Flip, .. }));
+        assert_eq!(bindings[13].action, Action::ObsReplay);
+        assert_eq!(bindings[14].action, Action::ObsScreenshot);
+        assert_eq!(bindings[15].action, Action::ObsVirtualCam);
+        assert_eq!(bindings[8].action.for_obs(), Some(Do::Take));
+        assert_eq!(bindings[7].action.for_obs(), Some(Do::Switch("Intro".into())));
+        assert_eq!(Action::StopSounds.for_obs(), None);
+        assert_eq!(bindings[7].action, Action::ObsSwitch { scene: "Intro".into() });
+        assert_eq!(bindings[8].action, Action::ObsTake);
+        assert_eq!(
+            bindings[9].action,
+            Action::ObsSource { scene: "Intro".into(), source: "Webcam".into(), show: Toggle::Off }
+        );
+        assert!(matches!(&bindings[10].action, Action::ObsSource { show: Toggle::Flip, .. }));
+        assert_eq!(bindings[11].action, Action::ObsMute { input: "Mic/Aux".into(), mute: Toggle::On });
+        assert!(matches!(&bindings[12].action, Action::ObsMute { mute: Toggle::Flip, .. }));
+        assert_eq!(bindings[13].action, Action::ObsReplay);
+        assert_eq!(bindings[14].action, Action::ObsScreenshot);
+        assert_eq!(bindings[15].action, Action::ObsVirtualCam);
+        assert_eq!(bindings[8].action.for_obs(), Some(Do::Take));
+        assert_eq!(bindings[7].action.for_obs(), Some(Do::Switch("Intro".into())));
+        assert_eq!(Action::StopSounds.for_obs(), None);
         let again: Vec<Binding> =
             serde_json::from_str(&serde_json::to_string(&bindings).expect("write")).expect("read");
         assert_eq!(again, bindings);

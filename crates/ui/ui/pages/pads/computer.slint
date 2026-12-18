@@ -475,7 +475,7 @@ export component ComputerActions inherits VerticalLayout {
             }
         }
 
-        if PadsComputer.obs-action == 0: VerticalLayout {
+        if PadsComputer.obs-action == 0 || PadsComputer.obs-action == 3 || PadsComputer.obs-action == 5: VerticalLayout {
             spacing: Theme.s2;
             scene-field := TextField {
                 label: @tr("Scene name");
@@ -530,8 +530,40 @@ export component ComputerActions inherits VerticalLayout {
                 wrap: word-wrap;
             }
         }
+        if PadsComputer.obs-action == 5 || PadsComputer.obs-action == 6: VerticalLayout {
+            spacing: Theme.s2;
+            TextField {
+                label: PadsComputer.obs-action == 5 ? @tr("Source name") : @tr("Audio source name");
+                text <=> PadsComputer.obs-source;
+                placeholder: @tr("The name, as OBS shows it");
+                edited(text) => {
+                    PadsComputer.typed();
+                }
+                accepted(text) => {
+                    PadsComputer.typing-done();
+                }
+                changed focused => {
+                    if !self.focused {
+                        PadsComputer.typing-done();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                Segmented {
+                    label: @tr("What it does");
+                    options: PadsComputer.obs-action == 5 ? [@tr("Show"), @tr("Hide"), @tr("Toggle")] : [@tr("Mute"), @tr("Unmute"), @tr("Toggle")];
+                    current: PadsComputer.obs-toggle;
+                    selected(i) => {
+                        PadsComputer.obs-toggle = i;
+                        PadsComputer.changed();
+                    }
+                }
+            }
+        }
         Legend {
-            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control.");
+            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS.");
             wrap: word-wrap;
         }
 

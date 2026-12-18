@@ -79,8 +79,8 @@ msgid "A show is being restored. You can still mute channels; everything else wa
 msgstr "[Á šhöw íš béíñg réštöréd. Ýöü çáñ štíll müté çháññélš; évérýthíñg élšé wáítš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
 
 #: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/library.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Show"
 msgstr "[Šhöw ñöñ]"
@@ -1140,6 +1140,7 @@ msgid "A preset sends each kind of application to its own channel. You see the r
 msgstr "[Á préšét šéñdš éáçh kíñd öf ápplíçátíöñ tö ítš öwñ çháññél. Ýöü šéé thé réšült béföré áñýthíñg mövéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/settings/obs.slint
 msgid "Preview"
 msgstr "[Prévíéw ñöñöé ñ]"
 
@@ -1484,6 +1485,7 @@ msgstr "[Öpéñ çháññél {} ñöñö]"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "Unmute"
 msgstr "[Üñmüté ñöñöé]"
 
@@ -2967,8 +2969,29 @@ msgid "Scenes of OBS"
 msgstr "[Šçéñéš öf ÖBŠ ñöñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, Remote control."
-msgstr "[ÖBŠ háš tö bé öpéñ, wíth ítš WébŠöçkét šérvér öñ. Thé áddréšš áñd thé páššwörd áré íñ Šéttíñgš, Rémöté çöñtröl. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ]"
+msgid "Source name"
+msgstr "[Šöürçé ñámé ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Audio source name"
+msgstr "[Áüdíö šöürçé ñámé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The name, as OBS shows it"
+msgstr "[Thé ñámé, áš ÖBŠ šhöwš ít ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "What it does"
+msgstr "[Whát ít döéš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Hide"
+msgstr "[Hídé ñöñ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
+msgstr "[ÖBŠ háš tö bé öpéñ, wíth ítš WébŠöçkét šérvér öñ. Thé áddréšš áñd thé páššwörd áré íñ Šéttíñgš, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ ö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
@@ -3353,8 +3376,8 @@ msgid "to be confirmed"
 msgstr "[tö bé çöñfírméd ñöñöé]"
 
 #: crates/ui/ui/pages/pads/options.slint
+#: crates/ui/ui/pages/settings/obs.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/channels/render.rs
 #, rust-format
 msgid "On"
 msgstr "[Öñ ñö]"
@@ -4124,6 +4147,7 @@ msgid "Every sound of this bank as the console holds it."
 msgstr "[Évérý šöüñd öf thíš báñk áš thé çöñšölé höldš ít. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/pads.slint
+#: crates/ui/ui/pages/settings/obs.slint
 msgid "Cut"
 msgstr "[Çüt ñö]"
 
@@ -5088,6 +5112,134 @@ msgstr "[ÖpéñŠtéñtör ñévér üpdátéš, réšétš ör förmátš thé
 msgid "Open RØDE Central"
 msgstr "[Öpéñ RØDÉ Çéñtrál ñöñöé ñ]"
 
+#: crates/ui/ui/pages/settings/obs.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS"
+msgstr "[ÖBŠ ñö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/pad_actions.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Control OBS"
+msgstr "[Çöñtröl ÖBŠ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
+msgstr "[Thé pádš šwítçh thé šçéñéš öf ÖBŠ áñd ÖpéñŠtéñtör föllöwš whát ÖBŠ döéš. Íñ ÖBŠ: Töölš, WébŠöçkét Šérvér Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Connection"
+msgstr "[Çöññéçtíöñ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS address"
+msgstr "[ÖBŠ áddréšš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr "[Thé WébŠöçkét šérvér öf ÖBŠ. Íñ ÖBŠ: Töölš, WébŠöçkét Šérvér Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr "[ÖBŠ páššwörd ñöñö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr "[Képt íñ á fílé thát öñlý ýöü çáñ réád. Léávé ít émptý íf thé šérvér öf ÖBŠ háš ñö páššwörd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "A password is saved"
+msgstr "[Á páššwörd íš šávéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "No password"
+msgstr "[Ñö páššwörd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Forget it"
+msgstr "[Förgét ít ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bank of the switcher"
+msgstr "[Báñk öf thé šwítçhér ñöñöé ñö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
+msgstr "[Thé pádš öf thíš báñk šwítçh thé šçéñéš öf ÖBŠ. Á pád öñ áír íš lít, íñ štüdíö mödé á pád íñ prévíéw íš grééñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "On air"
+msgstr "[Öñ áír ñöñö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Off air"
+msgstr "[Öff áír ñöñöé]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Takes the preview on air"
+msgstr "[Tákéš thé prévíéw öñ áír ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Test"
+msgstr "[Téšt ñöñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Take pad"
+msgstr "[Táké pád ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
+msgstr "[Íñ štüdíö mödé á pád pütš á šçéñé íñ prévíéw, áñd thíš pád pütš thé prévíéw öñ áír. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Transition"
+msgstr "[Tráñšítíöñ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr "[Fádé ñöñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Duration of the fade"
+msgstr "[Dürátíöñ öf thé fádé ñöñöé ñö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Set up the pads"
+msgstr "[Šét üp thé pádš ñöñöé]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "Make the empty pads trigger pads"
+msgstr "[Máké thé émptý pádš tríggér pádš ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr "[Líght thé pádš áš thé šçéñé öñ áír ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr "[Thé pád öñ áír türñš réd áñd thé öñé íñ prévíéw grééñ. Thé çölöürš çömé báçk whéñ ýöü türñ thíš öff ör qüít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/settings/obs.slint
+msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
+msgstr "[Thé völümé öf thíš vírtüál fádér mövéš thé völümé öf thé íñpüt öf ÖBŠ. Á fádér öf thé çöñšölé íš ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
@@ -5424,38 +5576,6 @@ msgstr "[höšt:pört, émptý tö áñšwér thé šéñdér ñöñöé ñöÿ�
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "OBS address"
-msgstr "[ÖBŠ áddréšš ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "The WebSocket server of OBS, used by the pads that control OBS. In OBS: Tools, WebSocket Server Settings."
-msgstr "[Thé WébŠöçkét šérvér öf ÖBŠ, üšéd bý thé pádš thát çöñtröl ÖBŠ. Íñ ÖBŠ: Töölš, WébŠöçkét Šérvér Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "OBS password"
-msgstr "[ÖBŠ páššwörd ñöñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
-msgstr "[Képt íñ á fílé thát öñlý ýöü çáñ réád. Léávé ít émptý íf thé šérvér öf ÖBŠ háš ñö páššwörd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A password is saved"
-msgstr "[Á páššwörd íš šávéd ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "No password"
-msgstr "[Ñö páššwörd ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Forget it"
-msgstr "[Förgét ít ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "Access token"
 msgstr "[Áççéšš tökéñ ñöñö]"
 
@@ -5468,10 +5588,6 @@ msgstr "[Thé šöçkét áñd thé çömmáñd líñé ñééd ñö tökéñ: t
 #, rust-format
 msgid "Hidden"
 msgstr "[Híddéñ ñöñöé]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Hide"
-msgstr "[Hídé ñöñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Token copied"
@@ -6685,18 +6801,33 @@ msgstr "[ÖBŠ íš ñöt áñšwéríñg át {address}. Íñ ÖBŠ, Töölš, W
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS asks for a password. Enter it in Settings, Remote control, OBS."
-msgstr "[ÖBŠ áškš för á páššwörd. Éñtér ít íñ Šéttíñgš, Rémöté çöñtröl, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+msgid "OBS asks for a password. Enter it in Settings, OBS."
+msgstr "[ÖBŠ áškš för á páššwörd. Éñtér ít íñ Šéttíñgš, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS refused the password. Check it in Settings, Remote control, OBS."
-msgstr "[ÖBŠ réfüšéd thé páššwörd. Çhéçk ít íñ Šéttíñgš, Rémöté çöñtröl, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+msgid "OBS refused the password. Check it in Settings, OBS."
+msgstr "[ÖBŠ réfüšéd thé páššwörd. Çhéçk ít íñ Šéttíñgš, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: app/src/api/obs.rs
 #, rust-format
 msgid "OBS has no scene called “{scene}”."
 msgstr "[ÖBŠ háš ñö šçéñé çálléd “{scene}”. ñöñöé ñöÿñö]"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS has no source called “{name}” there."
+msgstr "[ÖBŠ háš ñö šöürçé çálléd “{name}” théré. ñöñöé ñöÿñö ñö]"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "Studio mode is off in OBS. Turn it on to use the Take pad."
+msgstr "[Štüdíö mödé íš öff íñ ÖBŠ. Türñ ít öñ tö üšé thé Táké pád. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "The replay buffer is off in OBS. Turn it on in OBS, Settings, Output, Replay Buffer, then start it."
+msgstr "[Thé répláý büffér íš öff íñ ÖBŠ. Türñ ít öñ íñ ÖBŠ, Šéttíñgš, Öütpüt, Répláý Büffér, théñ štárt ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: app/src/api/obs.rs
 #, rust-format
@@ -6712,6 +6843,21 @@ msgstr "[ÖBŠ réfüšéd thé réqüéšt: {why} ñöñöé ñöÿñ]"
 #, rust-format
 msgid "The connection to OBS was lost."
 msgstr "[Thé çöññéçtíöñ tö ÖBŠ wáš löšt. ñöñöé ñöÿñö]"
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Control OBS is off."
+msgstr "[Çöñtröl ÖBŠ íš öff. ñöñöé ñ]"
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Connecting to OBS…"
+msgstr "[Çöññéçtíñg tö ÖBŠ… ñöñöé ñ]"
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Connected to OBS."
+msgstr "[Çöññéçtéd tö ÖBŠ. ñöñöé ñ]"
 
 #: app/src/api/remote.rs
 #, rust-format
@@ -7855,8 +8001,8 @@ msgid "Bank {bank} pad {pad}"
 msgstr "[Báñk {bank} pád {pad} ñöñöé ñ]"
 
 #: app/src/pad_save.rs
+#: app/src/pages/app_settings/obs_page.rs
 #: app/src/pages/mixes.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pad {number}"
 msgstr "[Pád {number} ñöñöé ñö]"
@@ -7890,6 +8036,67 @@ msgstr "[ítš štárt áñd ítš štöp áré át thé šámé pláçé, šö 
 #, rust-format
 msgid "there are too many files named {stem} in {file}"
 msgstr "[théré áré töö máñý fíléš ñáméd {stem} íñ {file} ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
+msgstr "[Šömé pádš öf thíš báñk pláý á šöüñd ör dö šöméthíñg élšé. Á pád müšt bé á MÍDÍ tríggér pád tö šwítçh á šçéñé: çháñgé ítš týpé íñ Pádš. Ñöthíñg héré çháñgéš á pád thát háš çöñtéñt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Some pads are empty. A pad must be a MIDI trigger pad to switch a scene: the second key makes the empty ones trigger pads and leaves every other pad alone."
+msgstr "[Šömé pádš áré émptý. Á pád müšt bé á MÍDÍ tríggér pád tö šwítçh á šçéñé: thé šéçöñd kéý mákéš thé émptý öñéš tríggér pádš áñd léávéš évérý öthér pád álöñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "These pads send a MIDI message that OpenStentor answers. “Set up the pads” links each one to its scene. It turns on the MIDI bindings of Settings."
+msgstr "[Théšé pádš šéñd á MÍDÍ méššágé thát ÖpéñŠtéñtör áñšwérš. “Šét üp thé pádš” líñkš éáçh öñé tö ítš šçéñé. Ít türñš öñ thé MÍDÍ bíñdíñgš öf Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "No scene"
+msgstr "[Ñö šçéñé ñöñöé ñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "No take pad"
+msgstr "[Ñö táké pád ñöñöé ñö]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Nothing"
+msgstr "[Ñöthíñg ñöñöé ñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Virtual fader {number}"
+msgstr "[Vírtüál fádér {number} ñöñöé ñö]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank {number}"
+msgstr "[Báñk {number} ñöñöé ñöÿ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads set up: {count}."
+msgstr "[Pádš šét üp: {count}. ñöñöé ñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads {numbers} already do something else and were left as they are."
+msgstr "[Pádš {numbers} álréádý dö šöméthíñg élšé áñd wéré léft áš théý áré. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The pads that are not MIDI trigger pads were skipped."
+msgstr "[Thé pádš thát áré ñöt MÍDÍ tríggér pádš wéré škíppéd. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
+msgstr "[Pádš mádé MÍDÍ tríggér pádš: {count}. Ñöw préšš “Šét üp thé pádš”. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -9873,6 +10080,41 @@ msgstr "[Štárt ör štöp štréámíñg íñ ÖBŠ ñöñöé ñöÿñö]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Pad of the OBS scene switcher"
+msgstr "[Pád öf thé ÖBŠ šçéñé šwítçhér ñöñöé ñöÿñö]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take the preview on air in OBS"
+msgstr "[Táké thé prévíéw öñ áír íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide a source in OBS"
+msgstr "[Šhöw ör hídé á šöürçé íñ ÖBŠ ñöñöé ñöÿñ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute a source in OBS"
+msgstr "[Müté ör üñmüté á šöürçé íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Save the replay buffer of OBS"
+msgstr "[Šávé thé répláý büffér öf ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take a screenshot in OBS"
+msgstr "[Táké á šçrééñšhöt íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop the virtual camera of OBS"
+msgstr "[Štárt ör štöp thé vírtüál çámérá öf ÖBŠ ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Custom command"
 msgstr "[Çüštöm çömmáñd ñöñöé]"
 
@@ -9977,6 +10219,41 @@ msgstr "[Préšš {keys} ñöñöé ñö]"
 #, rust-format
 msgid "Switch OBS to {scene}"
 msgstr "[Šwítçh ÖBŠ tö {scene} ñöñöé ñ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "OBS switcher: {scene}"
+msgstr "[ÖBŠ šwítçhér: {scene} ñöñöé ñ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show {source} in OBS"
+msgstr "[Šhöw {source} íñ ÖBŠ ñöñöé ñ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Hide {source} in OBS"
+msgstr "[Hídé {source} íñ ÖBŠ ñöñöé ñ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide {source} in OBS"
+msgstr "[Šhöw ör hídé {source} íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute {source} in OBS"
+msgstr "[Müté {source} íñ ÖBŠ ñöñöé ñ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute {source} in OBS"
+msgstr "[Üñmüté {source} íñ ÖBŠ ñöñöé ñö]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute {source} in OBS"
+msgstr "[Müté ör üñmüté {source} íñ ÖBŠ ñöñöé ñöÿñ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -10469,11 +10746,6 @@ msgstr "[Çháñgé ÜŠB mödé ñöñöé]"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Nothing"
-msgstr "[Ñöthíñg ñöñöé ñ]"
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
 msgid "Run a command"
 msgstr "[Rüñ á çömmáñd ñöñö]"
 
@@ -10481,11 +10753,6 @@ msgstr "[Rüñ á çömmáñd ñöñö]"
 #, rust-format
 msgid "Do an action of OpenStentor"
 msgstr "[Dö áñ áçtíöñ öf ÖpéñŠtéñtör ñöñöé ñöÿñ]"
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
-msgid "Control OBS"
-msgstr "[Çöñtröl ÖBŠ ñöñöé ñöÿ]"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -10501,6 +10768,11 @@ msgstr "[Préšš thé kéýš tö üšé. ñöñöé ñö]"
 #, rust-format
 msgid "{keys} is not a keyboard shortcut"
 msgstr "[{keys} íš ñöt á kéýböárd šhörtçüt ñöñöé ñöÿñö]"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS source"
+msgstr "[Éñtér thé ñámé öf thé ÖBŠ šöürçé ñöñöé ñöÿñö]"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -10902,11 +11174,6 @@ msgstr "[Çéñšör ñöñöé]"
 #, rust-format
 msgid "Trash talk"
 msgstr "[Trášh tálk ñöñöé ñö]"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade"
-msgstr "[Fádé ñöñ]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -12879,6 +13146,11 @@ msgstr "[šéçrét páššwörd çöpý régéñéráté ñöñöé ñöÿñö 
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs scene switcher video stream deck studio take tally"
+msgstr "[öbš šçéñé šwítçhér vídéö štréám déçk štüdíö táké tállý ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "obs websocket scene pad studio host port"
 msgstr "[öbš wébšöçkét šçéñé pád štüdíö höšt pört ñöñöé ñöÿñö ñöéñ]"
 
@@ -12886,6 +13158,26 @@ msgstr "[öbš wébšöçkét šçéñé pád štüdíö höšt pört ñöñöé
 #, rust-format
 msgid "obs websocket scene secret"
 msgstr "[öbš wébšöçkét šçéñé šéçrét ñöñöé ñöÿñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs scene pads switcher video"
+msgstr "[öbš šçéñé pádš šwítçhér vídéö ñöñöé ñöÿñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs studio mode preview transition"
+msgstr "[öbš štüdíö mödé prévíéw tráñšítíöñ ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs cut fade duration"
+msgstr "[öbš çüt fádé dürátíöñ ñöñöé ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs tally colour pad red on air"
+msgstr "[öbš tállý çölöür pád réd öñ áír ñöñöé ñöÿñö]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

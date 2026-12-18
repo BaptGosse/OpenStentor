@@ -494,7 +494,7 @@ where to turn the server on. The binding is an ordinary one of this list, and ca
 - `obs_scene` sends `SetCurrentProgramScene` with `sceneName`; `obs_recording` and `obs_streaming` send
   `ToggleRecord` and `ToggleStream`: the same pad starts, then stops.
 - The address is `obs_address` in the preferences, `host:port` (this computer, port 4455, when empty), and the
-  password is kept in Settings, Remote control, OBS, in the file `obs-password` of the configuration folder, readable
+  password is kept in Settings, OBS, in the file `obs-password` of the configuration folder, readable
   by you only, like the access token. It is never written to a log or to an error message, and it is not in
   `preferences.json`.
 - OpenStentor connects when a pad runs, with a timeout of two seconds, identifies itself (the password goes through
@@ -505,6 +505,68 @@ where to turn the server on. The binding is an ordinary one of this list, and ca
   not exist. The same problem is not told again until a request worked or the settings changed. At most four presses
   wait for OBS at a time.
 - It only works while OpenStentor runs, like the other actions of a pad.
+
+### Running a show with OBS
+
+The page Settings, OBS turns the console into a small video switcher. Turn on "Control OBS" (off by default): OpenStentor
+then keeps a second connection to OBS open, on its own thread, which asks for the events of OBS (the categories
+General, Scenes, Inputs, Outputs and Ui of obs-websocket 5) and keeps a small state: the scenes, the scene on air and the
+one in preview, the studio mode, the recording, the stream, and the audio inputs with their mute and volume. The page
+says in words where the connection stands. When OBS closes the connection is opened again by itself, after 1, 2, 4, 8 and
+then every 15 seconds; the interface never waits for it.
+
+**A bank of pads as a scene switcher.** Choose a bank of the console. Each of its pads gets a scene, by default the first
+scenes of OBS in the order you see them in OBS. A pad is a MIDI trigger pad: only such a pad sends a message that
+OpenStentor can answer. The page says which pads of the bank are trigger pads, which are empty and which hold something
+else. "Make the empty pads trigger pads" creates a trigger pad in each empty place that has a scene, with the same
+write as choosing the type of an empty pad on the Pads page; it never changes a pad that has a sound or an effect.
+"Set up the pads" then gives each pad its binding, through the same code as the editor of a pad, and turns on the MIDI
+bindings of Settings. A pad that already does something else is left as it is, and named. The bindings are ordinary
+ones of the list, and can be written by hand:
+
+```json
+{ "trigger": { "kind": "control_change", "number": 8, "channel": 1, "value": 127 },
+  "action": { "type": "obs_switch", "scene": "Interview" } },
+{ "trigger": { "kind": "control_change", "number": 15, "channel": 1, "value": 127 },
+  "action": { "type": "obs_take" } }
+```
+
+- `obs_switch` asks `GetStudioModeEnabled`. In the normal mode the scene goes on air (`SetCurrentProgramScene`); in the
+  studio mode it goes in preview (`SetCurrentPreviewScene`).
+- `obs_take` sends `TriggerStudioModeTransition`: the preview goes on air. Outside the studio mode OBS refuses it and
+  OpenStentor says so in words.
+- The transition is a cut or a fade with its duration in milliseconds. Before a scene goes on air, OpenStentor finds
+  the transition by its kind (`cut_transition` or `fade_transition`, since the names follow the language of OBS) in
+  `GetSceneTransitionList`, chooses it (`SetCurrentSceneTransition`) when it is not the current one and, for a fade,
+  sets its duration (`SetCurrentSceneTransitionDuration`).
+- The "Test" key of a pad of the page does the same as the pad: it puts that scene on air, or in preview in the studio mode.
+
+**Tally.** The page draws the pads of the bank with a lamp: red for the scene on air, green for the scene in preview, dark for
+the others. In advanced mode, "Light the pads as the scene on air" also writes the colour of those pads on the console:
+the pad on air takes palette colour 0 (red) and the pad in preview colour 5 (green); the console has no dim level, so the
+others keep their own colour. It writes `padColourIndex` alone, the property of the colour picker of the Pads page, and
+only when the colour of a pad has to change. It is off by default, and the colours the pads had are put back when you
+turn it off, when OBS goes away and when the application quits. The colours replaced are also kept in `obs-tally.json`
+of the state folder, so that a run that was killed gives them back at the next start.
+
+**More actions.** They are bindings like the others, and the editor of a pad offers them under "Control OBS":
+
+| Binding `type` | Fields | Request of OBS |
+|----------------|--------|----------------|
+| `obs_source` | `scene`, `source`, `show`: `on`, `off` or `flip` (the default) | `GetSceneItemId`, then `SetSceneItemEnabled` (with `GetSceneItemEnabled` to flip) |
+| `obs_mute` | `input`, `mute`: `on`, `off` or `flip` (the default) | `SetInputMute`, `ToggleInputMute` |
+| `obs_replay` | none | `SaveReplayBuffer` |
+| `obs_screenshot` | none | `GetCurrentProgramScene`, then `SaveSourceScreenshot` of that scene as a PNG named `OBS <date and time>.png` in the Pictures folder (`XDG_PICTURES_DIR`, `~/Pictures`, then the home folder); OBS writes the file, so it has to run on this computer |
+| `obs_virtual_cam` | none | `ToggleVirtualCam` |
+
+**A fader that follows an input.** In advanced mode, each virtual fader of the console can be linked to an input of OBS.
+When the fader moves, its level is turned into decibels with the measured curve of the console (`level::position_to_db`),
+kept between -100 dB and +26 dB, the range of OBS, and sent with `SetInputVolume` and `inputVolumeDb`, at most about
+twenty times a second and only when it changes by 0.1 dB or more. Nothing is sent in the first moments after the console
+connects, so that reading the faders never moves OBS. A physical fader is never moved, and nothing is written to the
+console for this.
+
+It only works while OpenStentor runs and "Control OBS" is on.
 
 ## The soundboard of this computer
 
@@ -631,6 +693,8 @@ shortcut with it.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC bridge |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
 | `obs_address` | `""` | `host:port` of the WebSocket server of OBS, for the pads that control it |
+| `obs_control` | `false` | keeps a connection to OBS open to follow what it does (scene on air, tally, faders) |
+| `obs_setup` | see "Running a show with OBS" | `bank`, `scenes` (one per pad of the bank), `take`, `transition` (`fade`, `duration_ms`), `tally`, `faders` (`channel`, `input`) |
 | `keep_in_background`, `start_hidden` | `false`, `false` | closing the window keeps the application running (icon in the notification area, Linux); open without a window |
 | `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` for the first four, `false` | the five notifications |
 | `update_daily` | `false` | looks once a day at most, while the application runs, for a newer version: one ordinary request to `openstentor.baptgosse.eu`, a quiet line only when there is something new (the day of the last look and the version told are kept in `update.json` in the state folder) |

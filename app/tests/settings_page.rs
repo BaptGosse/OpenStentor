@@ -277,7 +277,7 @@ fn on_a_narrow_window_the_name_of_the_section_opens_the_list() {
     click(&ui, "Section: Remote control");
     assert!(listed(&ui, "Diagnostics"));
     click(&ui, "Diagnostics");
-    assert_eq!(page.get_section(), 16);
+    assert_eq!(page.get_section(), 17);
     assert!(!listed(&ui, "Diagnostics"));
 }
 

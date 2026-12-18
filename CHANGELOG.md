@@ -10,7 +10,12 @@ All notable changes to this project are written here. The format follows
 
 - A pad can control OBS Studio (issue #13): switch the scene, start or stop the recording, start or stop the stream, through
   the WebSocket server of OBS (obs-websocket 5). The editor of the pad loads the scenes of OBS into a list; the address and the
-  password are in Settings, Remote control. Problems are told once, in plain words.
+  password are in Settings, OBS. Problems are told once, in plain words.
+- The console as a video switcher (issue #45): Settings, OBS keeps a connection to OBS open and follows its events (scene on
+  air and in preview, studio mode, recording, stream, audio inputs). A bank of pads switches the scenes (in preview in the
+  studio mode), a take pad puts the preview on air with a cut or a fade, the pad of the scene on air is lit in the page and,
+  if asked, on the console, and a virtual fader can move the volume of an input of OBS. New pad actions: show or hide a
+  source, mute an input, save the replay buffer, take a screenshot, start the virtual camera.
 
 ## [0.5.0] - 2026-12-18
 

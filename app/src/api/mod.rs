@@ -12,6 +12,7 @@ pub mod hub;
 pub mod local;
 pub mod midi;
 pub mod obs;
+pub mod obs_show;
 pub mod osc;
 pub mod read;
 pub mod remote;

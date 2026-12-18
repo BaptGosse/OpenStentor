@@ -456,6 +456,9 @@ export global PadsComputer {
     in property <[string]> obs-actions;
     in-out property <int> obs-action;
     in-out property <string> scene;
+    /// The source of a scene, or the audio source to mute, and what is done to it: 0 on, 1 off, 2 the other one.
+    in-out property <string> obs-source;
+    in-out property <int> obs-toggle: 2;
     /// The scenes OBS answered with, and what to say when it did not answer.
     in property <[string]> obs-scenes;
     in property <string> obs-note;

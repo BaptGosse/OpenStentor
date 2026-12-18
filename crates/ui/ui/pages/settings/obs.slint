@@ -1,0 +1,340 @@
+import { Theme, Ui, Button, ButtonKind, Segmented, Select, NumberField, TextField, Lamp, Legend } from "../../components.slint";
+import { PrefsPage } from "state.slint";
+import { Row, ToggleRow, SectionTitle } from "parts.slint";
+
+/// A pad of the bank that switches scenes: the scene it holds and whether OBS shows it on air.
+export struct ObsSlot {
+    label: string,
+    /// Place in the scene list, 0 for none, otherwise the scene counted from 1.
+    choice: int,
+    /// 0 dark, 1 on air, 2 in preview.
+    lamp: int,
+    take: bool,
+    /// 0 a MIDI trigger pad, 1 an empty pad, 2 another kind of pad.
+    ready: int,
+}
+
+/// A virtual fader and the input of OBS it follows.
+export struct ObsFader {
+    label: string,
+    choice: int,
+}
+
+/// What the OBS section shows and asks.
+export global ObsPage {
+    in property <bool> control;
+    in property <string> status;
+    in property <bool> connected;
+    in property <[string]> banks;
+    in property <int> bank;
+    in property <[ObsSlot]> slots;
+    in property <[string]> scenes;
+    in property <[string]> take-choices;
+    in property <int> take;
+    in property <int> fade;
+    in property <int> duration;
+    in property <bool> tally;
+    in property <string> note;
+    in property <string> result;
+    in property <bool> can-make;
+    in property <[ObsFader]> faders;
+    in property <[string]> inputs;
+    callback control-toggled(bool);
+    callback bank-selected(int);
+    callback scene-picked(int, int);
+    callback take-selected(int);
+    callback transition-selected(int);
+    callback duration-changed(int);
+    callback tally-toggled(bool);
+    callback apply-pads();
+    callback make-pads();
+    callback test(int);
+    callback fader-picked(int, int);
+}
+
+/// The console as a video switcher: OBS, its scenes on the pads, the take, the tally and the faders.
+export component ObsSection inherits VerticalLayout {
+    in-out property <string> obs-address-draft: PrefsPage.obs-address;
+    in-out property <string> obs-password-draft;
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("OBS");
+    }
+
+    ToggleRow {
+        key: "obs-control";
+        text: @tr("Control OBS");
+        note: ObsPage.control ? @tr("On") : @tr("Off");
+        tip: @tr("The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings.");
+        checked: ObsPage.control;
+        toggled(on) => {
+            ObsPage.control-toggled(on);
+        }
+    }
+
+    Row {
+        key: "obs-state";
+        label: @tr("Connection");
+        VerticalLayout {
+            alignment: center;
+            Lamp {
+                lit: ObsPage.connected;
+                text: ObsPage.status;
+                text-size: Theme.text-value;
+            }
+        }
+    }
+
+    Row {
+        key: "obs-address";
+        label: @tr("OBS address");
+        tip: @tr("The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings.");
+        VerticalLayout {
+            alignment: center;
+            TextField {
+                preferred-width: 260px;
+                max-width: 260px;
+                label: @tr("OBS address");
+                text <=> root.obs-address-draft;
+                placeholder: "127.0.0.1:4455";
+                accepted(t) => {
+                    PrefsPage.obs-address-applied(t);
+                }
+            }
+        }
+
+        Button {
+            text: @tr("Apply");
+            enabled: root.obs-address-draft != PrefsPage.obs-address;
+            clicked => {
+                PrefsPage.obs-address-applied(root.obs-address-draft);
+            }
+        }
+    }
+
+    Row {
+        key: "obs-password";
+        label: @tr("OBS password");
+        tip: @tr("Kept in a file that only you can read. Leave it empty if the server of OBS has no password.");
+        VerticalLayout {
+            alignment: center;
+            TextField {
+                preferred-width: 260px;
+                max-width: 260px;
+                label: @tr("OBS password");
+                text <=> root.obs-password-draft;
+                input-type: InputType.password;
+                placeholder: PrefsPage.obs-password-set ? @tr("A password is saved") : @tr("No password");
+                accepted(t) => {
+                    PrefsPage.obs-password-applied(t);
+                    root.obs-password-draft = "";
+                }
+            }
+        }
+
+        Button {
+            text: @tr("Apply");
+            enabled: root.obs-password-draft != "";
+            clicked => {
+                PrefsPage.obs-password-applied(root.obs-password-draft);
+                root.obs-password-draft = "";
+            }
+        }
+
+        if PrefsPage.obs-password-set: Button {
+            text: @tr("Forget it");
+            kind: ButtonKind.quiet;
+            clicked => {
+                PrefsPage.obs-password-applied("");
+                root.obs-password-draft = "";
+            }
+        }
+    }
+
+    if ObsPage.control: VerticalLayout {
+        spacing: 0px;
+        Row {
+            key: "obs-bank";
+            label: @tr("Bank of the switcher");
+            tip: @tr("The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green.");
+            VerticalLayout {
+                alignment: center;
+                Select {
+                    preferred-width: 200px;
+                    max-width: 200px;
+                    accessible-label: @tr("Bank of the switcher");
+                    options: ObsPage.banks;
+                    current: ObsPage.bank;
+                    selected(i) => {
+                        ObsPage.bank-selected(i);
+                    }
+                }
+            }
+        }
+
+        for slot[index] in ObsPage.slots: Row {
+            label: slot.label;
+            VerticalLayout {
+                alignment: center;
+                Lamp {
+                    lit: slot.lamp > 0;
+                    lamp: slot.lamp == 1 ? Theme.red : Theme.green;
+                    text: slot.lamp == 1 ? @tr("On air") : slot.lamp == 2 ? @tr("Preview") : @tr("Off air");
+                    text-size: Theme.text-value;
+                }
+            }
+
+            if !slot.take: VerticalLayout {
+                alignment: center;
+                Select {
+                    preferred-width: 260px;
+                    max-width: 260px;
+                    accessible-label: slot.label;
+                    options: ObsPage.scenes;
+                    current: slot.choice;
+                    selected(i) => {
+                        ObsPage.scene-picked(index, i);
+                    }
+                }
+            }
+            if slot.take: VerticalLayout {
+                alignment: center;
+                Text {
+                    text: @tr("Takes the preview on air");
+                    color: Theme.legend;
+                    font-size: Theme.text-value;
+                    vertical-alignment: center;
+                }
+            }
+
+            Button {
+                text: @tr("Test");
+                kind: ButtonKind.quiet;
+                enabled: ObsPage.connected && !slot.take && slot.choice > 0;
+                clicked => {
+                    ObsPage.test(index);
+                }
+            }
+        }
+
+        Row {
+            key: "obs-take";
+            label: @tr("Take pad");
+            tip: @tr("In studio mode a pad puts a scene in preview, and this pad puts the preview on air.");
+            VerticalLayout {
+                alignment: center;
+                Select {
+                    preferred-width: 200px;
+                    max-width: 200px;
+                    accessible-label: @tr("Take pad");
+                    options: ObsPage.take-choices;
+                    current: ObsPage.take;
+                    selected(i) => {
+                        ObsPage.take-selected(i);
+                    }
+                }
+            }
+        }
+
+        Row {
+            key: "obs-transition";
+            label: @tr("Transition");
+            Segmented {
+                label: @tr("Transition");
+                options: [@tr("Cut"), @tr("Fade")];
+                current: ObsPage.fade;
+                selected(i) => {
+                    ObsPage.transition-selected(i);
+                }
+            }
+
+            if ObsPage.fade == 1: VerticalLayout {
+                alignment: center;
+                NumberField {
+                    label: @tr("Duration of the fade");
+                    unit: "ms";
+                    minimum: 50;
+                    maximum: 5000;
+                    step: 50;
+                    value: ObsPage.duration;
+                    committed(v) => {
+                        ObsPage.duration-changed(round(v));
+                    }
+                }
+            }
+        }
+
+        Row {
+            key: "obs-pads";
+            label: @tr("Pads");
+            VerticalLayout {
+                alignment: center;
+                spacing: Theme.s2;
+                padding-top: Theme.s2;
+                padding-bottom: Theme.s2;
+                Legend {
+                    text: ObsPage.note;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.s3;
+                    alignment: start;
+                    Button {
+                        text: @tr("Set up the pads");
+                        enabled: ObsPage.connected;
+                        clicked => {
+                            ObsPage.apply-pads();
+                        }
+                    }
+
+                    if ObsPage.can-make: Button {
+                        text: @tr("Make the empty pads trigger pads");
+                        kind: ButtonKind.quiet;
+                        clicked => {
+                            ObsPage.make-pads();
+                        }
+                    }
+                }
+
+                if ObsPage.result != "": Text {
+                    text: ObsPage.result;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if Ui.advanced: VerticalLayout {
+            spacing: 0px;
+            ToggleRow {
+                key: "obs-tally";
+                text: @tr("Light the pads as the scene on air");
+                note: @tr("The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit.");
+                checked: ObsPage.tally;
+                toggled(on) => {
+                    ObsPage.tally-toggled(on);
+                }
+            }
+
+            for fader[index] in ObsPage.faders: Row {
+                label: fader.label;
+                tip: @tr("The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved.");
+                VerticalLayout {
+                    alignment: center;
+                    Select {
+                        preferred-width: 260px;
+                        max-width: 260px;
+                        accessible-label: fader.label;
+                        options: ObsPage.inputs;
+                        current: fader.choice;
+                        selected(i) => {
+                            ObsPage.fader-picked(index, i);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
