@@ -1201,7 +1201,7 @@ pub fn wire(ui: &AppWindow, edit: &Editor) {
     let page = ui.global::<ArrangePage>();
     let weak = ui.as_weak();
 
-    page.on_make_drag(|text| slint::DataTransfer::from(text));
+    page.on_make_drag(slint::DataTransfer::from);
     page.on_drag_kind(|data| kind_of(data.plain_text().unwrap_or_default().as_str()));
 
     let w = weak.clone();

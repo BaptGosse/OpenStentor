@@ -54,7 +54,7 @@ pub struct FaderLink {
 }
 
 /// What the person chose for a show.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Setup {
     /// The bank of the console that holds the scenes, counted from 0.
@@ -67,19 +67,6 @@ pub struct Setup {
     /// Lights the pads on the console as the scene on air.
     pub tally: bool,
     pub faders: Vec<FaderLink>,
-}
-
-impl Default for Setup {
-    fn default() -> Self {
-        Setup {
-            bank: 0,
-            scenes: Vec::new(),
-            take: None,
-            transition: Transition::default(),
-            tally: false,
-            faders: Vec::new(),
-        }
-    }
 }
 
 impl Setup {
@@ -350,8 +337,7 @@ fn work(inbox: std::sync::mpsc::Receiver<Wake>, api: Arc<Api>, live: Arc<Live>, 
     let mut quiet_until = Instant::now() + SETTLE;
     let mut sent: BTreeMap<u8, f64> = BTreeMap::new();
     let mut told: Option<String> = None;
-    loop {
-        let Ok(first) = inbox.recv() else { break };
+    while let Ok(first) = inbox.recv() {
         let mut batch = vec![first];
         batch.extend(inbox.try_iter());
         let mut levels: BTreeMap<u8, f32> = BTreeMap::new();

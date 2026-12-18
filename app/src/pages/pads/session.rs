@@ -256,12 +256,12 @@ fn describe(path: &Path) -> Waiting {
             let problem = if SOUND_EXTENSIONS.contains(&extension.as_str()) {
                 String::new()
             } else {
-                tr!("Not an audio file").into()
+                tr!("Not an audio file")
             };
             (format!("{}, {}", extension.to_uppercase(), transfer::size_text(m.len())), problem)
         }
-        Ok(_) => (String::new(), tr!("Not a file").into()),
-        Err(_) => (String::new(), tr!("Cannot be read").into()),
+        Ok(_) => (String::new(), tr!("Not a file")),
+        Err(_) => (String::new(), tr!("Cannot be read")),
     };
     Waiting { path: path.to_path_buf(), name, detail, problem }
 }
@@ -344,19 +344,19 @@ pub fn remedy(why: &str) -> String {
 
 fn stage_text(running: &Running) -> String {
     if running.cancelling {
-        return tr!("Cancelling after the sound being copied…").into();
+        return tr!("Cancelling after the sound being copied…");
     }
     let total = running.lines.len();
     let current = running.lines.iter().position(|l| !matches!(l.state, 4..=6)).map_or(total, |i| i + 1);
     match running.stage {
         None | Some(Stage::Preparing) => tr!("Preparing…"),
-        Some(Stage::Entering) => tr!("Putting the console in transfer mode. Its controls pause.").into(),
-        Some(Stage::Waiting) => tr!("Waiting for the console's storage to appear…").into(),
+        Some(Stage::Entering) => tr!("Putting the console in transfer mode. Its controls pause."),
+        Some(Stage::Waiting) => tr!("Waiting for the console's storage to appear…"),
         Some(Stage::Copying) if total > 1 => {
             tr!("Copying sound {current} of {total}…", current = current.min(total), total = total)
         }
         Some(Stage::Copying) => tr!("Copying…"),
-        Some(Stage::Leaving) => tr!("Giving the console back…").into(),
+        Some(Stage::Leaving) => tr!("Giving the console back…"),
         Some(Stage::Done) => tr!("Done."),
         Some(Stage::Failed) => tr!("Failed."),
         Some(Stage::Cancelled) => tr!("Cancelled."),
@@ -666,7 +666,7 @@ fn apply_item(line: &mut Line, state: &ItemState) {
     let (code, message) = line_state(state);
     line.state = code;
     if code == 5 {
-        line.remedy = remedy(&message).into();
+        line.remedy = remedy(&message);
         line.message = message;
     }
 }
@@ -748,7 +748,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
         if matches!(item.state, ItemState::Done) {
             line.progress = 1.0;
             if let ItemOutput::Placed { reused: true, .. } = item.output {
-                line.message = tr!("Already there").into();
+                line.message = tr!("Already there");
             }
         }
     }
@@ -823,7 +823,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
                 toast(
                     ui,
                     ToastKind::Error,
-                    &failure_text.unwrap_or_else(|| tr!("The export did not finish.").into()),
+                    &failure_text.unwrap_or_else(|| tr!("The export did not finish.")),
                 );
             }
         }
@@ -832,11 +832,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
             toast(ui, ToastKind::Info, &tr!("Cancelled. Nothing was saved."))
         }
         (BatchStatus::Failed(_), Kind::Save) => {
-            toast(
-                ui,
-                ToastKind::Error,
-                &failure_text.unwrap_or_else(|| tr!("The sounds were not saved.").into()),
-            );
+            toast(ui, ToastKind::Error, &failure_text.unwrap_or_else(|| tr!("The sounds were not saved.")));
         }
         (BatchStatus::Done, Kind::DeleteUnused) => super::boards::unused_deleted(ui, &report),
         (BatchStatus::Done, _) if undoable => toast_undo(ui, &summary),

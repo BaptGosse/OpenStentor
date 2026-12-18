@@ -488,7 +488,7 @@ pub enum Applied {
     Unchanged,
     Changed,
     /// The binding that was at this place in the list is gone; it can be given back.
-    Removed(usize, Binding),
+    Removed(usize, Box<Binding>),
 }
 
 /// Creates the binding of `pad`, changes it or removes it; those that answer more than the pad are
@@ -497,7 +497,7 @@ pub fn apply(bindings: &mut Vec<Binding>, pad: &PadTrigger, built: Built) -> App
     let found = own_binding(bindings, pad);
     match (built, found) {
         (Built::Incomplete(_), _) | (Built::Remove, None) => Applied::Unchanged,
-        (Built::Remove, Some(i)) => Applied::Removed(i, bindings.remove(i)),
+        (Built::Remove, Some(i)) => Applied::Removed(i, Box::new(bindings.remove(i))),
         (Built::Set(action), Some(i)) => {
             if bindings[i].action == action {
                 Applied::Unchanged
@@ -587,7 +587,7 @@ pub fn apply_away(
 ) -> Option<Applied> {
     let at = away_binding(bindings, index, console, was)?;
     Some(match play {
-        None => Applied::Removed(at, bindings.remove(at)),
+        None => Applied::Removed(at, Box::new(bindings.remove(at))),
         Some(play) if play == *was => Applied::Unchanged,
         Some(play) => {
             bindings[at].action = Action::Sound(play);

@@ -343,7 +343,7 @@ pub fn prepare_preview(
     let process = !speed.is_normal() || loudness.is_some();
     let cut = if process { dir.join(PREVIEW_SOURCE_FILE) } else { file.clone() };
     match audio::write_section(audio, points(ordered(e)), &cut) {
-        Ok(0) => return Err(tr!("Start and stop are at the same place: nothing to play.").into()),
+        Ok(0) => return Err(tr!("Start and stop are at the same place: nothing to play.")),
         Ok(_) => {}
         Err(e) => return Err(failed(&e)),
     }

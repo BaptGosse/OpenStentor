@@ -28,14 +28,17 @@ fn item(name: &str, target: &str, state: i32, progress: f32, message: &str, reme
     }
 }
 
+type Step = (u64, fn(&AppWindow));
+
 /// How long a picture has to wait for the states named in the variable to be reached.
 pub fn settle() -> Duration {
     let states = std::env::var("OPENSTENTOR_PADS_STATE").unwrap_or_default();
     if states.split(',').any(|s| s.trim() == "recorded") {
         Duration::from_millis(3000)
-    } else if states.split(',').any(|s| s.trim().starts_with("soundboard")) {
-        Duration::from_millis(900)
-    } else if states.split(',').any(|s| s.trim() == "selected") {
+    } else if states.split(',').any(|s| {
+        let s = s.trim();
+        s.starts_with("soundboard") || s == "selected"
+    }) {
         Duration::from_millis(900)
     } else {
         Duration::ZERO
@@ -165,7 +168,7 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
                 page.set_confirm(PadConfirm::ChangeType);
             }
             "record" | "recording" | "recorded" => {
-                let steps: &[(u64, fn(&AppWindow))] = match state {
+                let steps: &[Step] = match state {
                     "record" => &[(500, record::open)],
                     "recording" => &[(500, record::open), (900, record::begin)],
                     _ => &[(500, record::open), (900, record::begin), (3600, record::stop)],

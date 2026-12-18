@@ -19,7 +19,7 @@ impl Backoff {
     }
 
     /// The wait before the next try, after one more failure.
-    pub fn next(&mut self) -> Duration {
+    pub fn next_wait(&mut self) -> Duration {
         let wait = FIRST.saturating_mul(1u32 << self.failures.min(5)).min(LONGEST);
         self.failures = self.failures.saturating_add(1);
         wait
@@ -30,7 +30,7 @@ impl Backoff {
         if lived >= STABLE {
             self.failures = 0;
         }
-        self.next()
+        self.next_wait()
     }
 
     pub fn reset(&mut self) {
@@ -45,16 +45,16 @@ mod tests {
     #[test]
     fn the_wait_doubles_up_to_the_longest() {
         let mut b = Backoff::new();
-        let waits: Vec<u64> = (0..8).map(|_| b.next().as_secs()).collect();
+        let waits: Vec<u64> = (0..8).map(|_| b.next_wait().as_secs()).collect();
         assert_eq!(waits, [2, 4, 8, 16, 30, 30, 30, 30]);
     }
 
     #[test]
     fn a_long_connection_starts_over() {
         let mut b = Backoff::new();
-        b.next();
-        b.next();
-        b.next();
+        b.next_wait();
+        b.next_wait();
+        b.next_wait();
         assert_eq!(b.after(Duration::from_secs(3)), Duration::from_secs(16));
         assert_eq!(b.after(Duration::from_secs(120)), Duration::from_secs(2));
     }
@@ -62,8 +62,8 @@ mod tests {
     #[test]
     fn reset_starts_over() {
         let mut b = Backoff::new();
-        b.next();
+        b.next_wait();
         b.reset();
-        assert_eq!(b.next(), FIRST);
+        assert_eq!(b.next_wait(), FIRST);
     }
 }

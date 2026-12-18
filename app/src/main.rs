@@ -31,6 +31,7 @@ use openstentor_device::{SimulatedConsole, Transport};
 use serde_json::Value as Json;
 
 type AnyBackend = Backend<Box<dyn Transport>>;
+type Connected = (std::sync::Arc<dyn Bus>, Registry, Vec<Console>, Vec<String>);
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -174,7 +175,7 @@ impl<'a> Wanted<'a> {
 }
 
 /// The consoles connected now, with the names the user gave them.
-fn connected() -> Result<(std::sync::Arc<dyn Bus>, Registry, Vec<Console>, Vec<String>), String> {
+fn connected() -> Result<Connected, String> {
     let bus = discovery::system_bus();
     if !bus.supported() {
         return Err("OpenStentor cannot reach the console on this system yet".into());

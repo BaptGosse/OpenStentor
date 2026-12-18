@@ -62,6 +62,7 @@ struct Assist {
     phase: Phase,
 }
 
+#[derive(Default)]
 struct State {
     last: Option<Node>,
     editor: Option<Editor>,
@@ -82,31 +83,6 @@ struct State {
     listen_timer: Timer,
     step_timer: Timer,
     live_timer: Timer,
-}
-
-impl Default for State {
-    fn default() -> Self {
-        State {
-            last: None,
-            editor: None,
-            history: Arc::default(),
-            climb: Arc::default(),
-            clipboard: None,
-            before: None,
-            left_before: None,
-            arrange: arrange::Working::default(),
-            assist: None,
-            measures: HashMap::new(),
-            findings: Vec::new(),
-            own: Vec::new(),
-            message: String::new(),
-            last_frame: None,
-            clip_until: None,
-            listen_timer: Timer::default(),
-            step_timer: Timer::default(),
-            live_timer: Timer::default(),
-        }
-    }
 }
 
 fn with<R>(at: &impl At, f: impl FnOnce(&State) -> R) -> R {

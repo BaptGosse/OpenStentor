@@ -146,7 +146,7 @@ impl Api {
             roster,
             shows_dir,
             show_window: Box::new(show_window),
-            midi: MidiOut::default(),
+            midi: MidiOut,
             pad_saves: AtomicU64::new(pad_save::API_ID_BASE),
         })
     }
@@ -274,7 +274,7 @@ impl Api {
                 serde_json::to_value(self.roster.list(access == Access::Local)).map_err(internal)
             }
             Outcome::Edit { edit, result } => {
-                send(&entry, WorkerCommand::Edit(edit))?;
+                send(entry, WorkerCommand::Edit(edit))?;
                 Ok(result)
             }
             Outcome::SaveShow { include_credentials, output } => {
@@ -282,7 +282,7 @@ impl Api {
                     Some(dir) => save_snapshot(&snap, &dir, include_credentials)?,
                     None => {
                         let mark = entry.hub.saved_mark();
-                        send(&entry, WorkerCommand::SaveShow { include_sensitive: include_credentials })?;
+                        send(entry, WorkerCommand::SaveShow { include_sensitive: include_credentials })?;
                         entry.hub.wait_saved(mark, SAVE_TIMEOUT)?
                     }
                 };
@@ -292,7 +292,7 @@ impl Api {
                 let folder = output.unwrap_or_else(pad_save::default_folder);
                 let id = self.pad_saves.fetch_add(1, Ordering::Relaxed);
                 let request = pad_save::Request { id, target: pad_save::Target::Pad(index), cut, folder };
-                send(&entry, WorkerCommand::SavePadSounds(request))?;
+                send(entry, WorkerCommand::SavePadSounds(request))?;
                 let saved = entry.hub.wait_pads_saved(id, PAD_SAVE_TIMEOUT)?;
                 pads_saved_json(&saved, access)
             }
@@ -301,7 +301,7 @@ impl Api {
                 let limit = DELETE_PATIENCE * u32::try_from(uids.len()).unwrap_or(u32::MAX) + DELETE_PATIENCE;
                 let series = Series::new(uids);
                 loop {
-                    send(&entry, WorkerCommand::EditGuarded(series.step()))?;
+                    send(entry, WorkerCommand::EditGuarded(series.step()))?;
                     std::thread::sleep(Duration::from_millis(150));
                     match series.take_ended() {
                         Some(Ended::Done(n)) => return Ok(json!({ "ok": true, "deleted": n })),

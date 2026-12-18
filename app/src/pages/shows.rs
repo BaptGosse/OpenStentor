@@ -120,7 +120,7 @@ fn size_text(bytes: u64) -> String {
 }
 
 fn contents(show: &ShowInfo) -> String {
-    let Some(summary) = show.summary else { return tr!("Every setting of the console").into() };
+    let Some(summary) = show.summary else { return tr!("Every setting of the console") };
     let mut parts = vec![
         trn!("{n} channel", "{n} channels", summary.channels),
         trn!("{n} pad", "{n} pads", summary.pads),
@@ -148,7 +148,7 @@ fn title(show: &ShowInfo) -> String {
         ShowKind::SafetyBackup => {
             let restored = show.notes.split('"').nth(1);
             restored.map_or_else(
-                || tr!("Before a restore").into(),
+                || tr!("Before a restore"),
                 |name| tr!("Before restoring {name}", name = name),
             )
         }
@@ -495,10 +495,9 @@ impl State {
                     } else {
                         tr!("These two shows hold the same setup.")
                     }
-                    .into()
                 }
-                (true, 0) if held > 0 => tr!("Nothing is restored without your agreement.").into(),
-                (true, 0) => tr!("Nothing is chosen.").into(),
+                (true, 0) if held > 0 => tr!("Nothing is restored without your agreement."),
+                (true, 0) => tr!("Nothing is chosen."),
                 _ => changes,
             }
             .into(),
@@ -1006,7 +1005,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     };
     page.on_rename(edited(|_, path, name| shows::rename(path, name).map_err(|e| e.to_string())));
     fn of(at: &impl At, path: &Path) -> Result<ShowInfo, String> {
-        with(at, |s| s.find(path).cloned()).ok_or_else(|| tr!("it is not there any more").into())
+        with(at, |s| s.find(path).cloned()).ok_or_else(|| tr!("it is not there any more"))
     }
     page.on_annotate(edited(|at, path, notes| {
         let tags = of(at, path)?.tags;

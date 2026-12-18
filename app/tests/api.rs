@@ -358,10 +358,10 @@ fn the_socket_is_private_and_a_second_instance_is_redirected() {
         assert_eq!(mode & 0o777, 0o600);
     }
     assert!(matches!(socket::bind(&rig.path), Err(BindError::AlreadyRunning)));
-    assert_eq!(socket::activate_existing(&rig.path).expect("activate"), true);
+    assert!(socket::activate_existing(&rig.path).expect("activate"));
     assert!(rig.raised.load(Ordering::SeqCst));
     let nothing = channel_in(rig.shows.as_path(), "nobody");
-    assert_eq!(socket::activate_existing(&nothing).expect("no one there"), false);
+    assert!(!socket::activate_existing(&nothing).expect("no one there"));
     rig.finish();
 }
 

@@ -307,18 +307,12 @@ pub enum RowState {
 }
 
 /// Speed and time left, from the bytes copied so far.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Estimator {
     window: Vec<(Instant, u64)>,
 }
 
 const WINDOW: Duration = Duration::from_secs(6);
-
-impl Default for Estimator {
-    fn default() -> Self {
-        Estimator { window: Vec::new() }
-    }
-}
 
 impl Estimator {
     pub fn add(&mut self, at: Instant, bytes: u64) {

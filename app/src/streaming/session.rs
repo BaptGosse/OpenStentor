@@ -307,7 +307,7 @@ pub fn run(params: Params) {
                 wait
             }
             Err(why) if why.retry() => {
-                let wait = backoff.next();
+                let wait = backoff.next_wait();
                 set(&params.link, Link::Retry { at: Instant::now() + wait, why });
                 wait
             }

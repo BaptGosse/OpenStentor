@@ -613,7 +613,7 @@ pub fn param_row(section: Section, param: &Param, node: Option<&Node>) -> Channe
     }
 }
 
-fn section_node<'a>(tree: &'a Node, section: Section, channel: usize) -> Option<&'a Node> {
+fn section_node(tree: &Node, section: Section, channel: usize) -> Option<&Node> {
     let path = processing::scope_path(tree, section.scope(), channel)?;
     tree.at(&path)
 }

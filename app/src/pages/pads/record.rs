@@ -819,9 +819,7 @@ pub fn listen(ui: &AppWindow, start: f32, stop: f32) {
         }
         match library::play(&program, &prepared) {
             Ok(child) => *lock(&playing.child) = Some(child),
-            Err(e) => {
-                return fail(tr!("Cannot start {program}: {error}", program = program.display(), error = e));
-            }
+            Err(e) => fail(tr!("Cannot start {program}: {error}", program = program.display(), error = e)),
         }
     });
 }

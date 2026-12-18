@@ -562,7 +562,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
     let weak = ui.as_weak();
     page.on_snap_silence(move |_, value| trim::snap_to_quiet(&weak, f64::from(value)) as f32);
-    page.on_make_drag(|text| slint::DataTransfer::from(text));
+    page.on_make_drag(slint::DataTransfer::from);
     page.on_drag_kind(|data| {
         if data.has_file_paths() {
             return 2;

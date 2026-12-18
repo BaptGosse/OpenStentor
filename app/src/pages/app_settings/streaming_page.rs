@@ -730,10 +730,10 @@ pub fn wire(ui: &AppWindow) {
         let have = with(|e| !e.setup.destinations.is_empty());
         let typed =
             if azura { !page.get_streamer_password().is_empty() } else { !page.get_host().is_empty() };
-        if typed || !have {
-            if let Err(why) = commit(&ui) {
-                return tell(&ui, &why);
-            }
+        if (typed || !have)
+            && let Err(why) = commit(&ui)
+        {
+            return tell(&ui, &why);
         }
         with(Engine::start);
         show(&ui);

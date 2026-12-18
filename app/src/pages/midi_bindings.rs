@@ -387,7 +387,7 @@ impl Draft {
         let channel = match self.channel {
             0 => None,
             c if (1..=16).contains(&c) => Some(c as u8),
-            _ => return Err(tr!("The MIDI channel must be between 1 and 16").into()),
+            _ => return Err(tr!("The MIDI channel must be between 1 and 16")),
         };
         let trigger = Trigger {
             kind: self.kind,
@@ -439,7 +439,7 @@ impl Draft {
             ActionKind::ObsScene => {
                 let scene = self.scene.trim();
                 if scene.is_empty() {
-                    return Err(tr!("Enter the name of the OBS scene").into());
+                    return Err(tr!("Enter the name of the OBS scene"));
                 }
                 return Ok(Binding {
                     name: self.name.trim().to_string(),
@@ -460,7 +460,7 @@ impl Draft {
             ActionKind::Program => {
                 let program = self.program.trim();
                 if program.is_empty() {
-                    return Err(tr!("Enter the program to run").into());
+                    return Err(tr!("Enter the program to run"));
                 }
                 let args = split_args(&self.args)?;
                 return Ok(Binding {

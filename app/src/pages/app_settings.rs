@@ -220,7 +220,7 @@ pub fn clean_origin(text: &str) -> Result<String, String> {
         .or_else(|| text.strip_prefix("http://"))
         .ok_or_else(|| tr!("An origin starts with http:// or https://"))?;
     if rest.is_empty() || rest.contains(['/', ' ', '?', '#']) {
-        return Err(tr!("An origin is a scheme, a host and perhaps a port, without a path").into());
+        return Err(tr!("An origin is a scheme, a host and perhaps a port, without a path"));
     }
     Ok(text.to_string())
 }
@@ -269,7 +269,7 @@ pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: O
     page.set_protection_command(remedy.map(|r| r.commands().join(" && ")).unwrap_or_default().into());
     let held = match openstentor_device::platform::HAS_BOOT_PROTECTION {
         true => kernel_list(&safety::running_quirks()),
-        false => tr!("This system has no such setting").into(),
+        false => tr!("This system has no such setting"),
     };
     page.set_protection_parameter(held.into());
 }
@@ -277,7 +277,7 @@ pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: O
 /// The entries the running kernel holds, for the advanced view.
 fn kernel_list(list: &str) -> String {
     let entries: Vec<&str> = list.trim().split(',').filter(|e| !e.is_empty() && *e != "(null)").collect();
-    if entries.is_empty() { tr!("Not set").into() } else { entries.join(", ") }
+    if entries.is_empty() { tr!("Not set") } else { entries.join(", ") }
 }
 
 /// Puts the page in a state named on the command line, for screenshots: `section=N`,
@@ -326,7 +326,7 @@ impl Shared {
 
     /// Writes again, in the language in force, the texts of the page that Rust made once for each window.
     pub fn retext(&self) {
-        self.everywhere(|ui| texts(ui));
+        self.everywhere(texts);
         self.tray.refresh();
         self.show();
     }

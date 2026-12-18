@@ -160,10 +160,10 @@ impl Output for Http {
             self.engine = Some(key);
         }
         let Some(hub) = self.hub.clone() else { return Ok(()) };
-        if self.server.as_ref().is_some_and(|(port, _)| *port != p.http_port) {
-            if let Some((_, server)) = self.server.take() {
-                server.stop();
-            }
+        if self.server.as_ref().is_some_and(|(port, _)| *port != p.http_port)
+            && let Some((_, server)) = self.server.take()
+        {
+            server.stop();
         }
         match &self.server {
             Some((_, server)) => server.set_config(config),

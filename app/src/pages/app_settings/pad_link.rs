@@ -196,7 +196,7 @@ fn keep(panel: &Panel, applied: Applied) {
     match applied {
         Applied::Unchanged => return,
         Applied::Changed => {}
-        Applied::Removed(index, binding) => *panel.deleted.borrow_mut() = Some((index, binding)),
+        Applied::Removed(index, binding) => *panel.deleted.borrow_mut() = Some((index, *binding)),
     }
     panel.save();
     panel.reconfigure();
@@ -576,7 +576,7 @@ impl Panel {
                 linked.removed = None;
                 linked.followed = Some(pad);
             }
-            Applied::Removed(index, binding) => self.removed(ui, pad.index, index, binding),
+            Applied::Removed(index, binding) => self.removed(ui, pad.index, index, *binding),
         }
         self.save();
         self.reconfigure();
@@ -661,7 +661,7 @@ impl Panel {
             while sounds::board().is_playing(&play) {
                 std::thread::sleep(WATCH);
             }
-            later(window, |shared, ui| show(shared, ui));
+            later(window, show);
         });
     }
 
@@ -684,7 +684,7 @@ impl Panel {
                         page.set_obs_scenes(strings(std::iter::empty()));
                         page.set_obs_note(tr!("OBS has no scene yet.").into());
                     }
-                    Ok(scenes) => page.set_obs_scenes(strings(scenes.into_iter())),
+                    Ok(scenes) => page.set_obs_scenes(strings(scenes)),
                     Err(failure) => {
                         page.set_obs_scenes(strings(std::iter::empty()));
                         page.set_obs_note(failure.text().into());

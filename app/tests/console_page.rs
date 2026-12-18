@@ -793,7 +793,7 @@ fn e04_86_a_tap_on_a_physical_strip_on_the_screen_opens_it_without_a_hint() {
 fn e04_87_a_virtual_strip_of_the_screen_sets_its_level_by_value() {
     let rig = Rig::new();
     rig.find_role("Fader V1", AccessibleRole::Slider)
-        .set_accessible_value(&format!("{:.1}", openstentor_device::level::position_to_db(0.25) as f32));
+        .set_accessible_value(format!("{:.1}", openstentor_device::level::position_to_db(0.25) as f32));
     rig.refresh();
     assert!((rig.strip(6).level - 0.25).abs() < 0.02);
 }

@@ -475,7 +475,7 @@ pub fn scene_names(data: &Value) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default();
-    scenes.sort_by(|a, b| b.0.cmp(&a.0));
+    scenes.sort_by_key(|s| std::cmp::Reverse(s.0));
     scenes.into_iter().map(|(_, name)| name).collect()
 }
 

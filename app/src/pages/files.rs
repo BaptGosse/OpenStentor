@@ -144,9 +144,9 @@ pub fn key_help(key: Option<RecordButton>) -> Vec<(String, String)> {
         _ => tr!("Starts a recording. While recording, a short press pauses it and a long press stops it."),
     };
     vec![
-        (tr!("Record").into(), record.into()),
-        (tr!("Stop").into(), tr!("Ends the recording and keeps it on the card.").into()),
-        (tr!("Marker").into(), tr!("Adds a marker at this moment, to find the spot again later.").into()),
+        (tr!("Record"), record),
+        (tr!("Stop"), tr!("Ends the recording and keeps it on the card.")),
+        (tr!("Marker"), tr!("Adds a marker at this moment, to find the spot again later.")),
     ]
 }
 
@@ -192,7 +192,7 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
             tr!("The card is lent to this computer: the console cannot record until the copy ends."),
         ));
     } else if !f.has_destination || f.recorder.state == RecorderState::Unavailable {
-        out.push((2, tr!("No card in the console. Insert an SD card or a USB drive to record.").into()));
+        out.push((2, tr!("No card in the console. Insert an SD card or a USB drive to record.")));
     } else if let Some(left) = f.recorder.remaining_s {
         if left < VERY_LITTLE_ROOM {
             out.push((
@@ -270,17 +270,17 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
 pub fn row_note(state: &RowState, plan: &Plan) -> String {
     match state {
         RowState::Waiting => match plan.status {
-            Status::New => tr!("Waiting").into(),
-            Status::Resume => tr!("Continues an earlier copy").into(),
-            Status::Renamed => tr!("Waiting, new name").into(),
-            Status::Copied => tr!("Already on this computer").into(),
+            Status::New => tr!("Waiting"),
+            Status::Resume => tr!("Continues an earlier copy"),
+            Status::Renamed => tr!("Waiting, new name"),
+            Status::Copied => tr!("Already on this computer"),
         },
-        RowState::Copying => tr!("Copying").into(),
-        RowState::Verifying => tr!("Checking").into(),
-        RowState::Done => tr!("Copied and checked").into(),
-        RowState::Kept => tr!("Already on this computer").into(),
+        RowState::Copying => tr!("Copying"),
+        RowState::Verifying => tr!("Checking"),
+        RowState::Done => tr!("Copied and checked"),
+        RowState::Kept => tr!("Already on this computer"),
         RowState::Failed(why) => tr!("Failed: {why}", why = why),
-        RowState::Cancelled => tr!("Stopped").into(),
+        RowState::Cancelled => tr!("Stopped"),
     }
 }
 
@@ -583,7 +583,7 @@ impl State {
             );
         }
         match self.sd_volume() {
-            None => tr!("There is no SD card in the console.").into(),
+            None => tr!("There is no SD card in the console."),
             Some(_) => String::new(),
         }
     }
@@ -758,11 +758,11 @@ fn outcome_code(session: &Session) -> i32 {
 fn stage_text(s: &Session) -> String {
     use crate::transfers::Stage;
     match s.stage {
-        Some(Stage::Entering) => tr!("Asking the console to lend its card").into(),
-        Some(Stage::Waiting) => tr!("Waiting for the card to appear on this computer").into(),
-        Some(Stage::Leaving) => tr!("Giving the card back to the console").into(),
-        Some(Stage::Preparing) | None => tr!("Preparing").into(),
-        _ => tr!("Copying").into(),
+        Some(Stage::Entering) => tr!("Asking the console to lend its card"),
+        Some(Stage::Waiting) => tr!("Waiting for the card to appear on this computer"),
+        Some(Stage::Leaving) => tr!("Giving the card back to the console"),
+        Some(Stage::Preparing) | None => tr!("Preparing"),
+        _ => tr!("Copying"),
     }
 }
 
@@ -896,9 +896,9 @@ fn push_computer(ui: &AppWindow, st: &State) {
     } else if !st.computer_blocker.is_empty() {
         st.computer_blocker.clone()
     } else if capture.is_none() && !platform::RECORDS {
-        tr!("Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there.").into()
+        tr!("Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there.")
     } else if capture.is_none() {
-        tr!("The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running.").into()
+        tr!("The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running.")
     } else {
         String::new()
     };

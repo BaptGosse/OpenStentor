@@ -252,10 +252,10 @@ fn supervise(inner: &Arc<Inner>, destinations: Vec<(Destination, Secret)>, input
             *link.lock().unwrap_or_else(PoisonError::into_inner) = Link::Failed(Failure::CodecMissing);
             continue;
         };
-        if !running.contains_key(&key) {
+        if let std::collections::btree_map::Entry::Vacant(slot) = running.entry(key) {
             match Encoder::start(encoder::command(key, name, console.rate), key.codec) {
                 Ok(e) => {
-                    running.insert(key, e);
+                    slot.insert(e);
                 }
                 Err(_) => return Some(Problem::NoFfmpeg),
             }

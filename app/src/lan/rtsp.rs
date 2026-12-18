@@ -295,7 +295,7 @@ pub fn sender_report(ssrc: u32, unix: Duration, rtp_time: u32, packets: u32, oct
     chunk.extend_from_slice(&[1, cname.len() as u8]);
     chunk.extend_from_slice(cname);
     chunk.push(0);
-    while chunk.len() % 4 != 0 {
+    while !chunk.len().is_multiple_of(4) {
         chunk.push(0);
     }
     packet.extend_from_slice(&[0x81, 202]);

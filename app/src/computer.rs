@@ -932,7 +932,7 @@ impl Worker<'_> {
             crate::softmix::offer::stop_all();
             self.offer.offering.stop();
             self.offer.shown = None;
-            (self.notify)(Update::Offered(Box::new(OfferView::default())));
+            (self.notify)(Update::Offered(Box::default()));
         } else if !self.offer.swept {
             self.offer.swept = true;
             channel_sources::sweep();

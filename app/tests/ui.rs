@@ -136,7 +136,7 @@ fn strips_drive_the_console() {
     assert!(!ui.get_physical_strips().row_data(0).expect("strip").muted);
 
     let v1 = ElementHandle::find_by_accessible_label(&*ui, "Fader V1").next().expect("fader V1");
-    v1.set_accessible_value(&decibels(0.25));
+    v1.set_accessible_value(decibels(0.25));
     let level = ui.get_virtual_strips().row_data(0).expect("strip").level;
     assert!((level - 32.0 / 127.0).abs() < 1e-6, "level {level}");
 

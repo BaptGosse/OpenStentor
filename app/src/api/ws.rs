@@ -410,7 +410,7 @@ pub(super) fn serve_frames(
             }
             PONG => continue,
             CLOSE => {
-                let _ = write_frame(&shared, CLOSE, &frame.payload.get(..2).unwrap_or(&[]).to_vec());
+                let _ = write_frame(&shared, CLOSE, frame.payload.get(..2).unwrap_or(&[]));
                 break Ok(());
             }
             BINARY => {

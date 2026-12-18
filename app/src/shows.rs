@@ -998,7 +998,7 @@ pub fn undo_restore<T: Transport>(
     meanwhile: Meanwhile,
 ) -> Option<Loss> {
     let Some(log) = backups::read_log(vault) else {
-        let outcome = failed("", true, tr!("There is no restore to undo.").into());
+        let outcome = failed("", true, tr!("There is no restore to undo."));
         notify(RestoreEvent::Finished(Box::new(outcome)));
         return None;
     };

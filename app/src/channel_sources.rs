@@ -395,7 +395,7 @@ impl Offering {
     pub fn sync(&mut self, wanted: Vec<Wanted>, now: Instant) -> Vec<Row> {
         let mut before = std::mem::take(&mut self.running);
         for old in &mut before {
-            if !wanted.iter().any(|w| *w == old.wanted) {
+            if !wanted.contains(&old.wanted) {
                 old.stop();
             }
         }
