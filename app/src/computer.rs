@@ -7,7 +7,7 @@
 //! anything else without a command. The demo mode replaces PipeWire by a simulated computer.
 
 use openstentor_i18n::tr;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -32,6 +32,9 @@ use openstentor_computer::rules::{
 };
 use openstentor_computer::tools::ToolReport;
 
+use crate::channel_sources::{self, Offering};
+use crate::meters::{self, Capture, CaptureKind, Source as MeterSource};
+
 mod demo;
 mod icons;
 mod snapshot;
@@ -47,6 +50,8 @@ const TICK: Duration = Duration::from_millis(40);
 pub const RULES_FILE: &str = "computer-audio.json";
 /// The command that makes PipeWire read its configuration again. Offered to copy, never run.
 pub const RESTART_COMMAND: &str = "systemctl --user restart pipewire pipewire-pulse wireplumber";
+/// How often the console's sound input is looked at while its channels are offered.
+const OFFER_EVERY: Duration = Duration::from_secs(3);
 
 /// The console channel an application plays on, or the computer's other outputs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -254,6 +259,15 @@ pub struct ConsoleView {
     pub nodes: Vec<(PlaybackChannel, String)>,
 }
 
+/// The channels offered to other software, as the page lists them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OfferView {
+    pub on: bool,
+    pub rows: Vec<channel_sources::Row>,
+    /// The console's multitrack input is not there.
+    pub waiting: bool,
+}
+
 /// Everything the page shows, rebuilt whenever the computer's audio changes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ComputerState {
@@ -392,6 +406,10 @@ pub enum Command {
     Console(Option<String>),
     /// Another console now has these applications: they are forgotten here.
     Release(Vec<Claim>),
+    /// Offers each channel of the console to other software, or stops doing it.
+    Offer(bool),
+    /// What the application shows for each fader of the console, empty for one that carries nothing.
+    Names(Vec<(MeterSource, String)>),
 }
 
 /// An application and what it does with the console it is remembered for.
@@ -408,6 +426,7 @@ pub enum Update {
     Installed(Box<Installed>),
     /// These applications are now remembered for this console, so for no other.
     Claimed(Vec<Claim>),
+    Offered(Box<OfferView>),
 }
 
 /// Where the computer comes from.
@@ -531,6 +550,43 @@ struct Worker<'a> {
     who: u32,
     /// What each application was remembered for before a call took it over.
     guest_previous: BTreeMap<String, Previous>,
+    offer: Offer,
+}
+
+/// The channels of the console offered to other software, and what decides them.
+struct Offer {
+    on: bool,
+    names: HashMap<MeterSource, String>,
+    offering: Offering,
+    checked: Option<Instant>,
+    shown: Option<OfferView>,
+    swept: bool,
+}
+
+impl Offer {
+    fn new(demo: bool) -> Offer {
+        let offering = if demo {
+            Offering::new(channel_sources::Pretend)
+        } else {
+            Offering::new(channel_sources::System)
+        };
+        Offer { on: false, names: HashMap::new(), offering, checked: None, shown: None, swept: demo }
+    }
+}
+
+/// The multitrack input of a simulated console.
+fn demo_capture(duo: bool) -> Capture {
+    Capture {
+        node_name: "alsa_input.demo".into(),
+        description: "RØDECaster".into(),
+        kind: CaptureKind::Multitrack,
+        product_id: Some(if duo { 0x0095 } else { 0x0094 }),
+        channels: 20,
+        positions: (0..20).map(|c| format!("AUX{c}")).collect(),
+        rate: 48_000,
+        native_format: None,
+        sysfs: None,
+    }
 }
 
 impl Drop for Worker<'_> {
@@ -580,6 +636,7 @@ fn run(
         shares,
         who: NEXT.fetch_add(1, Ordering::Relaxed),
         guest_previous: BTreeMap::new(),
+        offer: Offer::new(mode.is_demo()),
     };
     worker.load_rules();
     worker.refresh_installed();
@@ -614,6 +671,7 @@ fn run(
             }
             dirty = true;
         }
+        worker.tend_offer();
         if dirty && since.elapsed() >= SETTLE {
             dirty = false;
             worker.publish();
@@ -775,9 +833,19 @@ impl Worker<'_> {
                 self.console = console;
                 self.reconciler.reset();
                 self.conflicts.clear();
+                self.offer.checked = None;
                 return;
             }
             Command::Release(claims) => return self.release(&claims),
+            Command::Offer(on) => return self.set_offer(on),
+            Command::Names(names) => {
+                let names: HashMap<MeterSource, String> = names.into_iter().collect();
+                if names != self.offer.names {
+                    self.offer.names = names;
+                    self.offer.checked = None;
+                }
+                return;
+            }
             _ => {}
         }
         let graph = self.graph();
@@ -849,7 +917,64 @@ impl Worker<'_> {
                 self.install(&request, &graph, ignore_equivalent)
             }
             Command::Uninstall { slug } => self.uninstall(&slug),
-            Command::Console(_) | Command::Release(_) => {}
+            Command::Console(_) | Command::Release(_) | Command::Offer(_) | Command::Names(_) => {}
+        }
+    }
+
+    fn set_offer(&mut self, on: bool) {
+        if on == self.offer.on {
+            return;
+        }
+        self.offer.on = on;
+        self.offer.checked = None;
+        if !on {
+            self.offer.offering.stop();
+            self.offer.shown = None;
+            (self.notify)(Update::Offered(Box::new(OfferView::default())));
+        } else if !self.offer.swept {
+            self.offer.swept = true;
+            channel_sources::sweep();
+        }
+    }
+
+    /// The multitrack input of the console this worker follows.
+    fn offered_capture(&self) -> Option<Capture> {
+        let captures = match &self.mode {
+            Mode::Real { .. } => meters::find_captures().unwrap_or_default(),
+            Mode::Demo { duo, .. } => vec![demo_capture(*duo)],
+        };
+        let card = captures.first().map(|c| c.sysfs.clone());
+        let alone = captures.iter().all(|c| Some(&c.sysfs) == card.as_ref());
+        let console = self.console.as_deref();
+        channel_sources::pick(captures, |c| match console {
+            None => alone,
+            Some("") => false,
+            Some(device) => c.place().is_some_and(|p| p.device() == device),
+        })
+    }
+
+    /// Makes the offered sources what the console and the names say, every few seconds.
+    fn tend_offer(&mut self) {
+        if !self.offer.on || self.offer.checked.is_some_and(|at| at.elapsed() < OFFER_EVERY) {
+            return;
+        }
+        self.offer.checked = Some(Instant::now());
+        let capture = self.offered_capture();
+        let several = self.console.as_deref().filter(|d| !d.is_empty());
+        let wanted = capture.as_ref().map_or_else(Vec::new, |c| {
+            let prefix = match (several, meters::is_duo(c.product_id)) {
+                (None, _) => "RØDECaster",
+                (Some(_), true) => "RØDECaster Duo",
+                (Some(_), false) => "RØDECaster Pro II",
+            };
+            let key = channel_sources::console_key(c.product_id, several);
+            channel_sources::wanted(c, prefix, &key, &self.offer.names)
+        });
+        let rows = self.offer.offering.sync(wanted, Instant::now());
+        let view = OfferView { on: true, rows, waiting: capture.is_none() };
+        if self.offer.shown.as_ref() != Some(&view) {
+            self.offer.shown = Some(view.clone());
+            (self.notify)(Update::Offered(Box::new(view)));
         }
     }
 

@@ -141,6 +141,46 @@ macOS asks the user before an application may listen to a sound device.
 `openstentor_computer::system::ROUTING` holds these explanations, the steps and the address of the settings
 page, for the Computer page to show.
 
+## Channels offered to other software
+
+On Windows and macOS RØDE's driver gives the console's channels to other software, one device each in the
+expanded mode (firmware 1.3.4). On Linux PipeWire shows the multitrack as one input whose ports are called `AUX0`
+to `AUX19`, so a recorder or a DAW lists "Line 3" and not the name of the guest.
+
+The switch "Offer each channel to other software" (Computer page, Microphones tab, off by default and remembered)
+makes a virtual microphone for each channel that carries something:
+
+- the main mix, and each fader that has a source on it. A fader with nothing on it is silence and is left out.
+  Pro II: main mix on channels 0 and 1, faders 1 to 6, virtual faders 1 to 3, each pair after the other. Duo: the
+  same twenty channels with four faders then five virtual ones. In the stereo modes only the main mix exists.
+  The older 16-channel layout gives mono inputs as one-channel microphones;
+- `node.description` is what the page shows for the channel: "RØDECaster: Alice", "RØDECaster: Main mix". It follows
+  renames and the arrangement of the faders within a few seconds. With two consoles the model comes first
+  ("RØDECaster Duo: Alice");
+- `node.name` is `openstentor.<console>.<channel>` (`openstentor.pro-ii.fader-1`, `openstentor.duo.virtual-fader-2`):
+  it follows the place of the channel and never changes when a name does. With two consoles the console part also
+  holds the USB device.
+
+How: one `pw-loopback` process for each source, a child of the application. Its capture side asks for the channel's
+own ports by name (`audio.position = [ AUX2 AUX3 ]`, `stream.dont-remix`) from the console's node and from no other
+(`node.dont-fallback`); its playback side is the `Audio/Source`. One process each, rather than a filter chain or a
+module loaded with `pw-cli`, because a source can be renamed or removed alone, a crash takes one source and not the
+others, the process and its PipeWire client die with the application, and nothing has to be written: no file is
+created under `~/.config/pipewire`, no stream is moved, no default is changed.
+
+Every three seconds the application looks at the console's multitrack node. A source whose name changed is restarted
+alone; one that stopped comes back after five seconds; all of them are stopped when the console goes away, when the
+switch is turned off and when the application quits, and they come back with the same `node.name` when the console
+does. A run that was killed leaves its `pw-loopback` processes: the next time the switch is turned on, those that own a
+node starting with `openstentor.` and are not ours are stopped. Without `pw-loopback` (package `pipewire-utils` on
+Fedora, `pipewire-bin` on Debian and Ubuntu, `pipewire` on Arch) the page says so.
+
+On this computer's PipeWire (1.6.12) the console's card already splits the multitrack into sources called "RODECaster
+Pro II Fader 1" and so on, in the order of the faders and not of what they carry; the 20-channel node
+`alsa_input.hw_II_1` also exists. The sources offered here read that 20-channel node, which is the one the level
+meters use. Checks E12-94 to E12-104 are written and not yet run, so the behaviour of the sources in OBS and a DAW
+is unconfirmed.
+
 ## Drawing the window
 
 The graphics card draws the window through OpenGL (ES 2.0 is enough). When it cannot, OpenStentor starts

@@ -1,0 +1,66 @@
+import { Theme, Ui, Icons, Button, Switch, TextField, Legend, Note, ToastKind } from "../../components.slint";
+import { ComputerPage, OfferItem } from "data.slint";
+
+component OfferRow inherits HorizontalLayout {
+    in property <OfferItem> item;
+    spacing: Theme.s3;
+    height: Ui.compact ? 40px : 48px;
+    field := TextField {
+        text: root.item.name;
+        label: @tr("Name of the source");
+        read-only: true;
+        horizontal-stretch: 1;
+    }
+
+    VerticalLayout {
+        alignment: center;
+        width: Ui.compact ? 120px : 160px;
+        Text {
+            text: root.item.state-text;
+            color: root.item.state == 0 ? Theme.green : root.item.state == 1 ? Theme.legend-soft : Theme.orange-text;
+            font-size: Theme.text-body;
+            font-weight: Theme.bold;
+            overflow: elide;
+        }
+    }
+
+    Button {
+        text: @tr("Copy the name");
+        label: @tr("Copy the name {}", root.item.name);
+        icon: Icons.copy;
+        small: true;
+        clicked => {
+            field.copy-all();
+            Ui.notify(ToastKind.success, @tr("Name copied"));
+        }
+    }
+}
+
+/// The switch that offers each channel to other software, and the sources it made.
+export component OfferSection inherits VerticalLayout {
+    spacing: Theme.s3;
+    padding-top: Theme.s6;
+    Legend {
+        text: @tr("Channels for other software");
+    }
+
+    Switch {
+        text: @tr("Offer each channel to other software");
+        checked: ComputerPage.offer-on;
+        toggled(on) => {
+            ComputerPage.offer-toggled(on);
+        }
+    }
+
+    Note {
+        text: @tr("Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit.");
+    }
+
+    if ComputerPage.offer-on && ComputerPage.offer-note != "": Note {
+        text: ComputerPage.offer-note;
+        color: Theme.orange-text;
+    }
+    for item in ComputerPage.offer-rows: OfferRow {
+        item: item;
+    }
+}

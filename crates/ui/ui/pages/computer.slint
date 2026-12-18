@@ -2,6 +2,7 @@ import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Tabs, Banner, ToastKi
 import { ComputerPage } from "computer/data.slint";
 import { Board } from "computer/lanes.slint";
 import { CaptureTab } from "computer/capture.slint";
+import { OfferSection } from "computer/offer.slint";
 import { ChecksTab } from "computer/checks.slint";
 import { PresetsSheet, CombinedSheet } from "computer/sheets.slint";
 import { ElsewhereView } from "computer/elsewhere.slint";
@@ -151,7 +152,12 @@ export component ComputerView inherits Rectangle {
             ScrollArea {
                 space-below: Theme.s2;
                 space-right: Theme.s2;
-                CaptureTab { }
+                VerticalLayout {
+                    alignment: start;
+                    CaptureTab { }
+
+                    OfferSection { }
+                }
             }
         }
         if ComputerPage.phase != 4 && ComputerPage.tab == 3: ScrollArea {

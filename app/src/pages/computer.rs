@@ -21,15 +21,18 @@ use slint::{
 
 use super::computer_sources;
 use super::pad_actions::Output;
+use crate::channel_sources::{Row, State};
 use crate::computer::{
-    AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, PresetPreview,
-    RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
+    AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, OfferView,
+    PresetPreview, RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
 };
+use crate::meters::Source as MeterSource;
 use crate::pages::settings::open_url;
+use crate::prefs::{self, Preferences};
 use crate::window::At;
 use crate::{
-    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, GuestItem, ListenItem, PickItem, PresetItem,
-    PreviewItem, RuleItem, ToastKind, Ui,
+    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, GuestItem, ListenItem, OfferItem, PickItem,
+    PresetItem, PreviewItem, RuleItem, ToastKind, Ui,
 };
 
 /// How long what the user just did is shown before the computer is believed again.
@@ -77,6 +80,24 @@ fn source_id(channel: PlaybackChannel) -> i64 {
 
 fn colour_of(all: &[inputs::Input], id: i64) -> Option<u32> {
     all.iter().find(|i| i.id == id).and_then(|i| i.colour).filter(|c| c & 0x00ff_ffff != 0)
+}
+
+/// What the console shows for each fader, by the channel of the multitrack that carries it: the
+/// given name or the name of its source, empty when the fader carries nothing.
+pub fn offer_names(tree: &Node, names: &ChannelNames) -> Vec<(MeterSource, String)> {
+    let layout = Layout::of(tree);
+    controls::strips(tree)
+        .iter()
+        .filter_map(|strip| {
+            let source = if strip.index < layout.physical_faders {
+                MeterSource::Fader(u8::try_from(strip.index + 1).ok()?)
+            } else {
+                MeterSource::VirtualFader(u8::try_from(strip.index - layout.physical_faders + 1).ok()?)
+            };
+            let carries = strip.source.map(Source::from_id).is_some_and(|s| s != Source::None);
+            Some((source, if carries { names.shown(tree, &layout, strip.index) } else { String::new() }))
+        })
+        .collect()
 }
 
 /// Which fader carries each playback channel, with the console's names and colours.
@@ -161,6 +182,8 @@ struct Memory {
     held: Held,
     form: Form,
     images: HashMap<usize, Image>,
+    send: Option<Sender<Command>>,
+    offered_names: Option<Vec<(MeterSource, String)>>,
 }
 
 fn with<R>(at: &impl At, f: impl FnOnce(&mut Memory) -> R) -> R {
@@ -687,7 +710,43 @@ pub fn handle(ui: &AppWindow, update: Update) {
         Update::Checked(check) => show_check(ui, &check),
         Update::Installed(installed) => show_installed(ui, &installed),
         Update::Claimed(_) => {}
+        Update::Offered(view) => show_offer(ui, &view),
     }
+}
+
+fn state_item(row: &Row) -> OfferItem {
+    let (state, text) = match &row.state {
+        State::Running => (0, tr!("Offered")),
+        State::Waiting => (1, tr!("Starting again")),
+        State::NoTool => (2, tr!("pw-loopback missing")),
+        State::Failed(_) => (3, tr!("Not started")),
+    };
+    OfferItem { name: row.name.as_str().into(), state, state_text: text.into() }
+}
+
+/// Why nothing is offered although the switch is on, in plain words.
+fn offer_note(view: &OfferView) -> String {
+    if view.rows.iter().any(|r| r.state == State::NoTool) {
+        tr!(
+            "pw-loopback is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+        )
+    } else if let Some(State::Failed(why)) =
+        view.rows.iter().map(|r| &r.state).find(|s| matches!(s, State::Failed(_)))
+    {
+        tr!("A channel could not be offered: {why}", why = why)
+    } else if view.waiting {
+        tr!("The console's multitrack sound is not there. Put the console in multitrack mode and plug it in.")
+    } else {
+        String::new()
+    }
+}
+
+fn show_offer(ui: &AppWindow, view: &OfferView) {
+    let page = ui.global::<ComputerPage>();
+    page.set_offer_on(view.on);
+    page.set_offer_note(offer_note(view).into());
+    let rows: Vec<OfferItem> = view.rows.iter().map(state_item).collect();
+    put_rows(page.get_offer_rows(), rows, |m| page.set_offer_rows(m));
 }
 
 /// The outputs a sound of this computer can play on, as this page knows them: the usual one of the
@@ -722,7 +781,17 @@ pub fn outputs(at: &impl At) -> Vec<Output> {
 
 /// Remembers the console's layout and shows it. Called whenever the console's state changes.
 pub fn apply(ui: &AppWindow, tree: &Node) {
-    let layout = layout_of(tree, &crate::channel_names::of(ui).get());
+    let names = crate::channel_names::of(ui).get();
+    let layout = layout_of(tree, &names);
+    let offered = offer_names(tree, &names);
+    with(ui, |m| {
+        if m.offered_names.as_ref() != Some(&offered) {
+            if let Some(send) = &m.send {
+                let _ = send.send(Command::Names(offered.clone()));
+            }
+            m.offered_names = Some(offered);
+        }
+    });
     let changed = with(ui, |m| {
         let changed = m.layout != layout;
         if changed {
@@ -764,6 +833,21 @@ pub fn show_elsewhere(ui: &AppWindow, routing: &'static Routing) {
 /// Connects the page's callbacks to the worker.
 pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let page = ui.global::<ComputerPage>();
+    with(ui, |m| {
+        m.send = Some(send.clone());
+        m.offered_names = None;
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_offer_toggled(move |on| {
+        let _ = tell.send(Command::Offer(on));
+        let path = prefs::path();
+        let saved = Preferences { offer_channels: on, ..Preferences::load(&path) }.save(&path);
+        if let (Err(e), Some(ui)) = (saved, weak.upgrade()) {
+            let text = tr!("This choice could not be saved: {error}", error = e);
+            ui.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
+        }
+    });
     let weak = ui.as_weak();
     let tell = send.clone();
     page.on_move_app(move |key, lane| {
@@ -926,6 +1010,16 @@ mod tests {
         assert_eq!(lane(PlaybackChannel::Game).fader.as_deref(), Some("V1"));
         assert_eq!(lane(PlaybackChannel::VirtualA).fader, None);
         assert!(lane(PlaybackChannel::Music).colour.is_some());
+    }
+
+    #[test]
+    fn the_names_offered_follow_the_faders_in_the_consoles_order() {
+        let names = offer_names(&SimulatedConsole::realistic().tree.expect("tree"), &ChannelNames::default());
+        let sources: Vec<MeterSource> = names.iter().map(|(s, _)| *s).collect();
+        let expected: Vec<MeterSource> =
+            (1..=6).map(MeterSource::Fader).chain((1..=3).map(MeterSource::VirtualFader)).collect();
+        assert_eq!(sources, expected);
+        assert_eq!(names[0].1, "Input 1");
     }
 
     #[test]

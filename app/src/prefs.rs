@@ -85,6 +85,8 @@ pub struct Preferences {
     pub guide_seen: bool,
     /// Looks for a newer version once a day while the application runs. Off until chosen.
     pub update_daily: bool,
+    /// Offers each channel of the console to other software as a microphone of its own. Off until chosen.
+    pub offer_channels: bool,
 }
 
 impl Default for Preferences {
@@ -129,6 +131,7 @@ impl Default for Preferences {
             clock_display: false,
             guide_seen: false,
             update_daily: false,
+            offer_channels: false,
         }
     }
 }
@@ -167,11 +170,12 @@ impl Preferences {
     }
 
     /// Takes from the file what other parts of the application write there on their own, so that a
-    /// copy read earlier does not undo it: the interface mode and the folders of sounds.
+    /// copy read earlier does not undo it: the interface mode, the folders of sounds and the channels offered to other software.
     pub fn take_shared(&mut self, path: &Path) {
         if let Some(file) = Preferences::read(path) {
             self.advanced = file.advanced;
             self.library_folders = file.library_folders;
+            self.offer_channels = file.offer_channels;
         }
     }
 

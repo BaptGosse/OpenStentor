@@ -101,7 +101,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Master Compellor (compressor on the Main Mix outputs) | both | 1.0.0 | yes (sim) | Applied to main-mix recording files since 1.3.2. |
 | Output delay, 0 to 2 s, 1 ms steps (100 ms buttons) | both | 1.0.0 | partial | The delay of the main mix goes by the millisecond or by 100 ms keys, from 0 to 2 s. The console keeps one delay (`masterDelayOn`, `masterDelaySeconds`) and no property of any other output is known, so there is no per-output delay to offer. |
 | USB 1 Main stereo or multitrack switch | both | 1.0.5 | yes (sim) | The console disconnects for a moment when it changes; OpenStentor asks first. |
-| Expanded (virtual device) USB 1 input mode | both | 1.3.4 | no | Windows and macOS driver feature. |
+| Expanded (virtual device) USB 1 input mode | both | 1.3.4 | partial | Windows and macOS driver feature. On Linux, the switch "Offer each channel to other software" (Computer page, Microphones tab) makes one virtual microphone for the main mix and for each fader that carries a source, named after what the application shows ("RØDECaster: Alice"), with a key that copies the name. Written, not yet run; see [platforms.md](platforms.md#channels-offered-to-other-software). |
 | Listen mode (pre/post-fader) | both | 1.0.0 | yes (sim) | |
 
 ## 5. SMART pads (all types)
@@ -158,7 +158,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Delete recordings (on console or from the app) | both | 1.0.0 | partial | A copy on the computer goes to the trash; deleting on the console is done on the console. |
 | Download recordings from the SD card | app | 1.0.0 | yes (sim) | Each file is checked after it is copied. |
 | Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, at the volume that podcasts or video sites ask for, with cuts, cover and chapters; in advanced mode the sample rate can be 44.1 or 48 kHz (as recorded by default; Opus is always 48 kHz and MP3 never above 48 kHz). |
-| USB multitrack to a DAW: 16 channels | both | 1.0.0 | no | Linux: PipeWire exposes the device. |
+| USB multitrack to a DAW: 16 channels | both | 1.0.0 | partial | Linux: PipeWire exposes the device as one input of 20 channels (16 in the older layout) whose ports are called `AUX0` and so on; the console then reads "Line 3" in a DAW. OpenStentor can offer each channel as a named microphone of its own (see the expanded mode above). Written, not yet run. |
 | REC button sends MIDI CC 17 (channel 1) to start a DAW | console | 1.0.0 | no | |
 | Upload recordings to RØDECaster Studio | both | 1.8.0 beta | out of scope | Cloud service of RØDE; out of scope. |
 

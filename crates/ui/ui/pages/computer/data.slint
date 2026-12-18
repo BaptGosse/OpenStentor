@@ -135,6 +135,15 @@ export struct PreviewItem {
     already: bool,
 }
 
+/// One channel of the console offered to other software as a microphone of its own.
+export struct OfferItem {
+    /// What other software lists.
+    name: string,
+    /// 0 offered, 1 waits for another try, 2 the tool is missing, 3 failed.
+    state: int,
+    state-text: string,
+}
+
 export struct PickItem {
     label: string,
     detail: string,
@@ -194,6 +203,12 @@ export global ComputerPage {
     callback invite();
     callback guest-route(string);
     callback guest-unroute(string);
+    /// Each channel of the console offered to other software.
+    in property <bool> offer-on;
+    in property <[OfferItem]> offer-rows;
+    /// Why nothing is offered although the switch is on, or empty.
+    in property <string> offer-note;
+    callback offer-toggled(bool);
 
     in-out property <bool> presets-open;
     in-out property <bool> preview-open;

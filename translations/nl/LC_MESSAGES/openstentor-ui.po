@@ -1236,6 +1236,34 @@ msgstr "Geen fader"
 msgid "{}: {}"
 msgstr "{}: {}"
 
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Name of the source"
+msgstr "Naam van de bron"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Copy the name"
+msgstr "Naam kopiëren"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Copy the name {}"
+msgstr "Naam kopiëren {}"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Name copied"
+msgstr "Naam gekopieerd"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Channels for other software"
+msgstr "Kanalen voor andere programma’s"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Offer each channel to other software"
+msgstr "Elk kanaal aanbieden aan andere programma’s"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit."
+msgstr "Elk kanaal van de console verschijnt als een eigen microfoon in OBS, een recorder of een gesprek, met de naam die het hier heeft. Er wordt verder niets verplaatst, en de microfoons verdwijnen als u dit uitzet of het programma afsluit."
+
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
 msgid "Presets"
@@ -2541,8 +2569,8 @@ msgid "Level of the knob"
 msgstr "Niveau van de knop"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/channel_sources.rs
 #: app/src/pages/pads/record.rs
-#: app/src/pages/settings.rs
 #, rust-format
 msgid "Bluetooth"
 msgstr "Bluetooth"
@@ -4628,8 +4656,8 @@ msgid "Record on this computer"
 msgstr "Op deze computer opnemen"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/channel_sources.rs
 #: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
 #, rust-format
 msgid "Main mix"
 msgstr "Main mix"
@@ -6352,6 +6380,8 @@ msgid "Other settings"
 msgstr "Overige instellingen"
 
 #: crates/ui/ui/pages/shows/parts.slint
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "Not started"
 msgstr "Niet gestart"
 
@@ -7271,6 +7301,40 @@ msgstr "er is niets om op te nemen"
 msgid "{file} cannot be read, so it was left alone"
 msgstr "{file} kan niet worden gelezen en is daarom met rust gelaten"
 
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Fader {n}"
+msgstr "Fader {n}"
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Virtual fader {n}"
+msgstr "Virtuele fader {n}"
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Input {n}"
+msgstr "Ingang {n}"
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Computer sound"
+msgstr "Computergeluid"
+
+#: app/src/channel_sources.rs
+#: app/src/computer/snapshot.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Chat"
+msgstr "Chat"
+
+#: app/src/channel_sources.rs
+#: app/src/pages/pads/record.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "USB 2"
+msgstr "USB 2"
+
 #: app/src/chord.rs
 #, rust-format
 msgctxt "key"
@@ -7408,13 +7472,6 @@ msgstr "Shift"
 msgctxt "key"
 msgid "Super"
 msgstr "Super"
-
-#: app/src/computer/snapshot.rs
-#: app/src/pages/pads/record.rs
-#: crates/device/src/mixes.rs
-#, rust-format
-msgid "Chat"
-msgstr "Chat"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9603,6 +9660,36 @@ msgstr "Met rust gelaten: {list}."
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "Offered"
+msgstr "Aangeboden"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "Starting again"
+msgstr "Start opnieuw"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "pw-loopback missing"
+msgstr "pw-loopback ontbreekt"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "pw-loopback is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+msgstr "pw-loopback is niet geïnstalleerd. Het zit in pipewire-utils op Fedora, pipewire-bin op Debian en Ubuntu en pipewire op Arch."
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "A channel could not be offered: {why}"
+msgstr "Een kanaal kon niet worden aangeboden: {why}"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "The console's multitrack sound is not there. Put the console in multitrack mode and plug it in."
+msgstr "Het multitrackgeluid van de console is er niet. Zet de console in multitrackmodus en sluit hem aan."
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "Usual output of the computer"
 msgstr "Standaarduitgang van de computer"
 
@@ -9610,6 +9697,11 @@ msgstr "Standaarduitgang van de computer"
 #, rust-format
 msgid "Usual output of the computer ({name})"
 msgstr "Standaarduitgang van de computer ({name})"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "This choice could not be saved: {error}"
+msgstr "Deze keuze kon niet worden opgeslagen: {error}"
 
 #: app/src/pages/files/demo.rs
 #: app/src/pages/files/detail.rs
@@ -11662,12 +11754,6 @@ msgstr "Ingang {input}"
 #, rust-format
 msgid "System"
 msgstr "Systeem"
-
-#: app/src/pages/pads/record.rs
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "USB 2"
-msgstr "USB 2"
 
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs

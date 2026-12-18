@@ -584,6 +584,9 @@ impl Desk {
         let state = self.state.borrow();
         if let Some(worker) = state.view(id).and_then(|v| v.computer.as_ref()) {
             pages::computer::wire(ui, worker.sender());
+            if Preferences::load(&self.setup.preferences).offer_channels {
+                let _ = worker.sender().send(computer::Command::Offer(true));
+            }
         }
     }
 

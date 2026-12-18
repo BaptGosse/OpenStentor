@@ -1236,6 +1236,34 @@ msgstr "[Ñö fádér ñöñöé ñ]"
 msgid "{}: {}"
 msgstr "[{}: {} ñö]"
 
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Name of the source"
+msgstr "[Ñámé öf thé šöürçé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Copy the name"
+msgstr "[Çöpý thé ñámé ñöñö]"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Copy the name {}"
+msgstr "[Çöpý thé ñámé {} ñöñö]"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Name copied"
+msgstr "[Ñámé çöpíéd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Channels for other software"
+msgstr "[Çháññélš för öthér šöftwáré ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Offer each channel to other software"
+msgstr "[Öffér éáçh çháññél tö öthér šöftwáré ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit."
+msgstr "[Éáçh çháññél öf thé çöñšölé áppéárš áš á míçröphöñé öf ítš öwñ íñ ÖBŠ, á réçördér ör á çáll, ñáméd áš ít íš héré. Ñöthíñg élšé íš mövéd, áñd thé míçröphöñéš díšáppéár whéñ ýöü türñ thíš öff ör qüít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
 msgid "Presets"
@@ -2541,8 +2569,8 @@ msgid "Level of the knob"
 msgstr "[Lévél öf thé kñöb ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/channel_sources.rs
 #: app/src/pages/pads/record.rs
-#: app/src/pages/settings.rs
 #, rust-format
 msgid "Bluetooth"
 msgstr "[Blüétööth ñöñöé ñö]"
@@ -4628,8 +4656,8 @@ msgid "Record on this computer"
 msgstr "[Réçörd öñ thíš çömpütér ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/channel_sources.rs
 #: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
 #, rust-format
 msgid "Main mix"
 msgstr "[Máíñ míx ñöñöé ñ]"
@@ -6352,6 +6380,8 @@ msgid "Other settings"
 msgstr "[Öthér šéttíñgš ñöñöé]"
 
 #: crates/ui/ui/pages/shows/parts.slint
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "Not started"
 msgstr "[Ñöt štártéd ñöñöé ñöÿ]"
 
@@ -7271,6 +7301,40 @@ msgstr "[théré íš ñöthíñg tö réçörd ñöñöé ñöÿñ]"
 msgid "{file} cannot be read, so it was left alone"
 msgstr "[{file} çáññöt bé réád, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöé]"
 
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Fader {n}"
+msgstr "[Fádér {n} ñöñöé]"
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Virtual fader {n}"
+msgstr "[Vírtüál fádér {n} ñöñöé]"
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Input {n}"
+msgstr "[Íñpüt {n} ñöñöé]"
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Computer sound"
+msgstr "[Çömpütér šöüñd ñöñöé]"
+
+#: app/src/channel_sources.rs
+#: app/src/computer/snapshot.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Chat"
+msgstr "[Çhát ñöñ]"
+
+#: app/src/channel_sources.rs
+#: app/src/pages/pads/record.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "USB 2"
+msgstr "[ÜŠB 2 ñö]"
+
 #: app/src/chord.rs
 #, rust-format
 msgctxt "key"
@@ -7408,13 +7472,6 @@ msgstr "[Šhíft ñöñö]"
 msgctxt "key"
 msgid "Super"
 msgstr "[Šüpér ñöñö]"
-
-#: app/src/computer/snapshot.rs
-#: app/src/pages/pads/record.rs
-#: crates/device/src/mixes.rs
-#, rust-format
-msgid "Chat"
-msgstr "[Çhát ñöñ]"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9603,6 +9660,36 @@ msgstr "[Léft álöñé: {list}. ñöñöé]"
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "Offered"
+msgstr "[Öfféréd ñöñöé ñ]"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "Starting again"
+msgstr "[Štártíñg ágáíñ ñöñöé]"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "pw-loopback missing"
+msgstr "[pw-lööpbáçk míššíñg ñöñöé ñö]"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "pw-loopback is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+msgstr "[pw-lööpbáçk íš ñöt íñštálléd. Ít çöméš wíth pípéwíré-ütílš öñ Fédörá, pípéwíré-bíñ öñ Débíáñ áñd Übüñtü, áñd pípéwíré öñ Árçh. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "A channel could not be offered: {why}"
+msgstr "[Á çháññél çöüld ñöt bé öfféréd: {why} ñöñöé ñöÿñö ñ]"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "The console's multitrack sound is not there. Put the console in multitrack mode and plug it in."
+msgstr "[Thé çöñšölé'š mültítráçk šöüñd íš ñöt théré. Püt thé çöñšölé íñ mültítráçk mödé áñd plüg ít íñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "Usual output of the computer"
 msgstr "[Üšüál öütpüt öf thé çömpütér ñöñöé ñöÿñö]"
 
@@ -9610,6 +9697,11 @@ msgstr "[Üšüál öütpüt öf thé çömpütér ñöñöé ñöÿñö]"
 #, rust-format
 msgid "Usual output of the computer ({name})"
 msgstr "[Üšüál öütpüt öf thé çömpütér ({name}) ñöñöé ñöÿñö ñ]"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "This choice could not be saved: {error}"
+msgstr "[Thíš çhöíçé çöüld ñöt bé šávéd: {error} ñöñöé ñöÿñö ñö]"
 
 #: app/src/pages/files/demo.rs
 #: app/src/pages/files/detail.rs
@@ -11662,12 +11754,6 @@ msgstr "[Íñpüt {input} ñöñöé ñöÿ]"
 #, rust-format
 msgid "System"
 msgstr "[Šýštém ñöñöé]"
-
-#: app/src/pages/pads/record.rs
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "USB 2"
-msgstr "[ÜŠB 2 ñö]"
 
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs
