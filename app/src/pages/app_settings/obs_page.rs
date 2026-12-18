@@ -14,12 +14,13 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, Vec
 use super::{Shared, pad_link};
 use crate::api::obs::{self, Do, Link, State};
 use crate::api::obs_show::{self, FaderLink, Setup};
+use crate::api::video_pads::{self, VideoSetup};
 use crate::desktop;
 use crate::pages::Editor;
 use crate::pages::pads::{self, session};
 use crate::prefs::Preferences;
 use crate::window::At;
-use crate::{AppWindow, ObsFader, ObsPage, ObsSlot, PadsPage};
+use crate::{AppWindow, ObsFader, ObsPage, ObsSlot, ObsVideoRow, PadsPage};
 
 /// How often the page looks at what OBS does.
 const LOOK: Duration = Duration::from_millis(500);
@@ -61,6 +62,46 @@ struct View {
     can_make: bool,
     faders: Vec<(String, i32)>,
     inputs: Vec<String>,
+    video: bool,
+    video_tally: bool,
+    video_scenes: Vec<String>,
+    video_rows: Vec<(String, i32, i32, String)>,
+}
+
+/// The first row of each kind of video key in the list shown.
+const ROW_SCENE: usize = video_pads::CAMERAS;
+const ROW_MEDIA: usize = ROW_SCENE + video_pads::LETTERS;
+const ROW_OVERLAY: usize = ROW_MEDIA + video_pads::LETTERS;
+const ROW_BLACK: usize = ROW_OVERLAY + video_pads::LETTERS;
+
+fn letter(n: usize) -> &'static str {
+    ["A", "B", "C", "D", "E", "F", "G"].get(n).copied().unwrap_or("A")
+}
+
+/// The keys of the video pads, in the order of the console, with what each does in OBS: the label,
+/// the kind of choice (see `ObsVideoRow`), the place chosen and the text.
+fn video_rows(video: &VideoSetup, live: &State) -> Vec<(String, i32, i32, String)> {
+    let at = |scene: &str| live.scenes.iter().position(|s| s == scene).map_or(0, |i| i as i32 + 1);
+    let named = |list: &[String], n: usize| list.get(n).cloned().unwrap_or_default();
+    let mut rows = Vec::new();
+    for n in 0..video_pads::CAMERAS {
+        let text = live.scenes.get(n).cloned().unwrap_or_else(|| tr!("Nothing chosen in OBS"));
+        rows.push((tr!("Camera {number}", number = n + 1), 0, 0, text));
+    }
+    for n in 0..video_pads::LETTERS {
+        let scene = named(&video.scenes, n);
+        rows.push((tr!("Scene {letter}", letter = letter(n)), 1, at(&scene), String::new()));
+    }
+    for n in 0..video_pads::LETTERS {
+        rows.push((tr!("Media {letter}", letter = letter(n)), 2, 0, named(&video.media, n)));
+    }
+    for n in 0..video_pads::LETTERS {
+        rows.push((tr!("Overlay {letter}", letter = letter(n)), 2, 0, named(&video.overlays, n)));
+    }
+    rows.push((tr!("Fade to black"), 3, at(&video.black), String::new()));
+    rows.push((tr!("Auto"), 0, 0, tr!("Takes the preview")));
+    rows.push((tr!("video action" => "Cut"), 0, 0, tr!("Takes the preview with a cut")));
+    rows
 }
 
 /// The setup with a scene for each pad: until the person chooses, the first scenes of OBS in order.
@@ -151,6 +192,10 @@ fn view(prefs: &Preferences, live: &State, kinds: &[Ready], virtuals: &[u8]) -> 
         can_make: kinds.iter().enumerate().any(|(slot, k)| *k == Ready::Empty && used(slot)),
         faders,
         inputs,
+        video: setup.video.enabled,
+        video_tally: setup.video.tally,
+        video_scenes: std::iter::once(tr!("Automatic")).chain(live.scenes.iter().cloned()).collect(),
+        video_rows: video_rows(&setup.video, live),
     }
 }
 
@@ -250,6 +295,20 @@ pub fn show(ui: &AppWindow) {
             .collect::<Vec<_>>(),
     )));
     page.set_inputs(strings(&now.inputs));
+    page.set_video(now.video);
+    page.set_video_tally(now.video_tally);
+    page.set_video_scenes(strings(&now.video_scenes));
+    page.set_video_rows(ModelRc::new(VecModel::from(
+        now.video_rows
+            .iter()
+            .map(|(label, kind, choice, text)| ObsVideoRow {
+                label: label.as_str().into(),
+                kind: *kind,
+                choice: *choice,
+                text: text.as_str().into(),
+            })
+            .collect::<Vec<_>>(),
+    )));
     last.borrow_mut().view = Some(now);
 }
 
@@ -342,6 +401,31 @@ fn make_pads(ui: &AppWindow, edit: &Editor) {
     say(ui, tr!("Pads made MIDI trigger pads: {count}. Now press “Set up the pads”.", count = made));
 }
 
+fn make_video_bank(ui: &AppWindow, edit: &Editor) {
+    let bank = 7;
+    edit(Box::new(move |tree| video_pads::bank_writes(tree, bank)));
+    edit(Box::new(move |tree| video_pads::bank_writes(tree, bank)));
+    ui.global::<ObsPage>().set_video_result(
+        tr!(
+            "Bank 8 is made the video bank: empty pads became video pads and video pads got the usual layout. A pad that does something else was left alone. Undo is in Pads."
+        )
+        .as_str()
+        .into(),
+    );
+}
+
+fn name_video_pads(ui: &AppWindow, edit: &Editor) {
+    let Some(shared) = settings() else { return };
+    let video = shared.prefs.borrow().obs_setup.video.clone();
+    let scenes = obs::live().state().scenes;
+    edit(Box::new(move |tree| video_pads::name_writes(tree, &video, &scenes)));
+    ui.global::<ObsPage>().set_video_result(
+        tr!("The video pads now carry their OBS names, except the ones you named yourself. Undo is in Pads.")
+            .as_str()
+            .into(),
+    );
+}
+
 /// Connects the section of one window. The pads to make are written through `edit`.
 pub fn wire(ui: &AppWindow, edit: Editor) {
     let page = ui.global::<ObsPage>();
@@ -404,6 +488,61 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     page.on_tally_toggled(move |on| {
         if let Some(ui) = weak.upgrade() {
             change(&ui, |p, _| p.obs_setup.tally = on);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_video_toggled(move |on| {
+        if let Some(ui) = weak.upgrade() {
+            change(&ui, |p, _| p.obs_setup.video.enabled = on);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_video_tally_toggled(move |on| {
+        if let Some(ui) = weak.upgrade() {
+            change(&ui, |p, _| p.obs_setup.video.tally = on);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_video_scene_picked(move |row, choice| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Ok(row) = usize::try_from(row) else { return };
+        change(&ui, |p, live| {
+            let name = usize::try_from(choice - 1)
+                .ok()
+                .and_then(|i| live.scenes.get(i).cloned())
+                .unwrap_or_default();
+            let video = &mut p.obs_setup.video;
+            match row {
+                ROW_SCENE..ROW_MEDIA => video_pads::put(&mut video.scenes, row - ROW_SCENE, &name),
+                ROW_BLACK => video.black = name,
+                _ => {}
+            }
+        });
+    });
+    let weak = ui.as_weak();
+    page.on_video_text_set(move |row, text| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Ok(row) = usize::try_from(row) else { return };
+        let text = text.trim().to_string();
+        change(&ui, |p, _| {
+            let video = &mut p.obs_setup.video;
+            match row {
+                ROW_MEDIA..ROW_OVERLAY => video_pads::put(&mut video.media, row - ROW_MEDIA, &text),
+                ROW_OVERLAY..ROW_BLACK => video_pads::put(&mut video.overlays, row - ROW_OVERLAY, &text),
+                _ => {}
+            }
+        });
+    });
+    let (weak, e) = (ui.as_weak(), edit.clone());
+    page.on_make_video_bank(move || {
+        if let Some(ui) = weak.upgrade() {
+            make_video_bank(&ui, &e);
+        }
+    });
+    let (weak, e) = (ui.as_weak(), edit.clone());
+    page.on_name_video_pads(move || {
+        if let Some(ui) = weak.upgrade() {
+            name_video_pads(&ui, &e);
         }
     });
     let weak = ui.as_weak();

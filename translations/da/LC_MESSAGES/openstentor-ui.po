@@ -524,6 +524,42 @@ msgid "Make the empty pads trigger pads"
 msgstr "Gør de tomme pads til triggerpads"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads drive OBS"
+msgstr "Videopads styrer OBS"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
+msgstr "Konsollens videopads (Kamera, Scene, Medie, Overlay, Kontrol) skifter scener, afspiller medier, viser overlays og udløser overgange i OBS, som en RØDECaster Video ville gøre. Indstilles i Pads."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr "Videopads"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
+msgstr "Kameraer tager OBS’ første seks scener. Tasterne Scene, Medie og Overlay følger valgene nedenfor; kontroltasterne fader til sort, tager forhåndsvisningen eller klipper. Et andet tryk skjuler et overlay, stopper et medie eller går tilbage fra sort."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make bank 8 the video bank"
+msgstr "Gør bank 8 til videobank"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Show the OBS names on the console"
+msgstr "Vis OBS-navnene på konsollen"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Light the video pads as the scene on air"
+msgstr "Tænd videopads efter scenen i luften"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Untested on a console: video pads have no palette colour of their own, and the colours come back when you turn this off or quit."
+msgstr "Ikke testet på en konsol: videopads har ikke deres egen palettefarve, og farverne vender tilbage, når du slår dette fra eller afslutter."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Name of the source in OBS"
+msgstr "Kildens navn i OBS"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Light the pads as the scene on air"
@@ -737,6 +773,8 @@ msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
 msgstr "Automatisk prøver først Icecast 2.4 og nyere, derefter den ældre måde."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
 msgid "Automatic"
 msgstr "Automatisk"
 
@@ -3731,8 +3769,8 @@ msgstr "Opkald"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Sync"
-msgstr "Synk"
+msgid "Video"
+msgstr "Video"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 msgid "Sound pad"
@@ -3755,8 +3793,8 @@ msgid "Call pad"
 msgstr "Opkaldspad"
 
 #: crates/ui/ui/pages/pads/kinds.slint
-msgid "Sync pad"
-msgstr "Synkpad"
+msgid "Video pad"
+msgstr "Videopad"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 msgid "Pad type"
@@ -7580,6 +7618,24 @@ msgstr "Programmet, der afspiller lyde, blev ikke fundet på denne computer."
 msgid "Cannot start {program}: {error}"
 msgstr "Kan ikke starte {program}: {error}"
 
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview"
+msgstr "Tager forhåndsvisningen"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview with a cut"
+msgstr "Tager forhåndsvisningen med et klip"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Nothing chosen in OBS"
+msgstr "Intet valgt i OBS"
+
 #: app/src/backend.rs
 #: app/src/transfers.rs
 #: app/src/worker.rs
@@ -9552,6 +9608,50 @@ msgid "there are too many files named {stem} in {file}"
 msgstr "der er for mange filer med navnet {stem} i {file}"
 
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr "Kamera {number}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr "Scene {letter}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr "Medie {letter}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr "Overlay {letter}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "Fade til sort"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Auto"
+msgstr "Auto"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "Klip"
+
+#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
 msgstr "Nogle pads i denne bank afspiller en lyd eller gør noget andet. En pad skal være en MIDI-triggerpad for at skifte scene: skift dens type under Pads. Her ændres ingen pad, der har indhold."
@@ -9618,6 +9718,16 @@ msgstr "Pads, der ikke er MIDI-triggerpads, blev sprunget over."
 #, rust-format
 msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
 msgstr "Pads gjort til MIDI-triggerpads: {count}. Tryk nu på “Opsæt padsene”."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank 8 is made the video bank: empty pads became video pads and video pads got the usual layout. A pad that does something else was left alone. Undo is in Pads."
+msgstr "Bank 8 er nu videobanken: tomme pads blev til videopads, og videopads fik den sædvanlige opsætning. En pad med en anden funktion blev ladt være. Fortryd i Pads."
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The video pads now carry their OBS names, except the ones you named yourself. Undo is in Pads."
+msgstr "Videopads bærer nu deres OBS-navne, undtagen dem du selv har navngivet. Fortryd i Pads."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -13026,13 +13136,8 @@ msgstr "Bruger"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Video input"
-msgstr "Videoindgang"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Media"
-msgstr "Medier"
+msgid "Contribution"
+msgstr "Tilspil"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -13041,34 +13146,28 @@ msgstr "Scene"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
+msgid "Media"
+msgstr "Medier"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Overlay"
 msgstr "Overlay"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Fade to black"
-msgstr "Fade til sort"
+msgid "Control"
+msgstr "Kontrol"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Automatic transition"
-msgstr "Automatisk overgang"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
-msgstr "Klip"
+msgid "{label}: {means}"
+msgstr "{label}: {means}"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Does"
 msgstr "Udfører"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Input"
-msgstr "Indgang"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -17230,11 +17329,6 @@ msgstr "Ikke tilgængelig"
 
 #: crates/device/src/inputs.rs
 #, rust-format
-msgid "Auto"
-msgstr "Auto"
-
-#: crates/device/src/inputs.rs
-#, rust-format
 msgid "Input {number}"
 msgstr "Indgang {number}"
 
@@ -19753,6 +19847,24 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Sync"
+#~ msgstr "Synk"
+
+#~ msgid "Sync pad"
+#~ msgstr "Synkpad"
+
+#, rust-format
+#~ msgid "Video input"
+#~ msgstr "Videoindgang"
+
+#, rust-format
+#~ msgid "Automatic transition"
+#~ msgstr "Automatisk overgang"
+
+#, rust-format
+#~ msgid "Input"
+#~ msgstr "Indgang"
 
 #~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
 #~ msgstr "OBS skal være åben med sin WebSocket-server slået til. Adressen og adgangskoden står i Indstillinger, OBS."

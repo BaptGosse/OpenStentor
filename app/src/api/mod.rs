@@ -24,6 +24,7 @@ pub mod sounds;
 pub mod tiles;
 pub mod token;
 pub mod types;
+pub mod video_pads;
 pub mod ws;
 
 pub use dispatch::Api;

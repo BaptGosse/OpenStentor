@@ -524,6 +524,42 @@ msgid "Make the empty pads trigger pads"
 msgstr "[Máké thé émptý pádš tríggér pádš ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads drive OBS"
+msgstr "[Vídéö pádš drívé ÖBŠ ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
+msgstr "[Thé vídéö pádš öf thé çöñšölé (Çámérá, Šçéñé, Médíá, Övérláý, Çöñtröl) šwítçh šçéñéš, pláý médíá, šhöw övérláýš áñd táké tráñšítíöñš íñ ÖBŠ, áš á RØDÉÇáštér Vídéö wöüld. Šét thém íñ Pádš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr "[Vídéö pádš ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
+msgstr "[Çáméráš táké thé fíršt šíx šçéñéš öf ÖBŠ. Šçéñé, Médíá áñd Övérláý kéýš üšé thé çhöíçéš bélöw; Çöñtröl kéýš fádé tö bláçk, táké thé prévíéw ör çüt. Á šéçöñd préšš hídéš áñ övérláý, štöpš á médíá, ör göéš báçk fröm bláçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make bank 8 the video bank"
+msgstr "[Máké báñk 8 thé vídéö báñk ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Show the OBS names on the console"
+msgstr "[Šhöw thé ÖBŠ ñáméš öñ thé çöñšölé ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Light the video pads as the scene on air"
+msgstr "[Líght thé vídéö pádš áš thé šçéñé öñ áír ñöñöé ñöÿñö ñöé]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Untested on a console: video pads have no palette colour of their own, and the colours come back when you turn this off or quit."
+msgstr "[Üñtéštéd öñ á çöñšölé: vídéö pádš hávé ñö pálétté çölöür öf théír öwñ, áñd thé çölöürš çömé báçk whéñ ýöü türñ thíš öff ör qüít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Name of the source in OBS"
+msgstr "[Ñámé öf thé šöürçé íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Light the pads as the scene on air"
@@ -737,6 +773,8 @@ msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
 msgstr "[Áütömátíç tríéš thé wáý öf Íçéçášt 2.4 áñd látér, théñ thé öldér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
 msgid "Automatic"
 msgstr "[Áütömátíç ñöñöé ñö]"
 
@@ -3731,8 +3769,8 @@ msgstr "[Çáll ñöñ]"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Sync"
-msgstr "[Šýñç ñöñ]"
+msgid "Video"
+msgstr "[Vídéö ñöñö]"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 msgid "Sound pad"
@@ -3755,8 +3793,8 @@ msgid "Call pad"
 msgstr "[Çáll pád ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/kinds.slint
-msgid "Sync pad"
-msgstr "[Šýñç pád ñöñöé ñ]"
+msgid "Video pad"
+msgstr "[Vídéö pád ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 msgid "Pad type"
@@ -7580,6 +7618,24 @@ msgstr "[Thé prögrám thát pláýš šöüñdš wáš ñöt föüñd öñ th�
 msgid "Cannot start {program}: {error}"
 msgstr "[Çáññöt štárt {program}: {error} ñöñöé ñöÿñ]"
 
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview"
+msgstr "[Tákéš thé prévíéw ñöñöé ñ]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview with a cut"
+msgstr "[Tákéš thé prévíéw wíth á çüt ñöñöé ñöÿñ]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Nothing chosen in OBS"
+msgstr "[Ñöthíñg çhöšéñ íñ ÖBŠ ñöñöé ñö]"
+
 #: app/src/backend.rs
 #: app/src/transfers.rs
 #: app/src/worker.rs
@@ -9552,6 +9608,50 @@ msgid "there are too many files named {stem} in {file}"
 msgstr "[théré áré töö máñý fíléš ñáméd {stem} íñ {file} ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr "[Çámérá {number} ñöñöé]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr "[Šçéñé {letter} ñöñö]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr "[Médíá {letter} ñöñö]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr "[Övérláý {letter} ñöñöé]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "[Fádé tö bláçk ñöñö]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Auto"
+msgstr "[Áütö ñöñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "[Çüt ñö]"
+
+#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
 msgstr "[Šömé pádš öf thíš báñk pláý á šöüñd ör dö šöméthíñg élšé. Á pád müšt bé á MÍDÍ tríggér pád tö šwítçh á šçéñé: çháñgé ítš týpé íñ Pádš. Ñöthíñg héré çháñgéš á pád thát háš çöñtéñt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿ]"
@@ -9618,6 +9718,16 @@ msgstr "[Thé pádš thát áré ñöt MÍDÍ tríggér pádš wéré škíppéd
 #, rust-format
 msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
 msgstr "[Pádš mádé MÍDÍ tríggér pádš: {count}. Ñöw préšš “Šét üp thé pádš”. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank 8 is made the video bank: empty pads became video pads and video pads got the usual layout. A pad that does something else was left alone. Undo is in Pads."
+msgstr "[Báñk 8 íš mádé thé vídéö báñk: émptý pádš béçámé vídéö pádš áñd vídéö pádš göt thé üšüál láýöüt. Á pád thát döéš šöméthíñg élšé wáš léft álöñé. Üñdö íš íñ Pádš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö]"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The video pads now carry their OBS names, except the ones you named yourself. Undo is in Pads."
+msgstr "[Thé vídéö pádš ñöw çárrý théír ÖBŠ ñáméš, éxçépt thé öñéš ýöü ñáméd ýöüršélf. Üñdö íš íñ Pádš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -13026,13 +13136,8 @@ msgstr "[Üšéš ñöñ]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Video input"
-msgstr "[Vídéö íñpüt ñöñöé ñöÿ]"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Media"
-msgstr "[Médíá ñöñö]"
+msgid "Contribution"
+msgstr "[Çöñtríbütíöñ ñöñöé]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -13041,34 +13146,28 @@ msgstr "[Šçéñé ñöñö]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
+msgid "Media"
+msgstr "[Médíá ñöñö]"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Overlay"
 msgstr "[Övérláý ñöñöé ñ]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Fade to black"
-msgstr "[Fádé tö bláçk ñöñö]"
+msgid "Control"
+msgstr "[Çöñtröl ñöñöé ñ]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Automatic transition"
-msgstr "[Áütömátíç tráñšítíöñ ñöñöé ñöÿ]"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
-msgstr "[Çüt ñö]"
+msgid "{label}: {means}"
+msgstr "[{label}: {means} ñöñöé ñöÿ]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Does"
 msgstr "[Döéš ñöñ]"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Input"
-msgstr "[Íñpüt ñöñö]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -17227,11 +17326,6 @@ msgstr "[Líñé ñöñ]"
 #, rust-format
 msgid "Not available"
 msgstr "[Ñöt áváíláblé ñöñöé]"
-
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Auto"
-msgstr "[Áütö ñöñ]"
 
 #: crates/device/src/inputs.rs
 #, rust-format

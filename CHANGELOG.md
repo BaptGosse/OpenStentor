@@ -6,6 +6,10 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Video pads drive OBS (Broadcast, OBS, off by default): the video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, restart or stop a media source, show or hide a source, fade to black, take the preview or cut in OBS, as a RØDECaster Video would. In the pad editor a video pad is chosen by the console's own five categories, with what each does in OBS beside it. "Make bank 8 the video bank" and "Show the OBS names on the console" go through the editor of a pad and can be undone; in advanced mode the video pads can be lit like the tally. Untested on a console.
+
 ### Changed
 
 - Settings, Firmware no longer offers "Open RØDE Central" on Linux and BSD, where it does not exist. Every system now says to update on the console itself (Settings, System, Firmware update, with the console on Wi-Fi or Ethernet, and where to set a network up); Windows and macOS keep the link to RØDE Central. The page still shows "Update … available" when the console says so. Nothing is written to the console.

@@ -20,6 +20,15 @@ export struct ObsFader {
     choice: int,
 }
 
+/// A video pad of the console and what it does in OBS. `kind`: 0 fixed text, 1 a scene or Automatic,
+/// 2 a name typed, 3 a scene or none.
+export struct ObsVideoRow {
+    label: string,
+    kind: int,
+    choice: int,
+    text: string,
+}
+
 /// What the OBS section shows and asks.
 export global ObsPage {
     in property <bool> control;
@@ -39,6 +48,17 @@ export global ObsPage {
     in property <bool> can-make;
     in property <[ObsFader]> faders;
     in property <[string]> inputs;
+    in property <bool> video;
+    in property <bool> video-tally;
+    in property <[ObsVideoRow]> video-rows;
+    in property <[string]> video-scenes;
+    in property <string> video-result;
+    callback video-toggled(bool);
+    callback video-tally-toggled(bool);
+    callback video-scene-picked(int, int);
+    callback video-text-set(int, string);
+    callback make-video-bank();
+    callback name-video-pads();
     callback control-toggled(bool);
     callback bank-selected(int);
     callback scene-picked(int, int);
@@ -298,6 +318,128 @@ export component ObsSection inherits VerticalLayout {
                     color: Theme.legend-soft;
                     font-size: Theme.text-body;
                     wrap: word-wrap;
+                }
+            }
+        }
+
+
+        ToggleRow {
+            key: "obs-video";
+            text: @tr("Video pads drive OBS");
+            note: ObsPage.video ? @tr("On") : @tr("Off");
+            tip: @tr("The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads.");
+            checked: ObsPage.video;
+            toggled(on) => {
+                ObsPage.video-toggled(on);
+            }
+        }
+
+        if ObsPage.video: VerticalLayout {
+            spacing: 0px;
+            Row {
+                key: "obs-video-pads";
+                label: @tr("Video pads");
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.s2;
+                    padding-top: Theme.s2;
+                    padding-bottom: Theme.s2;
+                    Legend {
+                        text: @tr("Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black.");
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.s3;
+                        alignment: start;
+                        Button {
+                            text: @tr("Make bank 8 the video bank");
+                            clicked => {
+                                ObsPage.make-video-bank();
+                            }
+                        }
+
+                        Button {
+                            text: @tr("Show the OBS names on the console");
+                            kind: ButtonKind.quiet;
+                            enabled: ObsPage.connected;
+                            clicked => {
+                                ObsPage.name-video-pads();
+                            }
+                        }
+                    }
+
+                    if ObsPage.video-result != "": Text {
+                        text: ObsPage.video-result;
+                        color: Theme.legend-soft;
+                        font-size: Theme.text-body;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if Ui.advanced: VerticalLayout {
+                spacing: 0px;
+                ToggleRow {
+                    key: "obs-video-tally";
+                    text: @tr("Light the video pads as the scene on air");
+                    note: @tr("Untested on a console: video pads have no palette colour of their own, and the colours come back when you turn this off or quit.");
+                    checked: ObsPage.video-tally;
+                    toggled(on) => {
+                        ObsPage.video-tally-toggled(on);
+                    }
+                }
+
+                for item[index] in ObsPage.video-rows: Row {
+                    label: item.label;
+                    if item.kind == 0: VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: item.text;
+                            color: Theme.legend;
+                            font-size: Theme.text-value;
+                            vertical-alignment: center;
+                        }
+                    }
+                    if item.kind == 1: VerticalLayout {
+                        alignment: center;
+                        Select {
+                            preferred-width: 260px;
+                            max-width: 260px;
+                            accessible-label: item.label;
+                            options: ObsPage.video-scenes;
+                            current: item.choice;
+                            selected(i) => {
+                                ObsPage.video-scene-picked(index, i);
+                            }
+                        }
+                    }
+                    if item.kind == 3: VerticalLayout {
+                        alignment: center;
+                        Select {
+                            preferred-width: 260px;
+                            max-width: 260px;
+                            accessible-label: item.label;
+                            options: ObsPage.scenes;
+                            current: item.choice;
+                            selected(i) => {
+                                ObsPage.video-scene-picked(index, i);
+                            }
+                        }
+                    }
+                    if item.kind == 2: VerticalLayout {
+                        alignment: center;
+                        TextField {
+                            preferred-width: 260px;
+                            max-width: 260px;
+                            label: item.label;
+                            text: item.text;
+                            placeholder: @tr("Name of the source in OBS");
+                            accepted(t) => {
+                                ObsPage.video-text-set(index, t);
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -625,6 +625,27 @@ one in preview, the studio mode, the recording, the stream, and the audio inputs
 says in words where the connection stands. When OBS closes the connection is opened again by itself, after 1, 2, 4, 8 and
 then every 15 seconds; the interface never waits for it.
 
+**Video pads drive OBS.** The console has video pads (type Video, `padRCVSyncPadType`), made for a RØDECaster Video.
+Without one, "Video pads drive OBS" (Broadcast, OBS, off by default) gives them a meaning in OBS. In the pad editor a
+video pad is chosen by category, as on the console: Contribution (Camera 1 to 6), Scene A to G, Media A to G, Overlay A
+to G and Control (Fade to black, Auto, Cut); with the option on, the editor shows beside each choice what it does in OBS.
+
+| Key | In OBS |
+|---|---|
+| Camera 1 to 6 | the first six scenes of OBS, in the order OBS shows them (on air, or in preview in studio mode) |
+| Scene A to G | the scene chosen (the first scenes of OBS until you choose) |
+| Media A to G | restarts the media source chosen (`TriggerMediaInputAction`); a second press stops it while it plays (`GetMediaInputStatus`) |
+| Overlay A to G | shows or hides the source chosen in the scene on air (`GetSceneItemId`, `SetSceneItemEnabled`) |
+| Fade to black | the scene chosen as black goes on air with a Fade; a second press goes back to the scene before |
+| Auto | takes the preview with the transition chosen (studio mode only) |
+| Cut | takes the preview with a cut (studio mode only) |
+
+"Make bank 8 the video bank" turns the empty pads of bank 8 into video pads and gives the video pads of the bank a
+usual layout (it is not the factory one, which is unknown); a pad of another kind is left alone. "Show the OBS names on
+the console" renames the video pads after their scene or source, except the ones you named yourself. Both go through the
+editor of a pad and can be undone there. In advanced mode, "Light the video pads as the scene on air" colours the video
+pads like the tally of the switcher; it is untested, because video pads have no palette colour of their own.
+
 **A bank of pads as a scene switcher.** Choose a bank of the console. Each of its pads gets a scene, by default the first
 scenes of OBS in the order you see them in OBS. A pad is a MIDI trigger pad: only such a pad sends a message that
 OpenStentor can answer. The page says which pads of the bank are trigger pads, which are empty and which hold something

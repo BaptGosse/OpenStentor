@@ -94,6 +94,12 @@ pub enum Do {
     Switch(String),
     /// Takes the preview on air with the transition chosen.
     Take,
+    /// Takes the preview on air with a cut, whatever the transition chosen.
+    Cut,
+    /// Puts the scene on air with a fade, whatever the transition chosen.
+    Fade(String),
+    /// Restarts a media source, or stops it when it is playing.
+    MediaToggle(String),
     /// Turns studio mode on or off.
     Studio(bool),
     Source {
@@ -804,13 +810,14 @@ impl Obs {
     pub fn perform(&self, what: &Do) -> Result<(), Failure> {
         let settings = self.settings();
         self.carry_out(&settings, what).map_err(|failure| match (failure, what) {
-            (Failure::SceneMissing(_), Do::Scene(name) | Do::Switch(name)) => {
+            (Failure::SceneMissing(_), Do::Scene(name) | Do::Switch(name) | Do::Fade(name)) => {
                 Failure::SceneMissing(name.clone())
             }
             (Failure::SceneMissing(_), Do::Source { source, .. }) => Failure::SourceMissing(source.clone()),
-            (Failure::SceneMissing(_), Do::Mute { input, .. } | Do::Volume { input, .. }) => {
-                Failure::SourceMissing(input.clone())
-            }
+            (
+                Failure::SceneMissing(_),
+                Do::Mute { input, .. } | Do::Volume { input, .. } | Do::MediaToggle(input),
+            ) => Failure::SourceMissing(input.clone()),
             (Failure::BadState(_), Do::SaveReplay) => Failure::ReplayOff,
             (other, _) => other,
         })
@@ -842,6 +849,31 @@ impl Obs {
             Do::Take => {
                 self.prepare_transition(settings);
                 self.ask(settings, "TriggerStudioModeTransition", None).map(|_| ())
+            }
+            Do::Cut => {
+                self.prepare_transition_with(settings, Transition { fade: false, ..*lock(&self.transition) });
+                self.ask(settings, "TriggerStudioModeTransition", None).map(|_| ())
+            }
+            Do::Fade(scene) => {
+                let wanted = Transition { fade: true, ..*lock(&self.transition) };
+                self.prepare_transition_with(settings, wanted);
+                self.ask(settings, "SetCurrentProgramScene", Some(json!({ "sceneName": scene }))).map(|_| ())
+            }
+            Do::MediaToggle(input) => {
+                let status =
+                    self.ask(settings, "GetMediaInputStatus", Some(json!({ "inputName": input })))?;
+                let playing = text_of(&status, "mediaState") == Some("OBS_MEDIA_STATE_PLAYING");
+                let action = if playing {
+                    "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP"
+                } else {
+                    "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART"
+                };
+                self.ask(
+                    settings,
+                    "TriggerMediaInputAction",
+                    Some(json!({ "inputName": input, "mediaAction": action })),
+                )
+                .map(|_| ())
             }
             Do::Source { scene, source, show } => {
                 let found = self.ask(
@@ -912,6 +944,10 @@ impl Obs {
     /// stop the scene from changing.
     fn prepare_transition(&self, settings: &Settings) {
         let transition = *lock(&self.transition);
+        self.prepare_transition_with(settings, transition);
+    }
+
+    fn prepare_transition_with(&self, settings: &Settings, transition: Transition) {
         let Ok(list) = self.ask(settings, "GetSceneTransitionList", None) else { return };
         let Some(name) = transition_name(&list, transition.fade) else { return };
         if text_of(&list, "currentSceneTransitionName") != Some(name.as_str()) {

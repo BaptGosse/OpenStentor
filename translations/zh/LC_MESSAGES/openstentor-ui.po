@@ -524,6 +524,42 @@ msgid "Make the empty pads trigger pads"
 msgstr "将空 pad 设为触发 pad"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads drive OBS"
+msgstr "视频打击垫控制 OBS"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
+msgstr "控制台的视频打击垫（摄像机、场景、媒体、叠加层、控制）可在 OBS 中切换场景、播放媒体、显示叠加层并触发转场，就像 RØDECaster Video 一样。请在“打击垫”中设置。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr "视频打击垫"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
+msgstr "摄像机对应 OBS 的前六个场景。场景、媒体和叠加层按键使用下面的选择；控制按键可淡出到黑场、切入预览或硬切。再按一次会隐藏叠加层、停止媒体或从黑场返回。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make bank 8 the video bank"
+msgstr "将第 8 组设为视频组"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Show the OBS names on the console"
+msgstr "在控制台上显示 OBS 名称"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Light the video pads as the scene on air"
+msgstr "按当前播出的场景点亮视频打击垫"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Untested on a console: video pads have no palette colour of their own, and the colours come back when you turn this off or quit."
+msgstr "尚未在控制台上测试：视频打击垫没有自己的调色板颜色，关闭此项或退出时颜色会恢复。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Name of the source in OBS"
+msgstr "OBS 中源的名称"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Light the pads as the scene on air"
@@ -737,6 +773,8 @@ msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
 msgstr "“自动”会先尝试 Icecast 2.4 及以后版本的方式，再尝试旧方式。"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
 msgid "Automatic"
 msgstr "自动"
 
@@ -3726,8 +3764,8 @@ msgstr "通话"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Sync"
-msgstr "同步"
+msgid "Video"
+msgstr "视频"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 msgid "Sound pad"
@@ -3750,8 +3788,8 @@ msgid "Call pad"
 msgstr "通话音效垫"
 
 #: crates/ui/ui/pages/pads/kinds.slint
-msgid "Sync pad"
-msgstr "同步音效垫"
+msgid "Video pad"
+msgstr "视频打击垫"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 msgid "Pad type"
@@ -7566,6 +7604,24 @@ msgstr "这台电脑上没有找到播放声音的程序。"
 msgid "Cannot start {program}: {error}"
 msgstr "无法启动 {program}：{error}"
 
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview"
+msgstr "切入预览"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview with a cut"
+msgstr "以硬切切入预览"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Nothing chosen in OBS"
+msgstr "尚未在 OBS 中选择"
+
 #: app/src/backend.rs
 #: app/src/transfers.rs
 #: app/src/worker.rs
@@ -9532,6 +9588,50 @@ msgid "there are too many files named {stem} in {file}"
 msgstr "{file} 里有太多名为 {stem} 的文件"
 
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr "摄像机 {number}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr "场景 {letter}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr "媒体 {letter}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr "叠加层 {letter}"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "渐隐到黑"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Auto"
+msgstr "自动"
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "切换"
+
+#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
 msgstr "此组中有些 pad 播放声音或执行其他操作。pad 必须是 MIDI 触发 pad 才能切换场景：请在“Pad”页面更改其类型。此处不会改动已有内容的 pad。"
@@ -9598,6 +9698,16 @@ msgstr "不是 MIDI 触发 pad 的 pad 已跳过。"
 #, rust-format
 msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
 msgstr "已设为 MIDI 触发 pad 的 pad：{count}。现在请点“设置 pad”。"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank 8 is made the video bank: empty pads became video pads and video pads got the usual layout. A pad that does something else was left alone. Undo is in Pads."
+msgstr "第 8 组已设为视频组：空打击垫变为视频打击垫，视频打击垫采用常用布局。有其他功能的打击垫保持不变。可在“打击垫”中撤销。"
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The video pads now carry their OBS names, except the ones you named yourself. Undo is in Pads."
+msgstr "视频打击垫现在带有其 OBS 名称，您自己命名的除外。可在“打击垫”中撤销。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -12980,13 +13090,8 @@ msgstr "使用"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Video input"
-msgstr "视频输入"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Media"
-msgstr "媒体"
+msgid "Contribution"
+msgstr "输入"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -12995,34 +13100,28 @@ msgstr "场景"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
+msgid "Media"
+msgstr "媒体"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Overlay"
 msgstr "叠加层"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Fade to black"
-msgstr "渐隐到黑"
+msgid "Control"
+msgstr "控制"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Automatic transition"
-msgstr "自动转场"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
-msgstr "切换"
+msgid "{label}: {means}"
+msgstr "{label}：{means}"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Does"
 msgstr "执行"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Input"
-msgstr "输入"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -17162,11 +17261,6 @@ msgstr "不可用"
 
 #: crates/device/src/inputs.rs
 #, rust-format
-msgid "Auto"
-msgstr "自动"
-
-#: crates/device/src/inputs.rs
-#, rust-format
 msgid "Input {number}"
 msgstr "输入 {number}"
 
@@ -19685,6 +19779,24 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Sync"
+#~ msgstr "同步"
+
+#~ msgid "Sync pad"
+#~ msgstr "同步音效垫"
+
+#, rust-format
+#~ msgid "Video input"
+#~ msgstr "视频输入"
+
+#, rust-format
+#~ msgid "Automatic transition"
+#~ msgstr "自动转场"
+
+#, rust-format
+#~ msgid "Input"
+#~ msgstr "输入"
 
 #~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Settings, OBS."
 #~ msgstr "OBS 必须已打开，并开启其 WebSocket 服务器。地址和密码在“设置”的 OBS 中。"

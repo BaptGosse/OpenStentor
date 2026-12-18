@@ -24,6 +24,7 @@ use super::hub::{Filter, Notice, Whose};
 use super::midi::{Action, Binding};
 use super::obs::{self, Do, Feed, Link, Live, Settings, State, Transition};
 use super::types::{Command, Event, Topic};
+use super::video_pads::{self, Runner, VideoSetup};
 use crate::desktop;
 use crate::fleet::SessionId;
 use crate::pages::pad_actions::{self, Applied, Built, PadTrigger};
@@ -67,6 +68,8 @@ pub struct Setup {
     /// Lights the pads on the console as the scene on air.
     pub tally: bool,
     pub faders: Vec<FaderLink>,
+    /// What the video pads of the console do in OBS.
+    pub video: VideoSetup,
 }
 
 impl Setup {
@@ -271,7 +274,15 @@ impl Tally {
             self.originals.clear();
             self.console = key;
         }
-        let wanted = tally_colours(setup, state, Grid::of(tree));
+        let mut wanted = tally_colours(setup, state, Grid::of(tree));
+        if state.link == Link::Connected {
+            let found: Vec<(i32, i32)> = pads::pads(tree)
+                .into_iter()
+                .filter(|p| p.kind == pads::PadType::Video)
+                .map(|p| (p.index, p.rcv_sync_pad_type))
+                .collect();
+            wanted.extend(video_pads::tally(&setup.video, &state.scenes, state, &found));
+        }
         let gone: Vec<i32> = self.shown.keys().filter(|p| !wanted.contains_key(p)).copied().collect();
         for pad in gone {
             if let Some(colour) = self.originals.remove(&pad) {
@@ -322,6 +333,25 @@ enum Wake {
         channel: u8,
         level: f32,
     },
+    /// A pad was pressed: its bank and slot, counted from 1.
+    Pad {
+        bank: u8,
+        slot: u8,
+    },
+}
+
+/// Presses closer than this on the same pad are one press.
+const BOUNCE: Duration = Duration::from_millis(250);
+
+/// The `padRCVSyncPadType` of the video pad at `bank` and `slot` (from 1) of the console shown.
+fn video_pad(api: &Api, bank: u8, slot: u8) -> Option<i32> {
+    let entry = api.roster().shown()?;
+    let snapshot = entry.hub.snapshot();
+    let tree = snapshot.state.tree.as_deref()?;
+    let index =
+        Grid::of(tree).pad_index(usize::from(bank.checked_sub(1)?), usize::from(slot.checked_sub(1)?))?;
+    let pad = pads::find_pad(tree, index)?;
+    (pad.kind == pads::PadType::Video).then_some(pad.rcv_sync_pad_type)
 }
 
 struct Worker {
@@ -333,14 +363,18 @@ struct Worker {
 }
 
 fn work(inbox: std::sync::mpsc::Receiver<Wake>, api: Arc<Api>, live: Arc<Live>, setup: Arc<Mutex<Setup>>) {
-    let mut tally = Tally::new(api);
     let mut quiet_until = Instant::now() + SETTLE;
     let mut sent: BTreeMap<u8, f64> = BTreeMap::new();
     let mut told: Option<String> = None;
+    let mut runner = Runner::default();
+    let mut last_press: Option<(u8, u8, Instant)> = None;
+    let video_api = api.clone();
+    let mut tally = Tally::new(api);
     while let Ok(first) = inbox.recv() {
         let mut batch = vec![first];
         batch.extend(inbox.try_iter());
         let mut levels: BTreeMap<u8, f32> = BTreeMap::new();
+        let mut presses: Vec<(u8, u8)> = Vec::new();
         for wake in batch {
             match wake {
                 Wake::Stop => {
@@ -352,11 +386,28 @@ fn work(inbox: std::sync::mpsc::Receiver<Wake>, api: Arc<Api>, live: Arc<Live>, 
                 Wake::Fader { channel, level } => {
                     levels.insert(channel, level);
                 }
+                Wake::Pad { bank, slot } => presses.push((bank, slot)),
             }
         }
         let current = setup.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let state = live.state();
         tally.refresh(&current, &state);
+        if current.video.enabled && state.link == Link::Connected {
+            for (bank, slot) in presses {
+                let now = Instant::now();
+                if last_press
+                    .is_some_and(|(b, s, at)| (b, s) == (bank, slot) && now.duration_since(at) < BOUNCE)
+                {
+                    continue;
+                }
+                last_press = Some((bank, slot, now));
+                let Some(raw) = video_pad(&video_api, bank, slot) else { continue };
+                let Some(step) = video_pads::step_for(&current.video, &state.scenes, raw) else { continue };
+                if let Some(request) = runner.act(&step, &state) {
+                    obs::global().run(request, desktop::say);
+                }
+            }
+        }
         if state.link != Link::Connected || Instant::now() < quiet_until {
             continue;
         }
@@ -398,12 +449,13 @@ impl Worker {
                     Some(Wake::Fader { channel: info.channel, level: info.level })
                 }
                 Event::Connection(_) => Some(Wake::Console),
+                Event::Pad { bank, pad, active: true, .. } => Some(Wake::Pad { bank: *bank, slot: *pad }),
                 _ => None,
             };
             message.is_none_or(|m| tx.send(m).is_ok())
         };
         let filter = Filter {
-            topics: Topic::Connection.bit() | Topic::Channel.bit(),
+            topics: Topic::Connection.bit() | Topic::Channel.bit() | Topic::Pad.bit(),
             whose: Whose::Shown,
             ..Filter::none()
         };
@@ -444,6 +496,7 @@ impl Show {
     pub fn apply(&mut self, prefs: &Preferences) {
         obs::global().set_transition(prefs.obs_setup.transition);
         *self.setup.lock().unwrap_or_else(|e| e.into_inner()) = prefs.obs_setup.clone();
+        video_pads::publish(Some(prefs.obs_setup.video.clone()).filter(|v| v.enabled && prefs.obs_control));
         if !prefs.obs_control {
             self.shut();
             return;
@@ -625,6 +678,10 @@ mod tests {
         let empty: Setup = serde_json::from_str("{}").expect("read");
         assert_eq!(empty, Setup::default());
         assert!(!empty.tally, "off until chosen");
+        assert!(!empty.video.enabled, "video pads drive OBS only when asked");
+        let video = VideoSetup { enabled: true, overlays: vec!["Logo".into()], ..VideoSetup::default() };
+        let text = serde_json::to_string(&Setup { video: video.clone(), ..setup() }).expect("write");
+        assert_eq!(serde_json::from_str::<Setup>(&text).expect("read").video, video);
     }
 
     #[test]

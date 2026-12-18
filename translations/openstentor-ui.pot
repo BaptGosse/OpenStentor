@@ -523,6 +523,42 @@ msgid "Make the empty pads trigger pads"
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads drive OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make bank 8 the video bank"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Show the OBS names on the console"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Light the video pads as the scene on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Untested on a console: video pads have no palette colour of their own, and the colours come back when you turn this off or quit."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Name of the source in OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Light the pads as the scene on air"
@@ -736,6 +772,8 @@ msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
 msgid "Automatic"
 msgstr ""
 
@@ -3730,7 +3768,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Sync"
+msgid "Video"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
@@ -3754,7 +3792,7 @@ msgid "Call pad"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
-msgid "Sync pad"
+msgid "Video pad"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
@@ -7579,6 +7617,24 @@ msgstr ""
 msgid "Cannot start {program}: {error}"
 msgstr ""
 
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview with a cut"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Nothing chosen in OBS"
+msgstr ""
+
 #: app/src/backend.rs
 #: app/src/transfers.rs
 #: app/src/worker.rs
@@ -9551,6 +9607,50 @@ msgid "there are too many files named {stem} in {file}"
 msgstr ""
 
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Auto"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
 msgstr ""
@@ -9616,6 +9716,16 @@ msgstr ""
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank 8 is made the video bank: empty pads became video pads and video pads got the usual layout. A pad that does something else was left alone. Undo is in Pads."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The video pads now carry their OBS names, except the ones you named yourself. Undo is in Pads."
 msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
@@ -13022,12 +13132,7 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Video input"
-msgstr ""
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Media"
+msgid "Contribution"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
@@ -13037,33 +13142,27 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
+msgid "Media"
+msgstr ""
+
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Overlay"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Fade to black"
+msgid "Control"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Automatic transition"
-msgstr ""
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
+msgid "{label}: {means}"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Does"
-msgstr ""
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Input"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
@@ -17222,11 +17321,6 @@ msgstr ""
 #: crates/device/src/inputs.rs
 #, rust-format
 msgid "Not available"
-msgstr ""
-
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Auto"
 msgstr ""
 
 #: crates/device/src/inputs.rs

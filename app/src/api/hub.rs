@@ -392,14 +392,17 @@ pub fn summarize(state: &ConsoleState) -> Summary {
         pads: tree
             .map(|t| {
                 let grid = pads::Grid::of(t);
+                let shown = Some(state.bank);
+                let held: Vec<usize> =
+                    pads::pad_buttons(t).into_iter().filter(|b| b.pressed).map(|b| b.index).collect();
                 pads::pads(t)
                     .into_iter()
                     .filter_map(|p| {
-                        let key = (
-                            u8::try_from(p.bank_in(grid)? + 1).ok()?,
-                            u8::try_from(p.slot_in(grid)? + 1).ok()?,
-                        );
-                        Some((key, (p.name, p.active)))
+                        let (bank, slot) = (p.bank_in(grid)?, p.slot_in(grid)?);
+                        let key = (u8::try_from(bank + 1).ok()?, u8::try_from(slot + 1).ok()?);
+                        let pressed =
+                            p.kind == pads::PadType::Video && shown == Some(bank) && held.contains(&slot);
+                        Some((key, (p.name, p.active || pressed)))
                     })
                     .collect()
             })

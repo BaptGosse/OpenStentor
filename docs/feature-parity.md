@@ -219,7 +219,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Sync mode: one USB-C cable to a RØDECaster Video CORE; shared nine-channel mixer | console | 1.7.3 | partial | The Sync state and the video channels are shown; Sync is switched on the console. |
 | Extended compatibility with RØDECaster Video and Video S (needs their 1.4 firmware) | console | 1.7.6 | no | |
 | Auto-mute fix with wireless and Sync | console | 1.7.7 | n/a | |
-| Video pads (see section 5), REC starts the video recording | console | 1.7.3 | partial | Video pads can be set, see section 5. |
+| Video pads (see section 5), REC starts the video recording | console | 1.7.3 | partial | Video pads can be set, see section 5. Used with OBS: with "Video pads drive OBS" a press switches scenes, restarts media, shows overlays, fades to black, takes or cuts in OBS (Broadcast, OBS). |
 | Scene Builder, ISO, switch-to and scene-audio items | app | app 2.0.65 | out of scope | Out of scope: video product. |
 | Control two RØDECaster units from one app | app | 1.3.4 | yes (sim) | Several consoles can be connected at once. |
 
