@@ -31,6 +31,6 @@
   <key>NSHumanReadableCopyright</key>
   <string>OpenStentor contributors, MPL-2.0</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>OpenStentor measures the levels of the console on its USB audio. Nothing is recorded or sent.</string>
+  <string>OpenStentor reads the console's USB audio to show its levels, and to stream or share it only when you turn that on.</string>
 </dict>
 </plist>
