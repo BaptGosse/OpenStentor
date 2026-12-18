@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Tredici barre',
-			text: 'Il disegno è stato provato con quindici, tredici e undici barre, ed è rimasta la versione con tredici. Le barre hanno i colori dei pad. La più lunga è il doppio della più corta e l’apertura segue la tacca, a 45° in alto a destra.'
+			text: 'Tredici è il numero delle note di un’ottava, da un do al successivo: dodici semitoni, poi di nuovo la prima nota, un’ottava sopra. L’anello segue quell’ottava. La prima e l’ultima barra hanno la stessa lunghezza, come i due do. La più lunga è il doppio della più corta, così come una nota un’ottava sopra vibra due volte più in fretta. I colori dei pad fanno un giro del cerchio dei colori, dall’arancione al rosso, e l’apertura segue la tacca, a 45° in alto a destra.'
 		},
 		voice: {
 			title: 'La Voce',
 			text: 'È l’anello srotolato, con cinquanta barre. Il numero viene dall’Iliade, dove Stentore, l’araldo dei Greci, grida forte quanto cinquanta uomini insieme. Il software porta il suo nome, con «Open» davanti perché il codice è aperto e chiunque può partecipare.'
-		}
-	},
-	aside: {
-		title: 'Le altre idee',
-		text: 'Sono state disegnate su bianco e su nero, e anche molto piccole, alla dimensione di una scheda del browser. Eccone sei, accanto a quella scelta.',
-		kept: 'Una manopola e tredici barre',
-		names: {
-			onAir: 'In onda',
-			capOnChannels: 'Un fader sui suoi canali',
-			threeFaders: 'Tre fader',
-			padOnAir: 'Un pad in onda',
-			padsAndKnob: 'Otto pad intorno a una manopola',
-			lamps: 'Una manopola e le sue spie di livello'
 		}
 	},
 	colours: {

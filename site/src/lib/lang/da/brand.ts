@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Tretten streger',
-			text: 'Tegningen blev prøvet med femten, tretten og elleve streger, og versionen med tretten blev. Stregerne har padsenes farver. Den længste er dobbelt så lang som den korteste, og åbningen følger markøren, 45° opad mod højre.'
+			text: 'Tretten er antallet af toner i en oktav, fra ét C til det næste: tolv halvtoner og så den første tone igen, en oktav højere. Ringen følger den oktav. Den første og den sidste streg er lige lange, som de to C’er. Den længste er dobbelt så lang som den korteste, ligesom en tone en oktav højere svinger dobbelt så hurtigt. Padsenes farver går én gang rundt i farvecirklen, fra orange til rød, og åbningen følger markøren, 45° opad mod højre.'
 		},
 		voice: {
 			title: 'Stemmen',
 			text: 'Det er ringen rullet ud, med halvtreds streger. Tallet kommer fra Iliaden, hvor Stentor, grækernes herold, råber lige så højt som halvtreds mænd tilsammen. Programmet er opkaldt efter ham, med »Open« foran, fordi koden er åben, og alle kan være med.'
-		}
-	},
-	aside: {
-		title: 'De andre ideer',
-		text: 'De blev tegnet på hvidt og på sort, og også helt små, i størrelsen af en fane i browseren. Her er seks af dem ved siden af den, der blev valgt.',
-		kept: 'En drejeknap og tretten streger',
-		names: {
-			onAir: 'I luften',
-			capOnChannels: 'En fader på sine kanaler',
-			threeFaders: 'Tre fadere',
-			padOnAir: 'En pad i luften',
-			padsAndKnob: 'Otte pads rundt om en drejeknap',
-			lamps: 'En drejeknap og dens niveaulamper'
 		}
 	},
 	colours: {

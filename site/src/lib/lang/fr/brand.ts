@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Treize barres',
-			text: 'Le dessin a été essayé avec quinze, treize et onze barres, et la version à treize est restée. Les barres ont les couleurs des pads. La plus longue fait deux fois la plus courte, et l’ouverture suit le repère, à 45° en haut à droite.'
+			text: 'Treize, c’est le nombre de notes d’une octave, d’un do au suivant : douze demi-tons, puis la première note à nouveau, une octave plus haut. L’anneau suit cette octave. Sa première et sa dernière barre ont la même longueur, comme les deux do. La plus longue fait deux fois la plus courte, comme une note une octave plus haut vibre deux fois plus vite. Les couleurs des pads font une fois le tour du cercle des couleurs, de l’orange jusqu’au rouge, et l’ouverture suit le repère, à 45° en haut à droite.'
 		},
 		voice: {
 			title: 'La Voix',
 			text: 'C’est l’anneau mis à plat, avec cinquante barres. Le nombre vient de l’Iliade, où Stentor, le héraut des Grecs, crie aussi fort que cinquante hommes réunis. Le logiciel porte son nom, avec « Open » devant parce que le code est ouvert et que chacun peut y prendre part.'
-		}
-	},
-	aside: {
-		title: 'Les autres idées',
-		text: 'Elles ont été dessinées sur du blanc et sur du noir, et aussi en tout petit, à la taille d’un onglet de navigateur. En voici six, à côté de celle qui a été gardée.',
-		kept: 'Un potard et treize barres',
-		names: {
-			onAir: 'À l’antenne',
-			capOnChannels: 'Un fader sur ses canaux',
-			threeFaders: 'Trois faders',
-			padOnAir: 'Un pad à l’antenne',
-			padsAndKnob: 'Huit pads autour d’un potard',
-			lamps: 'Un potard et ses voyants'
 		}
 	},
 	colours: {

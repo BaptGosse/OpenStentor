@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Dertien balken',
-			text: 'De tekening is geprobeerd met vijftien, dertien en elf balken, en de versie met dertien is gebleven. De balken hebben de kleuren van de pads. De langste is twee keer zo lang als de kortste, en de opening volgt de wijzer, 45° naar rechtsboven.'
+			text: 'Dertien is het aantal noten in een octaaf, van de ene C tot de volgende: twaalf halve tonen, en dan de eerste noot opnieuw, een octaaf hoger. De ring volgt dat octaaf. De eerste en de laatste balk zijn even lang, zoals de twee C’s. De langste is twee keer zo lang als de kortste, zoals een noot een octaaf hoger twee keer zo snel trilt. De kleuren van de pads gaan één keer rond de kleurencirkel, van oranje tot rood, en de opening volgt de wijzer, 45° naar rechtsboven.'
 		},
 		voice: {
 			title: 'De Stem',
 			text: 'Dit is de ring plat uitgerold, met vijftig balken. Het getal komt uit de Ilias, waar Stentor, de heraut van de Grieken, net zo hard schreeuwt als vijftig mannen samen. De software is naar hem genoemd, met ‘Open’ ervoor omdat de code open is en iedereen kan meedoen.'
-		}
-	},
-	aside: {
-		title: 'De andere ideeën',
-		text: 'Ze zijn getekend op wit en op zwart, en ook heel klein, op de grootte van een browsertabblad. Hier zijn er zes, naast het ene dat is gebleven.',
-		kept: 'Een draaiknop en dertien balken',
-		names: {
-			onAir: 'In de uitzending',
-			capOnChannels: 'Een fader op zijn kanalen',
-			threeFaders: 'Drie faders',
-			padOnAir: 'Een pad in de uitzending',
-			padsAndKnob: 'Acht pads rond een draaiknop',
-			lamps: 'Een draaiknop en zijn niveaulampjes'
 		}
 	},
 	colours: {

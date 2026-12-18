@@ -34,10 +34,11 @@
 	.word {
 		max-width: none;
 		margin-inline-start: -0.06em;
-		font-size: clamp(9rem, 36.5vw, 34.5rem);
+		font-size: clamp(5rem, 17vw, 13rem);
 		font-weight: 700;
 		letter-spacing: -0.045em;
 		line-height: 0.98;
+		white-space: nowrap;
 	}
 
 	.columns {

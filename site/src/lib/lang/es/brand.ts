@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Trece barras',
-			text: 'El dibujo se probó con quince, trece y once barras, y se quedó la versión de trece. Las barras tienen los colores de los pads. La más larga mide el doble que la más corta y la abertura sigue a la marca, a 45° arriba a la derecha.'
+			text: 'Trece es el número de notas de una octava, de un do al siguiente: doce semitonos y luego otra vez la primera nota, una octava más arriba. El anillo sigue esa octava. La primera y la última barra miden lo mismo, como los dos do. La más larga mide el doble que la más corta, igual que una nota una octava más arriba vibra el doble de rápido. Los colores de los pads dan una vuelta a la rueda de colores, del naranja al rojo, y la abertura sigue a la marca, a 45° arriba a la derecha.'
 		},
 		voice: {
 			title: 'La Voz',
 			text: 'Es el anillo desenrollado, con cincuenta barras. El número viene de la Ilíada, donde Estentor, el heraldo de los griegos, grita tanto como cincuenta hombres juntos. El software lleva su nombre, con «Open» delante porque el código es abierto y cualquiera puede participar.'
-		}
-	},
-	aside: {
-		title: 'Las otras ideas',
-		text: 'Se dibujaron sobre blanco y sobre negro, y también muy pequeñas, al tamaño de una pestaña del navegador. Aquí van seis, junto a la que se eligió.',
-		kept: 'Un mando y trece barras',
-		names: {
-			onAir: 'En el aire',
-			capOnChannels: 'Un fader sobre sus canales',
-			threeFaders: 'Tres faders',
-			padOnAir: 'Un pad en el aire',
-			padsAndKnob: 'Ocho pads alrededor de un mando',
-			lamps: 'Un mando y sus luces de nivel'
 		}
 	},
 	colours: {
