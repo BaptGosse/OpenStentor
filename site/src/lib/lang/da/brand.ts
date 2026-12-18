@@ -68,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Kun mærket', use: 'Ikon, avatar, favicon. Fra 40 px.' },
 			small: { name: 'Mærket i små størrelser', use: 'Under 40 px sin egen tegning: ni tykkere streger.' },
 			oneColour: { name: 'Én farve', use: 'Gravering, stempel, tryk i én farve.' },
+			greyscale: { name: 'Logo i gråtoner', use: 'Tryk i sort-hvid, et dokument eller en avis uden farver. Hver streg beholder sin egen tone.' },
+			greyMark: { name: 'Mærke i gråtoner', use: 'Mærket alene, til de samme formål, fra 40 px.' },
 			animated: { name: 'Mærket i bevægelse', use: 'Åbningen af et program eller en video på 1,2 s.' },
 			voice: { name: 'Stemmen', use: 'Brug den hel og uden at strække den, med stregerne i denne rækkefølge. Den erstatter ikke logoet.' }
 		}

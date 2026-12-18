@@ -68,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: '单独的图标', use: '应用图标、头像、网站图标。40 px 起。' },
 			small: { name: '小尺寸图标', use: '40 px 以下另有一版：九根更粗的线条。' },
 			oneColour: { name: '单色', use: '雕刻、印章、单色印刷。' },
+			greyscale: { name: '灰度标志', use: '黑白印刷、没有颜色的文件或报纸。每根线条保留自己的灰度。' },
+			greyMark: { name: '灰度图形', use: '只有图形，用途相同，40 像素起。' },
 			animated: { name: '动态图标', use: '应用或视频的开场，时长 1.2 s。' },
 			voice: { name: '“声音”', use: '请完整使用，不要拉伸，线条保持这个顺序。它不能代替标志。' }
 		}

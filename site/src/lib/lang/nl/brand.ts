@@ -68,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Alleen het beeldmerk', use: 'Pictogram, avatar, favicon. Vanaf 40 px.' },
 			small: { name: 'Klein beeldmerk', use: 'Onder 40 px een eigen tekening: negen dikkere balken.' },
 			oneColour: { name: 'Eén kleur', use: 'Gravure, stempel, druk in één kleur.' },
+			greyscale: { name: 'Logo in grijstinten', use: 'Drukwerk in zwart-wit, een document of een krant zonder kleur. Elke balk houdt zijn eigen tint.' },
+			greyMark: { name: 'Beeldmerk in grijstinten', use: 'Het beeldmerk alleen, voor hetzelfde gebruik, vanaf 40 px.' },
 			animated: { name: 'Bewegend beeldmerk', use: 'De opening van een app of een video, in 1,2 s.' },
 			voice: { name: 'De Stem', use: 'Gebruik hem heel en zonder hem uit te rekken, met de balken in deze volgorde. Hij vervangt het logo niet.' }
 		}

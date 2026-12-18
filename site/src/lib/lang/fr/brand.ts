@@ -68,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Insigne seul', use: 'Icône, avatar, favicon. À partir de 40 px.' },
 			small: { name: 'Insigne, petites tailles', use: 'Sous 40 px, un dessin à part : neuf barres, plus épaisses.' },
 			oneColour: { name: 'Une seule couleur', use: 'Gravure, tampon, impression en une couleur.' },
+			greyscale: { name: 'Logo en nuances de gris', use: 'Impression en noir et blanc, document ou journal sans couleur. Chaque barre garde sa propre nuance.' },
+			greyMark: { name: 'Insigne en nuances de gris', use: 'L’insigne seul, pour les mêmes usages, à partir de 40 px.' },
 			animated: { name: 'Insigne animé', use: 'Ouverture d’une application ou d’une vidéo, en 1,2 s.' },
 			voice: { name: 'La Voix', use: 'À utiliser entière et sans l’étirer, avec les barres dans cet ordre. Elle ne remplace pas le logo.' }
 		}

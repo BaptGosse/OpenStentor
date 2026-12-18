@@ -265,7 +265,7 @@ export interface BrandCopy {
 		guidelines: { name: string; fr: string; en: string };
 		tokens: string;
 		again: string;
-		items: Record<'horizontal' | 'stacked' | 'mark' | 'small' | 'oneColour' | 'animated' | 'voice', { name: string; use: string }>;
+		items: Record<'horizontal' | 'stacked' | 'mark' | 'small' | 'oneColour' | 'greyscale' | 'greyMark' | 'animated' | 'voice', { name: string; use: string }>;
 	};
 	rules: {
 		title: string;
