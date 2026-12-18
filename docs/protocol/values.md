@@ -516,7 +516,7 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
-| `requestDeleteUID` | a `recordingUID`, an integer on the `RECORDINGS` node | deletes a recording | likely | name. Not written on a console yet: OpenStentor sends it only behind Settings, Under test, "Delete recordings from the card of the console", after a question that names the recordings, one at a time and waiting for the recording to leave the list |
+| `requestDeleteUID` | a `recordingUID`, an integer on the `RECORDINGS` node | deletes a recording: written for recording 10, which left the list and the card; the others stayed | confirmed | capture, 18 Dec 2026, RØDECaster Pro II 1.7.7, `openstentor recording delete 10 --yes` |
 
 No property renames a recording on the console: neither the captures, the dumps nor the other software read or write one. OpenStentor renames the copies on this computer only.
 | `showControlImport`, `showControlDelete`, `showControlExportImport` | -1 idle, else a show | act on one show | likely | dump: -1; [AC] uses import |
@@ -543,7 +543,7 @@ No property renames a recording on the console: neither the captures, the dumps 
 | `playerState` | 3 | stored, no visible effect | likely | [AC] |
 | `playerProgress` | 0 to 1 | position; advances in step with the time | confirmed | [AC]; capture, 18 Dec 2026 (2.5 s per 2.5 s) |
 | `playerCurrentPositionTime` | seconds | position | confirmed | [AC]; capture, 18 Dec 2026 |
-| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz | likely | dump: integer plus flag (section 9); name. Not written on a console yet: OpenStentor sends it only behind Settings, Under test, "Move to another moment of the recording the console plays" |
+| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz: written 288000 (6 s) while playing, the position jumped from 2.03 s to 6.09 s and kept playing | confirmed | capture, 18 Dec 2026, RØDECaster Pro II 1.7.7, `openstentor recording seek 11 6` |
 | `playerSpeed` | 0 observed | | unknown | dump |
 
 ## 8. Settings

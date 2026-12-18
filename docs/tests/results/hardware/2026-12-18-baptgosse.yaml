@@ -39,3 +39,9 @@ results:
   - id: E12-101
     result: passed
     note: "Checked by hand with the same pw-loopback arguments as the application, for the main mix: an Audio/Source named \"RØDECaster: Mix principal (essai)\" appeared, its capture linked only capture_AUX0 and capture_AUX1 of alsa_input.hw_II_1, the default source stayed the same, and nothing was left after the process ended."
+  - id: E08-144
+    result: passed
+    note: "Recording 11 (9 s, a test recording made the same day): played, then seek to 6 s after 2 s; the position went from 2.03 s to 6.09 s and played to the end, where the player went back to state 0."
+  - id: E08-145
+    result: passed
+    note: "Recording 10 (6 s, a test recording made the same day) deleted from the CLI: answer \"1 recording deleted.\", absent from the list afterwards, recordings 1 to 9 and 11 still there."
