@@ -423,7 +423,7 @@ msgstr "Aphex"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: app/src/pages/channels/render.rs
-#: crates/device/src/processing.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Pan"
 msgstr "Pan"
@@ -2246,6 +2246,8 @@ msgstr "Fuente que comprobar"
 
 #: crates/ui/ui/pages/mixes/check.slint
 #: crates/ui/ui/pages/mixes/profiles.slint
+#: app/src/softmix/rows.rs
+#, rust-format
 msgid "Output"
 msgstr "Salida"
 
@@ -6372,6 +6374,14 @@ msgid "Add another server"
 msgstr "Añadir otro servidor"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+msgid "What is streamed"
+msgstr "Qué se emite"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The main mix of the console, or a mix made on this computer from its channels."
+msgstr "La mezcla principal de la consola, o una mezcla hecha en este ordenador a partir de sus canales."
+
+#: crates/ui/ui/pages/settings/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Go on air when the console starts recording"
@@ -8425,6 +8435,7 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "No anunciado en la red: el programa de anuncio no se inició"
 
 #: app/src/lan/bus.rs
+#: app/src/softmix/source.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "No se encuentra el sonido de la consola"
@@ -8435,6 +8446,12 @@ msgid "These channels are not all on the same sound device of the console"
 msgstr "Estos canales no están todos en el mismo dispositivo de sonido de la consola"
 
 #: app/src/lan/bus.rs
+#, rust-format
+msgid "A mix of this computer cannot be sent together with other channels"
+msgstr "Una mezcla de este ordenador no se puede enviar junto con otros canales"
+
+#: app/src/lan/bus.rs
+#: app/src/softmix/source.rs
 #, rust-format
 msgid "The sound of the console cannot be read: PipeWire does not answer"
 msgstr "No se puede leer el sonido de la consola: PipeWire no responde"
@@ -8628,6 +8645,12 @@ msgid "Main mix and faders 1 to 8"
 msgstr "Mezcla principal y faders 1 a 8"
 
 #: app/src/lan/rows.rs
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{name} (mix on this computer)"
+msgstr "{name} (mezcla en este ordenador)"
+
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Another list of channels"
 msgstr "Otra lista de canales"
@@ -8765,11 +8788,13 @@ msgid "As many as the sound has"
 msgstr "Tantos como tenga el sonido"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Mono"
 msgstr "Mono"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Stereo"
 msgstr "Estéreo"
@@ -9035,6 +9060,7 @@ msgid "\"{name}\" is not a channel of the console"
 msgstr "«{name}» no es un canal de la consola"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Not a choice"
 msgstr "No es una opción posible"
@@ -9532,6 +9558,11 @@ msgstr "OBS aún no tiene escenas."
 #, rust-format
 msgid "The desktop did not allow it: {why}"
 msgstr "El escritorio no lo permitió: {why}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Main mix of the console"
+msgstr "Mezcla principal de la consola"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -15472,6 +15503,141 @@ msgstr "No hay ninguna restauración que deshacer."
 #, rust-format
 msgid "The safety backup could not be read: {error}."
 msgstr "No se pudo leer la copia de seguridad previa: {error}."
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "There are already {n} mixes"
+msgstr "Ya hay {n} mezclas"
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "Mix {n}"
+msgstr "Mezcla {n}"
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "The mix needs a name"
+msgstr "La mezcla necesita un nombre"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{db} dB"
+msgstr "{db} dB"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr "En la mezcla"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of this channel"
+msgstr "Nivel de este canal"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Centre"
+msgstr "Centro"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % left"
+msgstr "{n} % a la izquierda"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % right"
+msgstr "{n} % a la derecha"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Exact level (dB)"
+msgstr "Nivel exacto (dB)"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes on this computer"
+msgstr "Mezclas en este ordenador"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes that OpenStentor makes from the channels of the console, to choose exactly what an output sends, even leaving channels out. They are not the Mixes page of the console: nothing is written to the console."
+msgstr "Mezclas que OpenStentor hace a partir de los canales de la consola, para elegir exactamente lo que envía una salida, incluso dejando canales fuera. No es la página Mezclas de la consola: no se escribe nada en la consola."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "No mix yet."
+msgstr "Todavía no hay ninguna mezcla."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix"
+msgstr "Añadir una mezcla"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mix"
+msgstr "Mezcla"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Show levels"
+msgstr "Mostrar los niveles"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Reads the sound of the console on this computer while you adjust the mix."
+msgstr "Lee el sonido de la consola en este ordenador mientras ajusta la mezcla."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of the mix"
+msgstr "Nivel de la mezcla"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Changing between mono and stereo restarts the outputs that send this mix."
+msgstr "Cambiar entre mono y estéreo reinicia las salidas que envían esta mezcla."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Limiter at {db} dBFS"
+msgstr "Limitador a {db} dBFS"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Keeps the mix from clipping when many channels add up."
+msgstr "Evita la saturación cuando se suman muchos canales."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Offer to other software"
+msgstr "Ofrecer a otros programas"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
+msgstr "Los demás programas la listan como un micrófono con el nombre de la mezcla. Sigue la oferta de los canales de la consola de la página Ordenador."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Delete this mix"
+msgstr "Eliminar esta mezcla"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Type a level in dB from {low} to +{high}, or off"
+msgstr "Escriba un nivel en dB de {low} a +{high}, o off"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix first"
+msgstr "Añada primero una mezcla"
+
+#: app/src/softmix/source.rs
+#, rust-format
+msgid "This mix does not exist any more"
+msgstr "Esta mezcla ya no existe"
 
 #: app/src/soundboard.rs
 #, rust-format

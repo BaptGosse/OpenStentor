@@ -39,7 +39,7 @@ mod pad_link;
 mod streaming_page;
 mod updates;
 use crate::{
-    AppWindow, BindingRow, FolderRow, GuidePage, LanRow, PrefsPage, ShortcutRow, Theme, ThemeChoice,
+    AppWindow, BindingRow, FolderRow, GuidePage, LanRow, Pages, PrefsPage, ShortcutRow, Theme, ThemeChoice,
     ToastKind, Ui, UnderTest, paths, portable, theme, zoom,
 };
 pub use obs_page::wire as wire_obs;
@@ -79,6 +79,12 @@ pub struct Shared {
     update: updates::State,
     /// The row of the local network settings whose last change was refused, and why.
     lan_error: RefCell<(String, String)>,
+    /// The lines of the mixes made on this computer, kept in place so that a meter moving does not
+    /// rebuild the page.
+    mix_model: Rc<VecModel<LanRow>>,
+    mix_timer: slint::Timer,
+    mix_listen: Cell<bool>,
+    mix_monitor: RefCell<crate::softmix::monitor::Monitor>,
 }
 
 /// The page in one window. The preferences are the same in all of them; the editor, the messages
@@ -465,6 +471,94 @@ impl Shared {
             .collect()
     }
 
+    /// The lines of the mixes made on this computer, as the page draws them.
+    fn mix_lines(&self) -> Vec<LanRow> {
+        use crate::softmix::rows;
+        let advanced = self.prefs.borrow().advanced;
+        rows::lines(crate::softmix::shared(), advanced, self.mix_listen.get())
+            .into_iter()
+            .map(|l| LanRow {
+                key: l.key.into(),
+                kind: l.kind.code(),
+                label: l.label.into(),
+                tip: l.tip.into(),
+                checked: l.checked,
+                text: l.text.into(),
+                choices: strings(l.choices),
+                current: l.current,
+                min: l.min,
+                max: l.max,
+                value: l.value,
+            })
+            .collect()
+    }
+
+    /// Brings the lines of the mixes up to date, replacing only the lines that changed when the
+    /// page has the same shape (a meter, a level), so that a slider being dragged stays in hand.
+    fn refresh_mix(&self) {
+        let lines = self.mix_lines();
+        let model = &self.mix_model;
+        let same_shape = model.row_count() == lines.len()
+            && lines
+                .iter()
+                .enumerate()
+                .all(|(i, l)| model.row_data(i).is_some_and(|r| r.key == l.key && r.kind == l.kind));
+        if !same_shape {
+            model.set_vec(lines);
+            return;
+        }
+        for (i, line) in lines.into_iter().enumerate() {
+            if model.row_data(i).as_ref() != Some(&line) {
+                model.set_row_data(i, line);
+            }
+        }
+    }
+
+    /// Every few moments: listens to the mix being edited while the settings are on screen, and
+    /// moves its meters.
+    fn tick_mix(&self) {
+        let on_page = self
+            .windows
+            .borrow()
+            .iter()
+            .filter_map(slint::Weak::upgrade)
+            .any(|ui| ui.get_page() == ui.global::<Pages>().get_settings());
+        let wanted =
+            if on_page && self.mix_listen.get() { crate::softmix::shared().selected() } else { None };
+        self.mix_monitor.borrow_mut().follow(wanted);
+        if on_page {
+            self.refresh_mix();
+        }
+    }
+
+    /// A change of a line of the mixes made on this computer.
+    fn mix_change(&self, key: &str, change: crate::lan::rows::Change) {
+        use crate::lan::rows::Change;
+        use crate::softmix::rows::{self, Outcome};
+        if key == "mix.listen" {
+            if let Change::Switch(on) = change {
+                self.mix_listen.set(on);
+            }
+            self.refresh_mix();
+            return;
+        }
+        match rows::change(crate::softmix::shared(), &rows::console_sources, key, change) {
+            Ok(Outcome::Sound) => {
+                *self.lan_error.borrow_mut() = Default::default();
+                self.refresh_mix();
+            }
+            Ok(Outcome::Lists) => {
+                *self.lan_error.borrow_mut() = Default::default();
+                self.reconfigure();
+                self.show();
+            }
+            Err(why) => {
+                *self.lan_error.borrow_mut() = (key.to_string(), why);
+                self.show();
+            }
+        }
+    }
+
     /// Fills the page from the preferences and the state of what they control.
     pub fn show(&self) {
         let prefs = self.prefs.borrow().clone();
@@ -493,6 +587,7 @@ impl Shared {
             tr!("Waiting for the console's MIDI port")
         };
         let lan_rows = self.lan_rows(&prefs);
+        self.refresh_mix();
         let (lan_error_key, lan_error) = self.lan_error.borrow().clone();
         let keys = shortcuts_text();
         self.everywhere(|ui| {
@@ -532,6 +627,7 @@ impl Shared {
             page.set_remote_address(remote_address.as_str().into());
             page.set_remote_has_devices(remote_devices > 0);
             page.set_lan_rows(ModelRc::new(VecModel::from(lan_rows.clone())));
+            page.set_mix_rows(ModelRc::from(self.mix_model.clone()));
             page.set_lan_error_key(lan_error_key.as_str().into());
             page.set_lan_error(lan_error.as_str().into());
             page.set_remote_devices(
@@ -824,6 +920,9 @@ impl Panel {
     /// A change of a row of the local network settings: checked, kept, applied. A refused value
     /// is said under its row and nothing changes.
     fn lan_change(&self, key: &str, change: crate::lan::rows::Change) {
+        if key.starts_with("mix.") {
+            return self.mix_change(key, change);
+        }
         let mut prefs = self.prefs.borrow().clone();
         let path = crate::lan::access::secrets_path();
         let mut secrets = crate::lan::access::Secrets::load(&path);
@@ -871,6 +970,10 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         windows: RefCell::default(),
         update: updates::State::new(),
         lan_error: RefCell::default(),
+        mix_model: Rc::new(VecModel::default()),
+        mix_timer: slint::Timer::default(),
+        mix_listen: Cell::new(true),
+        mix_monitor: RefCell::default(),
     })
 }
 
@@ -906,6 +1009,14 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.set_notices(paths::notices().map(|f| f.display().to_string()).unwrap_or_default().into());
     show_protection(ui, None, None);
     shared.show();
+    if !shared.mix_timer.running() {
+        let weak = Rc::downgrade(&shared.shared);
+        shared.mix_timer.start(slint::TimerMode::Repeated, Duration::from_millis(250), move || {
+            if let Some(s) = weak.upgrade() {
+                s.tick_mix();
+            }
+        });
+    }
     wire_console(ui, &shared);
     page.set_tray_ok(false);
 

@@ -225,8 +225,34 @@ fn with<R>(f: impl FnOnce(&mut Engine) -> R) -> R {
     ENGINE.with(|e| f(&mut e.borrow_mut()))
 }
 
-fn input() -> Input {
-    if paths::is_demo() { Input::Custom(Box::new(Demo::new(2, 48_000))) } else { Input::Console }
+fn input(mix: u16) -> Input {
+    match (paths::is_demo(), mix) {
+        (true, _) => Input::Custom(Box::new(Demo::new(2, 48_000))),
+        (false, 0) => Input::Console,
+        (false, id) => Input::Mix(id),
+    }
+}
+
+/// The choices of what is streamed, with the number of the mix of each (0 for the console's own).
+fn source_choices() -> Vec<(u16, String)> {
+    let mut all = vec![(0, tr!("Main mix of the console"))];
+    all.extend(
+        crate::softmix::shared()
+            .list()
+            .into_iter()
+            .map(|(id, name)| (id, tr!("{name} (mix on this computer)", name = name))),
+    );
+    all
+}
+
+fn show_sources(ui: &AppWindow) {
+    let wanted = with(|e| e.setup.source_mix);
+    let all = source_choices();
+    let p = ui.global::<StreamingPage>();
+    p.set_source_names(ModelRc::new(VecModel::from(
+        all.iter().map(|(_, name)| SharedString::from(name.as_str())).collect::<Vec<_>>(),
+    )));
+    p.set_source_index(all.iter().position(|(id, _)| *id == wanted).unwrap_or(0) as i32);
 }
 
 impl Engine {
@@ -253,7 +279,7 @@ impl Engine {
             return;
         }
         self.message.clear();
-        let streamer = Streamer::start(all, input());
+        let streamer = Streamer::start(all, input(self.setup.source_mix));
         streamer.set_title(&self.setup.show_name);
         self.streamer = Some(streamer);
     }
@@ -593,6 +619,7 @@ pub fn show(ui: &AppWindow) {
     p.set_follow_recording(flags.0);
     p.set_pad_names(flags.1);
     p.set_rows(ModelRc::new(VecModel::from(rows)));
+    show_sources(ui);
 }
 
 fn change_setup(ui: &AppWindow, edit: impl FnOnce(&mut Setup)) {
@@ -757,6 +784,14 @@ pub fn wire(ui: &AppWindow) {
     p.on_show_name_changed(move |text| {
         if let Some(ui) = weak.upgrade() {
             change_setup(&ui, |s| s.show_name = text.trim().to_string());
+        }
+    });
+    let weak = ui.as_weak();
+    p.on_source_selected(move |i| {
+        if let Some(ui) = weak.upgrade() {
+            let id =
+                usize::try_from(i).ok().and_then(|i| source_choices().get(i).map(|(id, _)| *id)).unwrap_or(0);
+            change_setup(&ui, |s| s.source_mix = id);
         }
     });
     let weak = ui.as_weak();

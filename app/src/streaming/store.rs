@@ -29,6 +29,8 @@ pub struct Setup {
     pub pad_names: bool,
     /// The address of the AzuraCast panel last used.
     pub azuracast_url: String,
+    /// The software mix that is streamed, 0 for the main mix of the console.
+    pub source_mix: u16,
 }
 
 impl Setup {

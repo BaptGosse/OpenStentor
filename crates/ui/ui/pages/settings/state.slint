@@ -30,7 +30,8 @@ export struct SearchHit {
 }
 
 /// One line of the local network settings; the kind says how it is drawn: 0 heading, 1 switch, 2 choice,
-/// 3 text, 4 number, 5 secret, 6 button, 7 line to copy, 8 line to read.
+/// 3 text, 4 number, 5 secret, 6 button, 7 line to copy, 8 line to read, 9 slider (`min`, `max` and `value` count in
+/// 1/`current` of the unit, `text` is the reading), 10 level meter (`value` from 0 to 1000).
 export struct LanRow {
     key: string,
     kind: int,
@@ -250,6 +251,8 @@ export global PrefsPage {
     in property <string> remote-devices;
     in property <bool> remote-has-devices;
     in property <[LanRow]> lan-rows;
+    /// The mixes made on this computer, drawn like the lines of the network outputs.
+    in property <[LanRow]> mix-rows;
     in property <string> lan-error-key;
     in property <string> lan-error;
     in-out property <bool> token-shown;

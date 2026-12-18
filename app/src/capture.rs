@@ -56,6 +56,9 @@ pub fn source_label(source: Source) -> String {
         Source::Usb2 => "USB 2".into(),
         Source::ChatSend => "Chat send".into(),
         Source::Secondary => "USB 2 capture".into(),
+        Source::Unknown(n) if n >= crate::lan::bus::SOFT_BASE => crate::softmix::shared()
+            .get(n - crate::lan::bus::SOFT_BASE)
+            .map_or_else(|| format!("Mix {}", n - crate::lan::bus::SOFT_BASE), |l| l.mix().name),
         Source::Unknown(n) => format!("Channel {}", n + 1),
     }
 }

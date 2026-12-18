@@ -149,6 +149,7 @@ pub fn shown(ui: &AppWindow) {
     pads::sounds::shown(ui);
     if let Some(home) = ui.session().home() {
         shows::refresh(ui, &home.shows);
+        crate::softmix::shared().use_folder(&home.config);
     }
 }
 

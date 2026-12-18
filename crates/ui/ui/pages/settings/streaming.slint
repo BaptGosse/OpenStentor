@@ -46,6 +46,9 @@ export global StreamingPage {
     in-out property <int> method;
     in-out property <string> show-name;
     in-out property <bool> follow-recording;
+    /// What is streamed: the main mix of the console, then the mixes made on this computer.
+    in property <[string]> source-names;
+    in property <int> source-index;
     in-out property <bool> pad-names;
     in-out property <string> azura-url;
     in-out property <string> azura-key;
@@ -69,6 +72,7 @@ export global StreamingPage {
     callback remove(int);
     callback show-name-changed(string);
     callback follow-toggled(bool);
+    callback source-selected(int);
     callback pad-names-toggled(bool);
     callback codec-selected(int);
     callback azura-look();
@@ -507,6 +511,20 @@ export component StreamingSection inherits VerticalLayout {
                 kind: ButtonKind.quiet;
                 clicked => {
                     StreamingPage.remove(index);
+                }
+            }
+        }
+
+        Row {
+            key: "streaming-source";
+            label: @tr("What is streamed");
+            tip: @tr("The main mix of the console, or a mix made on this computer from its channels.");
+            Select {
+                label: @tr("What is streamed");
+                options: StreamingPage.source-names;
+                current: StreamingPage.source-index;
+                selected(i) => {
+                    StreamingPage.source-selected(i);
                 }
             }
         }

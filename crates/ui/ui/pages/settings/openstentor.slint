@@ -1,4 +1,4 @@
-import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
+import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, Slider, Meter, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
 import { PrefsPage, UpdatePage, BindingRow, FolderRow, LanRow } from "state.slint";
 import { UpdateLook } from "update.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
@@ -527,6 +527,36 @@ component LanLine inherits VerticalLayout {
             }
         }
     }
+    if root.line.kind == 9: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        Slider {
+            label: root.line.label;
+            minimum: root.line.min / root.line.current;
+            maximum: root.line.max / root.line.current;
+            value: root.line.value / root.line.current;
+            origin: 0;
+            display: root.line.text;
+            typed: false;
+            small: true;
+            moved(v) => {
+                PrefsPage.lan-numbered(root.line.key, round(v * root.line.current));
+            }
+        }
+    }
+    if root.line.kind == 10: Row {
+        key: root.line.key;
+        label: root.line.label;
+        tip: root.line.tip;
+        VerticalLayout {
+            alignment: center;
+            Meter {
+                horizontal: true;
+                level: root.line.value / 1000;
+            }
+        }
+    }
     if root.line.kind == 8: HorizontalLayout {
         padding-left: Theme.s3;
         padding-bottom: Theme.s2;
@@ -916,6 +946,10 @@ export component RemoteSection inherits VerticalLayout {
     }
 
     for entry in PrefsPage.lan-rows: LanLine {
+        line: entry;
+    }
+
+    for entry in PrefsPage.mix-rows: LanLine {
         line: entry;
     }
 

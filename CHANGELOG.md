@@ -8,6 +8,13 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Mixes on this computer (Settings, Remote control): OpenStentor makes mixes of its own from the console's multitrack
+  channels, to choose exactly what each output sends and to leave channels out. Each mix has, for every channel, an "in the
+  mix" switch, a level from off to +10 dB, a mute and a pan, a mono or stereo output and a limiter at -1 dBFS; Simple mode
+  shows in or out and the level, Advanced the rest, with a meter on each channel and on the mix. A mix can be sent by the
+  network outputs, by radio streaming (Settings, Streaming, "What is streamed") and, on Linux, offered to other software as
+  a source named after it. Changes follow while the outputs run. Kept per console, never written to it. See
+  docs/local-network.md.
 - Sharing the console's sound on the local network (Settings, Remote control): one switch serves the mix as an HTTP stream
   that a browser, VLC, OBS, a phone or a television plays (MP3 128 or 320 kbit/s, or FLAC), with an address to copy, a private
   link and playlists. Advanced mode adds the codec, the bit rate, the channels sent, a user name and password, an allow-list of

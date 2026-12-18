@@ -423,7 +423,7 @@ msgstr "[Áphéx ñöñö]"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: app/src/pages/channels/render.rs
-#: crates/device/src/processing.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Pan"
 msgstr "[Páñ ñö]"
@@ -2246,6 +2246,8 @@ msgstr "[Šöürçé tö çhéçk ñöñöé]"
 
 #: crates/ui/ui/pages/mixes/check.slint
 #: crates/ui/ui/pages/mixes/profiles.slint
+#: app/src/softmix/rows.rs
+#, rust-format
 msgid "Output"
 msgstr "[Öütpüt ñöñöé]"
 
@@ -6372,6 +6374,14 @@ msgid "Add another server"
 msgstr "[Ádd áñöthér šérvér ñöñöé ñ]"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+msgid "What is streamed"
+msgstr "[Whát íš štréáméd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The main mix of the console, or a mix made on this computer from its channels."
+msgstr "[Thé máíñ míx öf thé çöñšölé, ör á míx mádé öñ thíš çömpütér fröm ítš çháññélš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: crates/ui/ui/pages/settings/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Go on air when the console starts recording"
@@ -8425,6 +8435,7 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "[Ñöt áññöüñçéd öñ thé ñétwörk: thé áññöüñçíñg prögrám díd ñöt štárt ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/lan/bus.rs
+#: app/src/softmix/source.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "[Thé çöñšölé'š šöüñd íš ñöt théré ñöñöé ñöÿñö]"
@@ -8435,6 +8446,12 @@ msgid "These channels are not all on the same sound device of the console"
 msgstr "[Théšé çháññélš áré ñöt áll öñ thé šámé šöüñd dévíçé öf thé çöñšölé ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/lan/bus.rs
+#, rust-format
+msgid "A mix of this computer cannot be sent together with other channels"
+msgstr "[Á míx öf thíš çömpütér çáññöt bé šéñt tögéthér wíth öthér çháññélš ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/lan/bus.rs
+#: app/src/softmix/source.rs
 #, rust-format
 msgid "The sound of the console cannot be read: PipeWire does not answer"
 msgstr "[Thé šöüñd öf thé çöñšölé çáññöt bé réád: PípéWíré döéš ñöt áñšwér ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
@@ -8628,6 +8645,12 @@ msgid "Main mix and faders 1 to 8"
 msgstr "[Máíñ míx áñd fádérš 1 tö 8 ñöñöé ñö]"
 
 #: app/src/lan/rows.rs
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{name} (mix on this computer)"
+msgstr "[{name} (míx öñ thíš çömpütér) ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Another list of channels"
 msgstr "[Áñöthér líšt öf çháññélš ñöñöé ñöÿ]"
@@ -8765,11 +8788,13 @@ msgid "As many as the sound has"
 msgstr "[Áš máñý áš thé šöüñd háš ñöñöé ñöÿ]"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Mono"
 msgstr "[Möñö ñöñ]"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Stereo"
 msgstr "[Štéréö ñöñöé]"
@@ -9035,6 +9060,7 @@ msgid "\"{name}\" is not a channel of the console"
 msgstr "[\"{name}\" íš ñöt á çháññél öf thé çöñšölé ñöñöé ñöÿñö ñö]"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Not a choice"
 msgstr "[Ñöt á çhöíçé ñöñöé ñöÿ]"
@@ -9532,6 +9558,11 @@ msgstr "[ÖBŠ háš ñö šçéñé ýét. ñöñöé ñ]"
 #, rust-format
 msgid "The desktop did not allow it: {why}"
 msgstr "[Thé déšktöp díd ñöt állöw ít: {why} ñöñöé ñöÿñö]"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Main mix of the console"
+msgstr "[Máíñ míx öf thé çöñšölé ñöñöé ñöÿ]"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -15472,6 +15503,141 @@ msgstr "[Théré íš ñö réštöré tö üñdö. ñöñöé ñöÿñ]"
 #, rust-format
 msgid "The safety backup could not be read: {error}."
 msgstr "[Thé šáfétý báçküp çöüld ñöt bé réád: {error}. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "There are already {n} mixes"
+msgstr "[Théré áré álréádý {n} míxéš ñöñöé ñöÿ]"
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "Mix {n}"
+msgstr "[Míx {n} ñöñ]"
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "The mix needs a name"
+msgstr "[Thé míx ñéédš á ñámé ñöñöé ñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{db} dB"
+msgstr "[{db} dB ñöñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr "[Íñ thé míx ñöñöé ñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of this channel"
+msgstr "[Lévél öf thíš çháññél ñöñöé ñö]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Centre"
+msgstr "[Çéñtré ñöñöé]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % left"
+msgstr "[{n} % léft ñöñö]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % right"
+msgstr "[{n} % ríght ñöñöé]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Exact level (dB)"
+msgstr "[Éxáçt lévél (dB) ñöñöé]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes on this computer"
+msgstr "[Míxéš öñ thíš çömpütér ñöñöé ñöÿ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes that OpenStentor makes from the channels of the console, to choose exactly what an output sends, even leaving channels out. They are not the Mixes page of the console: nothing is written to the console."
+msgstr "[Míxéš thát ÖpéñŠtéñtör mákéš fröm thé çháññélš öf thé çöñšölé, tö çhööšé éxáçtlý whát áñ öütpüt šéñdš, évéñ léávíñg çháññélš öüt. Théý áré ñöt thé Míxéš págé öf thé çöñšölé: ñöthíñg íš wríttéñ tö thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "No mix yet."
+msgstr "[Ñö míx ýét. ñöñöé ñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix"
+msgstr "[Ádd á míx ñöñöé ñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mix"
+msgstr "[Míx ñö]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Show levels"
+msgstr "[Šhöw lévélš ñöñöé ñöÿ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Reads the sound of the console on this computer while you adjust the mix."
+msgstr "[Réádš thé šöüñd öf thé çöñšölé öñ thíš çömpütér whílé ýöü ádjüšt thé míx. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of the mix"
+msgstr "[Lévél öf thé míx ñöñöé]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Changing between mono and stereo restarts the outputs that send this mix."
+msgstr "[Çháñgíñg bétwééñ möñö áñd štéréö réštártš thé öütpütš thát šéñd thíš míx. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Limiter at {db} dBFS"
+msgstr "[Límítér át {db} dBFŠ ñöñöé ñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Keeps the mix from clipping when many channels add up."
+msgstr "[Kéépš thé míx fröm çlíppíñg whéñ máñý çháññélš ádd üp. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Offer to other software"
+msgstr "[Öffér tö öthér šöftwáré ñöñöé ñöÿ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
+msgstr "[Öthér prögrámš líšt ít áš á míçröphöñé ñáméd áftér thé míx. Ít föllöwš thé öffér öf thé çöñšölé'š çháññélš öñ thé Çömpütér págé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñ]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Delete this mix"
+msgstr "[Délété thíš míx ñöñöé]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Type a level in dB from {low} to +{high}, or off"
+msgstr "[Týpé á lévél íñ dB fröm {low} tö +{high}, ör öff ñöñöé ñöÿñö ñöé]"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix first"
+msgstr "[Ádd á míx fíršt ñöñöé]"
+
+#: app/src/softmix/source.rs
+#, rust-format
+msgid "This mix does not exist any more"
+msgstr "[Thíš míx döéš ñöt éxíšt áñý möré ñöñöé ñöÿñö]"
 
 #: app/src/soundboard.rs
 #, rust-format

@@ -205,6 +205,48 @@ pub fn arguments(offer: &Offered, capture: &Capture) -> Vec<String> {
     .to_vec()
 }
 
+/// The program that makes the source of a software mix: it plays what it is given as a source.
+pub const MIX_PROGRAM: &str = "pw-cat";
+
+/// The node of the software mix `id`, next to those of the channels.
+pub fn mix_node(key: &str, id: u16) -> String {
+    sanitise(&format!("{NODE_PREFIX}{key}.mix-{id}"))
+}
+
+/// What other software lists for a software mix: `RØDECaster: Radio mix`.
+pub fn mix_name(prefix: &str, name: &str) -> String {
+    clean(&format!("{prefix}: {name}"))
+}
+
+/// The arguments of `pw-cat` that make `node` a source of `channels` channels at 48 kHz from the
+/// 32-bit float samples written on its standard input.
+pub fn mix_arguments(node: &str, name: &str, channels: usize) -> Vec<String> {
+    let layout = if channels == 1 { "MONO" } else { "FL FR" };
+    let props = format!(
+        "{{ node.name = {node} node.description = {description} media.class = Audio/Source \
+         audio.position = [ {layout} ] node.virtual = true node.dont-reconnect = true }}",
+        node = quoted(node),
+        description = quoted(name),
+    );
+    [
+        "--playback",
+        "--raw",
+        "--rate",
+        "48000",
+        "--channels",
+        &channels.to_string(),
+        "--format",
+        "f32",
+        "--latency",
+        "20ms",
+        "-P",
+        &props,
+        "-",
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
 /// The sources to offer for `capture`, with their command lines.
 pub fn wanted(capture: &Capture, prefix: &str, key: &str, names: &HashMap<Source, String>) -> Vec<Wanted> {
     plan(capture, prefix, key, names)
@@ -798,6 +840,19 @@ mod tests {
         let mut other = bench(Some(io::ErrorKind::PermissionDenied));
         let rows = other.offering.sync(want(&c, &[]), Instant::now());
         assert!(matches!(&rows[0].state, State::Failed(why) if why == "no"));
+    }
+
+    #[test]
+    fn a_software_mix_is_offered_by_a_name_that_follows_its_number_and_not_its_name() {
+        assert_eq!(mix_node("pro-ii", 3), "openstentor.pro-ii.mix-3");
+        assert_eq!(mix_name("RØDECaster", "  Radio\nmix "), "RØDECaster: Radio mix");
+        let stereo = mix_arguments("openstentor.pro-ii.mix-3", "RØDECaster: \"Radio\"", 2);
+        assert!(stereo.contains(&"--playback".to_owned()) && stereo.last().is_some_and(|l| l == "-"));
+        let props = &stereo[stereo.len() - 2];
+        assert!(props.contains("media.class = Audio/Source"));
+        assert!(props.contains("audio.position = [ FL FR ]"));
+        assert!(props.contains("node.description = \"RØDECaster: \\\"Radio\\\"\""));
+        assert!(mix_arguments("n", "d", 1)[mix_arguments("n", "d", 1).len() - 2].contains("[ MONO ]"));
     }
 
     #[test]

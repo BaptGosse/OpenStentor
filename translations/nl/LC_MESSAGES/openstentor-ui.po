@@ -423,7 +423,7 @@ msgstr "Aphex"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: app/src/pages/channels/render.rs
-#: crates/device/src/processing.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Pan"
 msgstr "Pan"
@@ -2246,6 +2246,8 @@ msgstr "Te controleren bron"
 
 #: crates/ui/ui/pages/mixes/check.slint
 #: crates/ui/ui/pages/mixes/profiles.slint
+#: app/src/softmix/rows.rs
+#, rust-format
 msgid "Output"
 msgstr "Uitgang"
 
@@ -6372,6 +6374,14 @@ msgid "Add another server"
 msgstr "Nog een server toevoegen"
 
 #: crates/ui/ui/pages/settings/streaming.slint
+msgid "What is streamed"
+msgstr "Wat wordt gestreamd"
+
+#: crates/ui/ui/pages/settings/streaming.slint
+msgid "The main mix of the console, or a mix made on this computer from its channels."
+msgstr "De hoofdmix van de console, of een mix die op deze computer van de kanalen is gemaakt."
+
+#: crates/ui/ui/pages/settings/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Go on air when the console starts recording"
@@ -8425,6 +8435,7 @@ msgid "Not announced on the network: the announcing program did not start"
 msgstr "Niet aangekondigd op het netwerk: het aankondigingsprogramma is niet gestart"
 
 #: app/src/lan/bus.rs
+#: app/src/softmix/source.rs
 #, rust-format
 msgid "The console's sound is not there"
 msgstr "Het geluid van de console is niet gevonden"
@@ -8435,6 +8446,12 @@ msgid "These channels are not all on the same sound device of the console"
 msgstr "Deze kanalen staan niet allemaal op hetzelfde geluidsapparaat van de console"
 
 #: app/src/lan/bus.rs
+#, rust-format
+msgid "A mix of this computer cannot be sent together with other channels"
+msgstr "Een mix van deze computer kan niet samen met andere kanalen worden verzonden"
+
+#: app/src/lan/bus.rs
+#: app/src/softmix/source.rs
 #, rust-format
 msgid "The sound of the console cannot be read: PipeWire does not answer"
 msgstr "Het geluid van de console kan niet worden gelezen: PipeWire reageert niet"
@@ -8628,6 +8645,12 @@ msgid "Main mix and faders 1 to 8"
 msgstr "Hoofdmix en faders 1 tot 8"
 
 #: app/src/lan/rows.rs
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{name} (mix on this computer)"
+msgstr "{name} (mix op deze computer)"
+
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Another list of channels"
 msgstr "Een andere lijst met kanalen"
@@ -8765,11 +8788,13 @@ msgid "As many as the sound has"
 msgstr "Zoveel als het geluid heeft"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Mono"
 msgstr "Mono"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Stereo"
 msgstr "Stereo"
@@ -9035,6 +9060,7 @@ msgid "\"{name}\" is not a channel of the console"
 msgstr "\"{name}\" is geen kanaal van de console"
 
 #: app/src/lan/rows.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Not a choice"
 msgstr "Dat is geen mogelijke keuze"
@@ -9532,6 +9558,11 @@ msgstr "OBS heeft nog geen scène."
 #, rust-format
 msgid "The desktop did not allow it: {why}"
 msgstr "Het bureaublad heeft het niet toegestaan: {why}"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Main mix of the console"
+msgstr "Hoofdmix van de console"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
@@ -15472,6 +15503,141 @@ msgstr "Er is geen terugzetting om ongedaan te maken."
 #, rust-format
 msgid "The safety backup could not be read: {error}."
 msgstr "De veiligheidsback-up kon niet worden gelezen: {error}."
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "There are already {n} mixes"
+msgstr "Er zijn al {n} mixen"
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "Mix {n}"
+msgstr "Mix {n}"
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "The mix needs a name"
+msgstr "De mix heeft een naam nodig"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{db} dB"
+msgstr "{db} dB"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr "In de mix"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of this channel"
+msgstr "Niveau van dit kanaal"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Centre"
+msgstr "Midden"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % left"
+msgstr "{n} % links"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % right"
+msgstr "{n} % rechts"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Exact level (dB)"
+msgstr "Exact niveau (dB)"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes on this computer"
+msgstr "Mixen op deze computer"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes that OpenStentor makes from the channels of the console, to choose exactly what an output sends, even leaving channels out. They are not the Mixes page of the console: nothing is written to the console."
+msgstr "Mixen die OpenStentor maakt van de kanalen van de console, om precies te kiezen wat een uitgang verzendt, ook met weggelaten kanalen. Dit is niet de Mixen-pagina van de console: er wordt niets naar de console geschreven."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "No mix yet."
+msgstr "Nog geen mix."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix"
+msgstr "Mix toevoegen"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mix"
+msgstr "Mix"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Show levels"
+msgstr "Niveaus tonen"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Reads the sound of the console on this computer while you adjust the mix."
+msgstr "Leest het geluid van de console op deze computer terwijl u de mix instelt."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of the mix"
+msgstr "Niveau van de mix"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Changing between mono and stereo restarts the outputs that send this mix."
+msgstr "Wisselen tussen mono en stereo start de uitgangen die deze mix verzenden opnieuw."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Limiter at {db} dBFS"
+msgstr "Limiter op {db} dBFS"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Keeps the mix from clipping when many channels add up."
+msgstr "Voorkomt clipping wanneer veel kanalen bij elkaar komen."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Offer to other software"
+msgstr "Aanbieden aan andere software"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
+msgstr "Andere programma’s tonen hem als microfoon met de naam van de mix. Hij volgt het aanbod van de kanalen van de console op de pagina Computer."
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Delete this mix"
+msgstr "Deze mix verwijderen"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Type a level in dB from {low} to +{high}, or off"
+msgstr "Voer een niveau in dB in van {low} tot +{high}, of off"
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix first"
+msgstr "Voeg eerst een mix toe"
+
+#: app/src/softmix/source.rs
+#, rust-format
+msgid "This mix does not exist any more"
+msgstr "Deze mix bestaat niet meer"
 
 #: app/src/soundboard.rs
 #, rust-format

@@ -115,6 +115,48 @@ playback closes by itself when nothing arrives for a second.
 
 VBAN has no password: the allow-list and the stream name are the protection.
 
+## Mixes on this computer
+
+Settings, Remote control, under the network outputs. OpenStentor can make mixes of its own from the console's multitrack
+channels, to send exactly what each output needs and to leave channels out. This is **not** the Mixes page of the console:
+nothing is written to the console, the mixes only exist on this computer. Code: `app/src/softmix/`.
+
+A mix has a name, a mono or stereo output, an optional limiter at -1 dBFS and, for every channel of the console (named as
+the application shows them: the given name of a fader, else its source), an "in the mix" switch, a level from off to +10 dB,
+a mute and a pan. Simple mode shows "in the mix" and the level of each channel, with a meter on the channel and on the mix;
+Advanced adds the mute, the pan, the exact level typed in dB, mono or stereo, the limiter and the offer to other software.
+
+Where each output takes it: "What is sent" of the HTTP stream, the RTP stream and the VBAN intercom lists the console's sets
+first, then the mixes ("Radio mix (mix on this computer)"), and radio streaming has its own choice (docs/streaming.md). A
+mix is a source named `mix-<number>` (`bus::mix_source`); the number never changes when the mix is renamed. A mix cannot be
+sent together with other channels.
+
+Where it is computed: in Rust, on the capture that the outputs already share, by `softmix::source::MixSource`, which is
+read by the bus of the mix. One bus, so one computation of the mix whatever the number of outputs and listeners reading it.
+The capture holds **every** channel of the mix, in or out, so that switching a channel in or out, moving a level or muting
+never changes what is captured: the outputs keep running and follow at the next block (about 10 ms). Only changing between
+mono and stereo, or deleting the mix, ends the source and so restarts what sends it.
+
+The maths (`softmix::dsp`), on 32-bit float frames at 48 kHz:
+
+- level: decibels, `10^(dB/20)`, from -90 dB (shown as off, silence) to +10 dB;
+- pan of a mono channel in a stereo mix: constant power, -3 dB on each side at the centre, `cos` and `sin` of a quarter
+  turn; pan of a stereo channel: a balance, unity on both sides at the centre, the far side fading out;
+- mono mix: the channels are added, a stereo channel counting for half of each side; the pan does not apply;
+- a change of level, pan, mute or switch moves in a straight line over 240 frames (5 ms at most), so nothing clicks;
+- limiter: the sum never goes over -1 dBFS; it reacts at once and lets go over about 40 ms. It is a peak limiter without
+  look-ahead, so a very loud transient is shortened rather than rounded. Leave it on unless another stage limits;
+- cost: about two million multiply-adds a second for a mix of nine stereo channels, nothing for a channel that is out or
+  at the floor; four such mixes are timed by a unit test with a generous limit, not measured in a real run.
+
+Offered to other software (Advanced, "Offer to other software"): on Linux a mix can also be a source for other programs,
+named `RØDECaster: Radio mix`, with `pw-cat` (`softmix::offer`, the names and arguments in `channel_sources.rs`). It follows the
+offer of the console's channels on the Computer page and stops when it is turned off, when the mix is deleted and when the
+application quits.
+
+Storage: `software-mixes.json` in the settings folder of each console, next to the layouts and the mix profiles. A file that
+cannot be read is left alone and nothing is written over it. The mixes shown are those of the console in the window.
+
 ## Systems
 
 The RTSP server is the same on every system; GStreamer and its NDI plugin exist on Windows and macOS too (the capture itself,

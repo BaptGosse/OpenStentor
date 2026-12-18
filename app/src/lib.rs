@@ -44,6 +44,7 @@ pub mod portable;
 pub mod prefs;
 pub mod shortcuts;
 pub mod shows;
+pub mod softmix;
 pub mod soundboard;
 pub mod streaming;
 pub mod theme;

@@ -114,18 +114,29 @@ pub const SETS: [&str; 4] = [
     "main,fader-1,fader-2,fader-3,fader-4,fader-5,fader-6,fader-7,fader-8",
 ];
 
+fn mixes() -> Vec<(u16, String)> {
+    crate::softmix::shared().list()
+}
+
 fn set_labels() -> Vec<String> {
-    vec![
-        tr!("Main mix"),
-        tr!("Chat send"),
-        tr!("USB 2 capture"),
-        tr!("Main mix and faders 1 to 8"),
-        tr!("Another list of channels"),
-    ]
+    let mut labels =
+        vec![tr!("Main mix"), tr!("Chat send"), tr!("USB 2 capture"), tr!("Main mix and faders 1 to 8")];
+    labels.extend(mixes().into_iter().map(|(_, name)| tr!("{name} (mix on this computer)", name = name)));
+    labels.push(tr!("Another list of channels"));
+    labels
+}
+
+/// The place of "another list of channels" among the choices: after the sets and the software mixes.
+fn custom_index() -> usize {
+    SETS.len() + mixes().len()
 }
 
 fn set_index(slug: &str) -> i32 {
-    SETS.iter().position(|s| *s == slug).unwrap_or(SETS.len()) as i32
+    if let Some(i) = SETS.iter().position(|s| *s == slug) {
+        return i as i32;
+    }
+    mixes().iter().position(|(id, _)| slug == format!("mix-{id}")).map_or(custom_index(), |i| SETS.len() + i)
+        as i32
 }
 
 const QUALITIES: [&str; 3] = ["normal", "high", "lossless"];
@@ -219,7 +230,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
         .adv(),
     );
     out.push(Row::choice("http.set", tr!("What is sent"), set_labels(), set_index(&p.http_set)).adv());
-    if set_index(&p.http_set) as usize >= SETS.len() {
+    if set_index(&p.http_set) as usize >= custom_index() {
         out.push(
             Row::field("http.setlist", tr!("Channels"), &p.http_set)
                 .tip(tr!("Names separated by commas, such as main,fader-1,fader-2 or chat-send."))
@@ -277,8 +288,13 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     out.push(Row::number("rtp.ptime", tr!("Packet time (ms)"), (1, 40), p.rtp_ptime as i32).adv());
     out.push(Row::field("rtp.name", tr!("Name announced"), &p.rtp_name).adv());
     out.push(
-        Row::choice("rtp.set", tr!("What is sent"), set_labels()[..4].to_vec(), set_index(&p.rtp_set).min(3))
-            .adv(),
+        Row::choice(
+            "rtp.set",
+            tr!("What is sent"),
+            set_labels()[..custom_index()].to_vec(),
+            set_index(&p.rtp_set).min(custom_index() as i32 - 1),
+        )
+        .adv(),
     );
 
     let rtsp = state("rtsp");
@@ -400,8 +416,8 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
         Row::choice(
             "vban.set",
             tr!("What is sent"),
-            set_labels()[..4].to_vec(),
-            set_index(&p.vban_set).min(3),
+            set_labels()[..custom_index()].to_vec(),
+            set_index(&p.vban_set).min(custom_index() as i32 - 1),
         )
         .adv(),
     );
@@ -473,7 +489,10 @@ fn channel_list(text: &str) -> Result<String, String> {
 }
 
 fn set_of(i: usize) -> Result<String, String> {
-    SETS.get(i).map(|s| s.to_string()).ok_or_else(|| tr!("Not a choice"))
+    if let Some(set) = SETS.get(i) {
+        return Ok(set.to_string());
+    }
+    mixes().get(i - SETS.len()).map(|(id, _)| format!("mix-{id}")).ok_or_else(|| tr!("Not a choice"))
 }
 
 /// Applies a change to the settings after checking it. `Ok(true)` when the private file of keys
@@ -529,7 +548,7 @@ pub fn change(p: &mut LanPrefs, secrets: &mut Secrets, key: &str, change: Change
             p.http_quality = "custom".into();
         }
         ("http.set", Choice(i)) => {
-            p.http_set = if i < SETS.len() { set_of(i)? } else { "main,fader-1".into() };
+            p.http_set = if i < custom_index() { set_of(i)? } else { "main,fader-1".into() };
         }
         ("http.setlist", Text(t)) => p.http_set = channel_list(&t)?,
         ("http.port", Number(n)) => p.http_port = range(n, 1024, 65_535, tr!("The port"))? as u16,

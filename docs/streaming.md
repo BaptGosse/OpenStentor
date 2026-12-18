@@ -42,6 +42,16 @@ Add) and type its name and password here. The connection goes to the DJ port of 
 In advanced mode **Add another server** keeps one more destination. One `ffmpeg` runs per format and bit rate, and
 every destination that uses it reads the same encoded stream: two Icecast servers in MP3 128 cost one encode.
 
+## Streaming a mix of this computer
+
+Settings, Streaming, Advanced: "What is streamed". By default it is the main mix of the console. It can be one of the mixes
+made on this computer (docs/local-network.md, "Mixes on this computer"): for example a radio mix without the fader that
+carries the chat, with the music a little lower. The mix is computed in Rust from the console's multitrack channels, as
+stereo at 48 kHz (a mono mix is sent on both sides), and read by the same encoders and destinations as the main mix, so
+everything below applies. Changing a level while on air is followed at once, without a break in the stream. Deleting the mix
+ends the stream with "No console is sending audio to this computer." Radio streaming opens its own read of the console for
+this: it does not share the capture of the network outputs.
+
 ## Now playing
 
 The **show name** is sent to every server that can take it. In advanced mode the name of the sound of the soundboard

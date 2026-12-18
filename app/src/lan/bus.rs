@@ -28,6 +28,22 @@ const WAIT: Duration = Duration::from_millis(100);
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ChannelSet(pub Vec<Source>);
 
+/// Channels from here up stand for the software mixes: `Unknown(SOFT_BASE + id)`.
+pub const SOFT_BASE: u16 = 0xF000;
+
+/// The source that stands for the software mix `id`.
+pub fn mix_source(id: u16) -> Source {
+    Source::Unknown(SOFT_BASE + id)
+}
+
+/// The software mix a source stands for.
+pub fn mix_id(source: Source) -> Option<u16> {
+    match source {
+        Source::Unknown(n) if n >= SOFT_BASE => Some(n - SOFT_BASE),
+        _ => None,
+    }
+}
+
 /// The name a source has in the settings.
 pub fn source_slug(source: Source) -> String {
     match source {
@@ -42,6 +58,7 @@ pub fn source_slug(source: Source) -> String {
         Source::Usb2 => "usb2".into(),
         Source::ChatSend => "chat-send".into(),
         Source::Secondary => "usb2-capture".into(),
+        Source::Unknown(n) if n >= SOFT_BASE => format!("mix-{}", n - SOFT_BASE),
         Source::Unknown(n) => format!("channel-{n}"),
     }
 }
@@ -64,8 +81,10 @@ pub fn source_from_slug(slug: &str) -> Option<Source> {
                 Source::VirtualFader(u8::try_from(n).ok()?)
             } else if let Some(n) = number("input-") {
                 Source::Combo(u8::try_from(n).ok()?)
+            } else if let Some(n) = number("mix-") {
+                mix_source(n.min(0x0FFF))
             } else {
-                Source::Unknown(number("channel-")?)
+                Source::Unknown(number("channel-").filter(|n| *n < SOFT_BASE)?)
             }
         }
     })
@@ -204,6 +223,12 @@ pub struct PipeWireProvider;
 
 impl Provider for PipeWireProvider {
     fn open(&self, set: &ChannelSet) -> Result<Tap, String> {
+        if let Some(id) = set.0.iter().find_map(|s| mix_id(*s)) {
+            return match set.0.as_slice() {
+                [_] => crate::softmix::source::open(id),
+                _ => Err(tr!("A mix of this computer cannot be sent together with other channels")),
+            };
+        }
         let captures = meters::find_captures()
             .map_err(|_| tr!("The sound of the console cannot be read: PipeWire does not answer"))?;
         let (capture, take) = locate(&captures, set)?;
@@ -445,5 +470,15 @@ pub mod tests {
         assert_eq!(ChannelSet::from_slug(&set.slug()), set);
         assert_eq!(ChannelSet::from_slug("nonsense,"), ChannelSet::main());
         assert_eq!(source_from_slug("fader-999"), None);
+    }
+
+    #[test]
+    fn a_software_mix_is_a_source_with_a_name_of_its_own() {
+        let set = ChannelSet::from_slug("mix-3");
+        assert_eq!(set.0, [mix_source(3)]);
+        assert_eq!(set.slug(), "mix-3");
+        assert_eq!(mix_id(mix_source(3)), Some(3));
+        assert_eq!(mix_id(Source::Fader(1)), None);
+        assert_eq!(source_from_slug("channel-61441"), None);
     }
 }

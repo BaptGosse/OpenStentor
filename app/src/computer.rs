@@ -840,6 +840,7 @@ impl Worker<'_> {
             Command::Offer(on) => return self.set_offer(on),
             Command::Names(names) => {
                 let names: HashMap<MeterSource, String> = names.into_iter().collect();
+                crate::softmix::shared().set_names(names.clone());
                 if names != self.offer.names {
                     self.offer.names = names;
                     self.offer.checked = None;
@@ -928,6 +929,7 @@ impl Worker<'_> {
         self.offer.on = on;
         self.offer.checked = None;
         if !on {
+            crate::softmix::offer::stop_all();
             self.offer.offering.stop();
             self.offer.shown = None;
             (self.notify)(Update::Offered(Box::new(OfferView::default())));
@@ -970,6 +972,15 @@ impl Worker<'_> {
             let key = channel_sources::console_key(c.product_id, several);
             channel_sources::wanted(c, prefix, &key, &self.offer.names)
         });
+        if let (Some(c), Mode::Real { .. }) = (&capture, &self.mode) {
+            let prefix = match (several, meters::is_duo(c.product_id)) {
+                (None, _) => "RØDECaster",
+                (Some(_), true) => "RØDECaster Duo",
+                (Some(_), false) => "RØDECaster Pro II",
+            };
+            let key = channel_sources::console_key(c.product_id, several);
+            crate::softmix::offer::sync(&crate::softmix::offer::wanted(prefix, &key));
+        }
         let rows = self.offer.offering.sync(wanted, Instant::now());
         let view = OfferView { on: true, rows, waiting: capture.is_none() };
         if self.offer.shown.as_ref() != Some(&view) {

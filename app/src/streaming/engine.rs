@@ -23,6 +23,8 @@ use crate::meters::{self, Source};
 pub enum Input {
     /// The main mix of the console, from PipeWire.
     Console,
+    /// A mix made on this computer from the console's channels, by its number.
+    Mix(u16),
     /// Another source of float samples with two channels (the demo console, tests).
     Custom(Box<dyn AudioSource>),
 }
@@ -205,6 +207,10 @@ struct Console {
 fn open_input(input: Input) -> Result<Console, Problem> {
     match input {
         Input::Custom(source) => Ok(Console { source, mix: Mix::new(2, 0, Some(1)), rate: 48_000 }),
+        Input::Mix(id) => {
+            let source = crate::softmix::source::stereo_input(id).map_err(|_| Problem::NoConsole)?;
+            Ok(Console { source, mix: Mix::new(2, 0, Some(1)), rate: 48_000 })
+        }
         Input::Console => {
             let captures = meters::find_captures().map_err(|_| Problem::NoConsole)?;
             let found = capture::choose_main(&captures).ok_or(Problem::NoConsole)?;
