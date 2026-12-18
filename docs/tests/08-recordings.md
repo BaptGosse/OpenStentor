@@ -84,16 +84,16 @@ Pictures of the page in the demo console are enough for the line; the eject need
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E08-70 | e2e | Recordings in the demo console, card in place | one line above the recordings reads "Card: N GB free of M GB, no problem reported", with the information icon, no eject key | to run |
-| E08-71 | hardware | **care** Linux: lend the card from the console's screen (transfer, SD card), open Recordings | the line gains the file system ("exFAT") and "healthy"; "Eject the card" is offered | to run |
-| E08-72 | hardware | **care** Linux: press "Eject the card" with nothing using the card | the card disappears from the file manager, `lsblk` no longer lists the reader, the console comes back to normal and a message says it was ejected safely; the console reads the card again | to run |
-| E08-73 | hardware | **care** Linux: open a terminal in the card's folder (or play a recording from it), then press "Eject the card" | nothing changes, the message names the program ("vlc", "bash"); close it, press again: ejected | to run |
-| E08-74 | hardware | **care** Start a copy: is "Eject the card" absent, and does the command refuse (send it from the automation or retry quickly) | no key during the copy; a copy that runs is never interrupted by an eject | to run |
-| E08-75 | hardware | **care** After E08-72 the console's other USB functions | the console's audio and control are still there: powering off the card reader did not drop the console | to run |
-| E08-76 | hardware | **care** macOS: lend the card, "Eject the card"; then again with a Finder window open on it | the first ejects and gives it back; the second says what holds it | to run |
-| E08-77 | hardware | **care** Windows: lend the card, "Eject the card"; then again with a file of the card open in a player | the first ejects and gives it back, with no extra dialog; the second says a program uses the card | to run |
-| E08-78 | hardware | **care** A card taken out of a camera or phone without ejecting, then put in the console | the line says "The card was not ejected properly. Let the console check it." when the computer can read the boot sector (disk group), otherwise it shows free room and size only | to run |
-| E08-79 | hardware | **care** The lock switch of the card on, in the console | "The card is write-protected" warning when lent | to run |
+| E08-130 | e2e | Recordings in the demo console, card in place | one line above the recordings reads "Card: N GB free of M GB, no problem reported", with the information icon, no eject key | to run |
+| E08-131 | hardware | **care** Linux: lend the card from the console's screen (transfer, SD card), open Recordings | the line gains the file system ("exFAT") and "healthy"; "Eject the card" is offered | to run |
+| E08-132 | hardware | **care** Linux: press "Eject the card" with nothing using the card | the card disappears from the file manager, `lsblk` no longer lists the reader, the console comes back to normal and a message says it was ejected safely; the console reads the card again | to run |
+| E08-133 | hardware | **care** Linux: open a terminal in the card's folder (or play a recording from it), then press "Eject the card" | nothing changes, the message names the program ("vlc", "bash"); close it, press again: ejected | to run |
+| E08-134 | hardware | **care** Start a copy: is "Eject the card" absent, and does the command refuse (send it from the automation or retry quickly) | no key during the copy; a copy that runs is never interrupted by an eject | to run |
+| E08-135 | hardware | **care** After E08-72 the console's other USB functions | the console's audio and control are still there: powering off the card reader did not drop the console | to run |
+| E08-136 | hardware | **care** macOS: lend the card, "Eject the card"; then again with a Finder window open on it | the first ejects and gives it back; the second says what holds it | to run |
+| E08-137 | hardware | **care** Windows: lend the card, "Eject the card"; then again with a file of the card open in a player | the first ejects and gives it back, with no extra dialog; the second says a program uses the card | to run |
+| E08-138 | hardware | **care** A card taken out of a camera or phone without ejecting, then put in the console | the line says "The card was not ejected properly. Let the console check it." when the computer can read the boot sector (disk group), otherwise it shows free room and size only | to run |
+| E08-139 | hardware | **care** The lock switch of the card on, in the console | "The card is write-protected" warning when lent | to run |
 
 ## Detail, cuts, export and names
 
