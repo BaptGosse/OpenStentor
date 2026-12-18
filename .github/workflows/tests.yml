@@ -136,6 +136,9 @@ jobs:
           EOF
       - name: Run the tests
         if: runner.os != 'Linux'
+        # The interface and the application ran out of memory when built side by side: one at a time.
+        env:
+          CARGO_BUILD_JOBS: "1"
         run: cargo nextest run --workspace --locked
       - name: Gather the report
         if: ${{ !cancelled() }}
