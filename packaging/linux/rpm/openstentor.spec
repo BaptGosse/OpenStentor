@@ -72,9 +72,9 @@ tar -xzf %{SOURCE1} --strip-components=1
 
 %build
 export CARGO_HOME=%{_builddir}/cargo-home
-# Fedora's debug information makes the link-time optimisation need more memory than a build
-# machine of GitHub has.
-export RUSTFLAGS="%{?build_rustflags} -Cdebuginfo=0"
+# Fedora's flags ask for debug information and a single code generation unit; with them, the
+# interface needs more memory than a build machine of GitHub has. The later flags win.
+export RUSTFLAGS="%{?build_rustflags} -Cdebuginfo=0 -Ccodegen-units=16"
 # The interface alone needs most of the memory of such a machine: two crates at a time at most.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 cargo build --release --frozen --offline -p openstentor -p openstentor-device
