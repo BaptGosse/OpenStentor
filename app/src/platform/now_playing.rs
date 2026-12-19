@@ -49,7 +49,7 @@ fn one_each(all: Vec<Player>) -> Vec<Player> {
             None => kept.push(player),
         }
     }
-    kept.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    kept.sort_by_key(|player| player.name.to_lowercase());
     kept
 }
 
