@@ -101,7 +101,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 
 ### OBS、直播、网络和混音
 
-这些方法针对应用本身，而不是某台调音台：它们不带 `console`，连接两台调音台时回答相同，应用没有运行时命令行回答 `not_running`。`obs.scene`、`obs.transition` 和 `obs.studio` 通过 OBS 的 WebSocket 服务器向 OBS 发出请求，使用“广播”页 OBS 标签页里的地址和密码；`obs.state` 和主题 `obs` 在“控制 OBS”打开期间说明应用所知道的 OBS 状态。`streaming.state`、`streaming.start` 和 `streaming.stop` 像“电台”标签页的按键一样控制电台目标。`lan.state`、`lan.share` 和 `lan.output` 是“本地网络”标签页的开关，检查也相同。`mixes.list`、`mix.strip`、`mix.create`、`mix.channels`、`mix.effect` 和 `mix.offer` 读取和修改“混音”标签页的混音，也就是“电脑”页的虚拟通道；它们从不写入调音台，也没有一个会删除混音。完整的示例见[英文页面](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md)。
+这些方法针对应用本身，而不是某台调音台：它们不带 `console`，连接两台调音台时回答相同，应用没有运行时命令行回答 `not_running`。`obs.scene`、`obs.transition` 和 `obs.studio` 通过 OBS 的 WebSocket 服务器向 OBS 发出请求，使用“OBS”页“场景和音效垫”标签页里的地址和密码；`obs.state` 和主题 `obs` 在“控制 OBS”打开期间说明应用所知道的 OBS 状态。`streaming.state`、`streaming.start` 和 `streaming.stop` 像“电台”标签页的按键一样控制电台目标。`lan.state`、`lan.share` 和 `lan.output` 是“本地网络”标签页的开关，检查也相同。`mixes.list`、`mix.strip`、`mix.create`、`mix.channels`、`mix.effect` 和 `mix.offer` 读取和修改“混音”标签页的混音，也就是“电脑”页的虚拟通道；它们从不写入调音台，也没有一个会删除混音。完整的示例见[英文页面](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md)。
 
 ### 组合
 
@@ -335,11 +335,11 @@ OpenStentor 没有运行时，这一切都不起作用：绑定由应用执行�
 
 ### 从音效垫切换 OBS 场景
 
-一个音效垫可以切换 OBS Studio 的场景，或者开始和停止它的录制或直播。OpenStentor 连接 OBS 28 及以后版本的 WebSocket 服务器（工具，WebSocket 服务器设置；端口 4455）。在音效垫的编辑器里，“控制 OBS”提供“切换 OBS 场景”以及开始或停止录制和直播；对应的绑定是 `obs_scene`、`obs_recording` 和 `obs_streaming`。密码保存在“广播”页 OBS 标签页对应的文件里，只有你能读取，也绝不会写进日志。问题只提示一次，而且这一切只有在 OpenStentor 运行时才起作用。
+一个音效垫可以切换 OBS Studio 的场景，或者开始和停止它的录制或直播。OpenStentor 连接 OBS 28 及以后版本的 WebSocket 服务器（工具，WebSocket 服务器设置；端口 4455）。在音效垫的编辑器里，“控制 OBS”提供“切换 OBS 场景”以及开始或停止录制和直播；对应的绑定是 `obs_scene`、`obs_recording` 和 `obs_streaming`。密码保存在“OBS”页“场景和音效垫”标签页对应的文件里，只有你能读取，也绝不会写进日志。问题只提示一次，而且这一切只有在 OpenStentor 运行时才起作用。
 
 ### 用 OBS 做一场节目
 
-“广播”页的 OBS 标签页把调音台变成一个小型视频切换台：“控制 OBS”保持一个连接，跟踪场景、演播室模式、录制、直播和音频输入。调音台的视频音效垫可以控制 OBS，一组音效垫也可以当场景切换器用（绑定 `obs_switch` 和 `obs_take`，转场为切换或淡入淡出）。Tally 把播出场景的音效垫点亮为红色，预览的为绿色。其他动作有 `obs_source`、`obs_mute`、`obs_replay`、`obs_screenshot`、`obs_virtual_cam`；虚拟推子可以让一个输入的音量在 -100 到 +26 dB 之间跟随它。每个请求的细节见[英文页面](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md)。
+“OBS”页的“场景和音效垫”标签页把调音台变成一个小型视频切换台：“控制 OBS”保持一个连接，跟踪场景、演播室模式、录制、直播和音频输入。调音台的视频音效垫可以控制 OBS，一组音效垫也可以当场景切换器用（绑定 `obs_switch` 和 `obs_take`，转场为切换或淡入淡出）。Tally 把播出场景的音效垫点亮为红色，预览的为绿色。其他动作有 `obs_source`、`obs_mute`、`obs_replay`、`obs_screenshot`、`obs_virtual_cam`；虚拟推子可以让一个输入的音量在 -100 到 +26 dB 之间跟随它。每个请求的细节见[英文页面](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md)。
 
 ## 这台电脑的音效板
 

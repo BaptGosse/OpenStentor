@@ -47,7 +47,7 @@ export const TOUR: TourCopy = {
 		},
 		broadcast: {
 			title: 'Emisión',
-			text: 'Todo lo que sale de la aplicación, en seis pestañas: Radio, Red local, Mezclas, OBS, Invitados y Composiciones. La línea de arriba dice lo que está en el aire, con una tecla que lo detiene. Radio se abre con la tecla para salir al aire, y luego los servidores como líneas.',
+			text: 'Todo lo que sale de la aplicación, en cuatro pestañas: Radio, Red local, Mezclas e Invitados. La línea de arriba dice lo que está en el aire, con una tecla que lo detiene. Radio se abre con la tecla para salir al aire, y luego los servidores como líneas.',
 			alt: 'La página Emisión, pestaña Radio: la tecla para salir al aire, el nombre del programa y la lista de servidores de radio.'
 		},
 		settings: {

@@ -47,7 +47,7 @@ export const TOUR: TourCopy = {
 		},
 		broadcast: {
 			title: 'Diffusion',
-			text: 'Tout ce qui sort de l’application, en six onglets : Radio, Réseau local, Mixages, OBS, Invités et Compositions. La ligne du haut dit ce qui est à l’antenne, avec une touche qui l’arrête. Radio s’ouvre sur la touche pour passer à l’antenne, puis les serveurs en lignes.',
+			text: 'Tout ce qui sort de l’application, en quatre onglets : Radio, Réseau local, Mixages et Invités. La ligne du haut dit ce qui est à l’antenne, avec une touche qui l’arrête. Radio s’ouvre sur la touche pour passer à l’antenne, puis les serveurs en lignes.',
 			alt: 'La page Diffusion, onglet Radio : la touche pour passer à l’antenne, le nom de l’émission et la liste des serveurs de radio.'
 		},
 		settings: {

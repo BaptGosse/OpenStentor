@@ -638,7 +638,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Ouvrez Diffusion, puis l’onglet OBS. La première ligne, « Commander OBS », a un interrupteur, éteint par défaut, et une touche « Connexion ».',
+							'Ouvrez la page OBS. Sur l’onglet Scènes et pads, la première ligne, « Commander OBS », a un interrupteur, éteint par défaut, et une touche « Connexion ».',
 							'Appuyez sur « Connexion ». Dans « Adresse d’OBS », saisissez l’adresse sous la forme `host:port`, par exemple `192.168.1.20:4455`. Laissée vide, elle veut dire cet ordinateur, port 4455. Appuyez sur « Appliquer ».',
 							'Dans « Mot de passe d’OBS », saisissez le mot de passe du serveur s’il en a un, et appuyez sur « Appliquer ». Il est gardé dans un fichier que vous seul pouvez lire, jamais dans un journal. « L’oublier » le supprime.',
 							'Activez « Commander OBS ».'
@@ -727,7 +727,7 @@ export const LIBRARY: Library = {
 							]
 						}
 					},
-					{ p: 'Pour en lancer plusieurs d’une seule pression, faites une composition : l’onglet Compositions de la page Diffusion lance une liste d’étapes (une scène OBS, un mute, un mixage, l’enregistrement) depuis un pad, un raccourci ou sa propre ligne.' }
+					{ p: 'Pour en lancer plusieurs d’une seule pression, faites une composition : l’onglet Compositions de la page OBS lance une liste d’étapes (une scène OBS, un mute, un mixage, l’enregistrement) depuis un pad, un raccourci ou sa propre ligne.' }
 				]
 			},
 			{

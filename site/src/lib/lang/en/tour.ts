@@ -47,7 +47,7 @@ export const TOUR: TourCopy = {
 		},
 		broadcast: {
 			title: 'Broadcast',
-			text: 'Everything that leaves the application, in six tabs: Radio, Local network, Mixes, OBS, Guests and Compositions. The top line says what is on air, with a key that stops it. Radio opens on the key to go on air, then the servers as lines.',
+			text: 'Everything that leaves the application, in four tabs: Radio, Local network, Mixes and Guests. The top line says what is on air, with a key that stops it. Radio opens on the key to go on air, then the servers as lines.',
 			alt: 'The Broadcast page, Radio tab: the key to go on air, the show name and the list of radio servers.'
 		},
 		settings: {

@@ -640,7 +640,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Abre Emisión, luego la pestaña OBS. La primera línea, «Controlar OBS», tiene un interruptor, apagado de forma predeterminada, y una tecla «Conexión».',
+							'Abre la página OBS. En la pestaña Escenas y pads, la primera línea, «Controlar OBS», tiene un interruptor, apagado de forma predeterminada, y una tecla «Conexión».',
 							'Pulsa «Conexión». En «Dirección de OBS», escribe la dirección como `host:port`, por ejemplo `192.168.1.20:4455`. Vacía, significa este ordenador, puerto 4455. Pulsa «Aplicar».',
 							'En «Contraseña de OBS», escribe la contraseña del servidor si tiene una, y pulsa «Aplicar». Se guarda en un archivo que solo tú puedes leer, y nunca en un registro. «Olvidarla» la quita.',
 							'Activa «Controlar OBS».'
@@ -729,7 +729,7 @@ export const LIBRARY: Library = {
 							]
 						}
 					},
-					{ p: 'Para lanzar varias con una sola pulsación, haz una composición: la pestaña Composiciones de la página Emisión ejecuta una lista de pasos (una escena de OBS, un mute, una mezcla, la grabación) desde un pad, un atajo o su propia línea.' }
+					{ p: 'Para lanzar varias con una sola pulsación, haz una composición: la pestaña Composiciones de la página OBS ejecuta una lista de pasos (una escena de OBS, un mute, una mezcla, la grabación) desde un pad, un atajo o su propia línea.' }
 				]
 			},
 			{

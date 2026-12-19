@@ -47,7 +47,7 @@ export const TOUR: TourCopy = {
 		},
 		broadcast: {
 			title: 'Übertragung',
-			text: 'Alles, was die Anwendung verlässt, in sechs Reitern: Radio, Lokales Netzwerk, Mixe, OBS, Gäste und Kompositionen. Die oberste Zeile sagt, was auf Sendung ist, mit einer Taste, die es stoppt. Radio beginnt mit der Taste zum Auf-Sendung-Gehen, dann die Server als Zeilen.',
+			text: 'Alles, was die Anwendung verlässt, in vier Reitern: Radio, Lokales Netzwerk, Mixe und Gäste. Die oberste Zeile sagt, was auf Sendung ist, mit einer Taste, die es stoppt. Radio beginnt mit der Taste zum Auf-Sendung-Gehen, dann die Server als Zeilen.',
 			alt: 'Die Seite Übertragung, Reiter Radio: die Taste zum Auf-Sendung-Gehen, der Name der Sendung und die Liste der Radioserver.'
 		},
 		settings: {

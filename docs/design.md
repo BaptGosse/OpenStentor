@@ -290,7 +290,7 @@ The pages are drawn from what people do, counted in actions (press, key, drag) f
 | Go on air on the radio | 2 | broadcast, "Go on air"; the server is given once |
 | Let the house listen | 3 | broadcast, "Local network", the switch of the output, "Copy the address" |
 | Stop one thing on air | 1 on the page | broadcast, the stop key beside its name at the top |
-| Run a composition | 3 | broadcast, "Compositions", the key before its name; 1 with a pad |
+| Run a composition | 3 | OBS, "Compositions", the key before its name; 1 with a pad |
 | Hear why headphones play something else than their mix | 1 | mixes, the line under the title when listen mode is on, "Turn listening off" |
 
 Rules that follow:

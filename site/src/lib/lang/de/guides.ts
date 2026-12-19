@@ -638,7 +638,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Öffne Übertragung, dann den Reiter OBS. Die erste Zeile, „OBS steuern“, hat einen Schalter, standardmäßig aus, und eine Taste „Verbindung“.',
+							'Öffne die Seite OBS. Auf dem Reiter Szenen und Pads hat die erste Zeile, „OBS steuern“, einen Schalter, standardmäßig aus, und eine Taste „Verbindung“.',
 							'Drücke „Verbindung“. Tippe bei „OBS-Adresse“ die Adresse als `host:port` ein, zum Beispiel `192.168.1.20:4455`. Leer bedeutet dieser Computer, Port 4455. Drücke „Anwenden“.',
 							'Tippe bei „OBS-Passwort“ das Passwort des Servers ein, falls er eines hat, und drücke „Anwenden“. Es liegt in einer Datei, die nur du lesen kannst, und nie in einem Protokoll. „Vergessen“ entfernt es.',
 							'Schalte „OBS steuern“ ein.'
@@ -727,7 +727,7 @@ export const LIBRARY: Library = {
 							]
 						}
 					},
-					{ p: 'Um mehrere davon mit einem Druck auszulösen, mache eine Komposition: Der Reiter Kompositionen der Seite Übertragung führt eine Liste von Schritten (eine OBS-Szene, ein Mute, einen Mix, die Aufnahme) von einem Pad, einem Kürzel oder seiner eigenen Zeile aus aus.' }
+					{ p: 'Um mehrere davon mit einem Druck auszulösen, mache eine Komposition: Der Reiter Kompositionen der Seite OBS führt eine Liste von Schritten (eine OBS-Szene, ein Mute, einen Mix, die Aufnahme) von einem Pad, einem Kürzel oder seiner eigenen Zeile aus aus.' }
 				]
 			},
 			{

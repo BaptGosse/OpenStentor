@@ -638,7 +638,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Open Broadcast, then the OBS tab. The first line, “Control OBS”, has a switch, off by default, and a key “Connection”.',
+							'Open the OBS page. On the Scenes and pads tab, the first line, “Control OBS”, has a switch, off by default, and a key “Connection”.',
 							'Press “Connection”. In “OBS address”, type the address as `host:port`, for example `192.168.1.20:4455`. Left empty, it means this computer, port 4455. Press “Apply”.',
 							'In “OBS password”, type the password of the server if it has one, and press “Apply”. It is kept in a file that only you can read, and never in a log. “Forget it” removes it.',
 							'Turn on “Control OBS”.'
@@ -727,7 +727,7 @@ export const LIBRARY: Library = {
 							]
 						}
 					},
-					{ p: 'To run several of these with one press, make a composition: the Compositions tab of the Broadcast page runs a list of steps (an OBS scene, a mute, a mix, the recording) from a pad, a shortcut or its own line.' }
+					{ p: 'To run several of these with one press, make a composition: the Compositions tab of the OBS page runs a list of steps (an OBS scene, a mute, a mix, the recording) from a pad, a shortcut or its own line.' }
 				]
 			},
 			{

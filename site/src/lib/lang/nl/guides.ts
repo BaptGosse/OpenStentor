@@ -638,7 +638,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Open Uitzenden, dan het tabblad OBS. De eerste regel, ‘OBS bedienen’, heeft een schakelaar, standaard uit, en een toets ‘Verbinding’.',
+							'Open de pagina OBS. Op het tabblad Scènes en pads heeft de eerste regel, ‘OBS bedienen’, een schakelaar, standaard uit, en een toets ‘Verbinding’.',
 							'Druk op ‘Verbinding’. Typ bij ‘OBS-adres’ het adres als `host:port`, bijvoorbeeld `192.168.1.20:4455`. Leeg betekent deze computer, poort 4455. Druk op ‘Toepassen’.',
 							'Typ bij ‘OBS-wachtwoord’ het wachtwoord van de server als hij er een heeft en druk op ‘Toepassen’. Het wordt bewaard in een bestand dat alleen jij kunt lezen en nooit in een logboek. ‘Vergeten’ verwijdert het.',
 							'Zet ‘OBS bedienen’ aan.'
@@ -727,7 +727,7 @@ export const LIBRARY: Library = {
 							]
 						}
 					},
-					{ p: 'Om er meerdere met één druk te starten, maak je een compositie: het tabblad Composities van de pagina Uitzenden voert een lijst stappen uit (een OBS-scène, een mute, een mix, de opname) vanaf een pad, een sneltoets of zijn eigen regel.' }
+					{ p: 'Om er meerdere met één druk te starten, maak je een compositie: het tabblad Composities van de pagina OBS voert een lijst stappen uit (een OBS-scène, een mute, een mix, de opname) vanaf een pad, een sneltoets of zijn eigen regel.' }
 				]
 			},
 			{

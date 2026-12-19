@@ -638,7 +638,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Åbn Udsendelse, derefter fanen OBS. Den første linje, »Styr OBS«, har en kontakt, slået fra som standard, og en knap »Forbindelse«.',
+							'Åbn siden OBS, derefter fanen Scener og pads. Den første linje, »Styr OBS«, har en kontakt, slået fra som standard, og en knap »Forbindelse«.',
 							'Tryk på »Forbindelse«. Skriv adressen som `host:port` i »OBS-adresse«, for eksempel `192.168.1.20:4455`. Tom betyder denne computer, port 4455. Tryk på »Anvend«.',
 							'Skriv serverens adgangskode i »OBS-adgangskode«, hvis den har en, og tryk på »Anvend«. Den opbevares i en fil, som kun du kan læse, og aldrig i en log. »Glem den« fjerner den.',
 							'Slå »Styr OBS« til.'
@@ -727,7 +727,7 @@ export const LIBRARY: Library = {
 							]
 						}
 					},
-					{ p: 'Hvis du vil starte flere af dem med ét tryk, så lav en komposition: Fanen Kompositioner på siden Udsendelse kører en liste af trin (en OBS-scene, en mute, et mix, optagelsen) fra en pad, en genvej eller sin egen linje.' }
+					{ p: 'Hvis du vil starte flere af dem med ét tryk, så lav en komposition: Fanen Kompositioner på siden OBS kører en liste af trin (en OBS-scene, en mute, et mix, optagelsen) fra en pad, en genvej eller sin egen linje.' }
 				]
 			},
 			{

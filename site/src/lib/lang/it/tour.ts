@@ -47,7 +47,7 @@ export const TOUR: TourCopy = {
 		},
 		broadcast: {
 			title: 'Trasmissione',
-			text: 'Tutto ciò che esce dall’applicazione, in sei schede: Radio, Rete locale, Mix, OBS, Ospiti e Composizioni. La riga in alto dice cosa è in onda, con un tasto che lo ferma. Radio si apre sul tasto per andare in onda, poi i server come righe.',
+			text: 'Tutto ciò che esce dall’applicazione, in quattro schede: Radio, Rete locale, Mix e Ospiti. La riga in alto dice cosa è in onda, con un tasto che lo ferma. Radio si apre sul tasto per andare in onda, poi i server come righe.',
 			alt: 'La pagina Trasmissione, scheda Radio: il tasto per andare in onda, il nome del programma e l’elenco dei server radio.'
 		},
 		settings: {

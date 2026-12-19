@@ -638,7 +638,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Apri Trasmissione, poi la scheda OBS. La prima riga, «Comanda OBS», ha un interruttore, spento per impostazione predefinita, e un tasto «Connessione».',
+							'Apri la pagina OBS. Nella scheda Scene e pad, la prima riga, «Comanda OBS», ha un interruttore, spento per impostazione predefinita, e un tasto «Connessione».',
 							'Premi «Connessione». In «Indirizzo di OBS» scrivi l’indirizzo nella forma `host:port`, per esempio `192.168.1.20:4455`. Lasciato vuoto, vuol dire questo computer, porta 4455. Premi «Applica».',
 							'In «Password di OBS» scrivi la password del server se ne ha una, e premi «Applica». Viene conservata in un file che solo tu puoi leggere, e mai in un registro. «Dimenticala» la rimuove.',
 							'Attiva «Comanda OBS».'
@@ -727,7 +727,7 @@ export const LIBRARY: Library = {
 							]
 						}
 					},
-					{ p: 'Per lanciarne più d’una con una sola pressione, fai una composizione: la scheda Composizioni della pagina Trasmissione esegue un elenco di passi (una scena di OBS, un mute, un mix, la registrazione) da un pad, una scorciatoia o la sua stessa riga.' }
+					{ p: 'Per lanciarne più d’una con una sola pressione, fai una composizione: la scheda Composizioni della pagina OBS esegue un elenco di passi (una scena di OBS, un mute, un mix, la registrazione) da un pad, una scorciatoia o la sua stessa riga.' }
 				]
 			},
 			{

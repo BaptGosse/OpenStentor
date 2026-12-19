@@ -125,9 +125,9 @@ supported.
 | `sounds.list` | none | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` on the local socket only |
 | `sound.play` | `name` | `{ok}`: presses the tile of the soundboard called `name`; no console is needed |
 | `sound.stop` | `name` (every sound without it) | `{ok, stopped}` |
-| `obs.state` | none | `{state, connected, detail?, scenes[], program, preview, studio, recording, streaming}`; `state` is `off` (the application does not follow OBS: turn on "Control OBS" in Broadcast, OBS), `connecting`, `connected` or `down` (`detail` says why); no password, ever |
+| `obs.state` | none | `{state, connected, detail?, scenes[], program, preview, studio, recording, streaming}`; `state` is `off` (the application does not follow OBS: turn on "Control OBS" in OBS, Scenes and pads), `connecting`, `connected` or `down` (`detail` says why); no password, ever |
 | `obs.scene` | `scene` | `{ok}`: puts the scene on air, or in preview when studio mode is on (the switcher of the OBS pads); `invalid_params` for a scene OBS does not have, `not_connected` when OBS does not answer |
-| `obs.transition` | none | `{ok}`: studio mode, takes the preview on air with the transition chosen in Broadcast, OBS; `wrong_state` when studio mode is off |
+| `obs.transition` | none | `{ok}`: studio mode, takes the preview on air with the transition chosen in OBS, Scenes and pads; `wrong_state` when studio mode is off |
 | `obs.studio` | `on` | `{ok}`: turns studio mode on or off |
 | `streaming.state` | none | `{code, state, running, on_air, destinations[]}`; `code` is `off`, `starting`, `on` or `ended`, `state` the same in words; each destination is `{index, name, kind, code, state, live, trouble, server?}` with `code` one of `off`, `incomplete`, `connecting`, `live`, `retrying`, `failed`, `stopped`; `server` (address without any password) on the local socket only |
 | `streaming.start` | optional `destination` | `{ok}`: starts the radio stream and returns at once (`code` goes `starting`, then `on`). `destination` is the number from `streaming.state` or a name and starts that one alone; `wrong_state` when a stream already runs or no destination is set up |
@@ -177,7 +177,7 @@ These methods are about the application, not a console: they take no `console`, 
 consoles connected, and the command line answers `not_running` when the application is not running.
 
 - **OBS.** `obs.scene`, `obs.transition` and `obs.studio` ask OBS through its WebSocket server, with the address and
-  password of Broadcast, OBS (the password is never in an answer). They work whether or not "Control OBS" is on; `obs.state`
+  password of OBS, Scenes and pads (the password is never in an answer). They work whether or not "Control OBS" is on; `obs.state`
   and the `obs` topic tell what the application knows of OBS, which it only follows while "Control OBS" is on.
 - **Going on air.** `streaming.*` drive the radio destinations of Broadcast, Radio, exactly as its Start and Stop
   buttons do (same encoder, same "follow the recording" rule). They need the application window to exist (it may be
@@ -634,7 +634,7 @@ where to turn the server on. The binding is an ordinary one of this list, and ca
 - `obs_scene` sends `SetCurrentProgramScene` with `sceneName`; `obs_recording` and `obs_streaming` send
   `ToggleRecord` and `ToggleStream`: the same pad starts, then stops.
 - The address is `obs_address` in the preferences, `host:port` (this computer, port 4455, when empty), and the
-  password is kept in Broadcast, OBS, in the file `obs-password` of the configuration folder, readable
+  password is kept in OBS, Scenes and pads, in the file `obs-password` of the configuration folder, readable
   by you only, like the access token. It is never written to a log or to an error message, and it is not in
   `preferences.json`.
 - OpenStentor connects when a pad runs, with a timeout of two seconds, identifies itself (the password goes through
@@ -648,7 +648,7 @@ where to turn the server on. The binding is an ordinary one of this list, and ca
 
 ### Running a show with OBS
 
-The OBS tab of the Broadcast page turns the console into a small video switcher. Turn on "Control OBS" (off by default): OpenStentor
+The Scenes and pads tab of the OBS page turns the console into a small video switcher. Turn on "Control OBS" (off by default): OpenStentor
 then keeps a second connection to OBS open, on its own thread, which asks for the events of OBS (the categories
 General, Scenes, Inputs, Outputs and Ui of obs-websocket 5) and keeps a small state: the scenes, the scene on air and the
 one in preview, the studio mode, the recording, the stream, and the audio inputs with their mute and volume. The page
@@ -656,7 +656,7 @@ says in words where the connection stands. When OBS closes the connection is ope
 then every 15 seconds; the interface never waits for it.
 
 **Video pads drive OBS.** The console has video pads (type Video, `padRCVSyncPadType`), made for a RØDECaster Video.
-Without one, "Video pads drive OBS" (Broadcast, OBS, off by default) gives them a meaning in OBS. In the pad editor a
+Without one, "Video pads drive OBS" (OBS, Scenes and pads, off by default) gives them a meaning in OBS. In the pad editor a
 video pad is chosen by category, as on the console: Contribution (Camera 1 to 6), Scene A to G, Media A to G, Overlay A
 to G and Control (Fade to black, Auto, Cut); with the option on, the editor shows beside each choice what it does in OBS.
 

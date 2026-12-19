@@ -7,7 +7,7 @@ can switch to "Be right back", mute every microphone and play the jingle. Compos
 
 ## Making one
 
-Broadcast, Compositions. The key before a name runs it, or stops it while it runs; "Edit" opens it below the list. "New composition" adds one with a name and a colour. "Add a step" adds a step after the one that
+On the OBS page, the Compositions tab. The key before a name runs it, or stops it while it runs; "Edit" opens it below the list. "New composition" adds one with a name and a colour. "Add a step" adds a step after the one that
 is open; each step has a family and an action, then its choices:
 
 | Family | Actions |
@@ -23,7 +23,7 @@ The scene, the mix and the sound are picked from what exists now. A step that la
 and the composition will not start until it is finished. "Run now" tries it.
 
 Advanced mode adds the sequence steps and "Go on after a step that fails". A wait stops at once when the composition is
-stopped. A question waits on the computer (a message says so; Broadcast, Compositions shows Go on and Stop here, and the
+stopped. A question waits on the computer (a message says so; OBS, Compositions shows Go on and Stop here, and the
 phone card shows them too) and ends the composition if the answer is no or if nobody answers within two minutes.
 
 ## How it runs
@@ -38,7 +38,7 @@ Pressing a second composition while one runs is refused with a message; "Stop" e
 
 - **A pad of the console.** Pads, Computer, "Run a composition". It is a MIDI trigger pad with a binding of the type
   `composition`, like the other bindings (Settings, MIDI bindings shows it).
-- **A video pad.** Broadcast, Compositions, "Where it runs", "Add a video pad": the composition then replaces what that video
+- **A video pad.** OBS, Compositions, "Where it runs", "Add a video pad": the composition then replaces what that video
   pad does in OBS (Camera 1, Scene A, Cut and so on). It also works when OBS is not connected. "Video pads drive OBS" has to be on.
 - **A keyboard shortcut.** Settings, Keyboard shortcuts lists each composition among the actions, so each has its own key.
   The command line form is `openstentor composition run <name>`.
