@@ -51,3 +51,4 @@ the time and everything is drawn by the processor, so that is not an idle figure
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
 | E17-08 | hardware | OpenStentor on Fedora x86-64, a RØDECaster Pro II connected and silent, the window open on the Console page for several minutes: PSS and processor time over 30 s | under 100 MB, close to 0 % of a processor | to run |
+| E17-09 | static | `file` and `readelf -S` on `target/release/openstentor` after `cargo build --release` | "stripped", no `.symtab` and no `.strtab` section; the file is about 55 MB smaller | to run |

@@ -64,8 +64,12 @@ lto = "thin"
 codegen-units = 1
 strip = "symbols"
 
+# A package override that leaves out `strip` resets it for that package: without these two lines
+# the symbol tables stay in the executable (55 MB).
 [profile.release.package.openstentor-ui]
 codegen-units = 16
+strip = "symbols"
 
 [profile.release.package.openstentor]
 codegen-units = 4
+strip = "symbols"
