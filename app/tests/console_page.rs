@@ -352,7 +352,7 @@ fn e04_47_the_panel_sets_the_microphone_gain() {
     let rig = Rig::new();
     open_panel(&rig, "Channel 1", "Details of channel 1");
     let wanted = rig.ui.global::<ChannelsPage>().get_gain() - 5;
-    rig.find_role("Gain of channel 1", AccessibleRole::Slider).set_accessible_value(&wanted.to_string());
+    rig.find_role("Gain of channel 1", AccessibleRole::Slider).set_accessible_value(wanted.to_string());
     rig.refresh();
     assert_eq!(rig.ui.global::<ChannelsPage>().get_gain(), wanted);
 }
