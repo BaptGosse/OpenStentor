@@ -234,6 +234,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Add swap, the interface needs more memory than the machine has
+        run: packaging/bsd/linux-swap.sh
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-linux-${{ matrix.arch }}
@@ -283,6 +285,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Add swap, the interface needs more memory than the machine has
+        run: packaging/bsd/linux-swap.sh
       - name: Install the cross compiler and libraries
         env:
           DEB_ARCH: ${{ matrix.deb_arch }}
@@ -401,8 +405,7 @@ jobs:
     needs: [meta, sources]
     if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'fedora'))
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    container: registry.fedoraproject.org/fedora:44
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -412,11 +415,12 @@ jobs:
           - arch: aarch64
             runner: ubuntu-22.04-arm
     steps:
-      - name: Install tools
-        run: dnf install -y git rpm-build cargo rust gcc pkgconfig fontconfig-devel libxkbcommon-devel desktop-file-utils libappstream-glib systemd-rpm-macros tar gzip python3
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A job that runs in a container cannot add swap: the machine adds it, then starts the container.
+      - name: Add swap, the interface needs more memory than the machine has
+        run: packaging/bsd/linux-swap.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-sources
@@ -424,14 +428,11 @@ jobs:
       - name: Build
         env:
           VERSION: ${{ needs.meta.outputs.version }}
-          # A container job gets no swap: one crate at a time keeps the interface within the memory.
           CARGO_BUILD_JOBS: "1"
+          IMAGE: registry.fedoraproject.org/fedora:44
         run: |
-          mkdir -p "$HOME/rpmbuild/SOURCES" "$HOME/rpmbuild/SPECS" dist
-          cp -n "sources/openstentor-$VERSION.tar.gz" "sources/openstentor-$VERSION-vendor.tar.gz" "$HOME/rpmbuild/SOURCES/"
-          sed "s/^Version:.*/Version:        $VERSION/" packaging/linux/rpm/openstentor.spec > "$HOME/rpmbuild/SPECS/openstentor.spec"
-          rpmbuild -bb "$HOME/rpmbuild/SPECS/openstentor.spec"
-          cp -n "$HOME"/rpmbuild/RPMS/*/openstentor-*.rpm dist/
+          mkdir -p dist
+          docker run --rm -v "$PWD:/work" -w /work -e VERSION -e CARGO_BUILD_JOBS "$IMAGE" sh packaging/linux/rpm/container-build.sh fedora
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-rpm-${{ matrix.arch }}
