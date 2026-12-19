@@ -10401,6 +10401,11 @@ msgstr "Starter"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "the mix it sends no longer exists. Choose one in its settings."
+msgstr "mixet, der sendes, findes ikke længere. Vælg et i indstillingerne."
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "What is sent"
 msgstr "Hvad der sendes"
 

@@ -10400,6 +10400,11 @@ msgstr ""
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "the mix it sends no longer exists. Choose one in its settings."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "What is sent"
 msgstr ""
 

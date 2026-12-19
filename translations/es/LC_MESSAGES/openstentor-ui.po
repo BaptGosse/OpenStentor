@@ -10401,6 +10401,11 @@ msgstr "Iniciando"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "the mix it sends no longer exists. Choose one in its settings."
+msgstr "la mezcla que envía ya no existe. Elija una en sus ajustes."
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "What is sent"
 msgstr "Qué se envía"
 

@@ -10401,6 +10401,11 @@ msgstr "[Štártíñg ñöñöé ñ]"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "the mix it sends no longer exists. Choose one in its settings."
+msgstr "[thé míx ít šéñdš ñö löñgér éxíštš. Çhööšé öñé íñ ítš šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "What is sent"
 msgstr "[Whát íš šéñt ñöñöé ñöÿ]"
 

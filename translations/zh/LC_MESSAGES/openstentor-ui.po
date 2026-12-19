@@ -10380,6 +10380,11 @@ msgstr "正在启动"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "the mix it sends no longer exists. Choose one in its settings."
+msgstr "它发送的混音已不存在。请在其设置中选择一个。"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "What is sent"
 msgstr "发送的内容"
 

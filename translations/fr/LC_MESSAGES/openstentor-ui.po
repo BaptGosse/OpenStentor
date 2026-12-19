@@ -10401,6 +10401,11 @@ msgstr "Démarrage en cours"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "the mix it sends no longer exists. Choose one in its settings."
+msgstr "le mixage envoyé n’existe plus. Choisissez-en un dans ses réglages."
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "What is sent"
 msgstr "Ce qui est envoyé"
 
