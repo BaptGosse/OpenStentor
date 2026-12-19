@@ -13,7 +13,7 @@ name: Builds
 # update from the previous release when it has the same kind of file, remove. Start them alone with the system
 # "more".
 #
-# A push to the assembly branch only compiles for Windows and macOS, on Linux machines.
+# A push to the assembly branch only compiles for Linux, Windows and macOS.
 #
 # release.yml calls this workflow (workflow_call, same inputs) to build, prove and draft the release of a new version.
 on:
@@ -27,7 +27,7 @@ on:
         required: false
         type: string
       systems:
-        description: "Systems to build ('checks others' only compiles, on Linux machines: the cheapest)"
+        description: "Systems to build ('checks others' only compiles: the cheapest)"
         type: choice
         default: checks others
         options:
@@ -1333,25 +1333,32 @@ jobs:
     name: Compiles for ${{ matrix.target }}
     needs: meta
     if: contains(needs.meta.outputs.systems, 'checks')
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-unknown-linux-gnu, features: "" }
-          - { target: x86_64-pc-windows-msvc, features: openstentor/desktop-executable }
-          - { target: aarch64-apple-darwin, features: "" }
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest, features: "" }
+          # ring needs the C tools of Microsoft, which a Linux machine does not have.
+          - { target: x86_64-pc-windows-msvc, os: windows-2025, features: openstentor/desktop-executable }
+          - { target: aarch64-apple-darwin, os: ubuntu-latest, features: "" }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the toolchain and libraries
-        env:
-          TARGET: ${{ matrix.target }}
+      - name: Install the libraries
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev libxkbcommon-dev pkg-config
+      - name: Install the toolchain
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
           rustup toolchain install stable --profile minimal --target "$TARGET"
           rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -1359,11 +1366,18 @@ jobs:
           shared-key: builds-checks-${{ matrix.target }}
           save-if: false
       - name: Add swap, the interface needs more memory than the machine has
+        if: runner.os == 'Linux'
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
           size=$(( free / 2 > 10 ? 10 : free / 2 ))
           sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
           sudo mkswap /more-swap && sudo swapon /more-swap
+      - name: Add page file, the interface needs more memory than the machine has
+        if: runner.os == 'Windows'
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
       - name: Check
         env:
           TARGET: ${{ matrix.target }}
@@ -1374,10 +1388,15 @@ jobs:
           SDKROOT: /tmp
         run: cargo check -j 1 --workspace --all-targets --locked --keep-going --color never --target "$TARGET" --features "$FEATURES"
       - name: Collect the notices of the third-party code
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         env:
           TARGET: ${{ matrix.target }}
-        run: packaging/third-party-notices.py "$RUNNER_TEMP/notices.txt" "$TARGET"
+        run: |
+          packaging/third-party-notices.py "$RUNNER_TEMP/notices.txt" "$TARGET"
+          if [ "$TARGET" = x86_64-unknown-linux-gnu ]; then
+            cargo fetch --locked
+            packaging/third-party-notices.py "$RUNNER_TEMP/notices-windows.txt" x86_64-pc-windows-msvc
+          fi
 
   pages:
     name: Every page, without a graphics card
