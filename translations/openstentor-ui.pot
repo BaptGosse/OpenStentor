@@ -11431,6 +11431,12 @@ msgid "The desktop did not allow it: {why}"
 msgstr ""
 
 #: app/src/pages/app_settings/streaming_page.rs
+#: app/src/softmix/source.rs
+#, rust-format
+msgid "This mix does not exist any more"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "{kind}: {name}"
 msgstr ""
@@ -17538,11 +17544,6 @@ msgstr ""
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Type a level in dB from {low} to +{high}, or off"
-msgstr ""
-
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "This mix does not exist any more"
 msgstr ""
 
 #: app/src/softmix/starts.rs

@@ -11432,6 +11432,12 @@ msgid "The desktop did not allow it: {why}"
 msgstr "Le bureau ne l’a pas autorisé : {why}"
 
 #: app/src/pages/app_settings/streaming_page.rs
+#: app/src/softmix/source.rs
+#, rust-format
+msgid "This mix does not exist any more"
+msgstr "Ce mixage n’existe plus"
+
+#: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "{kind}: {name}"
 msgstr "{kind} : {name}"
@@ -17543,11 +17549,6 @@ msgstr "Les autres logiciels le voient comme un micro qui porte le nom du mixage
 #, rust-format
 msgid "Type a level in dB from {low} to +{high}, or off"
 msgstr "Saisissez un niveau en dB de {low} à +{high}, ou off"
-
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "This mix does not exist any more"
-msgstr "Ce mixage n’existe plus"
 
 #: app/src/softmix/starts.rs
 #, rust-format

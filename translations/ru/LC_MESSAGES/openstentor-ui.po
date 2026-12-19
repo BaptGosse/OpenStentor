@@ -11457,6 +11457,12 @@ msgid "The desktop did not allow it: {why}"
 msgstr "Рабочий стол не разрешил: {why}"
 
 #: app/src/pages/app_settings/streaming_page.rs
+#: app/src/softmix/source.rs
+#, rust-format
+msgid "This mix does not exist any more"
+msgstr "Этого микса больше нет"
+
+#: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "{kind}: {name}"
 msgstr "{kind}: {name}"
@@ -17615,11 +17621,6 @@ msgstr "Другие программы показывают его как ми�
 #, rust-format
 msgid "Type a level in dB from {low} to +{high}, or off"
 msgstr "Введите уровень в дБ от {low} до +{high} или off"
-
-#: app/src/softmix/source.rs
-#, rust-format
-msgid "This mix does not exist any more"
-msgstr "Этого микса больше нет"
 
 #: app/src/softmix/starts.rs
 #, rust-format

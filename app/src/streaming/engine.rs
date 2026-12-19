@@ -234,11 +234,18 @@ struct Console {
     rate: u32,
 }
 
+/// Whether the mix `id` does not exist for the console shown. The mixes are not known before a console
+/// is there.
+pub fn mix_is_gone(id: u16) -> bool {
+    let registry = crate::softmix::shared();
+    id != 0 && registry.folder().is_some() && registry.get(id).is_none()
+}
+
 fn open_input(input: Input) -> Result<Console, Problem> {
     match input {
         Input::Custom(source) => Ok(Console { source, mix: Mix::new(2, 0, Some(1)), rate: 48_000 }),
         Input::Mix(id) => {
-            if crate::softmix::shared().get(id).is_none() {
+            if mix_is_gone(id) {
                 return Err(Problem::NoMix);
             }
             let source = crate::softmix::source::stereo_input(id).map_err(|_| Problem::NoConsole)?;

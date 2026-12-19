@@ -21,7 +21,7 @@ use crate::pages::recordings::set_rows;
 use crate::platform::now_playing::{self, Player, Watch};
 use crate::streaming::address::{self, Address};
 use crate::streaming::azuracast::{self, Origin, Station, Trouble};
-use crate::streaming::engine::{Input, Phase, Streamer};
+use crate::streaming::engine::{self, Input, Phase, Problem, Streamer};
 use crate::streaming::session::{self, Link};
 use crate::streaming::store::{self, Setup};
 use crate::streaming::{Codec, Destination, Failure, Kind, Method, Secret, output};
@@ -264,7 +264,9 @@ fn input(mix: u16) -> Input {
 }
 
 /// The choices of what is streamed, with the number of the mix of each (0 for the console's own).
-fn source_choices() -> Vec<(u16, String)> {
+/// The main mix, then the mixes of this computer. `wanted`, the one chosen, stays in the list when it is
+/// gone, and says so.
+fn source_choices(wanted: u16) -> Vec<(u16, String)> {
     let mut all = vec![(0, tr!("Main mix of the console"))];
     all.extend(
         crate::softmix::shared()
@@ -272,6 +274,9 @@ fn source_choices() -> Vec<(u16, String)> {
             .into_iter()
             .map(|(id, name)| (id, tr!("{name} (mix on this computer)", name = name))),
     );
+    if !all.iter().any(|(id, _)| *id == wanted) {
+        all.push((wanted, tr!("This mix does not exist any more")));
+    }
     all
 }
 
@@ -317,7 +322,7 @@ pub fn show_meter(ui: &openstentor_ui::AppWindow) {
 
 fn show_sources(ui: &AppWindow) {
     let wanted = with(|e| e.setup.source_mix);
-    let all = source_choices();
+    let all = source_choices(wanted);
     let p = ui.global::<StreamingPage>();
     let names: Vec<SharedString> = all.iter().map(|(_, name)| name.as_str().into()).collect();
     set_rows(p.get_source_names(), names, |m| p.set_source_names(m));
@@ -354,6 +359,10 @@ impl Engine {
             return;
         }
         self.message.clear();
+        if engine::mix_is_gone(self.setup.source_mix) && !paths::is_demo() {
+            self.message = Problem::NoMix.words();
+            return;
+        }
         let streamer = Streamer::start(all, input(self.setup.source_mix));
         streamer.set_title(&self.setup.show_name);
         self.streamer = Some(streamer);
@@ -367,8 +376,10 @@ impl Engine {
     }
 
     fn retire(&mut self) {
-        if self.streamer.as_ref().is_some_and(Streamer::finished) {
-            self.streamer = None;
+        if let Some(streamer) = self.streamer.take_if(|s| s.finished())
+            && let Phase::Ended(Some(problem)) = streamer.phase()
+        {
+            self.message = problem.words();
         }
     }
 }
@@ -1155,8 +1166,8 @@ pub fn wire(ui: &AppWindow) {
     let weak = ui.as_weak();
     p.on_source_selected(move |i| {
         if let Some(ui) = weak.upgrade() {
-            let id =
-                usize::try_from(i).ok().and_then(|i| source_choices().get(i).map(|(id, _)| *id)).unwrap_or(0);
+            let all = source_choices(with(|e| e.setup.source_mix));
+            let id = usize::try_from(i).ok().and_then(|i| all.get(i)).map_or(0, |(id, _)| *id);
             change_setup(&ui, |s| s.source_mix = id);
         }
     });
@@ -1385,6 +1396,30 @@ mod tests {
         setup.song_from = TYPED.into();
         assert_eq!(song_or_show(&setup, " Positif ", &playing), "Positif");
         assert_eq!(song_or_show(&setup, " ", &playing), "Late show");
+    }
+
+    #[test]
+    fn a_stream_that_could_not_start_leaves_its_reason() {
+        let server = Destination { host: "radio.example".into(), ..Destination::default() };
+        let mut engine = Engine {
+            streamer: Some(Streamer::start(vec![(server, Secret::default())], Input::Console)),
+            ..Engine::default()
+        };
+        let limit = Instant::now() + Duration::from_secs(10);
+        while engine.streamer.is_some() && Instant::now() < limit {
+            engine.retire();
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(engine.message, Problem::NothingToStart.words());
+    }
+
+    #[test]
+    fn the_mix_of_the_radio_that_is_gone_is_not_taken_for_the_main_mix() {
+        let all = source_choices(60_000);
+        assert_eq!(all[0].0, 0);
+        let (id, name) = all.last().expect("the one chosen");
+        assert_eq!((*id, name.as_str()), (60_000, "This mix does not exist any more"));
+        assert_eq!(source_choices(0).iter().filter(|(id, _)| *id == 0).count(), 1);
     }
 
     fn setup_of(names: &[&str]) -> Setup {
