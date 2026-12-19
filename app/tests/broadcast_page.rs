@@ -94,6 +94,7 @@ fn desk_window() -> AppWindow {
     );
     openstentor_app::pages::app_settings::wire(&ui, &settings);
     std::mem::forget((dir, settings));
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
     ui.set_page(BROADCAST);
     ui.global::<BroadcastPage>().set_tab(2);
     ui
@@ -157,16 +158,18 @@ fn the_key_of_a_strip_takes_its_channel_out_of_the_mix_and_back() {
     let ui = desk_window();
     let id = fresh_mix(&ui, "Desk channel key");
     let page = ui.global::<BroadcastPage>();
-    let name = page.get_desk_strips().row_data(0).expect("strip").name;
+    let main = page.get_desk_strips().row_data(0).expect("strip");
+    assert!(!main.in_mix, "a new mix is made of the channels, without the main mix");
+    let name = page.get_desk_strips().row_data(1).expect("strip").name;
     let label = format!("{name} in the mix");
     let key = || ElementHandle::find_by_accessible_label(&*ui, &label).next().expect("the key of the strip");
     assert_eq!(key().accessible_checked(), Some(true));
     key().invoke_accessible_default_action();
-    assert!(!openstentor_app::softmix::shared().get(id).expect("live").mix().strips[0].in_mix);
-    assert!(!page.get_desk_strips().row_data(0).expect("strip").in_mix);
+    assert!(!openstentor_app::softmix::shared().get(id).expect("live").mix().strips[1].in_mix);
+    assert!(!page.get_desk_strips().row_data(1).expect("strip").in_mix);
     assert_eq!(key().accessible_checked(), Some(false));
     key().invoke_accessible_default_action();
-    assert!(page.get_desk_strips().row_data(0).expect("strip").in_mix);
+    assert!(page.get_desk_strips().row_data(1).expect("strip").in_mix);
 }
 
 #[test]

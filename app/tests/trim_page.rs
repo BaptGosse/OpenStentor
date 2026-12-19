@@ -22,6 +22,8 @@ type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
 
 const FILE: &str = "/Application/emmc-data/pads/1/applause.wav";
 const PAD: [usize; 2] = [2, 0];
+/// The room kept on each side of the waveform for its markers.
+const MARGIN: f32 = 24.0;
 
 fn node(name: &str, props: Vec<(&str, Value)>) -> Node {
     let mut n = Node::new(name);
@@ -178,7 +180,7 @@ impl Bench {
     fn at(&self, x: f32, y: f32) -> LogicalPosition {
         let wave = self.element("Waveform");
         let (pos, size) = (wave.absolute_position(), wave.size());
-        LogicalPosition::new(pos.x + 12.0 + x * (size.width - 24.0), pos.y + y * size.height)
+        LogicalPosition::new(pos.x + MARGIN + x * (size.width - 2.0 * MARGIN), pos.y + y * size.height)
     }
 
     fn pointer(&self, event: WindowEvent) {

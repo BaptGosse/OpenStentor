@@ -191,6 +191,7 @@ pub fn open_folder(dir: &Path) -> io::Result<()> {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn the_downloads_folder_is_read_from_the_desktop_settings() {
         let home = Path::new("/home/ana");

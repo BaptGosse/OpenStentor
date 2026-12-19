@@ -777,7 +777,7 @@ fn a_caller_hears_itself_only_once_the_person_accepted() {
     assert!(!carry_out(&queue, &mut tree).is_empty());
     assert!(mixes::source_on(&tree, 8, 8));
     page::apply(&ui, &tree);
-    assert!(!g.get_asking() && toast(&ui).contains("its own choice of sources"), "{}", toast(&ui));
+    assert!(!g.get_asking() && toast(&ui).contains("its own mix"), "{}", toast(&ui));
     g.invoke_undo();
     assert!(!g.get_asking(), "the undo takes the echo away");
     carry_out(&queue, &mut tree);

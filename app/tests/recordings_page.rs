@@ -424,9 +424,10 @@ fn copying_needs_a_tick_and_deleting_is_warned_about() {
     refresh(&ui, &backend);
     let page = ui.global::<RecordingsPage>();
     assert!(!enabled(&ui, "Copy the selected recordings to this computer"));
-    assert!(shows_text(&ui, "Deleting cannot be undone."));
+    assert!(!shows_text(&ui, "Deleting cannot be undone."), "nothing is ticked");
     assert!(!shows_text(&ui, "Delete recordings, unavailable"), "no dead key is offered");
     page.invoke_toggle_selected(0);
+    assert!(shows_text(&ui, "Deleting cannot be undone."));
     page.invoke_toggle_selected(2);
     assert_eq!(page.get_selected_count(), 2);
     assert!(enabled(&ui, "Copy the selected recordings to this computer"));

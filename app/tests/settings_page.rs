@@ -306,6 +306,7 @@ fn wired_page(queued: Option<Rc<RefCell<Vec<EditFn>>>>) -> AppWindow {
         None => Rc::new(|_| {}),
     };
     settings::wire(&ui, editor);
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
     ui.set_page(6);
     ui
 }

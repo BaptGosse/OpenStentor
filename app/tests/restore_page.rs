@@ -283,7 +283,11 @@ fn a_restore_regretted_later_is_undone_from_the_library() {
     assert!(panel.get_can_undo() && !panel.get_undo_partial());
     assert!(panel.get_undo_text().starts_with("Solo was restored on "), "{}", panel.get_undo_text());
 
-    assert!(!f.ui.global::<Ui>().get_toast_open(), "the page prints the result: no message repeats it");
+    assert_ne!(
+        f.ui.global::<Ui>().get_toast_text(),
+        panel.get_outcome(),
+        "the page prints the result: no message repeats it"
+    );
     click(&f.ui, "Undo the last restore");
     assert!(panel.get_ask_undo());
     click(&f.ui, "Confirm the undo");
@@ -299,7 +303,6 @@ fn a_restore_that_ends_while_another_page_is_open_is_undone_from_its_message() {
     click(&f.ui, "Restore…");
     click(&f.ui, "Restore 1 change");
     close(&f.ui);
-    assert!(!f.ui.global::<Ui>().get_toast_open());
 
     f.ui.set_page(0);
     let outcome = RestoreOutcome {
@@ -310,7 +313,9 @@ fn a_restore_that_ends_while_another_page_is_open_is_undone_from_its_message() {
         ..RestoreOutcome::default()
     };
     f.apply(Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(Box::new(outcome)))));
-    assert!(f.ui.global::<Ui>().get_toast_open(), "another page does not print the result");
+    let state = f.ui.global::<Ui>();
+    assert!(state.get_toast_open(), "another page does not print the result");
+    assert_eq!(state.get_toast_text(), f.panel().get_outcome());
     f.ui.global::<Ui>().invoke_toast_activated();
     assert_eq!(f.ui.get_page(), 1, "the message leads to the question");
     assert!(f.panel().get_ask_undo());
