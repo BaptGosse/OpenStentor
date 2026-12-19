@@ -496,7 +496,7 @@ fn listen_mode_is_told_where_the_headphones_and_the_speakers_may_play_it() {
     assert_eq!(g.get_check_listen_kind(), 1);
     assert_eq!(
         g.invoke_listen_sentence(1, 6).as_str(),
-        "Listen is on for 6 channels: these headphones may play them instead of this mix."
+        "Listen is on for 6 channels: the headphones play only these channels, not the mix set here."
     );
     assert_eq!(
         g.invoke_listen_sentence(2, 1).as_str(),

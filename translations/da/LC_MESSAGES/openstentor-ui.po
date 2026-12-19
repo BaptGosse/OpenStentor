@@ -3981,10 +3981,10 @@ msgstr[0] "Lyt er slået til for {n} kanal: højttalerne spiller den måske i st
 msgstr[1] "Lyt er slået til for {n} kanaler: højttalerne spiller dem måske i stedet for dette mix."
 
 #: crates/ui/ui/pages/mixes/state.slint
-msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
-msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
-msgstr[0] "Lyt er slået til for {n} kanal: disse hovedtelefoner spiller den måske i stedet for dette mix."
-msgstr[1] "Lyt er slået til for {n} kanaler: disse hovedtelefoner spiller dem måske i stedet for dette mix."
+msgid "Listen is on for {n} channel: the headphones play only this channel, not the mix set here."
+msgid_plural "Listen is on for {n} channels: the headphones play only these channels, not the mix set here."
+msgstr[0] "Lyt er slået til for {n} kanal: hovedtelefonerne afspiller kun denne kanal, ikke mixet, der er indstillet her."
+msgstr[1] "Lyt er slået til for {n} kanaler: hovedtelefonerne afspiller kun disse kanaler, ikke mixet, der er indstillet her."
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "What should {} hear?"
@@ -21557,6 +21557,11 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
+#~ msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
+#~ msgstr[0] "Lyt er slået til for {n} kanal: disse hovedtelefoner spiller den måske i stedet for dette mix."
+#~ msgstr[1] "Lyt er slået til for {n} kanaler: disse hovedtelefoner spiller dem måske i stedet for dette mix."
 
 #, rust-format
 #~ msgid "Heard by the person on headphones {number}."

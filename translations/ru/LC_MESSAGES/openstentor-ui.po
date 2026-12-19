@@ -3986,11 +3986,11 @@ msgstr[1] "Прослушка включена на {n} каналах: коло
 msgstr[2] "Прослушка включена на {n} каналах: колонки могут играть их вместо этого микса."
 
 #: crates/ui/ui/pages/mixes/state.slint
-msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
-msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
-msgstr[0] "Прослушка включена на {n} канале: эти наушники могут играть его вместо этого микса."
-msgstr[1] "Прослушка включена на {n} каналах: эти наушники могут играть их вместо этого микса."
-msgstr[2] "Прослушка включена на {n} каналах: эти наушники могут играть их вместо этого микса."
+msgid "Listen is on for {n} channel: the headphones play only this channel, not the mix set here."
+msgid_plural "Listen is on for {n} channels: the headphones play only these channels, not the mix set here."
+msgstr[0] "Прослушка включена на {n} канале: наушники играют только этот канал, а не микс, настроенный здесь."
+msgstr[1] "Прослушка включена на {n} каналах: наушники играют только эти каналы, а не микс, настроенный здесь."
+msgstr[2] "Прослушка включена на {n} каналах: наушники играют только эти каналы, а не микс, настроенный здесь."
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "What should {} hear?"
@@ -21630,6 +21630,12 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
+#~ msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
+#~ msgstr[0] "Прослушка включена на {n} канале: эти наушники могут играть его вместо этого микса."
+#~ msgstr[1] "Прослушка включена на {n} каналах: эти наушники могут играть их вместо этого микса."
+#~ msgstr[2] "Прослушка включена на {n} каналах: эти наушники могут играть их вместо этого микса."
 
 #, rust-format
 #~ msgid "Heard by the person on headphones {number}."

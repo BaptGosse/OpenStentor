@@ -3981,10 +3981,10 @@ msgstr[0] "L’ascolto è attivo per {n} canale: le casse potrebbero riprodurlo 
 msgstr[1] "L’ascolto è attivo per {n} canali: le casse potrebbero riprodurli al posto di questo mix."
 
 #: crates/ui/ui/pages/mixes/state.slint
-msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
-msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
-msgstr[0] "L’ascolto è attivo per {n} canale: queste cuffie potrebbero riprodurlo al posto di questo mix."
-msgstr[1] "L’ascolto è attivo per {n} canali: queste cuffie potrebbero riprodurli al posto di questo mix."
+msgid "Listen is on for {n} channel: the headphones play only this channel, not the mix set here."
+msgid_plural "Listen is on for {n} channels: the headphones play only these channels, not the mix set here."
+msgstr[0] "Ascolto attivo su {n} canale: le cuffie riproducono solo questo canale, non il mix regolato qui."
+msgstr[1] "Ascolto attivo su {n} canali: le cuffie riproducono solo questi canali, non il mix regolato qui."
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "What should {} hear?"
@@ -21557,6 +21557,11 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
+#~ msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
+#~ msgstr[0] "L’ascolto è attivo per {n} canale: queste cuffie potrebbero riprodurlo al posto di questo mix."
+#~ msgstr[1] "L’ascolto è attivo per {n} canali: queste cuffie potrebbero riprodurli al posto di questo mix."
 
 #, rust-format
 #~ msgid "Heard by the person on headphones {number}."

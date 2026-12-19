@@ -3981,10 +3981,10 @@ msgstr[0] "Luisteren staat aan voor {n} kanaal: de speakers spelen het mogelijk 
 msgstr[1] "Luisteren staat aan voor {n} kanalen: de speakers spelen ze mogelijk af in plaats van deze mix."
 
 #: crates/ui/ui/pages/mixes/state.slint
-msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
-msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
-msgstr[0] "Luisteren staat aan voor {n} kanaal: deze koptelefoons spelen het mogelijk af in plaats van deze mix."
-msgstr[1] "Luisteren staat aan voor {n} kanalen: deze koptelefoons spelen ze mogelijk af in plaats van deze mix."
+msgid "Listen is on for {n} channel: the headphones play only this channel, not the mix set here."
+msgid_plural "Listen is on for {n} channels: the headphones play only these channels, not the mix set here."
+msgstr[0] "Luisteren staat aan voor {n} kanaal: de hoofdtelefoons spelen alleen dit kanaal, niet de mix die hier is ingesteld."
+msgstr[1] "Luisteren staat aan voor {n} kanalen: de hoofdtelefoons spelen alleen deze kanalen, niet de mix die hier is ingesteld."
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "What should {} hear?"
@@ -21557,6 +21557,11 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
+#~ msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
+#~ msgstr[0] "Luisteren staat aan voor {n} kanaal: deze koptelefoons spelen het mogelijk af in plaats van deze mix."
+#~ msgstr[1] "Luisteren staat aan voor {n} kanalen: deze koptelefoons spelen ze mogelijk af in plaats van deze mix."
 
 #, rust-format
 #~ msgid "Heard by the person on headphones {number}."

@@ -3981,10 +3981,10 @@ msgstr[0] "[Líštéñ íš öñ för {n} çháññél: thé špéákérš máý
 msgstr[1] "[Líštéñ íš öñ för {n} çháññélš: thé špéákérš máý pláý thém íñštéád öf thíš míx. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
 
 #: crates/ui/ui/pages/mixes/state.slint
-msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
-msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
-msgstr[0] "[Líštéñ íš öñ för {n} çháññél: théšé héádphöñéš máý pláý ít íñštéád öf thíš míx. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
-msgstr[1] "[Líštéñ íš öñ för {n} çháññélš: théšé héádphöñéš máý pláý thém íñštéád öf thíš míx. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+msgid "Listen is on for {n} channel: the headphones play only this channel, not the mix set here."
+msgid_plural "Listen is on for {n} channels: the headphones play only these channels, not the mix set here."
+msgstr[0] "[Líštéñ íš öñ för {n} çháññél: thé héádphöñéš pláý öñlý thíš çháññél, ñöt thé míx šét héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+msgstr[1] "[Líštéñ íš öñ för {n} çháññélš: thé héádphöñéš pláý öñlý théšé çháññélš, ñöt thé míx šét héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "What should {} hear?"

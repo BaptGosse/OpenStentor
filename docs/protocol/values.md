@@ -205,13 +205,17 @@ The trigger format is described in section 9.
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
 | `channelCueEnable` | bool | the channel is in listen mode, its Listen key is lit; the key writes `soloPressed` on the matching `SOLOMUTEBUTTON` | confirmed | dump; our own console, December 2026 |
-| effect on an output | | while at least one channel is in listen mode, headphones and speakers may play the listened channels instead of their mix | likely | one observation, below |
+| effect on an output | | while at least one channel is in listen mode, Headphones 1 plays only the listened channels, at the level of their faders, and not its mix | confirmed | two observations, below |
+| effect on the other outputs | | the other headphones and the speakers may do the same | likely | not tried |
 
 Observed on a Pro II by its owner, December 2026: Headphones 1 set to its own mix (`outputMixMinus` = 2), the cell
 unlinked with an own level written and received (read back correctly), and nothing was heard while six channels had
 `channelCueEnable` true. Likely: these headphones played the listened channels instead of the mix. `outputPrefader` is
-the setting that tells where the listened signal is taken, after or before its fader. Not settled: which outputs are
-concerned (the four headphones, the speakers, others), and whether the mix returns the moment listen is off. The
+the setting that tells where the listened signal is taken, after or before its fader. Again on 19 December 2026 (firmware 1.7.7): Headphones 1 on
+its own mix with an own level for Music, which had no effect and followed the fader while Music was in listen mode with
+five other channels; with the listen key of Music off and the five others on, Music was no longer heard at all.
+Not settled: which other outputs are
+concerned (headphones 2 to 4, the speakers, others), and whether the mix returns the moment listen is off. The
 check is in [hardware-checks.md](hardware-checks.md), "Listen mode and the mixes". OpenStentor says it in one line on
 Headphones and Speakers, and offers "Turn listening off" with an undo; it never changes the listen mode by itself.
 

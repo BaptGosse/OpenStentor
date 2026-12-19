@@ -139,7 +139,10 @@ export component MixesView inherits Rectangle {
             }
         }
         if MixesPage.has-data && root.shown == 0 && MixesPage.listen-count > 0 && MixesPage.listen-kind > 0: ListenNotice {
-            kind: MixesPage.listen-kind;
+            whose: MixesPage.listen-kind;
+        }
+        if MixesPage.has-data && (root.shown == 1 || root.shown == 4) && MixesPage.listen-count > 0: ListenNotice {
+            whose: 1;
         }
         if MixesPage.has-data && root.shown == 0: OutputsBody {
             vertical-stretch: 1;
