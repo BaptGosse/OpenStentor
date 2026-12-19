@@ -1,54 +1,114 @@
-import { Theme, Ui, Icons, Button, ButtonKind, Legend, Note, Section, Tabs, TextField, ToastKind } from "../../components.slint";
+import { Theme, Ui, Icons, Button, ButtonKind, Legend, Note, Section, TextField, ToastKind, ToggleButton, Touchable } from "../../components.slint";
 import { ComputerPage, GuestItem } from "../computer/data.slint";
 import { AppIcon } from "../computer/parts.slint";
 
-component GuestRow inherits HorizontalLayout {
+component GuestRow inherits VerticalLayout {
     in property <GuestItem> item;
-    spacing: Theme.s3;
-    min-height: 44px;
-    AppIcon {
-        icon: root.item.icon;
-        has-icon: root.item.has-icon;
-        letter: root.item.letter;
-        size: 28px;
-        y: (parent.height - self.height) / 2;
-    }
-
-    VerticalLayout {
-        alignment: center;
-        spacing: 2px;
-        horizontal-stretch: 1;
-        Text {
-            text: root.item.name;
-            color: Theme.legend;
-            font-size: Theme.text-body;
-            font-weight: Theme.bold;
-            overflow: elide;
+    /// Shows the application even when it plays nothing.
+    in property <bool> quiet-shown;
+    if root.item.active || root.item.routed || root.quiet-shown: HorizontalLayout {
+        spacing: Theme.s3;
+        min-height: 52px;
+        AppIcon {
+            icon: root.item.icon;
+            has-icon: root.item.has-icon;
+            letter: root.item.letter;
+            size: 28px;
+            y: (parent.height - self.height) / 2;
         }
 
-        Text {
-            text: root.item.routed ? @tr("Plays on Chat and listens to USB 1 chat") : root.item.active ? @tr("Plays sound now") : @tr("Not playing now");
-            color: root.item.routed ? Theme.green : Theme.legend-soft;
-            font-size: Theme.text-small;
-            overflow: elide;
-        }
-    }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.name;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+                overflow: elide;
+            }
 
-    VerticalLayout {
-        alignment: center;
-        Button {
-            text: root.item.routed ? @tr("Stop") : @tr("Use for the call");
-            kind: root.item.routed ? ButtonKind.normal : ButtonKind.main;
-            small: true;
-            enabled: root.item.routed || ComputerPage.routing;
-            tip: ComputerPage.routing || root.item.routed ? "" : @tr("Needs the console in dynamic multitrack mode, see the Checks tab");
-            label: root.item.routed ? @tr("Stop the call with {}", root.item.name) : @tr("Use {} for the call", root.item.name);
-            clicked => {
-                if root.item.routed {
-                    ComputerPage.guest-unroute(root.item.key);
-                } else {
-                    ComputerPage.guest-route(root.item.key);
+            Text {
+                text: root.item.routed ? @tr("Plays on Chat and listens to USB 1 chat") : root.item.active ? @tr("Plays sound now") : @tr("Not playing now");
+                color: root.item.routed ? Theme.green : Theme.legend-soft;
+                font-size: Theme.text-small;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.item.routed ? @tr("Stop") : @tr("Use for the call");
+                kind: root.item.routed ? ButtonKind.normal : ButtonKind.main;
+                small: true;
+                enabled: root.item.routed || ComputerPage.routing;
+                tip: ComputerPage.routing || root.item.routed ? "" : @tr("Needs the console in dynamic multitrack mode, see the Checks tab");
+                label: root.item.routed ? @tr("Stop the call with {}", root.item.name) : @tr("Use {} for the call", root.item.name);
+                clicked => {
+                    if root.item.routed {
+                        ComputerPage.guest-unroute(root.item.key);
+                    } else {
+                        ComputerPage.guest-route(root.item.key);
+                    }
                 }
+            }
+        }
+    }
+}
+
+/// One of the ways a guest can join, with what it asks of them.
+component WayChoice inherits Touchable {
+    in property <string> name;
+    in property <string> means;
+    in property <bool> chosen;
+    label: root.name;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-description: root.means;
+    horizontal-stretch: 1;
+    background: root.chosen ? Theme.plate : root.pressed ? Theme.plate-pressed : transparent;
+    HorizontalLayout {
+        padding: Theme.s3;
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: start;
+            padding-top: 2px;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: 2px;
+                border-color: root.chosen || root.hovered ? Theme.legend : Theme.edge;
+                if root.chosen: Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.legend;
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                accessible-role: none;
+                text: root.name;
+                color: Theme.legend;
+                font-size: Theme.text-strong;
+                font-weight: Theme.heavy;
+                wrap: word-wrap;
+            }
+
+            Text {
+                accessible-role: none;
+                text: root.means;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
             }
         }
     }
@@ -58,12 +118,30 @@ component GuestRow inherits HorizontalLayout {
 export component GuestsTab inherits VerticalLayout {
     property <bool> own: ComputerPage.guest-mode == 1;
     property <int> browsers: ComputerPage.guests.length;
+    property <int> all: root.browsers + (root.own ? ComputerPage.guest-others.length : 0);
+    property <int> quiet: ComputerPage.guests-quiet + (root.own ? ComputerPage.guest-others-quiet : 0);
+    property <bool> quiet-open;
+    /// Without any application that plays, those that do not are all there is to choose from.
+    property <bool> quiet-shown: root.quiet-open || root.quiet == root.all;
     spacing: Theme.s6;
-    Tabs {
-        options: [@tr("VDO.Ninja link"), @tr("My own call app")];
-        current: ComputerPage.guest-mode;
-        selected(i) => {
-            ComputerPage.guest-mode = i;
+    VerticalLayout {
+        spacing: Theme.s1;
+        WayChoice {
+            name: @tr("Send them a link");
+            means: @tr("They open it in a browser and talk: no account, nothing to install. Made with VDO.Ninja.");
+            chosen: !root.own;
+            clicked => {
+                ComputerPage.guest-mode = 0;
+            }
+        }
+
+        WayChoice {
+            name: @tr("Call them with your own application");
+            means: @tr("Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application.");
+            chosen: root.own;
+            clicked => {
+                ComputerPage.guest-mode = 1;
+            }
         }
     }
 
@@ -71,14 +149,6 @@ export component GuestsTab inherits VerticalLayout {
         title: @tr("Invite a guest");
         ruled: false;
         content-spacing: Theme.s3;
-        Note {
-            text: @tr("VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used.");
-        }
-
-        Note {
-            text: @tr("The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one.");
-        }
-
         if ComputerPage.guest-link == "": HorizontalLayout {
             alignment: start;
             Button {
@@ -120,41 +190,55 @@ export component GuestsTab inherits VerticalLayout {
         if ComputerPage.guest-link != "": Note {
             text: @tr("Your own link is open in your browser. Allow its microphone, then send that browser to the console below.");
         }
-    }
 
-    if root.own: Section {
-        title: @tr("Your own call application");
-        ruled: false;
-        content-spacing: Theme.s3;
         Note {
-            text: @tr("Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application.");
+            text: @tr("VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used.");
+        }
+
+        Note {
+            text: @tr("The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one.");
         }
     }
 
     Section {
         title: @tr("Send the call to the console");
         content-spacing: Theme.s2;
-        Note {
-            text: @tr("The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved.");
-        }
-
         if !root.own && root.browsers == 0: Legend {
             text: @tr("No browser has sound yet. Open your link and allow its microphone: the browser appears here.");
         }
         if !root.own && root.browsers > 1: Note {
             text: @tr("Several browsers have sound. Choose the one that has your link.");
         }
-        for item in ComputerPage.guests: GuestRow {
-            item: item;
-        }
-        if root.own: VerticalLayout {
-            spacing: Theme.s2;
-            for item in ComputerPage.guest-others: GuestRow {
+        VerticalLayout {
+            for item in ComputerPage.guests: GuestRow {
                 item: item;
+                quiet-shown: root.quiet-shown;
+            }
+            if root.own: VerticalLayout {
+                for item in ComputerPage.guest-others: GuestRow {
+                    item: item;
+                    quiet-shown: root.quiet-shown;
+                }
+            }
+        }
+
+        if root.quiet > 0 && root.quiet < root.all: HorizontalLayout {
+            alignment: start;
+            ToggleButton {
+                text: @tr("Not playing now ({})", root.quiet);
+                icon: root.quiet-open ? Icons.up : Icons.down;
+                checked: root.quiet-open;
+                clicked => {
+                    root.quiet-open = !root.quiet-open;
+                }
             }
         }
         if root.own && ComputerPage.guests.length + ComputerPage.guest-others.length == 0: Legend {
             text: @tr("No application has sound yet. Start your call: it appears here.");
+        }
+
+        Note {
+            text: @tr("The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved.");
         }
     }
 }

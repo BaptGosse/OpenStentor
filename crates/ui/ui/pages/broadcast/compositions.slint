@@ -1,4 +1,4 @@
-import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Legend, Note, Section, Field, ListRow, Select, NumberField, TextField, Switch, Palette, SoundColours, Lamp, Heading } from "../../components.slint";
+import { Theme, Ui, Icons, Button, ButtonKind, ToggleButton, IconButton, Legend, Note, Section, Field, ListRow, Select, NumberField, TextField, Switch, Palette, SoundColours, Lamp, Heading } from "../../components.slint";
 
 /// A composition of the list.
 export struct CompositionRow {
@@ -61,6 +61,8 @@ export global CompositionsPage {
     in property <[string]> video-choices;
     in property <string> shortcut;
     in property <bool> confirm-delete;
+    /// The editor of the composition chosen is open.
+    in-out property <bool> editing;
     callback selected(int);
     callback make();
     callback duplicate();
@@ -72,6 +74,8 @@ export global CompositionsPage {
     callback colour-picked(int);
     callback keep-going-toggled(bool);
     callback run();
+    /// Runs the composition at this place of `rows`, whichever is open.
+    callback run-at(int);
     callback stop();
     callback answer(bool);
     callback step-selected(int);
@@ -130,6 +134,59 @@ component StepLine inherits HorizontalLayout {
         clicked => {
             CompositionsPage.step-removed(root.index);
         }
+    }
+}
+
+/// A composition of the list: the key that runs it, its name, and the key that opens its editor.
+component CompositionLine inherits HorizontalLayout {
+    in property <int> index;
+    in property <CompositionRow> item;
+    property <bool> open: CompositionsPage.editing && root.index == CompositionsPage.current;
+    spacing: Theme.s2;
+    IconButton {
+        icon: root.item.running ? Icons.stop : Icons.play;
+        kind: ButtonKind.normal;
+        on: root.item.running;
+        lamp: Theme.green;
+        label: root.item.running ? @tr("Stop {}", root.item.name) : @tr("Run {}", root.item.name);
+        enabled: root.item.running || !CompositionsPage.running;
+        clicked => {
+            if root.item.running {
+                CompositionsPage.stop();
+            } else {
+                CompositionsPage.run-at(root.index);
+            }
+        }
+    }
+
+    ListRow {
+        text: root.item.name;
+        detail: root.item.summary;
+        selected: root.open;
+        has-mark: true;
+        mark: SoundColours.pads[root.item.colour];
+        clicked => {
+            root.edit();
+        }
+    }
+
+    ToggleButton {
+        text: @tr("Edit");
+        icon: root.open ? Icons.up : Icons.down;
+        checked: root.open;
+        label: @tr("Edit {}", root.item.name);
+        clicked => {
+            if root.open {
+                CompositionsPage.editing = false;
+            } else {
+                root.edit();
+            }
+        }
+    }
+
+    function edit() {
+        CompositionsPage.selected(root.index);
+        CompositionsPage.editing = true;
     }
 }
 
@@ -205,10 +262,7 @@ component ParamLine inherits VerticalLayout {
 /// Named sequences of actions that one press runs.
 export component CompositionsTab inherits VerticalLayout {
     spacing: Theme.s6;
-    Note {
-        text: @tr("A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API.");
-    }
-
+    property <bool> editing: CompositionsPage.editing && CompositionsPage.current >= 0;
     if CompositionsPage.asking != "": Section {
         title: @tr("Waiting for you");
         ruled: false;
@@ -248,37 +302,31 @@ export component CompositionsTab inherits VerticalLayout {
         wrap: word-wrap;
     }
 
-    Section {
-        title: @tr("Compositions");
-        ruled: false;
-        content-spacing: Theme.s2;
+    VerticalLayout {
+        spacing: Theme.s2;
         if CompositionsPage.rows.length == 0: Legend {
             text: @tr("No composition yet.");
         }
-        for row[i] in CompositionsPage.rows: ListRow {
-            text: row.name;
-            detail: row.summary;
-            selected: i == CompositionsPage.current;
-            has-mark: true;
-            mark: SoundColours.pads[row.colour];
-            clicked => {
-                CompositionsPage.selected(i);
-            }
+        for row[i] in CompositionsPage.rows: CompositionLine {
+            index: i;
+            item: row;
         }
         HorizontalLayout {
             alignment: start;
+            padding-top: Theme.s1;
             Button {
                 text: @tr("New composition");
                 icon: Icons.plus;
-                kind: ButtonKind.main;
+                kind: CompositionsPage.rows.length == 0 ? ButtonKind.main : ButtonKind.normal;
                 clicked => {
                     CompositionsPage.make();
+                    CompositionsPage.editing = true;
                 }
             }
         }
     }
 
-    if CompositionsPage.current >= 0: Section {
+    if root.editing: Section {
         title: @tr("This composition");
         content-spacing: Theme.s3;
         name-field := TextField {
@@ -380,6 +428,7 @@ export component CompositionsTab inherits VerticalLayout {
                 kind: ButtonKind.danger;
                 clicked => {
                     CompositionsPage.delete-confirmed();
+                    CompositionsPage.editing = false;
                 }
             }
 
@@ -399,7 +448,7 @@ export component CompositionsTab inherits VerticalLayout {
         }
     }
 
-    if CompositionsPage.current >= 0: Section {
+    if root.editing: Section {
         title: @tr("Steps");
         content-spacing: Theme.s2;
         if CompositionsPage.steps.length == 0: Legend {
@@ -424,7 +473,7 @@ export component CompositionsTab inherits VerticalLayout {
         }
     }
 
-    if CompositionsPage.current >= 0 && CompositionsPage.step >= 0: Section {
+    if root.editing && CompositionsPage.step >= 0: Section {
         title: @tr("This step");
         content-spacing: Theme.s3;
         if CompositionsPage.editable: Field {
@@ -486,9 +535,13 @@ export component CompositionsTab inherits VerticalLayout {
         }
     }
 
-    if CompositionsPage.current >= 0: Section {
+    if root.editing: Section {
         title: @tr("Where it runs");
         content-spacing: Theme.s2;
+        Note {
+            text: @tr("A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API.");
+        }
+
         Note {
             text: @tr("Pads of the console run it from Pads, Computer, Run a composition.");
         }

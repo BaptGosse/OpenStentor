@@ -105,8 +105,8 @@ msgid "Microphone gain"
 msgstr "Microfoongain"
 
 #: crates/ui/ui/components/feedback.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
 #: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/gain.slint
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -270,12 +270,30 @@ msgid "Remove the step"
 msgstr "Stap verwijderen"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
-msgid "Pick one"
-msgstr "Kies uit de lijst"
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Stop {}"
+msgstr "{} stoppen"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
-msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
-msgstr "Een compositie is een lijst met stappen die één druk uitvoert: de OBS-scène wisselen, een kanaal weer aanzetten, een mix instellen, de opname starten. Wijs hem toe aan een pad bij Pads, aan een videopad hieronder, aan een sneltoets in de instellingen, of start hem vanaf de telefoon, Companion of de API."
+msgid "Run {}"
+msgstr "{} uitvoeren"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr "Bewerken"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Edit {}"
+msgstr "{} bewerken"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pick one"
+msgstr "Kies uit de lijst"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "Waiting for you"
@@ -292,13 +310,6 @@ msgstr "Doorgaan"
 #, rust-format
 msgid "Stop here"
 msgstr "Hier stoppen"
-
-#: crates/ui/ui/pages/broadcast/compositions.slint
-#: crates/ui/ui/pages/broadcast.slint
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Compositions"
-msgstr "Composities"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "No composition yet."
@@ -403,6 +414,10 @@ msgstr "Deze stap is in een bestand geschreven. Hij blijft zoals hij is; vervang
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "Where it runs"
 msgstr "Waar hij start"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
+msgstr "Een compositie is een lijst met stappen die één druk uitvoert: de OBS-scène wisselen, een kanaal weer aanzetten, een mix instellen, de opname starten. Wijs hem toe aan een pad bij Pads, aan een videopad hieronder, aan een sneltoets in de instellingen, of start hem vanaf de telefoon, Companion of de API."
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "Pads of the console run it from Pads, Computer, Run a composition."
@@ -690,24 +705,24 @@ msgid "Use {} for the call"
 msgstr "{} gebruiken voor het gesprek"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "VDO.Ninja link"
-msgstr "VDO.Ninja-link"
+msgid "Send them a link"
+msgstr "Een link sturen"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "My own call app"
-msgstr "Mijn eigen gespreksapp"
+msgid "They open it in a browser and talk: no account, nothing to install. Made with VDO.Ninja."
+msgstr "De gast opent hem in een browser en praat: geen account, niets te installeren. Gemaakt met VDO.Ninja."
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Call them with your own application"
+msgstr "Bellen met je eigen app"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "Discord, Zoom, Jitsi of een telefoon via Bluetooth: kies hieronder de toepassing. OpenStentor doet alleen de routering; het gesprek zelf blijft in die toepassing."
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Invite a guest"
 msgstr "Gast uitnodigen"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
-msgstr "VDO.Ninja is een gratis, open source dienst die twee browsers met elkaar verbindt. Uw gast heeft alleen de link nodig: geen account, niets te installeren. De stemmen gaan van browser naar browser; de servers van VDO.Ninja helpen alleen om elkaar te vinden. RØDE CallMe wordt niet gebruikt."
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
-msgstr "De naam van de ruimte is het enige geheim: wie de link heeft, kan meedoen. Geef hem alleen aan uw gast en kies Nieuwe ruimte voor een andere."
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Link for your guest"
@@ -732,20 +747,16 @@ msgid "Your own link is open in your browser. Allow its microphone, then send th
 msgstr "Uw eigen link is geopend in uw browser. Sta de microfoon toe en stuur die browser daarna hieronder naar de console."
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "Your own call application"
-msgstr "Uw eigen gespreksapp"
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "VDO.Ninja is een gratis, open source dienst die twee browsers met elkaar verbindt. Uw gast heeft alleen de link nodig: geen account, niets te installeren. De stemmen gaan van browser naar browser; de servers van VDO.Ninja helpen alleen om elkaar te vinden. RØDE CallMe wordt niet gebruikt."
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
-msgstr "Discord, Zoom, Jitsi of een telefoon via Bluetooth: kies hieronder de toepassing. OpenStentor doet alleen de routering; het gesprek zelf blijft in die toepassing."
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "De naam van de ruimte is het enige geheim: wie de link heeft, kan meedoen. Geef hem alleen aan uw gast en kies Nieuwe ruimte voor een andere."
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Send the call to the console"
 msgstr "Het gesprek naar de console sturen"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
-msgstr "De toepassing speelt op het kanaal Chat, zodat de gast op de console te horen is, en luistert naar USB 1 chat, alles behalve de gast. De gast hoort iedereen behalve zichzelf. Andere toepassingen worden nooit verplaatst."
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
@@ -756,8 +767,16 @@ msgid "Several browsers have sound. Choose the one that has your link."
 msgstr "Meerdere browsers geven geluid. Kies degene met uw link."
 
 #: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Not playing now ({})"
+msgstr "Nu zonder geluid ({})"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
 msgid "No application has sound yet. Start your call: it appears here."
 msgstr "Nog geen toepassing geeft geluid. Start uw gesprek: ze verschijnt hier."
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "De toepassing speelt op het kanaal Chat, zodat de gast op de console te horen is, en luistert naar USB 1 chat, alles behalve de gast. De gast hoort iedereen behalve zichzelf. Andere toepassingen worden nooit verplaatst."
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
 msgid "A password is set"
@@ -770,6 +789,7 @@ msgid "No password"
 msgstr "Geen wachtwoord"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/parts.slint
 msgid "Address copied"
 msgstr "Adres gekopieerd"
 
@@ -799,12 +819,6 @@ msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
 msgstr "De WebSocket-server van OBS. In OBS: Hulpmiddelen, WebSocket-serverinstellingen."
 
 #: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-msgid "Apply"
-msgstr "Toepassen"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "OBS password"
@@ -820,9 +834,19 @@ msgid "A password is saved"
 msgstr "Een wachtwoord is opgeslagen"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/gain.slint
+msgid "Apply"
+msgstr "Toepassen"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Forget it"
 msgstr "Vergeten"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Scenes on the pads"
+msgstr "Scènes op de pads"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
@@ -835,8 +859,17 @@ msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in s
 msgstr "De pads van deze bank wisselen de scènes van OBS. De pad in de lucht licht op, in studiomodus is de pad in voorbeeld groen."
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Takes the preview on air"
+msgstr "Zet het voorbeeld in de lucht"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/api/remote.rs
+msgid "Test"
+msgstr "Testen"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/broadcast.slint
 #, rust-format
 msgid "On air"
 msgstr "In de lucht"
@@ -849,15 +882,6 @@ msgstr "Voorbeeld"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Off air"
 msgstr "Niet in de lucht"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-msgid "Takes the preview on air"
-msgstr "Zet het voorbeeld in de lucht"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Test"
-msgstr "Testen"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
@@ -889,6 +913,16 @@ msgstr "Fade"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Duration of the fade"
 msgstr "Duur van de overgang"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr "Pads laten oplichten volgens de scène in de lucht"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr "De pad in de lucht wordt rood en die in het voorbeeld groen. De kleuren komen terug als u dit uitzet of afsluit."
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -938,26 +972,110 @@ msgid "Name of the source in OBS"
 msgstr "Naam van de bron in OBS"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Light the pads as the scene on air"
-msgstr "Pads laten oplichten volgens de scène in de lucht"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
-msgstr "De pad in de lucht wordt rood en die in het voorbeeld groen. De kleuren komen terug als u dit uitzet of afsluit."
+msgid "Volumes of OBS on the virtual faders"
+msgstr "Volumes van OBS op de virtuele faders"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
 msgstr "Het volume van deze virtuele fader bepaalt het volume van de bron in OBS. Een fader van de console wordt nooit verplaatst."
+
+#: crates/ui/ui/pages/broadcast/parts.slint
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Settings"
+msgstr "Instellingen"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air"
+msgstr "Uitzenden"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air to {} only"
+msgstr "Alleen naar {} uitzenden"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Remove {}"
+msgstr "{} verwijderen"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
 msgstr "Er wordt niets verzonden tot u op deze toets drukt. De hoofdmix van de console gaat naar de server, op deze computer gecodeerd."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Go on air"
-msgstr "Uitzenden"
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Radio"
+msgstr "Radio"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "First give the server of your radio below."
+msgstr "Geef eerst hieronder de server van je radio op."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What goes out: {}. Where: {}."
+msgstr "Wat wordt verzonden: {}. Waarheen: {}."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "all the servers below"
+msgstr "alle servers hieronder"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr "Naam van de uitzending"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Sent to the server as what is playing."
+msgstr "Naar de server gestuurd als wat er speelt."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
+msgstr "Wat naar de radioserver gaat: de hoofdmix van de console, of een mix die op deze computer van de kanalen is gemaakt. Alle servers in de lijst krijgen dezelfde mix."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a mix for this"
+msgstr "Mix hiervoor maken"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr "Uitzenden wanneer de console de opname start"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr "De naam van het geluid dat speelt tonen"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr "De naam van het geluid van het soundboard dat speelt wordt gestuurd als wat er speelt, daarna komt de naam van de uitzending terug."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Servers"
+msgstr "Servers"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Add another server"
+msgstr "Nog een server toevoegen"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Server settings"
+msgstr "Serverinstellingen"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "Opslaan"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1058,6 +1176,10 @@ msgid "DJ password"
 msgstr "DJ-wachtwoord"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Enter the details by hand"
+msgstr "Gegevens zelf invullen"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Server address"
@@ -1107,26 +1229,6 @@ msgstr "Opent de verbinding met de server en sluit ze meteen weer. Er wordt niet
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Testing…"
 msgstr "Bezig met testen…"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show name"
-msgstr "Naam van de uitzending"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "Naar de server gestuurd als wat er speelt."
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
-msgstr "Wat naar de radioserver gaat: de hoofdmix van de console, of een mix die op deze computer van de kanalen is gemaakt. Alle servers in de lijst krijgen dezelfde mix."
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Make a mix for this"
-msgstr "Mix hiervoor maken"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1212,70 +1314,11 @@ msgstr "Website"
 msgid "List in the public directory"
 msgstr "Opnemen in de openbare gids"
 
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "This server"
-msgstr "Deze server"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Save"
-msgstr "Opslaan"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Add another server"
-msgstr "Nog een server toevoegen"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Edit"
-msgstr "Bewerken"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/pages/settings_index.rs
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/softmix/chips.rs
 #, rust-format
-msgid "Go on air when the console starts recording"
-msgstr "Uitzenden wanneer de console de opname start"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show the name of the sound that plays"
-msgstr "De naam van het geluid dat speelt tonen"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
-msgstr "De naam van het geluid van het soundboard dat speelt wordt gestuurd als wat er speelt, daarna komt de naam van de uitzending terug."
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Where does the sound go on the radio?"
-msgstr "Waar gaat het geluid naartoe op de radio?"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "What does the network see?"
-msgstr "Wat ziet het netwerk?"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Which mixes does this computer make?"
-msgstr "Welke mixen maakt deze computer?"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "What does OBS follow?"
-msgstr "Wat volgt OBS?"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Who is on the call?"
-msgstr "Wie zit er in het gesprek?"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "What does one press do?"
-msgstr "Wat doet één druk?"
-
-#: crates/ui/ui/pages/broadcast.slint
-#: app/src/pages/app_settings/streaming_page.rs
-#, rust-format
-msgid "Radio"
-msgstr "Radio"
+msgid "Nothing is on air"
+msgstr "Er is niets in de lucht"
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Local network"
@@ -1298,6 +1341,36 @@ msgstr "OBS"
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Guests"
 msgstr "Gasten"
+
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr "Composities"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Send your show to an internet radio. Give the server your radio gave you once, then go on air with one press."
+msgstr "Stuur je show naar een internetradio. Vul één keer de server in die je van je radio kreeg, en ga daarna met één druk uitzenden."
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Let computers, phones and video software in your home hear the console, without going through the internet. Turn on only what you need."
+msgstr "Laat computers, telefoons en videosoftware bij jou thuis de console horen, zonder via internet te gaan. Zet alleen aan wat je nodig hebt."
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Make a mix of only some channels on this computer, to send something other than the main mix to an output."
+msgstr "Maak op deze computer een mix van maar een paar kanalen, om iets anders dan de hoofdmix naar een uitgang te sturen."
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows."
+msgstr "Wissel de scènes van OBS met de pads van de console, en zie op de pads wat OBS laat zien."
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves."
+msgstr "Haal een gast op afstand in je show: die is te horen op de console en hoort iedereen behalve zichzelf."
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Run several actions with one press: switch the scene, unmute a guest, start the recording."
+msgstr "Voer met één druk meerdere acties uit: van scène wisselen, een gast weer laten horen, de opname starten."
 
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
@@ -1897,11 +1970,6 @@ msgid "Undo"
 msgstr "Ongedaan"
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Remove {}"
-msgstr "{} verwijderen"
-
-#: crates/ui/ui/pages/computer/capture.slint
 msgid "One fader alone"
 msgstr "Eén fader alleen"
 
@@ -1983,6 +2051,8 @@ msgid "Fine"
 msgstr "In orde"
 
 #: crates/ui/ui/pages/computer/checks.slint
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Problem"
 msgstr "Probleem"
 
@@ -5752,10 +5822,6 @@ msgid "Choose a track to see it"
 msgstr "Kies een track om hem te zien"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Stop {}"
-msgstr "{} stoppen"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Listen to this track"
 msgstr "Deze track beluisteren"
 
@@ -6705,11 +6771,6 @@ msgstr "Gekoppelde apparaten vergeten"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Sharing on the local network and the software mixes moved to the Broadcast page."
 msgstr "Delen op het lokale netwerk en de softwaremixen zijn verplaatst naar de pagina Uitzenden."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Edit {}"
-msgstr "{} bewerken"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -7798,13 +7859,6 @@ msgstr "Shows"
 msgctxt "Sidebar page"
 msgid "Broadcast"
 msgstr "Uitzenden"
-
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#: crates/device/src/restore.rs
-#, rust-format
-msgid "Settings"
-msgstr "Instellingen"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -9750,6 +9804,7 @@ msgid "\"{entry}\" is not an address or a range such as 192.168.1.0/24"
 msgstr "\"{entry}\" is geen adres of bereik zoals 192.168.1.0/24"
 
 #: app/src/lan/access.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Anyone on your network"
 msgstr "Iedereen op uw netwerk"
@@ -9942,6 +9997,7 @@ msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "Iedereen op uw netwerk: een multicaststream kan niet worden beveiligd"
 
 #: app/src/lan/outputs.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Looking for GStreamer and the NDI plugin"
 msgstr "Zoeken naar GStreamer en de NDI-plug-in"
@@ -10043,43 +10099,49 @@ msgstr "Intercom"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Open in VLC"
-msgstr "Openen in VLC"
+msgid "Problem: {why}"
+msgstr "Probleem: {why}"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Starting"
+msgstr "Wordt gestart"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Save a file for VLC"
-msgstr "Een bestand voor VLC opslaan"
+msgid "What is sent"
+msgstr "Wat er wordt verzonden"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Writes OpenStentor.sdp in your Downloads folder."
-msgstr "Schrijft OpenStentor.sdp in uw map Downloads."
+msgid "User name"
+msgstr "Gebruikersnaam"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
-msgstr "In VLC: Media, Bestand openen, kies OpenStentor.sdp"
+msgid "Only the people you give the address to can listen, from a phone, a tablet or a computer."
+msgstr "Alleen mensen aan wie je het adres geeft kunnen luisteren, op een telefoon, tablet of computer."
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "or Playlist, Local network, Network streams (SAP)"
-msgstr "of Afspeellijst, Lokaal netwerk, Netwerkstreams (SAP)"
+msgid "Anyone on your network can listen from a phone, a tablet or a computer: give them the address."
+msgstr "Iedereen op je netwerk kan luisteren op een telefoon, tablet of computer: geef het adres door."
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Listen on the local network"
-msgstr "Luisteren op het lokale netwerk"
+msgid "Listen in a browser or VLC"
+msgstr "Luisteren in een browser of VLC"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
-msgstr "Elk apparaat op uw netwerk kan het geluid van de console afspelen via een adres: browser, VLC, OBS, telefoon. Alleen uw lokale netwerk wordt bediend."
+msgid "On, {n} listening"
+msgstr "Aan, {n} luisteren mee"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Share the sound on the local network"
-msgstr "Het geluid delen op het lokale netwerk"
+msgid "Copy the address"
+msgstr "Adres kopiëren"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10103,21 +10165,6 @@ msgstr "Normaal is MP3 met 128 kbit/s, Hoog is MP3 met 320 kbit/s, Zonder verlie
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Address to copy"
-msgstr "Te kopiëren adres"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "{n} listening"
-msgstr "{n} luisteren mee"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Who can listen: {who}"
-msgstr "Wie kan luisteren: {who}"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Private link"
 msgstr "Privélink"
 
@@ -10138,8 +10185,8 @@ msgstr "Het oude adres werkt niet meer."
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Low-latency stream (RTP and SAP)"
-msgstr "Stream met lage latentie (RTP en SAP)"
+msgid "Who can listen: {who}"
+msgstr "Wie kan luisteren: {who}"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10205,11 +10252,6 @@ msgstr "Zoveel als het geluid heeft"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "What is sent"
-msgstr "Wat er wordt verzonden"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Names separated by commas, such as main,fader-1,fader-2 or chat-send."
 msgstr "Namen gescheiden door komma’s, zoals main,fader-1,fader-2 of chat-send."
 
@@ -10245,63 +10287,23 @@ msgstr "Spelers vragen ernaar, of nemen ze uit het adres. Ze worden bewaard in e
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "User name"
-msgstr "Gebruikersnaam"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
 msgstr "Adressen of bereiken gescheiden door komma’s, zoals 192.168.1.0/24. Leeg laat het hele netwerk toe."
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
-msgstr "Ongeveer 100 ms. VLC toont hem bij de netwerkstreams en PipeWire kan hem ontvangen. Een multicaststream kan geen wachtwoord hebben: geef hieronder één computer op om hem privé te houden."
+msgid "For VLC and OBS"
+msgstr "Voor VLC en OBS"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Announce a low-latency stream"
-msgstr "Een stream met lage latentie aankondigen"
+msgid "Another computer on your network opens the address and hears the console at full quality, about 100 ms later."
+msgstr "Een andere computer op je netwerk opent het adres en hoort de console in volle kwaliteit, ongeveer 100 ms later."
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Multicast group"
-msgstr "Multicastgroep"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "One computer only (private)"
-msgstr "Slechts één computer (privé)"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Reach (TTL)"
-msgstr "Bereik (TTL)"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Packet time (ms)"
-msgstr "Pakketduur (ms)"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Name announced"
-msgstr "Aangekondigde naam"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "RTSP stream (VLC, ffplay, OBS)"
-msgstr "RTSP-stream (VLC, ffplay, OBS)"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
-msgstr "VLC, ffplay en de mediabron van OBS (met Lokaal bestand uit) openen het onderstaande adres. Het geluid is niet gecomprimeerd en komt na ongeveer 100 ms aan. Meerdere spelers kunnen tegelijk meeluisteren."
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Serve the sound over RTSP"
-msgstr "Geluid aanbieden via RTSP"
+msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address above. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+msgstr "VLC, ffplay en de mediabron van OBS (met Lokaal bestand uit) openen het bovenstaande adres. Het geluid is niet gecomprimeerd en komt na ongeveer 100 ms aan. Meerdere spelers kunnen tegelijk meeluisteren."
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10320,13 +10322,28 @@ msgstr "24 bits"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
-msgstr "Spelers vragen erom. Het zijn de gebruikersnaam en het wachtwoord die hierboven voor de HTTP-stream zijn gekozen, en ze gaan onversleuteld over je netwerk."
+msgid "Packet time (ms)"
+msgstr "Pakketduur (ms)"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "NDI audio (OBS, vMix, NDI Tools)"
-msgstr "NDI-audio (OBS, vMix, NDI Tools)"
+msgid "Players ask for them. They are the same as for listening in a browser, and they travel unencrypted on your network."
+msgstr "Spelers vragen erom. Het zijn dezelfde als voor luisteren in een browser, en ze gaan onversleuteld over je netwerk."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, appears in NDI as {name}"
+msgstr "Aan, verschijnt in NDI als {name}"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "For video software"
+msgstr "Voor videosoftware"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "OBS, vMix and other video programs on your network find the console by themselves, by its name."
+msgstr "OBS, vMix en andere videoprogramma’s op je netwerk vinden de console vanzelf, op naam."
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10335,28 +10352,23 @@ msgstr "Verstuurt het geluid als NDI-bron die NDI-software op je netwerk vindt. 
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Send the sound as an NDI source"
-msgstr "Geluid versturen als NDI-bron"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Appears in NDI as {name}"
-msgstr "Verschijnt in NDI als {name}"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Name of the NDI source"
 msgstr "Naam van de NDI-bron"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "NDI® is a registered trademark of Vizrt NDI AB"
-msgstr "NDI® is een gedeponeerd handelsmerk van Vizrt NDI AB"
+msgid "Talk to someone in another room"
+msgstr "Praten met iemand in een andere kamer"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Intercom (VBAN)"
-msgstr "Intercom (VBAN)"
+msgid "Another computer hears you almost at once. It needs Voicemeeter, an intercom app or OpenStentor: type its address in the settings."
+msgstr "Een andere computer hoort je bijna meteen. Die heeft Voicemeeter, een intercom-app of OpenStentor nodig: typ het adres ervan in de instellingen."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, sending to {address}"
+msgstr "Aan, stuurt naar {address}"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10365,18 +10377,13 @@ msgstr "Praat over het lokale netwerk met ongeveer 20 ms vertraging, met Voiceme
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Send the sound to another computer"
-msgstr "Het geluid naar een andere computer sturen"
+msgid "Address of the other computer"
+msgstr "Adres van de andere computer"
 
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "{n} packets sent"
 msgstr "{n} pakketten verzonden"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Address of the other computer"
-msgstr "Adres van de andere computer"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10390,18 +10397,23 @@ msgstr "Samples per pakket"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Play a stream into the console"
-msgstr "Een stream afspelen in de console"
+msgid "On, level {db} dB"
+msgstr "Aan, niveau {db} dB"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Level: {db} dB"
-msgstr "Niveau: {db} dB"
+msgid "On, waiting for sound"
+msgstr "Aan, wacht op geluid"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Name of the stream to play"
-msgstr "Naam van de af te spelen stream"
+msgid "Hear someone in another room"
+msgstr "Iemand in een andere kamer horen"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What another computer sends you plays on a channel of the console, with its own fader."
+msgstr "Wat een andere computer je stuurt, speelt op een kanaal van de console, met een eigen fader."
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10420,8 +10432,8 @@ msgstr "Accepteren van deze adressen"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Empty accepts only the address typed above."
-msgstr "Leeg wordt alleen het hierboven ingevoerde adres geaccepteerd."
+msgid "Empty accepts only the address given in “Talk to someone in another room”."
+msgstr "Leeg wordt alleen het adres uit “Praten met iemand in een andere kamer” geaccepteerd."
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10430,8 +10442,98 @@ msgstr "Het adres van een zender kan op een lokaal netwerk vervalst worden."
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Name of the stream to play"
+msgstr "Naam van de af te spelen stream"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "Buffer (ms)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low latency for VLC and Linux"
+msgstr "Lage vertraging voor VLC en Linux"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Any number of computers on your network can hear the console, about 100 ms later. VLC and Linux find it in their lists."
+msgstr "Zoveel computers op je netwerk als je wilt kunnen de console horen, ongeveer 100 ms later. VLC en Linux vinden die in hun lijsten."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, announced on your network"
+msgstr "Aan, aangekondigd op je netwerk"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr "Een bestand voor VLC opslaan"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
+msgstr "Ongeveer 100 ms. VLC toont hem bij de netwerkstreams en PipeWire kan hem ontvangen. Een multicaststream kan geen wachtwoord hebben: geef hieronder één computer op om hem privé te houden."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "One computer only (private)"
+msgstr "Slechts één computer (privé)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Open in VLC"
+msgstr "Openen in VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr "In VLC: Media, Bestand openen, kies OpenStentor.sdp"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr "of Afspeellijst, Lokaal netwerk, Netwerkstreams (SAP)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Multicast group"
+msgstr "Multicastgroep"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Reach (TTL)"
+msgstr "Bereik (TTL)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced"
+msgstr "Aangekondigde naam"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI® is a registered trademark of Vizrt NDI AB"
+msgstr "NDI® is een gedeponeerd handelsmerk van Vizrt NDI AB"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Browser and VLC"
+msgstr "Browser en VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "VLC and OBS"
+msgstr "VLC en OBS"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Video software"
+msgstr "Videosoftware"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low latency"
+msgstr "Lage vertraging"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10562,6 +10664,7 @@ msgid "The console's channel is not there"
 msgstr "Het kanaal van de console is niet gevonden"
 
 #: app/src/lan/vban_send.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Type the address of the computer that receives the intercom"
 msgstr "Typ het adres van de computer die de intercom ontvangt"
@@ -16905,11 +17008,6 @@ msgstr "{output} ({mix})"
 
 #: app/src/softmix/chips.rs
 #, rust-format
-msgid "Nothing is on air"
-msgstr "Er is niets in de lucht"
-
-#: app/src/softmix/chips.rs
-#, rust-format
 msgid "On air: {list}"
 msgstr "In de lucht: {list}"
 
@@ -20902,6 +21000,9 @@ msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
 
+#~ msgid "Before"
+#~ msgstr "Vóór"
+
 #~ msgid "Own output"
 #~ msgstr "Eigen uitgang"
 
@@ -20914,31 +21015,40 @@ msgstr "{day} {month} {year}, {time}"
 #~ msgid "Show the faders on the right"
 #~ msgstr "De faders rechts tonen"
 
-#, rust-format
-#~ msgid "`{binary}` is not installed"
-#~ msgstr "`{binary}` is niet geïnstalleerd"
+#~ msgid "REC"
+#~ msgstr "REC"
 
-#~ msgid "What changed since"
-#~ msgstr "Wat sindsdien is gewijzigd"
+#~ msgid "Leaves out {}, so that nobody hears their own voice back."
+#~ msgstr "Laat {} weg, zodat niemand zijn eigen stem terughoort."
+
+#~ msgid "Outlined: follows its fader. White: set here."
+#~ msgstr "Omlijnd: volgt zijn fader. Wit: hier ingesteld."
+
+#~ msgid "An outlined cap follows its fader. A white one is set here."
+#~ msgstr "Een omlijnde dop volgt zijn fader. Een witte is hier ingesteld."
+
+#~ msgid "{} off on {}"
+#~ msgstr "{} uit op {}"
+
+#~ msgid "Sources"
+#~ msgstr "Bronnen"
+
+#~ msgid "Check"
+#~ msgstr "Controle"
 
 #~ msgid "Add them"
 #~ msgstr "Toevoegen"
 
+#~ msgid "What changed since"
+#~ msgstr "Wat sindsdien is gewijzigd"
+
+#, rust-format
+#~ msgid "{output} now has its own choice of sources. Undo brings it back."
+#~ msgstr "{output} heeft nu een eigen keuze aan bronnen. Ongedaan maken brengt het terug."
+
 #, rust-format
 #~ msgid "{h} h"
 #~ msgstr "{h} u"
-
-#, rust-format
-#~ msgid "{size} kB"
-#~ msgstr "{size} kB"
-
-#, rust-format
-#~ msgid "{size} MB"
-#~ msgstr "{size} MB"
-
-#, rust-format
-#~ msgid "{size} GB"
-#~ msgstr "{size} GB"
 
 #, rust-format
 #~ msgid "Theme {number}"
@@ -20964,33 +21074,131 @@ msgstr "{day} {month} {year}, {time}"
 #~ msgid "Theme of OpenStentor"
 #~ msgstr "Thema van OpenStentor"
 
-#~ msgid "REC"
-#~ msgstr "REC"
-
-#~ msgid "Leaves out {}, so that nobody hears their own voice back."
-#~ msgstr "Laat {} weg, zodat niemand zijn eigen stem terughoort."
-
-#~ msgid "Outlined: follows its fader. White: set here."
-#~ msgstr "Omlijnd: volgt zijn fader. Wit: hier ingesteld."
-
-#~ msgid "An outlined cap follows its fader. A white one is set here."
-#~ msgstr "Een omlijnde dop volgt zijn fader. Een witte is hier ingesteld."
-
-#~ msgid "{} off on {}"
-#~ msgstr "{} uit op {}"
-
-#~ msgid "Sources"
-#~ msgstr "Bronnen"
-
-#~ msgid "Check"
-#~ msgstr "Controle"
+#, rust-format
+#~ msgid "{size} kB"
+#~ msgstr "{size} kB"
 
 #, rust-format
-#~ msgid "{output} now has its own choice of sources. Undo brings it back."
-#~ msgstr "{output} heeft nu een eigen keuze aan bronnen. Ongedaan maken brengt het terug."
+#~ msgid "{size} MB"
+#~ msgstr "{size} MB"
 
-#~ msgid "Before"
-#~ msgstr "Vóór"
+#, rust-format
+#~ msgid "`{binary}` is not installed"
+#~ msgstr "`{binary}` is niet geïnstalleerd"
+
+#, rust-format
+#~ msgid "{size} GB"
+#~ msgstr "{size} GB"
+
+#~ msgid "VDO.Ninja link"
+#~ msgstr "VDO.Ninja-link"
+
+#~ msgid "My own call app"
+#~ msgstr "Mijn eigen gespreksapp"
+
+#~ msgid "Your own call application"
+#~ msgstr "Uw eigen gespreksapp"
+
+#~ msgid "This server"
+#~ msgstr "Deze server"
+
+#~ msgid "Where does the sound go on the radio?"
+#~ msgstr "Waar gaat het geluid naartoe op de radio?"
+
+#~ msgid "What does the network see?"
+#~ msgstr "Wat ziet het netwerk?"
+
+#~ msgid "Which mixes does this computer make?"
+#~ msgstr "Welke mixen maakt deze computer?"
+
+#~ msgid "What does OBS follow?"
+#~ msgstr "Wat volgt OBS?"
+
+#~ msgid "Who is on the call?"
+#~ msgstr "Wie zit er in het gesprek?"
+
+#~ msgid "What does one press do?"
+#~ msgstr "Wat doet één druk?"
+
+#, rust-format
+#~ msgid "Writes OpenStentor.sdp in your Downloads folder."
+#~ msgstr "Schrijft OpenStentor.sdp in uw map Downloads."
+
+#, rust-format
+#~ msgid "Listen on the local network"
+#~ msgstr "Luisteren op het lokale netwerk"
+
+#, rust-format
+#~ msgid "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
+#~ msgstr "Elk apparaat op uw netwerk kan het geluid van de console afspelen via een adres: browser, VLC, OBS, telefoon. Alleen uw lokale netwerk wordt bediend."
+
+#, rust-format
+#~ msgid "Share the sound on the local network"
+#~ msgstr "Het geluid delen op het lokale netwerk"
+
+#, rust-format
+#~ msgid "Address to copy"
+#~ msgstr "Te kopiëren adres"
+
+#, rust-format
+#~ msgid "{n} listening"
+#~ msgstr "{n} luisteren mee"
+
+#, rust-format
+#~ msgid "Low-latency stream (RTP and SAP)"
+#~ msgstr "Stream met lage latentie (RTP en SAP)"
+
+#, rust-format
+#~ msgid "Announce a low-latency stream"
+#~ msgstr "Een stream met lage latentie aankondigen"
+
+#, rust-format
+#~ msgid "RTSP stream (VLC, ffplay, OBS)"
+#~ msgstr "RTSP-stream (VLC, ffplay, OBS)"
+
+#, rust-format
+#~ msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+#~ msgstr "VLC, ffplay en de mediabron van OBS (met Lokaal bestand uit) openen het onderstaande adres. Het geluid is niet gecomprimeerd en komt na ongeveer 100 ms aan. Meerdere spelers kunnen tegelijk meeluisteren."
+
+#, rust-format
+#~ msgid "Serve the sound over RTSP"
+#~ msgstr "Geluid aanbieden via RTSP"
+
+#, rust-format
+#~ msgid "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
+#~ msgstr "Spelers vragen erom. Het zijn de gebruikersnaam en het wachtwoord die hierboven voor de HTTP-stream zijn gekozen, en ze gaan onversleuteld over je netwerk."
+
+#, rust-format
+#~ msgid "NDI audio (OBS, vMix, NDI Tools)"
+#~ msgstr "NDI-audio (OBS, vMix, NDI Tools)"
+
+#, rust-format
+#~ msgid "Send the sound as an NDI source"
+#~ msgstr "Geluid versturen als NDI-bron"
+
+#, rust-format
+#~ msgid "Appears in NDI as {name}"
+#~ msgstr "Verschijnt in NDI als {name}"
+
+#, rust-format
+#~ msgid "Intercom (VBAN)"
+#~ msgstr "Intercom (VBAN)"
+
+#, rust-format
+#~ msgid "Send the sound to another computer"
+#~ msgstr "Het geluid naar een andere computer sturen"
+
+#, rust-format
+#~ msgid "Play a stream into the console"
+#~ msgstr "Een stream afspelen in de console"
+
+#, rust-format
+#~ msgid "Level: {db} dB"
+#~ msgstr "Niveau: {db} dB"
+
+#, rust-format
+#~ msgid "Empty accepts only the address typed above."
+#~ msgstr "Leeg wordt alleen het hierboven ingevoerde adres geaccepteerd."
 
 #~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
 #~ msgstr "Speelt af op de console: luister met een koptelefoon die op de console is aangesloten, of via de luidsprekers."

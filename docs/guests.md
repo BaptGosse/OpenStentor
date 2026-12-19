@@ -51,9 +51,9 @@ Both are remembered as rules of the Broadcast page (so a new window of the same 
 back what they replaced. If several browsers have sound, the tab asks which one holds the link. No other application is moved. Routing needs
 the console in dynamic multitrack mode, like the rest of the page.
 
-## My own call app
+## Your own call application
 
-"My own call app" lists every application with sound: Discord, Zoom, Jitsi, or a phone connected through Bluetooth. It does only the routing
+"Call them with your own application" lists every application with sound: Discord, Zoom, Jitsi, or a phone connected through Bluetooth. It does only the routing
 above; the call stays in that application.
 
 ## Privacy

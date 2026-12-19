@@ -20,11 +20,25 @@ export struct DeskStrip {
     meter: int,
 }
 
+/// Something that leaves the computer now. `key` is "radio" or the switch of an output of the network;
+/// `tone` 1 starting, 2 on, 3 problem.
+export struct OnAirItem {
+    key: string,
+    label: string,
+    detail: string,
+    tone: int,
+}
+
 /// Which tab of the Broadcast page is open: 0 Radio, 1 Local network, 2 Mixes, 3 OBS, 4 Guests, 5 Compositions.
 export global BroadcastPage {
     in-out property <int> tab;
     /// "On air: Icecast (Radio mix), NDI (Stage mix)".
     in property <string> on-air;
+    in property <[OnAirItem]> on-air-items;
+    /// At least one of them is heard now.
+    in property <bool> on-air-now;
+    /// The output of the network whose settings are open, by the key of its switch.
+    in-out property <string> lan-open;
     in property <[string]> desk-mixes;
     in property <int> desk-current;
     in property <string> desk-name;

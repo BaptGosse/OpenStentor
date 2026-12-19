@@ -8,6 +8,11 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
+- The Broadcast page says what each thing is for and what it is doing. The top line reads "On air" or "Nothing is on air",
+  with a key that stops each output. Local network has one line per way of listening, in Simple mode too: what turning it on
+  does and for whom, its state in words, its address with "Copy the address", and its settings opened in place. Radio opens on
+  the key to go on air, then the servers as lines (state, "Edit", on air to this one only), with the editor on demand and the
+  pasted address before the fields. OBS starts with its connection, Guests with two choices, and a composition runs from its line.
 - Mixes says what it does. Under the title, a grey line tells who hears the output chosen ("Heard by the person on headphones 1.", "The stereo mix that the console records on its card.", "Sent to the computer on USB 1…") and what its mode means, in place of the sentence on the right about outlined and white caps. A first-visit note explains that the faders of the console make the main mix and that a change here never moves one (key "Understood", kept in `preferences.json`). Headphones and speakers show the two modes the console has; "Everything except itself" names the source it leaves out. The tip of an outlined cap says what moving it does, the message that follows says the output now has its own mix and the other sources still follow the console, the mute key of a strip says it only takes the source out of this output ("Off here"), the Recording output is a round key like the others instead of a red "REC", each output key shows its status as a tip, Profiles is no longer cut, and the tabs are "By output", "By source", "Missing sound", "Output settings" and "Matrix". `OutputKind::purpose` gives the sentence to other pages.
 
 - The Playback tab of Computer no longer lines applications up as tall faders side by side: each console channel is
@@ -20,8 +25,11 @@ All notable changes to this project are written here. The format follows
   are as before; "Always here" and "Plays on {device}" are written out in place of the lock and "Own output".
 - A missing PipeWire tool is told once, as "A part of PipeWire is missing (pw-dump)", without backquotes and without
   a banner above the empty state that says the same.
+
 ### Fixed
 
+- Broadcast: a press or a text being typed is no longer lost when the state of an output, of a radio server or of OBS is
+  refreshed: the lines are updated in place.
 - Windows: the command line and the API clients no longer get "OpenStentor closed the connection" now and then when they
   connect.
 - Channels: in narrow Advanced the gain dial and "Set the gain" come before the processing panel and the key is a normal one; the Voice tab no longer repeats Depth, Sparkle and Punch as bars above the three knobs; the arrange key reads "Arrange" from 1100 px wide; "Before" is "Unprocessed"; Simple says that the noise gate, compressor, EQ and effects are in Advanced mode.

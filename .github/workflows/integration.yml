@@ -98,6 +98,10 @@ jobs:
             shot "$theme-computer-tools" --theme "$theme" --page=computer --size=1280x800 --computer-state tools
             shot "$theme-broadcast-radio" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=0
             shot "$theme-broadcast-network" --theme "$theme" --page=broadcast --size=1280x800 --advanced --state broadcast-tab=1
+            shot "$theme-broadcast-radio-900" --theme "$theme" --page=broadcast --size=900x600 --advanced --state broadcast-tab=0
+            shot "$theme-broadcast-network-on" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=1 --state lan-sample --state lan-open=http.on
+            shot "$theme-broadcast-network-900" --theme "$theme" --page=broadcast --size=900x600 --state broadcast-tab=1 --state lan-sample
+            shot "$theme-broadcast-compositions" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=5
             shot "$theme-broadcast-obs" --theme "$theme" --page=broadcast --size=1280x800 --advanced --state broadcast-tab=3
             shot "$theme-broadcast-guests" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=4
             for size in 1280x800 900x600 1630x930; do

@@ -1,18 +1,87 @@
-import { Theme, Ui, Tabs, ScrollArea } from "../components.slint";
+import { Theme, Ui, Tabs, ScrollArea, Button, ButtonKind, IconButton, Icons } from "../components.slint";
 import { SettingsPage, PrefsPage } from "settings/state.slint";
-import { BroadcastPage } from "broadcast/state.slint";
-import { StreamingSection } from "broadcast/streaming.slint";
+import { BroadcastPage, OnAirItem } from "broadcast/state.slint";
+import { StreamingSection, StreamingPage } from "broadcast/streaming.slint";
 import { ObsSection } from "broadcast/obs.slint";
 import { GuestsTab } from "broadcast/guests.slint";
 import { CompositionsTab, CompositionsPage } from "broadcast/compositions.slint";
-import { LanLine } from "broadcast/lanline.slint";
+import { LanEntry } from "broadcast/lanline.slint";
+import { Tones } from "broadcast/parts.slint";
 import { DeskTab } from "broadcast/desk.slint";
 
 export { BroadcastPage, CompositionsPage }
 
+/// One thing on air, with the key that stops it.
+component OnAirChip inherits HorizontalLayout {
+    in property <OnAirItem> item;
+    spacing: Theme.s2;
+    padding-left: Theme.s4;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: Tones.lamp(root.item.tone);
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Text {
+            text: root.item.label;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            font-weight: Theme.heavy;
+            overflow: elide;
+        }
+
+        if !Ui.compact || root.item.tone != 2: Text {
+            text: root.item.detail;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            overflow: elide;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        if !Ui.compact: Button {
+            text: @tr("Stop");
+            icon: Icons.stop;
+            small: true;
+            label: @tr("Stop {}", root.item.label);
+            tip: root.item.detail;
+            clicked => {
+                root.stop();
+            }
+        }
+        if Ui.compact: IconButton {
+            icon: Icons.stop;
+            small: true;
+            kind: ButtonKind.normal;
+            label: @tr("Stop {}", root.item.label);
+            clicked => {
+                root.stop();
+            }
+        }
+    }
+
+    function stop() {
+        if root.item.key == "radio" {
+            StreamingPage.stop();
+        } else {
+            PrefsPage.lan-switched(root.item.key, false);
+        }
+    }
+}
+
 /// What leaves the computer: the radio stream, the local network, the software mixes, OBS and the guests.
+/// The top line says what is on air and stops each part of it; each tab opens on what it is for.
 export component BroadcastView inherits Rectangle {
     property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+    property <bool> live: BroadcastPage.on-air-now;
     Timer {
         interval: 3500ms;
         running: SettingsPage.highlight != "";
@@ -27,21 +96,41 @@ export component BroadcastView inherits Rectangle {
         padding-top: Ui.compact ? 14px : 22px;
         padding-bottom: Ui.compact ? 12px : 24px;
         spacing: Theme.s3;
-        Rectangle {
-            height: Ui.compact ? 40px : 52px;
+        HorizontalLayout {
+            height: Ui.compact ? 44px : 52px;
             vertical-stretch: 0;
-            HorizontalLayout {
-                Text {
-                    text: BroadcastPage.tab == 0 ? @tr("Where does the sound go on the radio?") : BroadcastPage.tab == 1 ? @tr("What does the network see?") : BroadcastPage.tab == 2 ? @tr("Which mixes does this computer make?") : BroadcastPage.tab == 3 ? @tr("What does OBS follow?") : BroadcastPage.tab == 4 ? @tr("Who is on the call?") : @tr("What does one press do?");
-                    color: Theme.legend;
-                    font-size: root.title-size;
-                    font-weight: Theme.heavy;
-                    letter-spacing: Theme.tracking-title * root.title-size;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                    accessible-role: text;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                padding-right: Theme.s3;
+                Rectangle {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: root.live ? Theme.red : Theme.lamp-unlit;
+                    border-width: root.live ? 0px : 1px;
+                    border-color: Theme.edge;
                 }
+            }
+
+            Text {
+                text: root.live ? @tr("On air") : @tr("Nothing is on air");
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+                accessible-role: text;
+                accessible-label: self.text;
+                accessible-description: BroadcastPage.on-air;
+            }
+
+            for item in BroadcastPage.on-air-items: OnAirChip {
+                item: item;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
             }
         }
 
@@ -58,13 +147,11 @@ export component BroadcastView inherits Rectangle {
         }
 
         Text {
-            text: BroadcastPage.on-air;
+            text: BroadcastPage.tab == 0 ? @tr("Send your show to an internet radio. Give the server your radio gave you once, then go on air with one press.") : BroadcastPage.tab == 1 ? @tr("Let computers, phones and video software in your home hear the console, without going through the internet. Turn on only what you need.") : BroadcastPage.tab == 2 ? @tr("Make a mix of only some channels on this computer, to send something other than the main mix to an output.") : BroadcastPage.tab == 3 ? @tr("Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows.") : BroadcastPage.tab == 4 ? @tr("Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves.") : @tr("Run several actions with one press: switch the scene, unmute a guest, start the recording.");
             color: Theme.legend-soft;
             font-size: Theme.text-body;
-            font-weight: Theme.heavy;
+            wrap: word-wrap;
             vertical-stretch: 0;
-            overflow: elide;
-            accessible-role: text;
         }
 
         if BroadcastPage.tab == 0: ScrollArea {
@@ -77,7 +164,7 @@ export component BroadcastView inherits Rectangle {
             space-below: Theme.s8;
             VerticalLayout {
                 alignment: start;
-                for entry in PrefsPage.lan-rows: LanLine {
+                for entry in PrefsPage.lan-rows: LanEntry {
                     line: entry;
                 }
             }

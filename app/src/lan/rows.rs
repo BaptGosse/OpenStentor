@@ -1,7 +1,8 @@
 //! The settings of the sharing as a list of rows, for the page, and the checks of each value.
 //!
-//! The page draws any row from its kind, so that a new output only adds rows here. Simple mode
-//! has the lines the general public knows; Advanced has every value.
+//! The page draws any row from its kind, so that a new output only adds rows here. Each output
+//! starts with its line (switch, state, main action); the rows after it are its settings, which the
+//! page opens in place. Simple mode has the settings the general public knows; Advanced has every value.
 
 use openstentor_computer::PlaybackChannel;
 use openstentor_i18n::tr;
@@ -13,7 +14,8 @@ use super::{LanPrefs, State};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    Heading,
+    /// The line of an output: its switch, what it does, its state and its main action.
+    Output,
     Switch,
     Choice,
     Text,
@@ -25,6 +27,31 @@ pub enum Kind {
     /// A line to read.
     Note,
 }
+
+/// How an output is doing, for the lamp of its line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    #[default]
+    Off,
+    Starting,
+    On,
+    Problem,
+}
+
+impl Tone {
+    /// The number the page uses for the tone.
+    pub fn code(self) -> i32 {
+        match self {
+            Tone::Off => 0,
+            Tone::Starting => 1,
+            Tone::On => 2,
+            Tone::Problem => 3,
+        }
+    }
+}
+
+/// What the main key of an output line does.
+pub const COPY: &str = "copy";
 
 /// One line of the page.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +68,16 @@ pub struct Row {
     pub min: i32,
     pub max: i32,
     pub value: i32,
+    /// The switch key of the output whose settings this row is; empty for a row always shown.
+    pub group: &'static str,
+    /// The state of an output in words.
+    pub state: String,
+    pub tone: Tone,
+    /// The technical name of an output and its format.
+    pub detail: String,
+    /// The main key of an output line: [`COPY`] copies `text`, any other key is pressed.
+    pub action: &'static str,
+    pub action_text: String,
 }
 
 impl Row {
@@ -58,7 +95,41 @@ impl Row {
             min: 0,
             max: 0,
             value: 0,
+            group: "",
+            state: String::new(),
+            tone: Tone::Off,
+            detail: String::new(),
+            action: "",
+            action_text: String::new(),
         }
+    }
+
+    /// The line of an output: `means` says what turning it on does and for whom.
+    fn output(
+        key: &'static str,
+        name: String,
+        means: String,
+        on: bool,
+        (tone, state): (Tone, String),
+    ) -> Row {
+        let mut row = Row::new(key, Kind::Output, name).tip(means);
+        (row.checked, row.tone, row.state) = (on, tone, state);
+        row
+    }
+
+    /// What to know about an output, as the first of its settings.
+    fn about(key: &'static str, text: String) -> Row {
+        Row::new(key, Kind::Note, text)
+    }
+
+    fn detail(mut self, detail: String) -> Row {
+        self.detail = detail;
+        self
+    }
+
+    fn act(mut self, action: &'static str, text: String) -> Row {
+        (self.action, self.action_text) = (action, text);
+        self
     }
 
     fn tip(mut self, tip: String) -> Row {
@@ -147,19 +218,17 @@ fn mix_choices() -> Vec<String> {
 }
 
 /// The "Mix" choice and the key that makes a mix for an output.
-fn mix_rows(mix_key: &'static str, make_key: &'static str, set: &str, advanced: bool) -> Vec<Row> {
+fn mix_rows(mix_key: &'static str, make_key: &'static str, set: &str) -> Vec<Row> {
     let current = if set == "main" {
         0
     } else {
         mixes().iter().position(|(id, _)| set == format!("mix-{id}")).map_or(-1, |i| i as i32 + 1)
     };
-    let mut pick = Row::choice(mix_key, tr!("Mix"), mix_choices(), current)
+    let pick = Row::choice(mix_key, tr!("Mix"), mix_choices(), current)
         .tip(tr!("What this output sends: the main mix of the console, or a mix made on this computer."));
-    let mut make = Row::new(make_key, Kind::Action, tr!("Make a mix for this")).tip(tr!(
+    let make = Row::new(make_key, Kind::Action, tr!("Make a mix for this")).tip(tr!(
         "Makes a new mix on this computer, named after this output, and sends it here. Change it on the Mixes tab."
     ));
-    pick.advanced = advanced;
-    make.advanced = advanced;
     vec![pick, make]
 }
 
@@ -191,82 +260,103 @@ fn playback_choices() -> Vec<String> {
     PlaybackChannel::ALL.iter().map(|c| c.display_name().to_string()).collect()
 }
 
-/// The rows of the page. `advanced` adds every value; `state` gives what each output is doing.
-/// How to open the RTP stream in VLC: it needs the description, which a link or a file gives it.
-fn vlc_rows(rtp: &State, http: &State, advanced: bool) -> Vec<Row> {
-    let mark = |row: Row| if advanced { row.adv() } else { row };
-    let mut out = Vec::new();
-    if !http.sdp_url.is_empty() {
-        let mut link = Row::new("rtp.vlc", Kind::Copy, tr!("Open in VLC"));
-        link.text = http.sdp_url.clone();
-        out.push(mark(link));
+/// The state of an output in words, and its tone. `on_words` is what an output says when it runs well.
+fn status(on: bool, state: &State, on_words: impl FnOnce() -> String) -> (Tone, String) {
+    if !on {
+        (Tone::Off, tr!("Off"))
+    } else if state.starting && !state.text.is_empty() {
+        (Tone::Starting, state.text.clone())
+    } else if !state.text.is_empty() {
+        (Tone::Problem, tr!("Problem: {why}", why = state.text))
+    } else if !state.running {
+        (Tone::Starting, tr!("Starting"))
+    } else {
+        (Tone::On, on_words())
     }
-    if rtp.running {
-        out.push(mark(
-            Row::new("rtp.sdp.save", Kind::Action, tr!("Save a file for VLC"))
-                .tip(tr!("Writes OpenStentor.sdp in your Downloads folder.")),
-        ));
-    }
-    out.push(mark(Row::new(
-        "rtp.vlc.file",
-        Kind::Note,
-        tr!("In VLC: Media, Open File, choose OpenStentor.sdp"),
-    )));
-    out.push(mark(Row::new(
-        "rtp.vlc.sap",
-        Kind::Note,
-        tr!("or Playlist, Local network, Network streams (SAP)"),
-    )));
-    out
 }
 
-pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str) -> State) -> Vec<Row> {
-    let http = state("http");
-    let mut out = vec![
-        Row::new("http.heading", Kind::Heading, tr!("Listen on the local network")).tip(tr!(
-            "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
-        )),
-        Row::switch("http.on", tr!("Share the sound on the local network"), p.http_on),
-    ];
-    if p.http_on {
-        if !http.text.is_empty() {
-            out.push(Row::new("http.state", Kind::Note, http.text.clone()));
-        }
-        out.push(
-            Row::choice(
-                "http.quality",
-                tr!("Quality"),
-                vec![tr!("Normal"), tr!("High"), tr!("Lossless")],
-                QUALITIES.iter().position(|q| *q == p.http_quality).map_or(-1, |i| i as i32),
-            )
-            .tip(tr!(
-                "Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC. Changing it makes listeners start again."
-            )),
-        );
-        if !http.address.is_empty() {
-            let mut a = Row::new("http.address", Kind::Copy, tr!("Address to copy"));
-            a.text = http.address.clone();
-            out.push(a);
-            out.push(Row::new("http.listeners", Kind::Note, tr!("{n} listening", n = http.count)));
-            out.push(Row::new("http.who", Kind::Note, tr!("Who can listen: {who}", who = http.who)));
-        }
-        out.extend(mix_rows("http.mix", "http.mkmix", &p.http_set, false));
-        out.push(Row::switch("http.private", tr!("Private link"), p.http_private).tip(tr!(
-            "Adds a secret key to the address. Only people who have the whole address can listen."
-        )));
-        if p.http_private {
-            out.push(
-                Row::new("http.key.renew", Kind::Action, tr!("Make a new private link"))
-                    .tip(tr!("The old address stops working.")),
-            );
-        }
+/// The "What is sent" choice of the outputs that cannot take another list of channels.
+fn set_row(key: &'static str, slug: &str) -> Row {
+    Row::choice(
+        key,
+        tr!("What is sent"),
+        set_labels()[..custom_index()].to_vec(),
+        set_index(slug).min(custom_index() as i32 - 1),
+    )
+    .adv()
+}
+
+/// The rows of the user name and the password, shared by the HTTP and the RTSP stream.
+fn login_rows(secrets: &Secrets) -> Vec<Row> {
+    let mut password = Row::new("http.password", Kind::Secret, tr!("Password")).adv();
+    password.checked = secrets.has_password();
+    vec![Row::field("http.user", tr!("User name"), &secrets.user).adv(), password]
+}
+
+/// The format of the HTTP stream, for the line of the output.
+fn http_detail(p: &LanPrefs) -> String {
+    let format = super::outputs::http_format(p);
+    let name = match format.codec {
+        Codec::Mp3 => "MP3",
+        Codec::Opus => "Opus",
+        Codec::Aac => "AAC",
+        Codec::Flac => "FLAC",
+        Codec::Wav => "WAV",
+    };
+    let format = if format.codec.bitrates().is_some() {
+        format!("{name} {} kbit/s", format.kbps)
+    } else {
+        name.into()
+    };
+    format!("HTTP, {format}")
+}
+
+fn http_rows(p: &LanPrefs, secrets: &Secrets, http: &State) -> Vec<Row> {
+    let means = if p.http_private {
+        tr!("Only the people you give the address to can listen, from a phone, a tablet or a computer.")
+    } else {
+        tr!("Anyone on your network can listen from a phone, a tablet or a computer: give them the address.")
+    };
+    let mut line = Row::output(
+        "http.on",
+        tr!("Listen in a browser or VLC"),
+        means,
+        p.http_on,
+        status(p.http_on, http, || tr!("On, {n} listening", n = http.count)),
+    )
+    .detail(http_detail(p));
+    if p.http_on && !http.address.is_empty() {
+        line.text = http.address.clone();
+        line = line.act(COPY, tr!("Copy the address"));
     }
-    if !advanced {
-        if p.rtp_on {
-            out.push(Row::new("rtp.heading", Kind::Heading, tr!("Low-latency stream (RTP and SAP)")));
-            out.extend(vlc_rows(&state("rtp"), &state("http"), false));
-        }
-        return out;
+    let mut out = vec![
+        line,
+        Row::choice(
+            "http.quality",
+            tr!("Quality"),
+            vec![tr!("Normal"), tr!("High"), tr!("Lossless")],
+            QUALITIES.iter().position(|q| *q == p.http_quality).map_or(-1, |i| i as i32),
+        )
+        .tip(tr!(
+            "Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC. Changing it makes listeners start again."
+        )),
+    ];
+    out.extend(mix_rows("http.mix", "http.mkmix", &p.http_set));
+    out.push(
+        Row::switch("http.private", tr!("Private link"), p.http_private)
+            .tip(tr!("Adds a secret key to the address. Only people who have the whole address can listen.")),
+    );
+    if p.http_private {
+        out.push(
+            Row::new("http.key.renew", Kind::Action, tr!("Make a new private link"))
+                .tip(tr!("The old address stops working.")),
+        );
+    }
+    if p.http_on && !http.note.is_empty() {
+        out.push(Row::new("http.note", Kind::Note, http.note.clone()));
+    }
+    if p.http_on && !http.who.is_empty() {
+        out.push(Row::new("http.who", Kind::Note, tr!("Who can listen: {who}", who = http.who)));
     }
     let codec = Codec::from_slug(&p.http_codec);
     out.push(
@@ -329,11 +419,8 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
             ))
             .adv(),
     );
-    if p.http_login || p.rtsp_login {
-        out.push(Row::field("http.user", tr!("User name"), &secrets.user).adv());
-        let mut password = Row::new("http.password", Kind::Secret, tr!("Password")).adv();
-        password.checked = secrets.has_password();
-        out.push(password);
+    if p.http_login {
+        out.extend(login_rows(secrets));
     }
     out.push(
         Row::field("http.allow", tr!("Only these addresses"), &p.http_allow)
@@ -342,63 +429,36 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
             ))
             .adv(),
     );
+    out
+}
 
-    let rtp = state("rtp");
-    out.push(
-        Row::new("rtp.heading", Kind::Heading, tr!("Low-latency stream (RTP and SAP)"))
-            .tip(tr!(
-                "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
-            ))
-            .adv(),
-    );
-    out.push(Row::switch("rtp.on", tr!("Announce a low-latency stream"), p.rtp_on).adv());
-    if p.rtp_on {
-        out.extend(mix_rows("rtp.mix", "rtp.mkmix", &p.rtp_set, true));
-        if !rtp.text.is_empty() {
-            out.push(Row::new("rtp.state", Kind::Note, rtp.text.clone()).adv());
-        }
-        if !rtp.who.is_empty() {
-            out.push(Row::new("rtp.who", Kind::Note, tr!("Who can listen: {who}", who = rtp.who)).adv());
-        }
-        out.extend(vlc_rows(&rtp, &http, true));
+fn rtsp_rows(p: &LanPrefs, secrets: &Secrets, rtsp: &State) -> Vec<Row> {
+    let mut line = Row::output(
+        "rtsp.on",
+        tr!("For VLC and OBS"),
+        tr!(
+            "Another computer on your network opens the address and hears the console at full quality, about 100 ms later."
+        ),
+        p.rtsp_on,
+        status(p.rtsp_on, rtsp, || tr!("On, {n} listening", n = rtsp.count)),
+    )
+    .detail(tr!("RTSP"));
+    if p.rtsp_on && !rtsp.address.is_empty() {
+        line.text = rtsp.address.clone();
+        line = line.act(COPY, tr!("Copy the address"));
     }
-    out.push(Row::field("rtp.group", tr!("Multicast group"), &p.rtp_group).adv());
-    out.push(Row::field("rtp.dest", tr!("One computer only (private)"), &p.rtp_dest).adv());
-    out.push(Row::number("rtp.port", tr!("Port"), (1024, 65_535), i32::from(p.rtp_port)).adv());
-    out.push(Row::number("rtp.ttl", tr!("Reach (TTL)"), (1, 16), i32::from(p.rtp_ttl)).adv());
-    out.push(Row::number("rtp.ptime", tr!("Packet time (ms)"), (1, 40), p.rtp_ptime as i32).adv());
-    out.push(Row::field("rtp.name", tr!("Name announced"), &p.rtp_name).adv());
-    out.push(
-        Row::choice(
-            "rtp.set",
-            tr!("What is sent"),
-            set_labels()[..custom_index()].to_vec(),
-            set_index(&p.rtp_set).min(custom_index() as i32 - 1),
-        )
-        .adv(),
-    );
-
-    let rtsp = state("rtsp");
-    out.push(
-        Row::new("rtsp.heading", Kind::Heading, tr!("RTSP stream (VLC, ffplay, OBS)"))
-            .tip(tr!(
-                "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
-            ))
-            .adv(),
-    );
-    out.push(Row::switch("rtsp.on", tr!("Serve the sound over RTSP"), p.rtsp_on).adv());
-    if p.rtsp_on {
-        out.extend(mix_rows("rtsp.mix", "rtsp.mkmix", &p.rtsp_set, true));
-        if !rtsp.text.is_empty() {
-            out.push(Row::new("rtsp.state", Kind::Note, rtsp.text.clone()).adv());
-        }
-        if !rtsp.address.is_empty() {
-            let mut a = Row::new("rtsp.address", Kind::Copy, tr!("Address to copy")).adv();
-            a.text = rtsp.address.clone();
-            out.push(a);
-            out.push(Row::new("rtsp.listeners", Kind::Note, tr!("{n} listening", n = rtsp.count)).adv());
-            out.push(Row::new("rtsp.who", Kind::Note, tr!("Who can listen: {who}", who = rtsp.who)).adv());
-        }
+    let mut out = vec![
+        line,
+        Row::about(
+            "rtsp.about",
+            tr!(
+                "VLC, ffplay and the Media Source of OBS (with Local File off) open the address above. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+            ),
+        ),
+    ];
+    out.extend(mix_rows("rtsp.mix", "rtsp.mkmix", &p.rtsp_set));
+    if p.rtsp_on && !rtsp.who.is_empty() {
+        out.push(Row::new("rtsp.who", Kind::Note, tr!("Who can listen: {who}", who = rtsp.who)));
     }
     out.push(Row::number("rtsp.port", tr!("Port"), (1024, 65_535), i32::from(p.rtsp_port)).adv());
     out.push(Row::field("rtsp.path", tr!("Path of the stream"), &p.rtsp_path).adv());
@@ -414,22 +474,17 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
     );
     out.push(Row::number("rtsp.ptime", tr!("Packet time (ms)"), (1, 40), p.rtsp_ptime as i32).adv());
     out.push(Row::number("rtsp.max", tr!("Most listeners"), (1, 64), p.rtsp_max as i32).adv());
-    out.push(
-        Row::choice(
-            "rtsp.set",
-            tr!("What is sent"),
-            set_labels()[..custom_index()].to_vec(),
-            set_index(&p.rtsp_set).min(custom_index() as i32 - 1),
-        )
-        .adv(),
-    );
+    out.push(set_row("rtsp.set", &p.rtsp_set));
     out.push(
         Row::switch("rtsp.login", tr!("User name and password"), p.rtsp_login)
             .tip(tr!(
-                "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
+                "Players ask for them. They are the same as for listening in a browser, and they travel unencrypted on your network."
             ))
             .adv(),
     );
+    if p.rtsp_login && !p.http_login {
+        out.extend(login_rows(secrets));
+    }
     out.push(
         Row::field("rtsp.allow", tr!("Only these addresses"), &p.rtsp_allow)
             .tip(tr!(
@@ -437,58 +492,63 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
             ))
             .adv(),
     );
+    out
+}
 
-    let ndi = state("ndi");
-    out.push(
-        Row::new("ndi.heading", Kind::Heading, tr!("NDI audio (OBS, vMix, NDI Tools)"))
-            .tip(tr!(
-                "Sends the sound as an NDI source that NDI software finds on your network. NDI is never bundled: it needs GStreamer, its NDI plugin and the NDI runtime installed from ndi.video. NDI cannot be protected by a password here."
-            ))
-            .adv(),
-    );
-    out.push(Row::switch("ndi.on", tr!("Send the sound as an NDI source"), p.ndi_on).adv());
-    if p.ndi_on {
-        out.extend(mix_rows("ndi.mix", "ndi.mkmix", &p.ndi_set, true));
-        if !ndi.text.is_empty() {
-            out.push(Row::new("ndi.state", Kind::Note, ndi.text.clone()).adv());
-        } else if !ndi.address.is_empty() {
-            out.push(
-                Row::new("ndi.address", Kind::Note, tr!("Appears in NDI as {name}", name = ndi.address))
-                    .adv(),
-            );
+fn ndi_rows(p: &LanPrefs, ndi: &State) -> Vec<Row> {
+    let appears = || {
+        if ndi.address.is_empty() {
+            tr!("On")
+        } else {
+            tr!("On, appears in NDI as {name}", name = ndi.address)
         }
-    }
-    out.push(Row::field("ndi.name", tr!("Name of the NDI source"), &p.ndi_name).adv());
-    out.push(
-        Row::choice(
-            "ndi.set",
-            tr!("What is sent"),
-            set_labels()[..custom_index()].to_vec(),
-            set_index(&p.ndi_set).min(custom_index() as i32 - 1),
+    };
+    let mut out = vec![
+        Row::output(
+            "ndi.on",
+            tr!("For video software"),
+            tr!("OBS, vMix and other video programs on your network find the console by themselves, by its name."),
+            p.ndi_on,
+            status(p.ndi_on, ndi, appears),
         )
-        .adv(),
-    );
-    out.push(
-        Row::new("ndi.trademark", Kind::Note, tr!("NDI® is a registered trademark of Vizrt NDI AB")).adv(),
-    );
+        .detail(tr!("NDI")),
+        Row::about(
+            "ndi.about",
+            tr!(
+                "Sends the sound as an NDI source that NDI software finds on your network. NDI is never bundled: it needs GStreamer, its NDI plugin and the NDI runtime installed from ndi.video. NDI cannot be protected by a password here."
+            ),
+        ),
+    ];
+    out.extend(mix_rows("ndi.mix", "ndi.mkmix", &p.ndi_set));
+    out.push(Row::field("ndi.name", tr!("Name of the NDI source"), &p.ndi_name).adv());
+    out.push(set_row("ndi.set", &p.ndi_set));
+    out
+}
 
-    let send = state("vban-send");
-    let recv = state("vban-receive");
-    out.push(
-        Row::new("vban.heading", Kind::Heading, tr!("Intercom (VBAN)"))
-            .tip(tr!(
+fn vban_send_rows(p: &LanPrefs, send: &State) -> Vec<Row> {
+    let mut out = vec![
+        Row::output(
+            "vban.send.on",
+            tr!("Talk to someone in another room"),
+            tr!(
+                "Another computer hears you almost at once. It needs Voicemeeter, an intercom app or OpenStentor: type its address in the settings."
+            ),
+            p.vban_send_on,
+            status(p.vban_send_on, send, || tr!("On, sending to {address}", address = send.address)),
+        )
+        .detail("VBAN".into()),
+        Row::about(
+            "vban.about",
+            tr!(
                 "Talk across the local network with about 20 ms of delay, with Voicemeeter, VBAN phone apps or another OpenStentor. VBAN has no password: only the addresses below are used."
-            ))
-            .adv(),
-    );
-    out.push(Row::switch("vban.send.on", tr!("Send the sound to another computer"), p.vban_send_on).adv());
-    if p.vban_send_on {
-        out.extend(mix_rows("vban.mix", "vban.mkmix", &p.vban_set, true));
-        let note =
-            if send.text.is_empty() { tr!("{n} packets sent", n = send.count) } else { send.text.clone() };
-        out.push(Row::new("vban.send.state", Kind::Note, note).adv());
+            ),
+        ),
+        Row::field("vban.dest", tr!("Address of the other computer"), &p.vban_dest),
+    ];
+    out.extend(mix_rows("vban.mix", "vban.mkmix", &p.vban_set));
+    if p.vban_send_on && send.text.is_empty() {
+        out.push(Row::new("vban.send.state", Kind::Note, tr!("{n} packets sent", n = send.count)).adv());
     }
-    out.push(Row::field("vban.dest", tr!("Address of the other computer"), &p.vban_dest).adv());
     out.push(Row::number("vban.port", tr!("Port"), (1024, 65_535), i32::from(p.vban_port)).adv());
     out.push(Row::field("vban.name", tr!("Stream name"), &p.vban_name).adv());
     out.push(Row::number("vban.frame", tr!("Samples per packet"), (16, 256), p.vban_frame as i32).adv());
@@ -501,48 +561,140 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
         )
         .adv(),
     );
-    out.push(
-        Row::choice(
-            "vban.set",
-            tr!("What is sent"),
-            set_labels()[..custom_index()].to_vec(),
-            set_index(&p.vban_set).min(custom_index() as i32 - 1),
+    out.push(set_row("vban.set", &p.vban_set));
+    out
+}
+
+fn vban_receive_rows(p: &LanPrefs, recv: &State) -> Vec<Row> {
+    let heard = || match recv.level {
+        Some(db) => tr!("On, level {db} dB", db = format!("{db:.0}")),
+        None => tr!("On, waiting for sound"),
+    };
+    vec![
+        Row::output(
+            "vban.recv.on",
+            tr!("Hear someone in another room"),
+            tr!("What another computer sends you plays on a channel of the console, with its own fader."),
+            p.vban_recv_on,
+            status(p.vban_recv_on, recv, heard),
         )
-        .adv(),
-    );
-    out.push(Row::switch("vban.recv.on", tr!("Play a stream into the console"), p.vban_recv_on).adv());
-    if p.vban_recv_on {
-        if !recv.text.is_empty() {
-            out.push(Row::new("vban.recv.state", Kind::Note, recv.text.clone()).adv());
-        }
-        if let Some(db) = recv.level {
-            out.push(
-                Row::new("vban.recv.level", Kind::Note, tr!("Level: {db} dB", db = format!("{db:.0}"))).adv(),
-            );
-        }
-    }
-    out.push(Row::field("vban.recv.name", tr!("Name of the stream to play"), &p.vban_recv_name).adv());
-    out.push(
+        .detail("VBAN".into()),
         Row::choice(
             "vban.recv.channel",
             tr!("Console channel"),
             playback_choices(),
             PlaybackChannel::ALL.iter().position(|c| c.slug() == p.vban_recv_channel).map_or(0, |i| i as i32),
         )
-        .tip(tr!("The channel has its own fader on the console."))
-        .adv(),
-    );
-    out.push(
-        Row::field("vban.recv.from", tr!("Accept from these addresses"), &p.vban_recv_from)
-            .tip(format!(
-                "{} {}",
-                tr!("Empty accepts only the address typed above."),
-                tr!("The address of a sender can be faked on a local network.")
-            ))
-            .adv(),
-    );
-    out.push(Row::number("vban.recv.jitter", tr!("Buffer (ms)"), (5, 500), p.vban_jitter_ms as i32).adv());
+        .tip(tr!("The channel has its own fader on the console.")),
+        Row::field("vban.recv.from", tr!("Accept from these addresses"), &p.vban_recv_from).tip(format!(
+            "{} {}",
+            tr!("Empty accepts only the address given in “Talk to someone in another room”."),
+            tr!("The address of a sender can be faked on a local network.")
+        )),
+        Row::field("vban.recv.name", tr!("Name of the stream to play"), &p.vban_recv_name).adv(),
+        Row::number("vban.recv.jitter", tr!("Buffer (ms)"), (5, 500), p.vban_jitter_ms as i32).adv(),
+    ]
+}
+
+/// The low-latency stream. VLC needs its description, which a link or a file gives it.
+fn rtp_rows(p: &LanPrefs, rtp: &State, http: &State) -> Vec<Row> {
+    let mut line = Row::output(
+        "rtp.on",
+        tr!("Low latency for VLC and Linux"),
+        tr!(
+            "Any number of computers on your network can hear the console, about 100 ms later. VLC and Linux find it in their lists."
+        ),
+        p.rtp_on,
+        status(p.rtp_on, rtp, || tr!("On, announced on your network")),
+    )
+    .detail("RTP, SAP".into());
+    if p.rtp_on && rtp.running {
+        line = line.act("rtp.sdp.save", tr!("Save a file for VLC"));
+    }
+    let mut out = vec![
+        line,
+        Row::about(
+            "rtp.about",
+            tr!(
+                "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
+            ),
+        ),
+    ];
+    out.extend(mix_rows("rtp.mix", "rtp.mkmix", &p.rtp_set));
+    out.push(Row::field("rtp.dest", tr!("One computer only (private)"), &p.rtp_dest));
+    if p.rtp_on && !rtp.who.is_empty() {
+        out.push(Row::new("rtp.who", Kind::Note, tr!("Who can listen: {who}", who = rtp.who)));
+    }
+    if p.rtp_on && !http.sdp_url.is_empty() {
+        let mut link = Row::new("rtp.vlc", Kind::Copy, tr!("Open in VLC"));
+        link.text = http.sdp_url.clone();
+        out.push(link);
+    }
+    out.push(Row::new("rtp.vlc.file", Kind::Note, tr!("In VLC: Media, Open File, choose OpenStentor.sdp")));
+    out.push(Row::new("rtp.vlc.sap", Kind::Note, tr!("or Playlist, Local network, Network streams (SAP)")));
+    out.push(Row::field("rtp.group", tr!("Multicast group"), &p.rtp_group).adv());
+    out.push(Row::number("rtp.port", tr!("Port"), (1024, 65_535), i32::from(p.rtp_port)).adv());
+    out.push(Row::number("rtp.ttl", tr!("Reach (TTL)"), (1, 16), i32::from(p.rtp_ttl)).adv());
+    out.push(Row::number("rtp.ptime", tr!("Packet time (ms)"), (1, 40), p.rtp_ptime as i32).adv());
+    out.push(Row::field("rtp.name", tr!("Name announced"), &p.rtp_name).adv());
+    out.push(set_row("rtp.set", &p.rtp_set));
     out
+}
+
+/// Marks `rows` as the line and the settings of the output whose switch is `group`.
+fn grouped(group: &'static str, mut rows: Vec<Row>) -> Vec<Row> {
+    for row in &mut rows {
+        row.group = group;
+    }
+    rows
+}
+
+/// The rows of the page, from the most common need to the most specialised: each output has its
+/// line, then its settings. `advanced` keeps every value; `state` gives what each output is doing.
+pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str) -> State) -> Vec<Row> {
+    let http = state("http");
+    let mut out = grouped("http.on", http_rows(p, secrets, &http));
+    out.extend(grouped("rtsp.on", rtsp_rows(p, secrets, &state("rtsp"))));
+    out.extend(grouped("ndi.on", ndi_rows(p, &state("ndi"))));
+    out.extend(grouped("vban.send.on", vban_send_rows(p, &state("vban-send"))));
+    out.extend(grouped("vban.recv.on", vban_receive_rows(p, &state("vban-receive"))));
+    out.extend(grouped("rtp.on", rtp_rows(p, &state("rtp"), &http)));
+    out.push(Row::new("ndi.trademark", Kind::Note, tr!("NDI® is a registered trademark of Vizrt NDI AB")));
+    if !advanced {
+        out.retain(|row| !row.advanced);
+    }
+    out
+}
+
+/// An output that is on, for the line of what is on air.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OnAir {
+    /// The key of its switch, which turns it off.
+    pub key: &'static str,
+    pub name: String,
+    /// The channels it sends, as in the settings.
+    pub set: String,
+    pub tone: Tone,
+}
+
+/// The outputs of the network that are on, in the order of the page, with a short name.
+pub fn on_air(p: &LanPrefs, state: &dyn Fn(&str) -> State) -> Vec<OnAir> {
+    [
+        ("http.on", "http", tr!("Browser and VLC"), p.http_on, &p.http_set),
+        ("rtsp.on", "rtsp", tr!("VLC and OBS"), p.rtsp_on, &p.rtsp_set),
+        ("ndi.on", "ndi", tr!("Video software"), p.ndi_on, &p.ndi_set),
+        ("vban.send.on", "vban-send", tr!("Intercom"), p.vban_send_on, &p.vban_set),
+        ("rtp.on", "rtp", tr!("Low latency"), p.rtp_on, &p.rtp_set),
+    ]
+    .into_iter()
+    .filter(|(_, _, _, on, _)| *on)
+    .map(|(key, id, name, _, set)| OnAir {
+        key,
+        name,
+        set: set.clone(),
+        tone: status(true, &state(id), String::new).0,
+    })
+    .collect()
 }
 
 fn range(n: i64, low: i64, high: i64, what: String) -> Result<i64, String> {
@@ -772,20 +924,79 @@ mod tests {
         rows.iter().map(|r| r.key).collect()
     }
 
+    fn row<'a>(rows: &'a [Row], key: &str) -> &'a Row {
+        rows.iter().find(|r| r.key == key).unwrap_or_else(|| panic!("no row {key}"))
+    }
+
     #[test]
-    fn simple_mode_has_the_switch_and_nothing_technical() {
+    fn simple_mode_has_a_line_for_each_output_and_nothing_technical() {
         let off = rows(&LanPrefs::default(), &Secrets::default(), false, &idle);
-        assert_eq!(keys(&off), ["http.heading", "http.on"]);
+        let lines: Vec<&str> = off.iter().filter(|r| r.kind == Kind::Output).map(|r| r.key).collect();
+        assert_eq!(lines, ["http.on", "rtsp.on", "ndi.on", "vban.send.on", "vban.recv.on", "rtp.on"]);
+        assert!(off.iter().filter(|r| r.kind == Kind::Output).all(|r| !r.checked && r.tone == Tone::Off));
         let on = LanPrefs { http_on: true, ..LanPrefs::default() };
         let shown = rows(&on, &Secrets::default(), false, &idle);
         let names = keys(&shown);
         assert!(names.contains(&"http.quality") && names.contains(&"http.private"));
-        assert!(!names.iter().any(|k| k.starts_with("rtp") || k.starts_with("vban") || *k == "http.kbps"));
+        for technical in ["http.kbps", "http.port", "rtp.port", "rtsp.path", "vban.port", "ndi.set"] {
+            assert!(!names.contains(&technical), "{technical}");
+        }
         assert!(shown.iter().all(|r| !r.advanced));
     }
 
     #[test]
-    fn the_rtp_card_says_how_to_open_it_in_vlc_in_both_modes() {
+    fn every_row_belongs_to_the_output_above_it() {
+        let all = rows(&LanPrefs::default(), &Secrets::default(), true, &idle);
+        let mut group = "";
+        for r in &all {
+            if r.kind == Kind::Output {
+                group = r.key;
+                assert_eq!(r.group, r.key);
+            } else if r.key == "ndi.trademark" {
+                assert_eq!(r.group, "");
+            } else {
+                assert_eq!(r.group, group, "{}", r.key);
+            }
+        }
+        assert!(!row(&all, "ndi.trademark").advanced);
+    }
+
+    #[test]
+    fn the_state_of_an_output_says_what_it_does_in_words() {
+        let p = LanPrefs {
+            http_on: true,
+            rtsp_on: true,
+            ndi_on: true,
+            vban_send_on: true,
+            ..LanPrefs::default()
+        };
+        let state = |id: &str| match id {
+            "http" => State { running: true, count: 3, note: "Not announced".into(), ..State::default() },
+            "rtsp" => State { running: false, text: "The port 8554 is taken".into(), ..State::default() },
+            "ndi" => State {
+                running: true,
+                text: "Looking for GStreamer and the NDI plugin".into(),
+                starting: true,
+                ..State::default()
+            },
+            _ => State::default(),
+        };
+        let shown = rows(&p, &Secrets::default(), false, &state);
+        assert_eq!(
+            (row(&shown, "http.on").tone, row(&shown, "http.on").state.as_str()),
+            (Tone::On, "On, 3 listening")
+        );
+        assert_eq!(row(&shown, "http.note").label, "Not announced");
+        assert_eq!(row(&shown, "rtsp.on").tone, Tone::Problem);
+        assert!(row(&shown, "rtsp.on").state.contains("The port 8554 is taken"));
+        assert_eq!(row(&shown, "ndi.on").tone, Tone::Starting);
+        assert_eq!(row(&shown, "vban.send.on").state, "Starting");
+        assert_eq!(row(&shown, "rtp.on").state, "Off");
+        assert!(row(&shown, "http.on").detail.contains("MP3"));
+    }
+
+    #[test]
+    fn the_rtp_line_saves_the_file_for_vlc_and_its_settings_say_how_to_open_it() {
         let on = LanPrefs { rtp_on: true, http_on: true, ..LanPrefs::default() };
         let state = |id: &str| match id {
             "rtp" => State { running: true, ..State::default() },
@@ -794,16 +1005,18 @@ mod tests {
         };
         for advanced in [false, true] {
             let shown = rows(&on, &Secrets::default(), advanced, &state);
-            let link = shown.iter().find(|r| r.key == "rtp.vlc").expect("link");
+            let link = row(&shown, "rtp.vlc");
             assert_eq!((link.kind, link.text.as_str()), (Kind::Copy, "http://192.168.1.20:9174/rtp.sdp"));
-            for key in ["rtp.sdp.save", "rtp.vlc.file", "rtp.vlc.sap"] {
+            assert_eq!(row(&shown, "rtp.on").action, "rtp.sdp.save");
+            for key in ["rtp.vlc.file", "rtp.vlc.sap"] {
                 assert!(keys(&shown).contains(&key), "{key}");
             }
         }
         let without = rows(&on, &Secrets::default(), false, &|id: &str| {
             if id == "rtp" { State { running: true, ..State::default() } } else { State::default() }
         });
-        assert!(!keys(&without).contains(&"rtp.vlc") && keys(&without).contains(&"rtp.sdp.save"));
+        assert!(!keys(&without).contains(&"rtp.vlc"));
+        assert_eq!(row(&without, "rtp.on").action, "rtp.sdp.save");
     }
 
     #[test]
@@ -820,10 +1033,12 @@ mod tests {
             "rtsp.path",
             "rtsp.allow",
             "ndi.on",
+            "ndi.name",
             "ndi.trademark",
             "vban.send.on",
             "vban.recv.on",
             "vban.recv.channel",
+            "vban.recv.jitter",
         ] {
             assert!(keys(&all).contains(&key), "{key}");
         }
@@ -834,17 +1049,15 @@ mod tests {
     }
 
     #[test]
-    fn the_rtsp_and_ndi_rows_are_advanced_and_off_until_asked() {
+    fn the_technical_rows_are_advanced_and_every_output_is_off_until_asked() {
         let all = rows(&LanPrefs::default(), &Secrets::default(), true, &idle);
-        for row in all.iter().filter(|r| r.key.starts_with("rtsp.") || r.key.starts_with("ndi.")) {
-            assert!(row.advanced, "{}", row.key);
+        for key in ["rtsp.port", "rtsp.path", "rtsp.bits", "ndi.name", "ndi.set", "rtp.ttl", "vban.frame"] {
+            assert!(row(&all, key).advanced, "{key}");
         }
-        for key in ["rtsp.on", "ndi.on"] {
-            assert!(!all.iter().find(|r| r.key == key).expect("row").checked, "{key}");
+        for key in ["http.on", "rtsp.on", "ndi.on", "rtp.on", "vban.send.on", "vban.recv.on"] {
+            assert!(!row(&all, key).checked && !row(&all, key).advanced, "{key}");
         }
-        let simple = rows(&LanPrefs::default(), &Secrets::default(), false, &idle);
-        assert!(!keys(&simple).iter().any(|k| k.starts_with("rtsp.") || k.starts_with("ndi.")));
-        assert!(all.iter().find(|r| r.key == "ndi.trademark").expect("row").label.contains("Vizrt NDI AB"));
+        assert!(row(&all, "ndi.trademark").label.contains("Vizrt NDI AB"));
     }
 
     #[test]
@@ -862,18 +1075,17 @@ mod tests {
             _ => State::default(),
         };
         let shown = rows(&p, &Secrets::default(), true, &state);
-        assert_eq!(
-            shown.iter().find(|r| r.key == "rtsp.address").expect("row").text,
-            "rtsp://192.168.1.20:8554/mix"
-        );
-        assert_eq!(shown.iter().find(|r| r.key == "rtsp.listeners").expect("row").label, "2 listening");
-        assert!(shown.iter().find(|r| r.key == "ndi.address").expect("row").label.contains("OpenStentor"));
+        let rtsp = row(&shown, "rtsp.on");
+        assert_eq!((rtsp.text.as_str(), rtsp.action), ("rtsp://192.168.1.20:8554/mix", COPY));
+        assert_eq!(rtsp.state, "On, 2 listening");
+        assert!(row(&shown, "ndi.on").state.contains("OpenStentor"));
         let broken = |id: &str| State {
             text: if id == "ndi" { "Install the NDI runtime".into() } else { String::new() },
             ..State::default()
         };
         let shown = rows(&p, &Secrets::default(), true, &broken);
-        assert!(keys(&shown).contains(&"ndi.state") && !keys(&shown).contains(&"ndi.address"));
+        assert_eq!(row(&shown, "ndi.on").tone, Tone::Problem);
+        assert!(row(&shown, "ndi.on").state.contains("Install the NDI runtime"));
     }
 
     #[test]
@@ -994,27 +1206,33 @@ mod tests {
             }
         };
         let shown = rows(&p, &Secrets::default(), false, &state);
-        assert_eq!(
-            shown.iter().find(|r| r.key == "http.address").expect("row").text,
-            "http://192.168.1.20:9174/listen"
-        );
-        assert_eq!(shown.iter().find(|r| r.key == "http.listeners").expect("row").label, "3 listening");
-        assert!(
-            shown.iter().find(|r| r.key == "http.who").expect("row").label.contains("Anyone on your network")
-        );
+        let line = row(&shown, "http.on");
+        assert_eq!((line.text.as_str(), line.action), ("http://192.168.1.20:9174/listen", COPY));
+        assert_eq!(line.state, "On, 3 listening");
+        assert!(row(&shown, "http.who").label.contains("Anyone on your network"));
     }
 
     #[test]
-    fn every_output_that_is_on_has_a_mix_choice_and_a_key_to_make_a_mix() {
-        let mut p = LanPrefs { http_on: true, ndi_on: true, ..LanPrefs::default() };
+    fn every_output_has_a_mix_choice_and_a_key_to_make_a_mix() {
+        let mut p = LanPrefs::default();
         let simple = rows(&p, &Secrets::default(), false, &idle);
-        assert!(keys(&simple).contains(&"http.mix") && keys(&simple).contains(&"http.mkmix"));
-        assert!(!keys(&simple).contains(&"ndi.mix"));
-        let advanced = rows(&p, &Secrets::default(), true, &idle);
-        assert!(keys(&advanced).contains(&"ndi.mix") && keys(&advanced).contains(&"ndi.mkmix"));
+        for key in ["http.mix", "http.mkmix", "ndi.mix", "ndi.mkmix", "rtp.mix", "vban.mix"] {
+            assert!(keys(&simple).contains(&key), "{key}");
+        }
         let mut s = Secrets::default();
         assert!(change(&mut p, &mut s, "ndi.mix", Change::Choice(0)).is_ok());
         assert_eq!(p.ndi_set, "main");
         assert!(change(&mut p, &mut s, "ndi.mix", Change::Choice(99)).is_err());
+    }
+
+    #[test]
+    fn what_is_on_air_is_the_outputs_switched_on_with_their_tone() {
+        let p = LanPrefs { http_on: true, rtp_on: true, ..LanPrefs::default() };
+        let state = |id: &str| State { running: id == "http", ..State::default() };
+        let live = on_air(&p, &state);
+        assert_eq!(live.iter().map(|l| l.key).collect::<Vec<_>>(), ["http.on", "rtp.on"]);
+        assert_eq!((live[0].tone, live[1].tone), (Tone::On, Tone::Starting));
+        assert_eq!(live[0].set, "main");
+        assert!(on_air(&LanPrefs::default(), &state).is_empty());
     }
 }

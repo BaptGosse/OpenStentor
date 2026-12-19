@@ -1,6 +1,7 @@
-import { Theme, Ui, Button, ButtonKind, Segmented, Select, NumberField, TextField, Lamp, Legend } from "../../components.slint";
-import { PrefsPage } from "../settings/state.slint";
+import { Theme, Ui, Button, ButtonKind, Segmented, Select, NumberField, TextField, Lamp, Legend, Heading, Rule } from "../../components.slint";
+import { PrefsPage, SettingsPage } from "../settings/state.slint";
 import { Row, ToggleRow } from "../settings/parts.slint";
+import { StateLine } from "parts.slint";
 
 /// A pad of the bank that switches scenes: the scene it holds and whether OBS shows it on air.
 export struct ObsSlot {
@@ -72,103 +73,121 @@ export global ObsPage {
     callback fader-picked(int, int);
 }
 
+/// The name of a group of rows.
+component GroupName inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: Theme.s3;
+    padding-top: Theme.s4;
+    padding-bottom: Theme.s1;
+    Heading {
+        text: root.text;
+    }
+}
+
 /// The console as a video switcher: OBS, its scenes on the pads, the take, the tally and the faders.
 export component ObsSection inherits VerticalLayout {
     in-out property <string> obs-address-draft: PrefsPage.obs-address;
     in-out property <string> obs-password-draft;
     spacing: 0px;
-    ToggleRow {
+    property <bool> connection-open;
+    init => {
+        root.connection-open = SettingsPage.highlight == "obs-address" || SettingsPage.highlight == "obs-password" || (ObsPage.control && !ObsPage.connected);
+    }
+    StateLine {
         key: "obs-control";
-        text: @tr("Control OBS");
-        note: ObsPage.control ? @tr("On") : @tr("Off");
-        tip: @tr("The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings.");
+        name: @tr("Control OBS");
+        means: @tr("The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings.");
         checked: ObsPage.control;
+        state: ObsPage.status;
+        tone: !ObsPage.control ? 0 : ObsPage.connected ? 2 : 1;
+        settings-text: @tr("Connection");
+        open: root.connection-open;
         toggled(on) => {
             ObsPage.control-toggled(on);
-        }
-    }
-
-    Row {
-        key: "obs-state";
-        label: @tr("Connection");
-        VerticalLayout {
-            alignment: center;
-            Lamp {
-                lit: ObsPage.connected;
-                text: ObsPage.status;
-                text-size: Theme.text-value;
+            if on && !ObsPage.connected {
+                root.connection-open = true;
             }
         }
+        settings-toggled(open) => {
+            root.connection-open = open;
+        }
     }
 
-    Row {
-        key: "obs-address";
-        label: @tr("OBS address");
-        tip: @tr("The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings.");
-        VerticalLayout {
-            alignment: center;
-            TextField {
-                preferred-width: 260px;
-                max-width: 260px;
-                label: @tr("OBS address");
-                text <=> root.obs-address-draft;
-                placeholder: "127.0.0.1:4455";
-                accepted(t) => {
-                    PrefsPage.obs-address-applied(t);
+    if root.connection-open: VerticalLayout {
+        padding-left: Theme.s3 + 50px + Theme.s2;
+        spacing: 0px;
+        Row {
+            key: "obs-address";
+            label: @tr("OBS address");
+            tip: @tr("The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings.");
+            VerticalLayout {
+                alignment: center;
+                TextField {
+                    preferred-width: 260px;
+                    max-width: 260px;
+                    label: @tr("OBS address");
+                    text <=> root.obs-address-draft;
+                    placeholder: "127.0.0.1:4455";
+                    accepted(t) => {
+                        PrefsPage.obs-address-applied(t);
+                    }
                 }
             }
         }
 
-        Button {
-            text: @tr("Apply");
-            enabled: root.obs-address-draft != PrefsPage.obs-address;
-            clicked => {
-                PrefsPage.obs-address-applied(root.obs-address-draft);
+        Row {
+            key: "obs-password";
+            label: @tr("OBS password");
+            tip: @tr("Kept in a file that only you can read. Leave it empty if the server of OBS has no password.");
+            VerticalLayout {
+                alignment: center;
+                TextField {
+                    preferred-width: 260px;
+                    max-width: 260px;
+                    label: @tr("OBS password");
+                    text <=> root.obs-password-draft;
+                    input-type: InputType.password;
+                    placeholder: PrefsPage.obs-password-set ? @tr("A password is saved") : @tr("No password");
+                    accepted(t) => {
+                        PrefsPage.obs-password-applied(t);
+                        root.obs-password-draft = "";
+                    }
+                }
             }
-        }
-    }
 
-    Row {
-        key: "obs-password";
-        label: @tr("OBS password");
-        tip: @tr("Kept in a file that only you can read. Leave it empty if the server of OBS has no password.");
-        VerticalLayout {
-            alignment: center;
-            TextField {
-                preferred-width: 260px;
-                max-width: 260px;
-                label: @tr("OBS password");
-                text <=> root.obs-password-draft;
-                input-type: InputType.password;
-                placeholder: PrefsPage.obs-password-set ? @tr("A password is saved") : @tr("No password");
-                accepted(t) => {
-                    PrefsPage.obs-password-applied(t);
+            Button {
+                text: @tr("Apply");
+                enabled: root.obs-address-draft != PrefsPage.obs-address || root.obs-password-draft != "";
+                clicked => {
+                    if root.obs-address-draft != PrefsPage.obs-address {
+                        PrefsPage.obs-address-applied(root.obs-address-draft);
+                    }
+                    if root.obs-password-draft != "" {
+                        PrefsPage.obs-password-applied(root.obs-password-draft);
+                        root.obs-password-draft = "";
+                    }
+                }
+            }
+
+            if PrefsPage.obs-password-set: Button {
+                text: @tr("Forget it");
+                kind: ButtonKind.quiet;
+                clicked => {
+                    PrefsPage.obs-password-applied("");
                     root.obs-password-draft = "";
                 }
-            }
-        }
-
-        Button {
-            text: @tr("Apply");
-            enabled: root.obs-password-draft != "";
-            clicked => {
-                PrefsPage.obs-password-applied(root.obs-password-draft);
-                root.obs-password-draft = "";
-            }
-        }
-
-        if PrefsPage.obs-password-set: Button {
-            text: @tr("Forget it");
-            kind: ButtonKind.quiet;
-            clicked => {
-                PrefsPage.obs-password-applied("");
-                root.obs-password-draft = "";
             }
         }
     }
 
     if ObsPage.control: VerticalLayout {
         spacing: 0px;
+        Rule { }
+
+        GroupName {
+            text: @tr("Scenes on the pads");
+        }
+
         Row {
             key: "obs-bank";
             label: @tr("Bank of the switcher");
@@ -190,16 +209,6 @@ export component ObsSection inherits VerticalLayout {
 
         for slot[index] in ObsPage.slots: Row {
             label: slot.label;
-            VerticalLayout {
-                alignment: center;
-                Lamp {
-                    lit: slot.lamp > 0;
-                    lamp: slot.lamp == 1 ? Theme.red : Theme.green;
-                    text: slot.lamp == 1 ? @tr("On air") : slot.lamp == 2 ? @tr("Preview") : @tr("Off air");
-                    text-size: Theme.text-value;
-                }
-            }
-
             if !slot.take: VerticalLayout {
                 alignment: center;
                 Select {
@@ -229,6 +238,16 @@ export component ObsSection inherits VerticalLayout {
                 enabled: ObsPage.connected && !slot.take && slot.choice > 0;
                 clicked => {
                     ObsPage.test(index);
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Lamp {
+                    lit: slot.lamp > 0;
+                    lamp: slot.lamp == 1 ? Theme.red : Theme.green;
+                    text: slot.lamp == 1 ? @tr("On air") : slot.lamp == 2 ? @tr("Preview") : @tr("Off air");
+                    text-size: Theme.text-value;
                 }
             }
         }
@@ -280,6 +299,16 @@ export component ObsSection inherits VerticalLayout {
             }
         }
 
+        if Ui.advanced: ToggleRow {
+            key: "obs-tally";
+            text: @tr("Light the pads as the scene on air");
+            note: @tr("The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit.");
+            checked: ObsPage.tally;
+            toggled(on) => {
+                ObsPage.tally-toggled(on);
+            }
+        }
+
         Row {
             key: "obs-pads";
             label: @tr("Pads");
@@ -322,6 +351,11 @@ export component ObsSection inherits VerticalLayout {
             }
         }
 
+        Rule { }
+
+        GroupName {
+            text: @tr("Video pads");
+        }
 
         ToggleRow {
             key: "obs-video";
@@ -446,16 +480,11 @@ export component ObsSection inherits VerticalLayout {
 
         if Ui.advanced: VerticalLayout {
             spacing: 0px;
-            ToggleRow {
-                key: "obs-tally";
-                text: @tr("Light the pads as the scene on air");
-                note: @tr("The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit.");
-                checked: ObsPage.tally;
-                toggled(on) => {
-                    ObsPage.tally-toggled(on);
-                }
-            }
+            Rule { }
 
+            if ObsPage.faders.length > 0: GroupName {
+                text: @tr("Volumes of OBS on the virtual faders");
+            }
             for fader[index] in ObsPage.faders: Row {
                 label: fader.label;
                 tip: @tr("The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved.");

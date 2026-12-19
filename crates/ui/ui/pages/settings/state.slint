@@ -33,7 +33,9 @@ export struct SearchHit {
 
 /// One line of the local network settings; the kind says how it is drawn: 0 heading, 1 switch, 2 choice,
 /// 3 text, 4 number, 5 secret, 6 button, 7 line to copy, 8 line to read, 9 slider (`min`, `max` and `value` count in
-/// 1/`current` of the unit, `text` is the reading), 10 level meter (`value` from 0 to 1000).
+/// 1/`current` of the unit, `text` is the reading), 10 level meter (`value` from 0 to 1000), 11 the line of an output
+/// (`tip` says what it does, `state` and `tone` how it is doing: 0 off, 1 starting, 2 on, 3 problem; `text` is its
+/// address; `action` is "copy" to copy it or the key its main key presses).
 export struct LanRow {
     key: string,
     kind: int,
@@ -46,6 +48,14 @@ export struct LanRow {
     min: int,
     max: int,
     value: int,
+    /// The key of the output line whose settings this is; empty for a line always shown.
+    group: string,
+    advanced: bool,
+    state: string,
+    tone: int,
+    detail: string,
+    action: string,
+    action-text: string,
 }
 
 export struct BindingRow {

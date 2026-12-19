@@ -166,8 +166,12 @@ impl Default for LanPrefs {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub running: bool,
-    /// What is wrong, or what is going on, in words.
+    /// What is wrong, in words, or what is going on while it starts.
     pub text: String,
+    /// It is on its way: `text` says what it waits for.
+    pub starting: bool,
+    /// Something to know while it runs well.
+    pub note: String,
     /// The address to copy.
     pub address: String,
     /// Who can listen with the current settings, in words.

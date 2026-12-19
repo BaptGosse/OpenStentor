@@ -17,6 +17,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, Vec
 use crate::api::types::{DestinationInfo, Pick, StreamingInfo};
 use crate::api::{ApiError, ErrorCode};
 use crate::capture::Demo;
+use crate::pages::recordings::set_rows;
 use crate::streaming::address::{self, Address};
 use crate::streaming::azuracast::{self, Station, Trouble};
 use crate::streaming::engine::{Input, Phase, Streamer};
@@ -291,9 +292,8 @@ fn show_sources(ui: &AppWindow) {
     let wanted = with(|e| e.setup.source_mix);
     let all = source_choices();
     let p = ui.global::<StreamingPage>();
-    p.set_source_names(ModelRc::new(VecModel::from(
-        all.iter().map(|(_, name)| SharedString::from(name.as_str())).collect::<Vec<_>>(),
-    )));
+    let names: Vec<SharedString> = all.iter().map(|(_, name)| name.as_str().into()).collect();
+    set_rows(p.get_source_names(), names, |m| p.set_source_names(m));
     p.set_source_index(all.iter().position(|(id, _)| *id == wanted).unwrap_or(0) as i32);
 }
 
@@ -836,7 +836,7 @@ pub fn show(ui: &AppWindow) {
     p.set_note(note.0.as_str().into());
     p.set_follow_recording(flags.0);
     p.set_pad_names(flags.1);
-    p.set_rows(ModelRc::new(VecModel::from(rows)));
+    set_rows(p.get_rows(), rows, |m| p.set_rows(m));
     show_sources(ui);
 }
 
@@ -952,12 +952,25 @@ pub fn wire(ui: &AppWindow) {
         let have = with(|e| !e.setup.destinations.is_empty());
         let typed =
             if azura { !page.get_streamer_password().is_empty() } else { !page.get_host().is_empty() };
-        if (typed || !have)
-            && let Err(why) = commit(&ui)
-        {
-            return tell(&ui, &why);
+        if typed || !have {
+            if let Err(why) = commit(&ui) {
+                return tell(&ui, &why);
+            }
+            page.set_editor_open(false);
         }
         with(Engine::start);
+        show(&ui);
+    });
+    let weak = ui.as_weak();
+    p.on_go_one(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let id = with(|e| {
+            let i = usize::try_from(i).ok()?;
+            e.setup.destinations.get(i).map(|d| d.id.clone())
+        });
+        if let Some(id) = id {
+            with(|e| e.start_only(Some(&id)));
+        }
         show(&ui);
     });
     let weak = ui.as_weak();
@@ -971,7 +984,10 @@ pub fn wire(ui: &AppWindow) {
     p.on_save(move || {
         let Some(ui) = weak.upgrade() else { return };
         match commit(&ui) {
-            Ok(()) => tell(&ui, &tr!("Saved.")),
+            Ok(()) => {
+                ui.global::<StreamingPage>().set_editor_open(false);
+                tell(&ui, &tr!("Saved."));
+            }
             Err(why) => tell(&ui, &why),
         }
         show(&ui);

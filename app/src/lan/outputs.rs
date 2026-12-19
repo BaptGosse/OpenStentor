@@ -237,12 +237,13 @@ impl Output for Http {
         let hub = self.hub.as_ref();
         State {
             running: self.server.is_some(),
-            text: hub.and_then(|h| h.problem()).or_else(|| self.note.clone()).unwrap_or_default(),
+            text: hub.and_then(|h| h.problem()).unwrap_or_default(),
+            note: self.note.clone().unwrap_or_default(),
             address: self.address.clone(),
             sdp_url: self.sdp_url.clone(),
             who: self.who.clone(),
             count: hub.map_or(0, |h| h.listeners() as u64),
-            level: None,
+            ..State::default()
         }
     }
 
@@ -522,17 +523,19 @@ impl Output for Ndi {
     }
 
     fn state(&self) -> State {
-        let (running, text, listed) = match &self.sending {
-            None => (false, String::new(), false),
+        let (running, text, listed, starting) = match &self.sending {
+            None => (false, String::new(), false, false),
             Some((_, slot)) => {
                 let launch = slot.lock().unwrap_or_else(|e| e.into_inner());
                 let (running, text) = describe(&launch);
-                (running, text, !matches!(&*launch, Launch::Failed(_)))
+                let starting = matches!(&*launch, Launch::Starting);
+                (running, text, !matches!(&*launch, Launch::Failed(_)), starting)
             }
         };
         State {
             running,
             text,
+            starting,
             address: if listed { self.name.clone() } else { String::new() },
             who: tr!("Anyone on your network: NDI cannot be protected here"),
             ..State::default()
@@ -589,9 +592,8 @@ impl Output for VbanSend {
             text: problem.unwrap_or_default(),
             address: self.address.clone(),
             who: tr!("Only {address}", address = self.address),
-            sdp_url: String::new(),
             count: self.sending.as_ref().map_or(0, |(_, s)| s.stats.packets.load(Ordering::Relaxed)),
-            level: None,
+            ..State::default()
         }
     }
 
@@ -671,8 +673,7 @@ impl Output for VbanReceive {
             who: self.who.clone(),
             count: r.stats.packets.load(Ordering::Relaxed),
             level: level.is_finite().then_some(level),
-            address: String::new(),
-            sdp_url: String::new(),
+            ..State::default()
         }
     }
 

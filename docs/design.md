@@ -287,6 +287,10 @@ The pages are drawn from what people do, counted in actions (press, key, drag) f
 | Know what changed since a show | 3 | shows, the show, "What changed since" |
 | Put a source on another fader | 3 | channels, "Arrange the channels", drag the source onto the fader (or press it, then the fader), "Apply" |
 | Change who hears what | 2 | mixes, the cell of the source and the output |
+| Go on air on the radio | 2 | broadcast, "Go on air"; the server is given once |
+| Let the house listen | 3 | broadcast, "Local network", the switch of the output, "Copy the address" |
+| Stop one thing on air | 1 on the page | broadcast, the stop key beside its name at the top |
+| Run a composition | 3 | broadcast, "Compositions", the key before its name; 1 with a pad |
 | Hear why headphones play something else than their mix | 1 | mixes, the line under the title when listen mode is on, "Turn listening off" |
 
 Rules that follow:
@@ -526,6 +530,10 @@ GainDial {
 
 The dial costs nothing while the level moves: its unlit bars and its zone are two constant paths and the
 lit bars one path picked by index in a table made at build time. Give it no more than one level source.
+
+Something that can be turned on is a `StateLine` (`pages/broadcast/parts.slint`): the switch, the name, one plain sentence that says
+what turning it on does and for whom, the state in words with its lamp, the one key that matters, and "Settings", which opens
+the rest in place below it. Technical names are the small letters beside the name.
 
 A display, a curve or a waveform sits on black glass, a list on a `Tray`. `Glass` is exactly the size you give it (the
 bezel is drawn outside, 3 px), so align the glass with the margins of the page:

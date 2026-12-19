@@ -105,8 +105,8 @@ msgid "Microphone gain"
 msgstr "麦克风增益"
 
 #: crates/ui/ui/components/feedback.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
 #: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/gain.slint
 msgid "Cancel"
 msgstr "取消"
 
@@ -270,12 +270,30 @@ msgid "Remove the step"
 msgstr "删除步骤"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
-msgid "Pick one"
-msgstr "从列表选择"
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Stop {}"
+msgstr "停止 {}"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
-msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
-msgstr "组合是一串步骤，按一下即可依次执行：切换 OBS 场景、取消某个通道的静音、调整混音、开始录音。可以在“音效垫”中把它分配给某个音效垫，在下方分配给视频音效垫，在设置中分配给键盘快捷键，也可以从手机、Companion 或 API 运行。"
+msgid "Run {}"
+msgstr "运行 {}"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr "编辑"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Edit {}"
+msgstr "编辑 {}"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pick one"
+msgstr "从列表选择"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "Waiting for you"
@@ -292,13 +310,6 @@ msgstr "继续"
 #, rust-format
 msgid "Stop here"
 msgstr "在此停止"
-
-#: crates/ui/ui/pages/broadcast/compositions.slint
-#: crates/ui/ui/pages/broadcast.slint
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Compositions"
-msgstr "组合"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "No composition yet."
@@ -403,6 +414,10 @@ msgstr "此步骤是在文件中写入的，将保持原样；选择一个操作
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "Where it runs"
 msgstr "从哪里运行"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
+msgstr "组合是一串步骤，按一下即可依次执行：切换 OBS 场景、取消某个通道的静音、调整混音、开始录音。可以在“音效垫”中把它分配给某个音效垫，在下方分配给视频音效垫，在设置中分配给键盘快捷键，也可以从手机、Companion 或 API 运行。"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 msgid "Pads of the console run it from Pads, Computer, Run a composition."
@@ -690,24 +705,24 @@ msgid "Use {} for the call"
 msgstr "将 {} 用于通话"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "VDO.Ninja link"
-msgstr "VDO.Ninja 链接"
+msgid "Send them a link"
+msgstr "发送链接给嘉宾"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "My own call app"
-msgstr "我自己的通话应用"
+msgid "They open it in a browser and talk: no account, nothing to install. Made with VDO.Ninja."
+msgstr "对方在浏览器中打开即可通话：无需账号，无需安装。由 VDO.Ninja 提供。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Call them with your own application"
+msgstr "用你自己的应用通话"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr "Discord、Zoom、Jitsi，或通过蓝牙连接的手机：请在下方选择应用。OpenStentor 只负责路由，通话本身仍在该应用中进行。"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Invite a guest"
 msgstr "邀请嘉宾"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
-msgstr "VDO.Ninja 是一项免费开源的服务，让两个浏览器互相连接。嘉宾只需要链接：无需账号，也无需安装。声音直接在浏览器之间传输，VDO.Ninja 的服务器只负责让它们互相找到对方。不使用 RØDE CallMe。"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
-msgstr "房间名是唯一的秘密：任何拿到链接的人都能加入。请只把它发给嘉宾，需要新链接时按“新房间”。"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Link for your guest"
@@ -732,20 +747,16 @@ msgid "Your own link is open in your browser. Allow its microphone, then send th
 msgstr "你自己的链接已在浏览器中打开。请允许它使用麦克风，然后把该浏览器发送到下方的调音台。"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "Your own call application"
-msgstr "你自己的通话应用"
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr "VDO.Ninja 是一项免费开源的服务，让两个浏览器互相连接。嘉宾只需要链接：无需账号，也无需安装。声音直接在浏览器之间传输，VDO.Ninja 的服务器只负责让它们互相找到对方。不使用 RØDE CallMe。"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
-msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
-msgstr "Discord、Zoom、Jitsi，或通过蓝牙连接的手机：请在下方选择应用。OpenStentor 只负责路由，通话本身仍在该应用中进行。"
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr "房间名是唯一的秘密：任何拿到链接的人都能加入。请只把它发给嘉宾，需要新链接时按“新房间”。"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Send the call to the console"
 msgstr "把通话发送到调音台"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
-msgstr "该应用在 Chat 通道上播放，所以嘉宾的声音会出现在调音台上；它收听 USB 1 chat，也就是除嘉宾以外的所有声音。嘉宾能听到所有人，唯独听不到自己。其他应用不会被移动。"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
@@ -756,8 +767,16 @@ msgid "Several browsers have sound. Choose the one that has your link."
 msgstr "有多个浏览器在发出声音。请选择带有你链接的那个。"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Not playing now ({})"
+msgstr "当前无声音（{}）"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
 msgid "No application has sound yet. Start your call: it appears here."
 msgstr "还没有应用发出声音。请开始通话：它会出现在这里。"
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr "该应用在 Chat 通道上播放，所以嘉宾的声音会出现在调音台上；它收听 USB 1 chat，也就是除嘉宾以外的所有声音。嘉宾能听到所有人，唯独听不到自己。其他应用不会被移动。"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
 msgid "A password is set"
@@ -770,6 +789,7 @@ msgid "No password"
 msgstr "没有密码"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/parts.slint
 msgid "Address copied"
 msgstr "地址已复制"
 
@@ -799,12 +819,6 @@ msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
 msgstr "OBS 的 WebSocket 服务器。在 OBS 中：工具，WebSocket 服务器设置。"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-msgid "Apply"
-msgstr "应用"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "OBS password"
@@ -820,9 +834,19 @@ msgid "A password is saved"
 msgstr "已保存密码"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/gain.slint
+msgid "Apply"
+msgstr "应用"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Forget it"
 msgstr "忘记密码"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Scenes on the pads"
+msgstr "pad 上的场景"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
@@ -835,8 +859,17 @@ msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in s
 msgstr "此组的 pad 用于切换 OBS 的场景。播出中的 pad 亮起，在工作室模式下，预览中的 pad 为绿色。"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Takes the preview on air"
+msgstr "将预览切到播出"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/api/remote.rs
+msgid "Test"
+msgstr "测试"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/broadcast.slint
 #, rust-format
 msgid "On air"
 msgstr "播出中"
@@ -849,15 +882,6 @@ msgstr "预览"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Off air"
 msgstr "未播出"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-msgid "Takes the preview on air"
-msgstr "将预览切到播出"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Test"
-msgstr "测试"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: app/src/pages/settings_index.rs
@@ -889,6 +913,16 @@ msgstr "淡入淡出"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Duration of the fade"
 msgstr "渐变时长"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr "按播出的场景点亮 pad"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr "播出中的 pad 变红，预览中的变绿。关闭此项或退出时，颜色会恢复。"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -938,26 +972,110 @@ msgid "Name of the source in OBS"
 msgstr "OBS 中源的名称"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Light the pads as the scene on air"
-msgstr "按播出的场景点亮 pad"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
-msgstr "播出中的 pad 变红，预览中的变绿。关闭此项或退出时，颜色会恢复。"
+msgid "Volumes of OBS on the virtual faders"
+msgstr "虚拟推子上的 OBS 音量"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
 msgstr "此虚拟推子的音量会控制 OBS 中来源的音量。控制台上的推子绝不会被移动。"
+
+#: crates/ui/ui/pages/broadcast/parts.slint
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Settings"
+msgstr "设置"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air"
+msgstr "开始直播"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air to {} only"
+msgstr "仅向 {} 开始直播"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Remove {}"
+msgstr "移除 {}"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
 msgstr "按下此键之前不会发送任何内容。控制台的主混音会在这台电脑上编码后发送到服务器。"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Go on air"
-msgstr "开始直播"
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Radio"
+msgstr "电台"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "First give the server of your radio below."
+msgstr "请先在下方填写你的电台服务器。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What goes out: {}. Where: {}."
+msgstr "发送内容：{}。目的地：{}。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "all the servers below"
+msgstr "下面的所有服务器"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr "节目名称"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Sent to the server as what is playing."
+msgstr "作为正在播放的内容发送给服务器。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
+msgstr "发送到电台服务器的内容：调音台的主混音，或在此电脑上用其通道制作的混音。此处列出的所有服务器收到相同的混音。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a mix for this"
+msgstr "为此新建混音"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr "控制台开始录音时开始直播"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr "显示正在播放的音效名称"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr "音效板上正在播放的音效名称会作为正在播放的内容发送，之后恢复为节目名称。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Servers"
+msgstr "服务器"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Add another server"
+msgstr "添加另一台服务器"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Server settings"
+msgstr "服务器设置"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "保存"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1058,6 +1176,10 @@ msgid "DJ password"
 msgstr "DJ 密码"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Enter the details by hand"
+msgstr "手动填写详细信息"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Server address"
@@ -1107,26 +1229,6 @@ msgstr "与服务器建立连接后立即断开。不会播出任何内容。"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Testing…"
 msgstr "正在测试…"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show name"
-msgstr "节目名称"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "作为正在播放的内容发送给服务器。"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
-msgstr "发送到电台服务器的内容：调音台的主混音，或在此电脑上用其通道制作的混音。此处列出的所有服务器收到相同的混音。"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Make a mix for this"
-msgstr "为此新建混音"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1212,70 +1314,11 @@ msgstr "网站"
 msgid "List in the public directory"
 msgstr "列入公开目录"
 
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "This server"
-msgstr "此服务器"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Save"
-msgstr "保存"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Add another server"
-msgstr "添加另一台服务器"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Edit"
-msgstr "编辑"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/pages/settings_index.rs
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/softmix/chips.rs
 #, rust-format
-msgid "Go on air when the console starts recording"
-msgstr "控制台开始录音时开始直播"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Show the name of the sound that plays"
-msgstr "显示正在播放的音效名称"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
-msgstr "音效板上正在播放的音效名称会作为正在播放的内容发送，之后恢复为节目名称。"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Where does the sound go on the radio?"
-msgstr "声音在电台里送到哪里？"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "What does the network see?"
-msgstr "网络能看到什么？"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Which mixes does this computer make?"
-msgstr "这台电脑制作哪些混音？"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "What does OBS follow?"
-msgstr "OBS 跟随什么？"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Who is on the call?"
-msgstr "谁在通话中？"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "What does one press do?"
-msgstr "一次按下会做什么？"
-
-#: crates/ui/ui/pages/broadcast.slint
-#: app/src/pages/app_settings/streaming_page.rs
-#, rust-format
-msgid "Radio"
-msgstr "电台"
+msgid "Nothing is on air"
+msgstr "当前没有在播出"
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Local network"
@@ -1298,6 +1341,36 @@ msgstr "OBS"
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Guests"
 msgstr "嘉宾"
+
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr "组合"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Send your show to an internet radio. Give the server your radio gave you once, then go on air with one press."
+msgstr "把你的节目发送到网络电台。只需填写一次电台提供的服务器，之后一按即可开始直播。"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Let computers, phones and video software in your home hear the console, without going through the internet. Turn on only what you need."
+msgstr "让家中的电脑、手机和视频软件听到调音台的声音，无需经过互联网。只打开你需要的即可。"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Make a mix of only some channels on this computer, to send something other than the main mix to an output."
+msgstr "在这台电脑上只用部分通道制作混音，把不同于主混音的内容发送到某个输出。"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows."
+msgstr "用调音台的 pad 切换 OBS 场景，并在 pad 上看到 OBS 正在显示什么。"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves."
+msgstr "让远方的嘉宾加入节目：调音台上能听到对方，对方能听到除自己以外的所有人。"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Run several actions with one press: switch the scene, unmute a guest, start the recording."
+msgstr "一按即可执行多个操作：切换场景、取消嘉宾静音、开始录音。"
 
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
@@ -1897,11 +1970,6 @@ msgid "Undo"
 msgstr "撤销"
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Remove {}"
-msgstr "移除 {}"
-
-#: crates/ui/ui/pages/computer/capture.slint
 msgid "One fader alone"
 msgstr "只有一个推子"
 
@@ -1983,6 +2051,8 @@ msgid "Fine"
 msgstr "正常"
 
 #: crates/ui/ui/pages/computer/checks.slint
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Problem"
 msgstr "问题"
 
@@ -5744,10 +5814,6 @@ msgid "Choose a track to see it"
 msgstr "选择一条音轨来查看"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Stop {}"
-msgstr "停止 {}"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Listen to this track"
 msgstr "试听这条音轨"
 
@@ -6695,11 +6761,6 @@ msgstr "忘记已配对的设备"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Sharing on the local network and the software mixes moved to the Broadcast page."
 msgstr "本地网络共享和软件混音已移到“广播”页面。"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Edit {}"
-msgstr "编辑 {}"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -7783,13 +7844,6 @@ msgstr "Show"
 msgctxt "Sidebar page"
 msgid "Broadcast"
 msgstr "广播"
-
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#: crates/device/src/restore.rs
-#, rust-format
-msgid "Settings"
-msgstr "设置"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -9731,6 +9785,7 @@ msgid "\"{entry}\" is not an address or a range such as 192.168.1.0/24"
 msgstr "“{entry}”不是地址，也不是 192.168.1.0/24 这样的范围"
 
 #: app/src/lan/access.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Anyone on your network"
 msgstr "网络上的任何人"
@@ -9923,6 +9978,7 @@ msgid "Anyone on your network: a multicast stream cannot be protected"
 msgstr "网络上的任何人：组播流无法加以保护"
 
 #: app/src/lan/outputs.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Looking for GStreamer and the NDI plugin"
 msgstr "正在查找 GStreamer 和 NDI 插件"
@@ -10024,43 +10080,49 @@ msgstr "对讲"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Open in VLC"
-msgstr "在 VLC 中打开"
+msgid "Problem: {why}"
+msgstr "问题：{why}"
+
+#: app/src/lan/rows.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Starting"
+msgstr "正在启动"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Save a file for VLC"
-msgstr "保存供 VLC 使用的文件"
+msgid "What is sent"
+msgstr "发送的内容"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Writes OpenStentor.sdp in your Downloads folder."
-msgstr "将 OpenStentor.sdp 写入您的“下载”文件夹。"
+msgid "User name"
+msgstr "用户名"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
-msgstr "在 VLC 中：媒体，打开文件，选择 OpenStentor.sdp"
+msgid "Only the people you give the address to can listen, from a phone, a tablet or a computer."
+msgstr "只有你提供了地址的人才能收听，可使用手机、平板或电脑。"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "or Playlist, Local network, Network streams (SAP)"
-msgstr "或者：播放列表，本地网络，网络流 (SAP)"
+msgid "Anyone on your network can listen from a phone, a tablet or a computer: give them the address."
+msgstr "你网络上的任何人都可以用手机、平板或电脑收听：把地址告诉他们即可。"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Listen on the local network"
-msgstr "在局域网中收听"
+msgid "Listen in a browser or VLC"
+msgstr "在浏览器或 VLC 中收听"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
-msgstr "网络中的任何设备都可以通过一个地址播放控制台的声音：浏览器、VLC、OBS、手机。仅服务于你的局域网。"
+msgid "On, {n} listening"
+msgstr "已开启，{n} 位听众"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Share the sound on the local network"
-msgstr "在局域网中共享声音"
+msgid "Copy the address"
+msgstr "复制地址"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10084,21 +10146,6 @@ msgstr "普通为 128 kbit/s 的 MP3，高为 320 kbit/s 的 MP3，无损为 FLA
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Address to copy"
-msgstr "要复制的地址"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "{n} listening"
-msgstr "{n} 位听众"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Who can listen: {who}"
-msgstr "谁可以收听：{who}"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Private link"
 msgstr "私密链接"
 
@@ -10119,8 +10166,8 @@ msgstr "旧地址将失效。"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Low-latency stream (RTP and SAP)"
-msgstr "低延迟流（RTP 和 SAP）"
+msgid "Who can listen: {who}"
+msgstr "谁可以收听：{who}"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10186,11 +10233,6 @@ msgstr "与声音的通道数相同"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "What is sent"
-msgstr "发送的内容"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Names separated by commas, such as main,fader-1,fader-2 or chat-send."
 msgstr "以逗号分隔的名称，例如 main,fader-1,fader-2 或 chat-send。"
 
@@ -10226,63 +10268,23 @@ msgstr "播放器会询问它们，或直接从地址中读取。它们保存在
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "User name"
-msgstr "用户名"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
 msgstr "以逗号分隔的地址或范围，例如 192.168.1.0/24。留空则允许整个网络。"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
-msgstr "约 100 毫秒。VLC 会在网络流中列出它，PipeWire 也可以接收。组播流不能设置密码：在下方指定单台电脑即可保持私密。"
+msgid "For VLC and OBS"
+msgstr "用于 VLC 和 OBS"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Announce a low-latency stream"
-msgstr "公布低延迟流"
+msgid "Another computer on your network opens the address and hears the console at full quality, about 100 ms later."
+msgstr "你网络上的另一台电脑打开该地址，即可以完整音质听到调音台，延迟约 100 毫秒。"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Multicast group"
-msgstr "组播组"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "One computer only (private)"
-msgstr "仅一台电脑（私密）"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Reach (TTL)"
-msgstr "范围（TTL）"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Packet time (ms)"
-msgstr "数据包时长（毫秒）"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Name announced"
-msgstr "公布的名称"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "RTSP stream (VLC, ffplay, OBS)"
-msgstr "RTSP 流（VLC、ffplay、OBS）"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
-msgstr "VLC、ffplay 和 OBS 的媒体源（关闭“本地文件”）可打开下面的地址。声音不压缩，约 100 毫秒后到达。可以同时有多个播放器收听。"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Serve the sound over RTSP"
-msgstr "通过 RTSP 提供声音"
+msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address above. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+msgstr "VLC、ffplay 和 OBS 的媒体源（关闭“本地文件”）可打开上面的地址。声音不压缩，约 100 毫秒后到达。可以同时有多个播放器收听。"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10301,13 +10303,28 @@ msgstr "24 位"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
-msgstr "播放器会要求输入。它们就是上面为 HTTP 流选择的用户名和密码，并且在你的网络中未加密传输。"
+msgid "Packet time (ms)"
+msgstr "数据包时长（毫秒）"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "NDI audio (OBS, vMix, NDI Tools)"
-msgstr "NDI 音频（OBS、vMix、NDI Tools）"
+msgid "Players ask for them. They are the same as for listening in a browser, and they travel unencrypted on your network."
+msgstr "播放器会要求输入。它们与在浏览器中收听时相同，并且在你的网络中未加密传输。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, appears in NDI as {name}"
+msgstr "已开启，在 NDI 中显示为 {name}"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "For video software"
+msgstr "用于视频软件"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "OBS, vMix and other video programs on your network find the console by themselves, by its name."
+msgstr "你网络上的 OBS、vMix 等视频软件会按名称自动找到调音台。"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10316,28 +10333,23 @@ msgstr "将声音作为 NDI 源发送，你网络中的 NDI 软件可以找到�
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Send the sound as an NDI source"
-msgstr "将声音作为 NDI 源发送"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Appears in NDI as {name}"
-msgstr "在 NDI 中显示为 {name}"
-
-#: app/src/lan/rows.rs
-#, rust-format
 msgid "Name of the NDI source"
 msgstr "NDI 源的名称"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "NDI® is a registered trademark of Vizrt NDI AB"
-msgstr "NDI® 是 Vizrt NDI AB 的注册商标"
+msgid "Talk to someone in another room"
+msgstr "与另一个房间的人通话"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Intercom (VBAN)"
-msgstr "对讲（VBAN）"
+msgid "Another computer hears you almost at once. It needs Voicemeeter, an intercom app or OpenStentor: type its address in the settings."
+msgstr "另一台电脑几乎能立刻听到你。对方需要 Voicemeeter、对讲应用或 OpenStentor：请在设置中输入其地址。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, sending to {address}"
+msgstr "已开启，正在发送到 {address}"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10346,18 +10358,13 @@ msgstr "通过局域网以约 20 毫秒的延迟通话，可配合 Voicemeeter�
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Send the sound to another computer"
-msgstr "将声音发送到另一台电脑"
+msgid "Address of the other computer"
+msgstr "另一台电脑的地址"
 
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "{n} packets sent"
 msgstr "已发送 {n} 个数据包"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Address of the other computer"
-msgstr "另一台电脑的地址"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10371,18 +10378,23 @@ msgstr "每个数据包的采样数"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Play a stream into the console"
-msgstr "将流播放到控制台"
+msgid "On, level {db} dB"
+msgstr "已开启，电平 {db} dB"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Level: {db} dB"
-msgstr "电平：{db} dB"
+msgid "On, waiting for sound"
+msgstr "已开启，等待声音"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Name of the stream to play"
-msgstr "要播放的流的名称"
+msgid "Hear someone in another room"
+msgstr "收听另一个房间的人"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What another computer sends you plays on a channel of the console, with its own fader."
+msgstr "另一台电脑发来的声音会在调音台的一个通道上播放，并有自己的推子。"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10401,8 +10413,8 @@ msgstr "接受来自这些地址的流"
 
 #: app/src/lan/rows.rs
 #, rust-format
-msgid "Empty accepts only the address typed above."
-msgstr "留空则只接受上面输入的地址。"
+msgid "Empty accepts only the address given in “Talk to someone in another room”."
+msgstr "留空则只接受“与另一个房间的人通话”中填写的地址。"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10411,8 +10423,98 @@ msgstr "在本地网络中，发送方的地址可能被伪造。"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Name of the stream to play"
+msgstr "要播放的流的名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Buffer (ms)"
 msgstr "缓冲（毫秒）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low latency for VLC and Linux"
+msgstr "适用于 VLC 和 Linux 的低延迟"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Any number of computers on your network can hear the console, about 100 ms later. VLC and Linux find it in their lists."
+msgstr "你网络上任意数量的电脑都能听到调音台，延迟约 100 毫秒。VLC 和 Linux 会在各自的列表中找到它。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, announced on your network"
+msgstr "已开启，已在你的网络上公布"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr "保存供 VLC 使用的文件"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
+msgstr "约 100 毫秒。VLC 会在网络流中列出它，PipeWire 也可以接收。组播流不能设置密码：在下方指定单台电脑即可保持私密。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "One computer only (private)"
+msgstr "仅一台电脑（私密）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Open in VLC"
+msgstr "在 VLC 中打开"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr "在 VLC 中：媒体，打开文件，选择 OpenStentor.sdp"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr "或者：播放列表，本地网络，网络流 (SAP)"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Multicast group"
+msgstr "组播组"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Reach (TTL)"
+msgstr "范围（TTL）"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced"
+msgstr "公布的名称"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI® is a registered trademark of Vizrt NDI AB"
+msgstr "NDI® 是 Vizrt NDI AB 的注册商标"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Browser and VLC"
+msgstr "浏览器和 VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "VLC and OBS"
+msgstr "VLC 和 OBS"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Video software"
+msgstr "视频软件"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low latency"
+msgstr "低延迟"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10543,6 +10645,7 @@ msgid "The console's channel is not there"
 msgstr "找不到控制台的通道"
 
 #: app/src/lan/vban_send.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Type the address of the computer that receives the intercom"
 msgstr "请输入接收对讲的电脑地址"
@@ -16835,11 +16938,6 @@ msgstr "{output}（{mix}）"
 
 #: app/src/softmix/chips.rs
 #, rust-format
-msgid "Nothing is on air"
-msgstr "当前没有在播出"
-
-#: app/src/softmix/chips.rs
-#, rust-format
 msgid "On air: {list}"
 msgstr "正在播出：{list}"
 
@@ -20831,6 +20929,9 @@ msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
 
+#~ msgid "Before"
+#~ msgstr "处理前"
+
 #~ msgid "Own output"
 #~ msgstr "自己的输出"
 
@@ -20843,31 +20944,40 @@ msgstr "{year}年{month}{day}日 {time}"
 #~ msgid "Show the faders on the right"
 #~ msgstr "把推子显示在右边"
 
-#, rust-format
-#~ msgid "`{binary}` is not installed"
-#~ msgstr "没有安装 `{binary}`"
+#~ msgid "REC"
+#~ msgstr "REC"
 
-#~ msgid "What changed since"
-#~ msgstr "此后的更改"
+#~ msgid "Leaves out {}, so that nobody hears their own voice back."
+#~ msgstr "排除 {}，这样没有人会听到自己的声音传回来。"
+
+#~ msgid "Outlined: follows its fader. White: set here."
+#~ msgstr "带轮廓：跟随它的推子。白色：在这里设置。"
+
+#~ msgid "An outlined cap follows its fader. A white one is set here."
+#~ msgstr "带轮廓的旋钮帽跟随它的推子。白色的是在这里设置的。"
+
+#~ msgid "{} off on {}"
+#~ msgstr "{} 在 {} 上已关闭"
+
+#~ msgid "Sources"
+#~ msgstr "来源"
+
+#~ msgid "Check"
+#~ msgstr "检查"
 
 #~ msgid "Add them"
 #~ msgstr "添加它们"
 
+#~ msgid "What changed since"
+#~ msgstr "此后的更改"
+
+#, rust-format
+#~ msgid "{output} now has its own choice of sources. Undo brings it back."
+#~ msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
+
 #, rust-format
 #~ msgid "{h} h"
 #~ msgstr "{h} 小时"
-
-#, rust-format
-#~ msgid "{size} kB"
-#~ msgstr "{size} kB"
-
-#, rust-format
-#~ msgid "{size} MB"
-#~ msgstr "{size} MB"
-
-#, rust-format
-#~ msgid "{size} GB"
-#~ msgstr "{size} GB"
 
 #, rust-format
 #~ msgid "Theme {number}"
@@ -20893,33 +21003,131 @@ msgstr "{year}年{month}{day}日 {time}"
 #~ msgid "Theme of OpenStentor"
 #~ msgstr "OpenStentor 的主题"
 
-#~ msgid "REC"
-#~ msgstr "REC"
-
-#~ msgid "Leaves out {}, so that nobody hears their own voice back."
-#~ msgstr "排除 {}，这样没有人会听到自己的声音传回来。"
-
-#~ msgid "Outlined: follows its fader. White: set here."
-#~ msgstr "带轮廓：跟随它的推子。白色：在这里设置。"
-
-#~ msgid "An outlined cap follows its fader. A white one is set here."
-#~ msgstr "带轮廓的旋钮帽跟随它的推子。白色的是在这里设置的。"
-
-#~ msgid "{} off on {}"
-#~ msgstr "{} 在 {} 上已关闭"
-
-#~ msgid "Sources"
-#~ msgstr "来源"
-
-#~ msgid "Check"
-#~ msgstr "检查"
+#, rust-format
+#~ msgid "{size} kB"
+#~ msgstr "{size} kB"
 
 #, rust-format
-#~ msgid "{output} now has its own choice of sources. Undo brings it back."
-#~ msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
+#~ msgid "{size} MB"
+#~ msgstr "{size} MB"
 
-#~ msgid "Before"
-#~ msgstr "处理前"
+#, rust-format
+#~ msgid "`{binary}` is not installed"
+#~ msgstr "没有安装 `{binary}`"
+
+#, rust-format
+#~ msgid "{size} GB"
+#~ msgstr "{size} GB"
+
+#~ msgid "VDO.Ninja link"
+#~ msgstr "VDO.Ninja 链接"
+
+#~ msgid "My own call app"
+#~ msgstr "我自己的通话应用"
+
+#~ msgid "Your own call application"
+#~ msgstr "你自己的通话应用"
+
+#~ msgid "This server"
+#~ msgstr "此服务器"
+
+#~ msgid "Where does the sound go on the radio?"
+#~ msgstr "声音在电台里送到哪里？"
+
+#~ msgid "What does the network see?"
+#~ msgstr "网络能看到什么？"
+
+#~ msgid "Which mixes does this computer make?"
+#~ msgstr "这台电脑制作哪些混音？"
+
+#~ msgid "What does OBS follow?"
+#~ msgstr "OBS 跟随什么？"
+
+#~ msgid "Who is on the call?"
+#~ msgstr "谁在通话中？"
+
+#~ msgid "What does one press do?"
+#~ msgstr "一次按下会做什么？"
+
+#, rust-format
+#~ msgid "Writes OpenStentor.sdp in your Downloads folder."
+#~ msgstr "将 OpenStentor.sdp 写入您的“下载”文件夹。"
+
+#, rust-format
+#~ msgid "Listen on the local network"
+#~ msgstr "在局域网中收听"
+
+#, rust-format
+#~ msgid "Anything on your network can play the sound of the console from an address: a browser, VLC, OBS, a phone. It only serves your local network."
+#~ msgstr "网络中的任何设备都可以通过一个地址播放控制台的声音：浏览器、VLC、OBS、手机。仅服务于你的局域网。"
+
+#, rust-format
+#~ msgid "Share the sound on the local network"
+#~ msgstr "在局域网中共享声音"
+
+#, rust-format
+#~ msgid "Address to copy"
+#~ msgstr "要复制的地址"
+
+#, rust-format
+#~ msgid "{n} listening"
+#~ msgstr "{n} 位听众"
+
+#, rust-format
+#~ msgid "Low-latency stream (RTP and SAP)"
+#~ msgstr "低延迟流（RTP 和 SAP）"
+
+#, rust-format
+#~ msgid "Announce a low-latency stream"
+#~ msgstr "公布低延迟流"
+
+#, rust-format
+#~ msgid "RTSP stream (VLC, ffplay, OBS)"
+#~ msgstr "RTSP 流（VLC、ffplay、OBS）"
+
+#, rust-format
+#~ msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address below. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+#~ msgstr "VLC、ffplay 和 OBS 的媒体源（关闭“本地文件”）可打开下面的地址。声音不压缩，约 100 毫秒后到达。可以同时有多个播放器收听。"
+
+#, rust-format
+#~ msgid "Serve the sound over RTSP"
+#~ msgstr "通过 RTSP 提供声音"
+
+#, rust-format
+#~ msgid "Players ask for them. They are the user name and password chosen for the HTTP stream above, and they travel unencrypted on your network."
+#~ msgstr "播放器会要求输入。它们就是上面为 HTTP 流选择的用户名和密码，并且在你的网络中未加密传输。"
+
+#, rust-format
+#~ msgid "NDI audio (OBS, vMix, NDI Tools)"
+#~ msgstr "NDI 音频（OBS、vMix、NDI Tools）"
+
+#, rust-format
+#~ msgid "Send the sound as an NDI source"
+#~ msgstr "将声音作为 NDI 源发送"
+
+#, rust-format
+#~ msgid "Appears in NDI as {name}"
+#~ msgstr "在 NDI 中显示为 {name}"
+
+#, rust-format
+#~ msgid "Intercom (VBAN)"
+#~ msgstr "对讲（VBAN）"
+
+#, rust-format
+#~ msgid "Send the sound to another computer"
+#~ msgstr "将声音发送到另一台电脑"
+
+#, rust-format
+#~ msgid "Play a stream into the console"
+#~ msgstr "将流播放到控制台"
+
+#, rust-format
+#~ msgid "Level: {db} dB"
+#~ msgstr "电平：{db} dB"
+
+#, rust-format
+#~ msgid "Empty accepts only the address typed above."
+#~ msgstr "留空则只接受上面输入的地址。"
 
 #~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
 #~ msgstr "正在控制台上播放：请使用接在控制台上的耳机或其扬声器收听。"

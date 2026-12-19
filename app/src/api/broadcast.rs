@@ -222,7 +222,7 @@ pub fn lan_info(prefs: &LanPrefs, state: &dyn Fn(&str) -> lan::State, access: Ac
                 label: (*label).into(),
                 on: lan_is_on(prefs, name),
                 running: said.running,
-                text: said.text,
+                text: if said.text.is_empty() { said.note } else { said.text },
                 address: (!said.address.is_empty() && (access == Access::Local || !private))
                     .then_some(said.address),
                 who: said.who,

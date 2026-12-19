@@ -213,6 +213,12 @@ fn put_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, s
     set(ModelRc::new(VecModel::from(rows)));
 }
 
+/// Puts the applications that play nothing after the others, and counts them.
+fn quiet_last(items: &mut [GuestItem]) -> i32 {
+    items.sort_by_key(|g| !(g.active || g.routed));
+    items.iter().filter(|g| !(g.active || g.routed)).count() as i32
+}
+
 fn letter(name: &str) -> SharedString {
     name.chars()
         .find(|c| c.is_alphanumeric())
@@ -596,8 +602,10 @@ pub fn render(ui: &AppWindow) {
             .collect();
         put_rows(page.get_presets(), presets, |m| page.set_presets(m));
         let (browsers, others): (Vec<_>, Vec<_>) = state.guests.iter().partition(|g| g.browser);
-        let browsers: Vec<GuestItem> = browsers.into_iter().map(|g| guest_item(memory, g)).collect();
-        let others: Vec<GuestItem> = others.into_iter().map(|g| guest_item(memory, g)).collect();
+        let mut browsers: Vec<GuestItem> = browsers.into_iter().map(|g| guest_item(memory, g)).collect();
+        let mut others: Vec<GuestItem> = others.into_iter().map(|g| guest_item(memory, g)).collect();
+        page.set_guests_quiet(quiet_last(&mut browsers));
+        page.set_guest_others_quiet(quiet_last(&mut others));
         put_rows(page.get_guests(), browsers, |m| page.set_guests(m));
         put_rows(page.get_guest_others(), others, |m| page.set_guest_others(m));
     });

@@ -1,9 +1,13 @@
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use openstentor_app::pages::{Editor, settings};
-use openstentor_app::{AppWindow, BroadcastPage, SettingsPage, Ui};
-use slint::{ComponentHandle, Model};
+use openstentor_app::{
+    AppWindow, BroadcastPage, CompositionRow, CompositionsPage, ComputerPage, OnAirItem, PrefsPage,
+    SettingsPage, StreamRow, StreamingPage, Ui,
+};
+use slint::{ComponentHandle, Model, VecModel};
 use std::sync::{Mutex, MutexGuard};
 
 static MIXES: Mutex<()> = Mutex::new(());
@@ -221,4 +225,133 @@ fn the_page_says_what_is_on_air() {
     fresh_mix(&ui, "Desk on air");
     let page = ui.global::<BroadcastPage>();
     assert_eq!(page.get_on_air(), "Nothing is on air");
+}
+
+/// The page on the Local network tab, with its rows.
+fn network_window() -> AppWindow {
+    let ui = desk_window();
+    ui.global::<BroadcastPage>().set_tab(1);
+    ui
+}
+
+fn named(ui: &AppWindow, label: &str, role: AccessibleRole) -> ElementHandle {
+    ElementHandle::find_by_accessible_label(&**ui, label)
+        .find(|e| e.accessible_role() == Some(role))
+        .unwrap_or_else(|| panic!("{label}"))
+}
+
+#[test]
+fn the_network_tab_has_a_switch_and_a_settings_key_for_each_output() {
+    let _alone = alone();
+    let ui = network_window();
+    for name in [
+        "Listen in a browser or VLC",
+        "For VLC and OBS",
+        "For video software",
+        "Talk to someone in another room",
+        "Hear someone in another room",
+        "Low latency for VLC and Linux",
+    ] {
+        named(&ui, name, AccessibleRole::Switch);
+        assert!(shown(&ui, &format!("Settings, {name}")), "{name}");
+    }
+    assert!(!shown(&ui, "Quality"), "the settings are closed at first");
+}
+
+#[test]
+fn the_settings_of_an_output_open_in_place_one_at_a_time() {
+    let _alone = alone();
+    let ui = network_window();
+    let page = ui.global::<BroadcastPage>();
+    named(&ui, "Settings, Listen in a browser or VLC", AccessibleRole::Button)
+        .invoke_accessible_default_action();
+    assert_eq!(page.get_lan_open(), "http.on");
+    assert!(shown(&ui, "Quality") && !shown(&ui, "Port"));
+    ui.global::<Ui>().invoke_set_advanced(true);
+    assert!(shown(&ui, "Port"));
+    named(&ui, "Settings, For video software", AccessibleRole::Button).invoke_accessible_default_action();
+    assert_eq!(page.get_lan_open(), "ndi.on");
+    assert!(!shown(&ui, "Quality") && shown(&ui, "Name of the NDI source"));
+    named(&ui, "Settings, For video software", AccessibleRole::Button).invoke_accessible_default_action();
+    assert_eq!(page.get_lan_open(), "");
+}
+
+#[test]
+fn what_is_on_air_has_a_key_that_stops_it() {
+    let ui = window();
+    ui.set_page(BROADCAST);
+    let page = ui.global::<BroadcastPage>();
+    assert!(shown(&ui, "Nothing is on air") && !shown(&ui, "Stop Radio"));
+    let item = |key: &str, label: &str| OnAirItem {
+        key: key.into(),
+        label: label.into(),
+        detail: "Main mix".into(),
+        tone: 2,
+    };
+    page.set_on_air_items(
+        Rc::new(VecModel::from(vec![item("radio", "Radio"), item("ndi.on", "NDI")])).into(),
+    );
+    page.set_on_air_now(true);
+    let stopped = Rc::new(RefCell::new(Vec::new()));
+    let seen = stopped.clone();
+    ui.global::<StreamingPage>().on_stop(move || seen.borrow_mut().push("radio".to_string()));
+    let seen = stopped.clone();
+    ui.global::<PrefsPage>().on_lan_switched(move |key, on| seen.borrow_mut().push(format!("{key} {on}")));
+    for name in ["Stop Radio", "Stop NDI"] {
+        named(&ui, name, AccessibleRole::Button).invoke_accessible_default_action();
+    }
+    assert_eq!(*stopped.borrow(), ["radio", "ndi.on false"]);
+}
+
+#[test]
+fn the_radio_tab_lists_the_servers_and_opens_the_editor_on_demand() {
+    let ui = window();
+    ui.set_page(BROADCAST);
+    let page = ui.global::<StreamingPage>();
+    assert!(shown(&ui, "Where do you stream?"), "without a server the editor is open");
+    let server =
+        |name: &str| StreamRow { label: name.into(), words: "Off air".into(), ..StreamRow::default() };
+    page.set_rows(Rc::new(VecModel::from(vec![server("First"), server("Second")])).into());
+    assert!(!shown(&ui, "Where do you stream?"));
+    let only = Rc::new(RefCell::new(Vec::new()));
+    let seen = only.clone();
+    page.on_go_one(move |i| seen.borrow_mut().push(i));
+    named(&ui, "Go on air to Second only", AccessibleRole::Button).invoke_accessible_default_action();
+    assert_eq!(*only.borrow(), [1]);
+    named(&ui, "Edit First", AccessibleRole::Button).invoke_accessible_default_action();
+    assert!(shown(&ui, "Where do you stream?"));
+    page.set_editor_open(false);
+    assert!(!shown(&ui, "Where do you stream?"));
+}
+
+#[test]
+fn a_composition_runs_from_its_line_and_its_editor_opens_on_demand() {
+    let ui = window();
+    ui.set_page(BROADCAST);
+    ui.global::<BroadcastPage>().set_tab(5);
+    let page = ui.global::<CompositionsPage>();
+    let line = CompositionRow { name: "Opening".into(), ..CompositionRow::default() };
+    page.set_rows(Rc::new(VecModel::from(vec![line])).into());
+    page.set_current(0);
+    assert!(!shown(&ui, "Add a step"));
+    let ran = Rc::new(RefCell::new(Vec::new()));
+    let seen = ran.clone();
+    page.on_run_at(move |i| seen.borrow_mut().push(i));
+    named(&ui, "Run Opening", AccessibleRole::Button).invoke_accessible_default_action();
+    assert_eq!(*ran.borrow(), [0]);
+    assert!(!shown(&ui, "Add a step"), "running does not open the editor");
+    named(&ui, "Edit Opening", AccessibleRole::Button).invoke_accessible_default_action();
+    assert!(shown(&ui, "Add a step"));
+}
+
+#[test]
+fn the_two_ways_to_invite_a_guest_are_two_choices() {
+    let ui = window();
+    ui.set_page(BROADCAST);
+    ui.global::<BroadcastPage>().set_tab(4);
+    assert!(shown(&ui, "Invite a guest"));
+    named(&ui, "Call them with your own application", AccessibleRole::RadioButton)
+        .invoke_accessible_default_action();
+    assert_eq!(ui.global::<ComputerPage>().get_guest_mode(), 1);
+    assert!(!shown(&ui, "Invite a guest"));
 }

@@ -103,6 +103,12 @@ pub struct Shared {
     /// The lines of the mixes made on this computer, kept in place so that a meter moving does not
     /// rebuild the page.
     mix_model: Rc<VecModel<LanRow>>,
+    /// The rows of the local network, kept in place so that a state changing does not rebuild them.
+    lan_model: Rc<VecModel<LanRow>>,
+    /// The beats of the timer of the mixes, to do some work once in four.
+    ticks: Cell<u32>,
+    /// Shows invented outputs that run, for pictures of the page; nothing is started nor kept.
+    lan_sample: Cell<bool>,
     mix_timer: slint::Timer,
     mix_listen: Cell<bool>,
     mix_monitor: RefCell<crate::softmix::monitor::Monitor>,
@@ -122,6 +128,41 @@ struct DeskModels {
     presets: Rc<VecModel<SharedString>>,
     others: Rc<VecModel<SharedString>>,
     channels: Rc<VecModel<SharedString>>,
+    on_air: Rc<VecModel<crate::OnAirItem>>,
+}
+
+/// Makes `model` hold `wanted`: row by row when the list has the same shape, so that what is on screen
+/// stays in place (a field being typed in, a slider in hand), whole otherwise.
+fn keep_rows<T: Clone + PartialEq + 'static>(
+    model: &VecModel<T>,
+    wanted: Vec<T>,
+    same: impl Fn(&T, &T) -> bool,
+) {
+    let same_shape = model.row_count() == wanted.len()
+        && wanted.iter().enumerate().all(|(i, w)| model.row_data(i).is_some_and(|r| same(&r, w)));
+    if !same_shape {
+        model.set_vec(wanted);
+        return;
+    }
+    for (i, row) in wanted.into_iter().enumerate() {
+        if model.row_data(i).as_ref() != Some(&row) {
+            model.set_row_data(i, row);
+        }
+    }
+}
+
+/// [`keep_rows`] for the lines of the network and of the mixes. A new list of choices never equals the one
+/// on screen, even with the same words, so the old one is kept when the words are the same.
+fn keep_lines(model: &VecModel<LanRow>, mut wanted: Vec<LanRow>) {
+    for (i, line) in wanted.iter_mut().enumerate() {
+        if let Some(shown) = model.row_data(i)
+            && shown.key == line.key
+            && shown.choices.iter().eq(line.choices.iter())
+        {
+            line.choices = shown.choices;
+        }
+    }
+    keep_rows(model, wanted, |a, b| a.key == b.key && a.kind == b.kind);
 }
 
 /// The key of each channel in the bar above the pages, by the name it shows there: its text ("1",
@@ -360,7 +401,8 @@ fn kernel_list(list: &str) -> String {
 
 /// Puts the page in a state named on the command line, for screenshots: `section=N`,
 /// `search=TEXT`, `editor`, `report`, and `mixes-tab=N` for the tab of the Mixes page and `broadcast-tab=N` for the one of the Broadcast page.
-/// `desk-mix` adds a mix when there is none, for pictures of the mixing desk.
+/// `desk-mix` adds a mix when there is none, for pictures of the mixing desk; `lan-sample` shows invented
+/// outputs of the local network that run, and `lan-open=KEY` opens the settings of one (`http.on`).
 pub fn apply_state(ui: &AppWindow, states: &[String]) {
     let page = ui.global::<crate::SettingsPage>();
     let prefs = ui.global::<PrefsPage>();
@@ -382,6 +424,16 @@ pub fn apply_state(ui: &AppWindow, states: &[String]) {
                 prefs.set_keep_background(true);
                 prefs.set_tray_ok(true);
                 prefs.set_tray_state(tr!("Icon shown in the notification area").into());
+            }
+            Some(("lan-open", key)) => ui.global::<crate::BroadcastPage>().set_lan_open(key.into()),
+            _ if state == "lan-sample" => {
+                crate::desk::with(|desk| {
+                    if let Some(shared) = desk.settings() {
+                        shared.lan_sample.set(true);
+                        shared.refresh_lan();
+                        shared.show_on_air();
+                    }
+                });
             }
             _ if state == "desk-mix" => desk_mix(ui.as_weak(), 50),
             _ if state == "editor" => prefs.invoke_binding_new(),
@@ -550,17 +602,15 @@ impl Shared {
     }
 
     /// The rows of the local network settings, drawn by the page.
-    fn lan_rows(&self, prefs: &Preferences) -> Vec<LanRow> {
+    fn lan_rows(&self) -> Vec<LanRow> {
         use crate::lan::rows::{self, Kind};
         let secrets = crate::lan::access::Secrets::load(&crate::lan::access::secrets_path());
-        let service = self.service.borrow();
-        let state = |id: &str| service.as_ref().map(|s| s.lan().state(id)).unwrap_or_default();
-        rows::rows(&prefs.lan, &secrets, prefs.advanced, &state)
+        rows::rows(&self.lan_prefs(), &secrets, true, &|id: &str| self.lan_state(id))
             .into_iter()
             .map(|r| LanRow {
                 key: r.key.into(),
                 kind: match r.kind {
-                    Kind::Heading => 0,
+                    Kind::Output => 11,
                     Kind::Switch => 1,
                     Kind::Choice => 2,
                     Kind::Text => 3,
@@ -579,8 +629,109 @@ impl Shared {
                 min: r.min,
                 max: r.max,
                 value: r.value,
+                group: r.group.into(),
+                advanced: r.advanced,
+                state: r.state.into(),
+                tone: r.tone.code(),
+                detail: r.detail.into(),
+                action: r.action.into(),
+                action_text: r.action_text.into(),
             })
             .collect()
+    }
+
+    /// The settings of the outputs of the local network.
+    fn lan_prefs(&self) -> crate::lan::LanPrefs {
+        let mut lan = self.prefs.borrow().lan.clone();
+        if self.lan_sample.get() {
+            (lan.http_on, lan.rtsp_on, lan.ndi_on, lan.vban_send_on) = (true, true, true, true);
+        }
+        lan
+    }
+
+    /// What an output of the local network is doing.
+    fn lan_state(&self, id: &str) -> crate::lan::State {
+        use crate::lan::State;
+        if !self.lan_sample.get() {
+            return self.service.borrow().as_ref().map(|s| s.lan().state(id)).unwrap_or_default();
+        }
+        let running = State { running: true, ..State::default() };
+        match id {
+            "http" => State {
+                address: "http://192.168.1.20:9174/listen".into(),
+                who: tr!("Anyone on your network"),
+                count: 3,
+                ..running
+            },
+            "rtsp" => State {
+                address: "rtsp://192.168.1.20:8554/mix".into(),
+                who: tr!("Anyone on your network"),
+                count: 1,
+                ..running
+            },
+            "ndi" => {
+                State { text: tr!("Looking for GStreamer and the NDI plugin"), starting: true, ..running }
+            }
+            "vban-send" => State {
+                text: tr!("Type the address of the computer that receives the intercom"),
+                ..State::default()
+            },
+            _ => State::default(),
+        }
+    }
+
+    /// Brings the rows of the local network up to date without rebuilding the lines that did not change.
+    fn refresh_lan(&self) {
+        keep_lines(&self.lan_model, self.lan_rows());
+    }
+
+    /// The tabs of the Broadcast page that the windows show.
+    fn broadcast_tabs(&self) -> Vec<i32> {
+        self.windows
+            .borrow()
+            .iter()
+            .filter_map(slint::Weak::upgrade)
+            .filter(|ui| ui.get_page() == ui.global::<Pages>().get_broadcast())
+            .map(|ui| ui.global::<crate::BroadcastPage>().get_tab())
+            .collect()
+    }
+
+    /// Brings the line of what is on air up to date: the radio, then each output of the network
+    /// that is on, with the mix it sends.
+    fn show_on_air(&self) {
+        use crate::lan::rows::{self, Tone};
+        let registry = crate::softmix::shared();
+        let mix_name = |id: u16| match id {
+            0 => tr!("Main mix"),
+            id => registry.get(id).map(|live| live.mix().name).unwrap_or_default(),
+        };
+        let mut items = Vec::new();
+        let radio = radio_uses();
+        if let Some(first) = radio.iter().find(|u| u.on) {
+            items.push(crate::OnAirItem {
+                key: "radio".into(),
+                label: tr!("Radio").into(),
+                detail: mix_name(first.mix).into(),
+                tone: Tone::On.code(),
+            });
+        }
+        let live = rows::on_air(&self.lan_prefs(), &|id: &str| self.lan_state(id));
+        items.extend(live.into_iter().map(|live| {
+            crate::OnAirItem {
+                key: live.key.into(),
+                label: live.name.into(),
+                detail: match live.tone {
+                    Tone::Problem => tr!("Problem"),
+                    Tone::Starting => tr!("Starting"),
+                    _ => mix_name(crate::softmix::chips::mix_of_set(&live.set)),
+                }
+                .into(),
+                tone: live.tone.code(),
+            }
+        }));
+        let now = items.iter().any(|item| item.tone == Tone::On.code());
+        self.everywhere(|ui| ui.global::<crate::BroadcastPage>().set_on_air_now(now));
+        keep_rows(&self.desk.on_air, items, |a, b| a.key == b.key);
     }
 
     /// The lines of the mixes made on this computer, as the page draws them.
@@ -601,6 +752,7 @@ impl Shared {
                 min: l.min,
                 max: l.max,
                 value: l.value,
+                ..LanRow::default()
             })
             .collect()
     }
@@ -608,22 +760,7 @@ impl Shared {
     /// Brings the lines of the mixes up to date, replacing only the lines that changed when the
     /// page has the same shape (a meter, a level), so that a slider being dragged stays in hand.
     fn refresh_mix(&self) {
-        let lines = self.mix_lines();
-        let model = &self.mix_model;
-        let same_shape = model.row_count() == lines.len()
-            && lines
-                .iter()
-                .enumerate()
-                .all(|(i, l)| model.row_data(i).is_some_and(|r| r.key == l.key && r.kind == l.kind));
-        if !same_shape {
-            model.set_vec(lines);
-            return;
-        }
-        for (i, line) in lines.into_iter().enumerate() {
-            if model.row_data(i).as_ref() != Some(&line) {
-                model.set_row_data(i, line);
-            }
-        }
+        keep_lines(&self.mix_model, self.mix_lines());
     }
 
     /// Whether a window shows the mixing desk.
@@ -644,6 +781,17 @@ impl Shared {
             .filter_map(slint::Weak::upgrade)
             .any(|ui| ui.get_page() == ui.global::<Pages>().get_settings());
         let on_desk = self.desk_shown();
+        let ticks = self.ticks.get().wrapping_add(1);
+        self.ticks.set(ticks);
+        if ticks.is_multiple_of(4) {
+            let tabs = self.broadcast_tabs();
+            if !tabs.is_empty() {
+                self.show_on_air();
+            }
+            if tabs.contains(&1) {
+                self.refresh_lan();
+            }
+        }
         let registry = crate::softmix::shared();
         let wanted = if (on_page && self.mix_listen.get()) || on_desk { registry.selected() } else { None };
         self.mix_monitor.borrow_mut().follow(wanted);
@@ -704,6 +852,7 @@ impl Shared {
             .map_or(0, |p| p as i32 + 1);
         let line =
             chips::on_air_line(&uses, &|id| registry.get(id).map(|live| live.mix().name).unwrap_or_default());
+        self.show_on_air();
         let keys = self.windows.borrow().iter().find_map(slint::Weak::upgrade).map(|ui| console_keys(&ui));
         let columns: Vec<crate::DeskStrip> = shown
             .columns
@@ -872,7 +1021,7 @@ impl Shared {
         } else {
             tr!("Waiting for the console's MIDI port")
         };
-        let lan_rows = self.lan_rows(&prefs);
+        self.refresh_lan();
         self.refresh_mix();
         self.show_desk();
         let (lan_error_key, lan_error) = self.lan_error.borrow().clone();
@@ -914,7 +1063,7 @@ impl Shared {
             page.set_remote_code(remote_code.as_str().into());
             page.set_remote_address(remote_address.as_str().into());
             page.set_remote_has_devices(remote_devices > 0);
-            page.set_lan_rows(ModelRc::new(VecModel::from(lan_rows.clone())));
+            page.set_lan_rows(ModelRc::from(self.lan_model.clone()));
             page.set_mix_rows(ModelRc::from(self.mix_model.clone()));
             page.set_lan_error_key(lan_error_key.as_str().into());
             page.set_lan_error(lan_error.as_str().into());
@@ -1322,6 +1471,9 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         update: updates::State::new(),
         lan_error: RefCell::default(),
         mix_model: Rc::new(VecModel::default()),
+        lan_model: Rc::new(VecModel::default()),
+        ticks: Cell::new(0),
+        lan_sample: Cell::new(false),
         mix_timer: slint::Timer::default(),
         mix_listen: Cell::new(true),
         mix_monitor: RefCell::default(),
@@ -1545,6 +1697,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         desk.set_desk_presets(ModelRc::from(shared.desk.presets.clone()));
         desk.set_desk_others(ModelRc::from(shared.desk.others.clone()));
         desk.set_desk_channels(ModelRc::from(shared.desk.channels.clone()));
+        desk.set_on_air_items(ModelRc::from(shared.desk.on_air.clone()));
         let s = shared.clone();
         desk.on_desk_switched(move |key, on| s.lan_change(key.as_str(), Change::Switch(on)));
         let s = shared.clone();
@@ -1736,6 +1889,37 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn choice_line(words: &[&str], text: &str) -> LanRow {
+        LanRow {
+            key: "http.quality".into(),
+            kind: 2,
+            text: text.into(),
+            choices: strings(words.iter().map(|w| w.to_string())),
+            ..LanRow::default()
+        }
+    }
+
+    #[test]
+    fn a_refresh_with_the_same_content_tells_the_page_nothing() {
+        let model = Rc::new(VecModel::default());
+        keep_lines(&model, vec![choice_line(&["Normal", "High"], ""), choice_line(&[], "")]);
+        let told = Rc::new(Cell::new(0));
+        let seen = told.clone();
+        let page = slint::FilterModel::new(model.clone(), move |_: &LanRow| {
+            seen.set(seen.get() + 1);
+            true
+        });
+        assert_eq!(page.row_count(), 2);
+        told.set(0);
+        keep_lines(&model, vec![choice_line(&["Normal", "High"], ""), choice_line(&[], "")]);
+        assert_eq!((told.get(), page.row_count()), (0, 2), "the same words are not a change");
+        keep_lines(&model, vec![choice_line(&["Normal", "Low"], ""), choice_line(&[], "")]);
+        assert_eq!((told.get(), page.row_count()), (1, 2), "only the line that changed");
+        assert_eq!(model.row_data(0).and_then(|l| l.choices.row_data(1)).as_deref(), Some("Low"));
+        keep_lines(&model, vec![choice_line(&["Normal", "Low"], "new"), choice_line(&[], "")]);
+        assert_eq!(told.get(), 2);
+    }
 
     #[test]
     fn origins_are_cleaned_or_refused() {

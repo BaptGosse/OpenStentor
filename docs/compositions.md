@@ -7,7 +7,7 @@ can switch to "Be right back", mute every microphone and play the jingle. Compos
 
 ## Making one
 
-Broadcast, Compositions. "New composition" adds one with a name and a colour. "Add a step" adds a step after the one that
+Broadcast, Compositions. The key before a name runs it, or stops it while it runs; "Edit" opens it below the list. "New composition" adds one with a name and a colour. "Add a step" adds a step after the one that
 is open; each step has a family and an action, then its choices:
 
 | Family | Actions |

@@ -9,7 +9,7 @@ use std::time::Duration;
 use openstentor_device::controls;
 use openstentor_device::pads::Grid;
 use openstentor_i18n::tr;
-use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Model, SharedString, Timer, TimerMode};
 
 use super::{Shared, pad_link};
 use crate::api::obs::{self, Do, Link, State};
@@ -18,6 +18,7 @@ use crate::api::video_pads::{self, VideoSetup};
 use crate::desktop;
 use crate::pages::Editor;
 use crate::pages::pads::{self, session};
+use crate::pages::recordings::set_rows;
 use crate::prefs::Preferences;
 use crate::window::At;
 use crate::{AppWindow, ObsFader, ObsPage, ObsSlot, ObsVideoRow, PadsPage};
@@ -243,8 +244,8 @@ struct Last {
     timer: Timer,
 }
 
-fn strings(items: &[String]) -> ModelRc<SharedString> {
-    ModelRc::new(VecModel::from(items.iter().map(|s| SharedString::from(s.as_str())).collect::<Vec<_>>()))
+fn strings(items: &[String]) -> Vec<SharedString> {
+    items.iter().map(|s| s.as_str().into()).collect()
 }
 
 /// Fills the section with what the preferences and OBS say now.
@@ -262,53 +263,53 @@ pub fn show(ui: &AppWindow) {
     page.set_control(now.control);
     page.set_status(now.status.as_str().into());
     page.set_connected(now.connected);
-    page.set_banks(strings(&now.banks));
+    set_rows(page.get_banks(), strings(&now.banks), |m| page.set_banks(m));
     page.set_bank(now.bank);
-    page.set_slots(ModelRc::new(VecModel::from(
-        now.slots
-            .iter()
-            .map(|s| ObsSlot {
-                label: s.label.as_str().into(),
-                choice: s.choice,
-                lamp: s.lamp,
-                take: s.take,
-                ready: match s.ready {
-                    Ready::Trigger => 0,
-                    Ready::Empty => 1,
-                    Ready::Other => 2,
-                },
-            })
-            .collect::<Vec<_>>(),
-    )));
-    page.set_scenes(strings(&now.scenes));
-    page.set_take_choices(strings(&now.take_choices));
+    let slots = now
+        .slots
+        .iter()
+        .map(|s| ObsSlot {
+            label: s.label.as_str().into(),
+            choice: s.choice,
+            lamp: s.lamp,
+            take: s.take,
+            ready: match s.ready {
+                Ready::Trigger => 0,
+                Ready::Empty => 1,
+                Ready::Other => 2,
+            },
+        })
+        .collect::<Vec<_>>();
+    set_rows(page.get_slots(), slots, |m| page.set_slots(m));
+    set_rows(page.get_scenes(), strings(&now.scenes), |m| page.set_scenes(m));
+    set_rows(page.get_take_choices(), strings(&now.take_choices), |m| page.set_take_choices(m));
     page.set_take(now.take);
     page.set_fade(now.fade);
     page.set_duration(now.duration);
     page.set_tally(now.tally);
     page.set_note(now.note.as_str().into());
     page.set_can_make(now.can_make);
-    page.set_faders(ModelRc::new(VecModel::from(
-        now.faders
-            .iter()
-            .map(|(label, choice)| ObsFader { label: label.as_str().into(), choice: *choice })
-            .collect::<Vec<_>>(),
-    )));
-    page.set_inputs(strings(&now.inputs));
+    let faders = now
+        .faders
+        .iter()
+        .map(|(label, choice)| ObsFader { label: label.as_str().into(), choice: *choice })
+        .collect::<Vec<_>>();
+    set_rows(page.get_faders(), faders, |m| page.set_faders(m));
+    set_rows(page.get_inputs(), strings(&now.inputs), |m| page.set_inputs(m));
     page.set_video(now.video);
     page.set_video_tally(now.video_tally);
-    page.set_video_scenes(strings(&now.video_scenes));
-    page.set_video_rows(ModelRc::new(VecModel::from(
-        now.video_rows
-            .iter()
-            .map(|(label, kind, choice, text)| ObsVideoRow {
-                label: label.as_str().into(),
-                kind: *kind,
-                choice: *choice,
-                text: text.as_str().into(),
-            })
-            .collect::<Vec<_>>(),
-    )));
+    set_rows(page.get_video_scenes(), strings(&now.video_scenes), |m| page.set_video_scenes(m));
+    let video_rows = now
+        .video_rows
+        .iter()
+        .map(|(label, kind, choice, text)| ObsVideoRow {
+            label: label.as_str().into(),
+            kind: *kind,
+            choice: *choice,
+            text: text.as_str().into(),
+        })
+        .collect::<Vec<_>>();
+    set_rows(page.get_video_rows(), video_rows, |m| page.set_video_rows(m));
     last.borrow_mut().view = Some(now);
 }
 

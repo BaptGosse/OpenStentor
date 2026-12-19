@@ -529,6 +529,16 @@ fn wire_page(ui: &AppWindow) {
         let message = runner().start(&Reference::Id(id)).err().unwrap_or_default();
         say(ui, message);
     }));
+    page.on_run_at({
+        let weak = ui.as_weak();
+        move |i| {
+            let Some(ui) = weak.upgrade() else { return };
+            let id = usize::try_from(i).ok().and_then(|i| compositions::snapshot().list.get(i).map(|c| c.id));
+            let Some(id) = id else { return };
+            let message = runner().start(&Reference::Id(id)).err().unwrap_or_default();
+            say(&ui, message);
+        }
+    });
     page.on_stop(with(&weak, |ui| {
         runner().stop();
         refresh(ui);

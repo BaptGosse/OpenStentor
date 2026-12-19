@@ -19,8 +19,11 @@ open only while an output reads it. The outputs are one module each (`http.rs`, 
 
 ## Listen (HTTP)
 
-Simple mode: one switch, a quality (Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC), the address to
-copy, the number of listeners, who can listen, and a *private link* (a random key in the address, `?key=…`).
+Each way of listening is one line, from the most common need to the most specialised: its switch, what turning it on does and
+for whom, what it is doing now ("On, 3 listening", "Problem: ..."), its address and the key that copies it. "Settings" opens its
+settings in place, one output at a time; Advanced adds every value there. The lines are the same in both modes.
+
+Simple mode, in the settings: a quality (Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC), the mix that is sent, who can listen, and a *private link* (a random key in the address, `?key=…`).
 `http://<computer>:9174/listen` is the stream (`audio/mpeg`, `icy-name`, `icy-br`), `/listen.m3u` and `/listen.pls` are
 playlists, `/` is a page with an `<audio>` element and a line for VLC, a browser and OBS. In OBS: Media Source, turn off
 Local File, paste the address. The phone remote page shows a "Listen to the mix" button when the stream is on and has no
@@ -218,9 +221,9 @@ two can be heard in turn. Presets are mixes kept without a number in `software-m
 puts its levels, pan, effects, master, delay and limiter into the shown mix, channel by channel, keeping its name.
 
 Every output that can send a mix has a "Mix" choice (the console's main mix, or a mix of this computer) and "Make a mix for
-this", which makes a mix with every channel at 0 dB named after the output ("NDI", "NDI 2") and sends it there. The HTTP
-stream shows them in Simple mode; the RTP, RTSP, NDI and intercom outputs in Advanced, where they live. The RTSP and NDI
-outputs can now send a mix of this computer too. The top of the page says what is on air: "On air: Icecast (Radio mix), NDI (Stage mix)".
+this", which makes a mix with every channel at 0 dB named after the output ("NDI", "NDI 2") and sends it there. Both are
+in the settings of each output, in Simple mode too. The top of the page says what is on air, with the mix each output sends and
+a key that stops it.
 
 Storage: `software-mixes.json` in the settings folder of each console, next to the layouts and the mix profiles. A file that
 cannot be read is left alone and nothing is written over it. The mixes shown are those of the console in the window.

@@ -214,6 +214,9 @@ export global ComputerPage {
     in property <[GuestItem]> guests;
     /// The other applications that have sound.
     in property <[GuestItem]> guest-others;
+    /// How many of `guests` and of `guest-others` play nothing now; they come last.
+    in property <int> guests-quiet;
+    in property <int> guest-others-quiet;
     /// 0 a VDO.Ninja link, 1 the person's own call application.
     in-out property <int> guest-mode;
     /// The link for the guest, empty until a room is made.
