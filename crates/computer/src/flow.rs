@@ -287,8 +287,13 @@ impl ExistingSource {
     }
 }
 
-/// The source a capture stream asks for by name, when no node has that name.
+/// The source a capture stream asks for by name, when no node has that name. The session manager's own
+/// streams do not count: the one of a Bluetooth headset waits for a microphone that only exists during
+/// a call.
 fn lost_target(graph: &Graph, stream: &Node) -> Option<String> {
+    if stream.props.str("media.class").is_some_and(|class| class.ends_with("/Internal")) {
+        return None;
+    }
     let name = stream.props.str("target.object").filter(|n| n.parse::<u64>().is_err())?;
     graph.node_by_name(name).is_none().then(|| name.to_owned())
 }
