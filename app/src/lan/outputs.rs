@@ -589,6 +589,7 @@ impl Output for VbanSend {
             text: problem.unwrap_or_default(),
             address: self.address.clone(),
             who: tr!("Only {address}", address = self.address),
+            sdp_url: String::new(),
             count: self.sending.as_ref().map_or(0, |(_, s)| s.stats.packets.load(Ordering::Relaxed)),
             level: None,
         }
@@ -671,6 +672,7 @@ impl Output for VbanReceive {
             count: r.stats.packets.load(Ordering::Relaxed),
             level: level.is_finite().then_some(level),
             address: String::new(),
+            sdp_url: String::new(),
         }
     }
 

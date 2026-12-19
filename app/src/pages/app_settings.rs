@@ -126,7 +126,7 @@ struct DeskModels {
 
 /// The key of each channel in the bar above the pages, by the name it shows there: its text ("1",
 /// "V1") and its colour, so that a strip of the desk looks like the same channel everywhere.
-fn console_keys(ui: &AppWindow) -> std::collections::HashMap<String, (SharedString, Option<slint::Color>)> {
+fn console_keys(ui: &Component) -> std::collections::HashMap<String, (SharedString, Option<slint::Color>)> {
     let mut keys = std::collections::HashMap::new();
     for model in [ui.get_physical_strips(), ui.get_virtual_strips()] {
         for strip in model.iter() {
@@ -392,7 +392,7 @@ pub fn apply_state(ui: &AppWindow, states: &[String]) {
 }
 
 /// Adds a mix once the folder of the console is known, unless there is one already.
-fn desk_mix(ui: slint::Weak<AppWindow>, tries: u32) {
+fn desk_mix(ui: crate::window::WeakWindow, tries: u32) {
     slint::Timer::single_shot(Duration::from_millis(100), move || {
         let registry = crate::softmix::shared();
         if registry.folder().is_none() && tries > 0 {
