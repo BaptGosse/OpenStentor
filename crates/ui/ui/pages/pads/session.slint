@@ -98,6 +98,7 @@ export component SessionPanel inherits Rectangle {
                     wrap: word-wrap;
                     accessible-role: text;
                     accessible-label: @tr("Transfer status");
+                    accessible-live-region: polite;
                 }
             }
             if PadsPage.session-active: Button {
@@ -218,6 +219,17 @@ export component WaitingTray inherits Tray {
                                 color: Theme.legend-soft;
                                 font-size: Theme.text-small;
                                 overflow: elide;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                small: true;
+                                icon: Icons.upload;
+                                label: @tr("Send {} to pad {}", sound.name, PadsPage.selected-slot + 1);
+                                enabled: PadsPage.selected-slot >= 0 && !PadsPage.session-active && sound.problem == "";
+                                tip: PadsPage.selected-slot >= 0 ? @tr("Send to pad {}", PadsPage.selected-slot + 1) : @tr("Select a pad first.");
+                                clicked => { PadsPage.drop-on-pad(PadsPage.make-drag("sound:" + sound.path), PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot, false); }
                             }
                         }
                         VerticalLayout {

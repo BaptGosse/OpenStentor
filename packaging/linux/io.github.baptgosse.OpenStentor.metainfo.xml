@@ -27,9 +27,13 @@
   <provides>
     <binary>openstentor</binary>
   </provides>
-  <url type="homepage">https://github.com/BaptGosse/OpenStentor</url>
+  <url type="homepage">https://openstentor.baptgosse.eu/</url>
   <url type="bugtracker">https://github.com/BaptGosse/OpenStentor/issues</url>
   <url type="vcs-browser">https://github.com/BaptGosse/OpenStentor</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#f5f5f7</color>
+    <color type="primary" scheme_preference="dark">#17171b</color>
+  </branding>
   <categories>
     <category>AudioVideo</category>
     <category>Audio</category>
@@ -63,6 +67,31 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.7.0" date="2026-12-19">
+      <description>
+        <p>A Broadcast page for the radio (Icecast, SHOUTcast, AzuraCast), sharing on the local network, software mixes and guests. An OBS page for its scenes, the video pads of the console, and compositions that run a list of steps with one press. Also: each channel offered to other software, a player for the console recordings, global shortcuts on Windows, macOS and X11, the health of the card and a safe eject, and a Companion module for the Stream Deck.</p>
+      </description>
+    </release>
+    <release version="0.5.0" date="2026-12-18">
+      <description>
+        <p>A notice of new versions, off until you turn it on, the size of the interface from 90 to 175 %, more contrast, and the application made to be used with the keyboard alone and with a screen reader.</p>
+      </description>
+    </release>
+    <release version="0.4.1" date="2026-12-18">
+      <description>
+        <p>Files for AlmaLinux, Rocky Linux, CentOS Stream, OpenBSD and NetBSD, and the Flatpak for x86-64.</p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-12-17">
+      <description>
+        <p>A soundboard on the computer, channels arranged by dragging, a setup guide for a console that has just been plugged in, a portable program for Windows, more Linux distributions and the BSDs.</p>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-12-17">
+      <description>
+        <p>Names for the channels, profiles of a mix, pads that play a sound or press a shortcut on the computer, wireless microphones, help for the network and the phone, and a sample rate at export.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-17">
       <description>
         <p>The application in nine languages, a recorder for pads, editing and export of recordings, desktop notifications and global shortcuts.</p>

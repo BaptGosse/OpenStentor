@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::paths;
 use crate::platform::{self, tray as icon};
+use crate::portable;
 use crate::shortcuts::Emergency;
 
 pub use crate::gui::APP_ID;
@@ -18,11 +19,22 @@ pub use crate::gui::APP_ID;
 static DEMO_AUTOSTART: AtomicBool = AtomicBool::new(false);
 
 pub fn autostart_enabled() -> bool {
+    if portable::root().is_some() {
+        return false;
+    }
     if paths::is_demo() { DEMO_AUTOSTART.load(Ordering::Relaxed) } else { platform::autostart_enabled() }
 }
 
 /// Makes the system start the program that is running now when the user logs in, or no longer.
 pub fn set_autostart(on: bool) -> io::Result<()> {
+    if portable::root().is_some() {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            openstentor_i18n::tr!(
+                "A portable program leaves nothing in the system, so it cannot start with the session"
+            ),
+        ));
+    }
     if paths::is_demo() {
         DEMO_AUTOSTART.store(on, Ordering::Relaxed);
         return Ok(());

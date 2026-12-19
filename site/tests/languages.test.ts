@@ -10,18 +10,18 @@ import { pieces } from '../src/lib/guides/index.ts';
 import { ALL, done, leaves, load, modelPath, part, shape, type Messages, type PageId } from './support.ts';
 
 /** Words that are the same in every language of sound people, or that no one translates. */
-const KEPT = [HOST.name, HOST.street, PUBLISHER.form === 'named' ? PUBLISHER.name : '', NAME, COMPATIBLE, 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'Intel', 'AMD', 'ARM', 'RISC-V', 'PipeWire', 'GitHub', 'USB', 'SHA-256', 'PKGBUILD', 'Rust', 'Pro', 'II', 'Duo', 'EQ'];
+const KEPT = [HOST.name, HOST.street, PUBLISHER.form === 'named' ? PUBLISHER.name : '', NAME, COMPATIBLE, 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'BSD', 'FreeBSD', 'OpenBSD', 'NetBSD', 'DragonFly', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'Intel', 'AMD', 'ARM', 'RISC-V', 'PipeWire', 'GitHub', 'USB', 'SHA-256', 'PKGBUILD', 'Rust', 'Pro', 'II', 'Duo', 'EQ', 'RHEL', 'AlmaLinux', 'Rocky', 'openSUSE', 'Alpine', 'postmarketOS', 'NixOS', 'Nix', 'Void', 'Slackware'];
 /** Loanwords that stay the same where the sound people of a country use them. A translator may add one here, with a reason in the commit. */
 const LOANWORDS = new Set(['web', 'tests', 'test', 'guides', 'guide', 'shows', 'show', 'fader', 'faders', 'pad', 'pads', 'mix', 'mixes', 'chat', 'gain', 'firmware', 'mute', 'download', 'distribution', 'contact', 'console', 'source', 'version', 'no', 'ok', 'vu', 'file', 'beta', 'commit', 'crate', 'hardware', 'total']);
 
 /** Words that one language writes like English, because its speakers do. Each translator keeps their own line. */
 const OWN: Partial<Record<string, readonly string[]>> = {
 	de: ['host', 'system', 'simulator', 'game', 'hosting', 'in', 'unit'],
-	nl: ['help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit'],
-	da: ['processor', 'system', 'simulator', 'host'],
+	nl: ['violet', 'help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit', 'effect', 'low cut'],
+	da: ['violet', 'processor', 'system', 'simulator', 'host'],
 	it: ['home', 'in', 'area', 'end to end'],
-	fr: ['notes', 'date'],
-	es: [],
+	fr: ['notes', 'date', 'violet', 'graphite', 'licence', 'documentation', 'compositions'],
+	es: ['coral'],
 	ru: [],
 	zh: []
 };
@@ -31,7 +31,7 @@ const isLoan = (code: string, text: string) => {
 };
 
 /** Names printed on the console, which no language changes. */
-const PRINTED = new Set(['System, Chat, Game, Music, Virtual A, Virtual B']);
+const PRINTED = new Set(['System, Chat, Game, Music, Virtual A, Virtual B', 'Noise gate', 'De-esser', 'Limiter', 'Compressor', 'Equalizer']);
 
 const strip = (text: string) => KEPT.filter(Boolean).reduce((rest, word) => rest.replace(new RegExp(`(?<!\\p{L})${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'gu'), ''), text.replaceAll(' ', ' ').replace(/\{\w+\}/g, ''));
 const hasWords = (text: string) => /\p{L}/u.test(strip(text.replace(/`[^`]*`/g, '').replace(/\[[^\]\s]*\.[^\]\s]*\]\(https?:[^)]*\)/g, '')));
@@ -62,7 +62,7 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 
 	test('says which of its pages are not done, and only pages that exist', async () => {
 		const { fallback } = await load(code);
-		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'legal']).toContain(page);
+		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'tour', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits']).toContain(page);
 		expect(new Set(fallback).size).toBe(fallback.length);
 		if (code === DEFAULT) expect(fallback).toEqual([]);
 		const { messages } = await load(code);
@@ -85,8 +85,9 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 			expect(text).toContain(NAME);
 		}
 		expect(messages.home.copy.note).toContain('RØDE');
-		expect(messages.home.copy.pictured).toContain(NAME);
+		expect(messages.home.copy.pictured.replace(COMPATIBLE, '')).toContain('RØDE');
 		expect(messages.home.copy.pictured).toContain(COMPATIBLE);
+		expect(messages.chrome.legal).toContain('RØDECaster Pro II');
 		expect(messages.chrome.social).toContain(NAME);
 		expect(messages.chrome.social).toContain('RØDE');
 		expect(messages.chrome.byline).toContain('RØDECaster Pro II');
@@ -167,11 +168,15 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 		if (pages.includes('home')) check(messages.home.copy.title, messages.home.copy.description, 'home', entry.script === 'han' ? 140 : 230);
 		if (pages.includes('downloads')) check(messages.downloads.title, messages.downloads.description, 'downloads');
 		if (pages.includes('features')) check(messages.features.title, messages.features.description, 'features');
+		if (pages.includes('tour')) check(messages.tour.title, messages.tour.description, 'tour', Math.min(158, limit.description[1]));
 		if (pages.includes('docs')) {
 			check(messages.docs.title, messages.docs.description, 'docs');
 			for (const [id, { description }] of Object.entries(messages.docs.pages)) check(messages.docs.title, description, `docs ${id}`);
 		}
 		if (pages.includes('tests')) check(messages.tests.title, messages.tests.description, 'tests');
+		if (pages.includes('brand')) check(messages.brand.title, messages.brand.description, 'brand', Math.min(158, limit.description[1]));
+		if (pages.includes('licence')) check(messages.licence.title, messages.licence.description, 'licence', Math.min(158, limit.description[1]));
+		if (pages.includes('credits')) check(messages.credits.title, messages.credits.description, 'credits', Math.min(158, limit.description[1]));
 		if (pages.includes('guides'))
 			for (const guide of Object.values(messages.guides.library)) {
 				check(guide.seoTitle, guide.description, guide.slug);
@@ -208,7 +213,7 @@ test('the pseudo-language is longer by a third, with accents, and keeps names, l
 test('English holds the texts moved from the first version of the site', async () => {
 	const { messages } = english;
 	expect(messages.home.copy.scenes.opening.title).toBe('Sounds like\na plan.');
-	expect(messages.home.copy.scenes.faders.title).toBe('They keep in touch.');
+	expect(messages.home.copy.scenes.faders.title).toBe('Move the faders from either side');
 	expect(messages.chrome.docs).toBe('Help');
 	const fr = (await load('fr')).messages;
 	expect(fr.home.copy.scenes.opening.title).toBe('Ça va\ns’entendre.');
@@ -220,7 +225,7 @@ test('a page is offered in a language when it is written there, and only then', 
 	const { offers } = await import('../src/lib/server/messages.ts');
 	for (const { code } of LANGUAGES) {
 		const written = await done(code);
-		for (const page of ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'legal'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
+		for (const page of ['home', 'downloads', 'guides', 'features', 'tour', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
 	}
 });
 

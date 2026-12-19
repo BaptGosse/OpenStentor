@@ -188,12 +188,12 @@ def main(live_path, out):
     moved = copy.deepcopy(appears)
     moved[0]["info"]["props"]["target.object"] = SINK + "Line11__sink"
     moved[1] = link(931, 620, find(objs, SINK + "Line11__sink")["id"])
-    write(out + "/update-moved.json", moved + [{"id": 930, "type": "PipeWire:Interface:Link", "info": None}])
+    write(out + "/update-moved.json", moved + [{"id": 930, "info": None}])
 
     write(out + "/update-disappears.json", [
-        {"id": 930, "type": "PipeWire:Interface:Link", "info": None},
-        {"id": 931, "type": "PipeWire:Interface:Link", "info": None},
-        {"id": 620, "type": "PipeWire:Interface:Node", "info": None}])
+        {"id": 930, "info": None},
+        {"id": 931, "info": None},
+        {"id": 620, "info": None}])
 
     restarted = [o for o in copy.deepcopy(objs) if not (o["type"].endswith("Node") and o["id"] >= 600 and o["id"] < 700)]
     restarted = [o for o in restarted if not (o["type"].endswith("Link") and 900 <= o["id"] < 910)]

@@ -7,7 +7,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use openstentor_app::api::exec::Access;
 use openstentor_app::api::osc::{self, Arg, OscConfig, OscServer};
+use openstentor_app::api::remote::{Pairing, RemoteServer};
 use openstentor_app::api::socket::{self, BindError, Client};
 use openstentor_app::api::types::{
     ChannelInfo, ChannelRef, Command, Event, RecorderInfo, StateInfo, SubscribeParams, Topic,
@@ -147,6 +149,17 @@ fn channels_are_muted_by_number_and_by_name() {
 }
 
 #[test]
+fn many_short_connections_in_a_row_are_all_answered() {
+    let rig = rig();
+    for n in 0..100 {
+        if let Err(e) = rig.client().call(&Command::State) {
+            panic!("connection {n}: {e:?}");
+        }
+    }
+    rig.finish();
+}
+
+#[test]
 fn only_virtual_faders_take_a_level() {
     let rig = rig();
     let mut client = rig.client();
@@ -180,6 +193,42 @@ fn mistakes_get_stable_error_codes() {
     assert_eq!(error_code(client.call(&raw)), ErrorCode::NotAllowed);
     let raw = Command::RawGet { path: vec![0], name: "noSuchProperty".into(), allow_unsafe: true };
     assert_eq!(error_code(client.call(&raw)), ErrorCode::InvalidParams);
+    rig.finish();
+}
+
+#[test]
+fn what_leaves_the_application_is_checked_before_it_is_done() {
+    use openstentor_app::api::types::Pick;
+    let rig = rig();
+    let mut client = rig.client();
+    let obs = client.call(&Command::ObsState).expect("obs state");
+    assert_eq!(obs["connected"], json!(false));
+    assert!(obs["scenes"].as_array().is_some());
+    assert_eq!(error_code(client.call(&Command::ObsScene { scene: "  ".into() })), ErrorCode::InvalidParams);
+    let mixes = client.call(&Command::Mixes).expect("mixes");
+    assert!(mixes["mixes"].as_array().is_some());
+    let strip = |mix: Pick| Command::MixStrip {
+        mix,
+        channel: ChannelRef::Number(1),
+        level_db: Some(-3.0),
+        muted: None,
+        in_mix: None,
+    };
+    assert_eq!(error_code(client.call(&strip(Pick::Name("no such mix".into())))), ErrorCode::InvalidParams);
+    let nothing = Command::MixStrip {
+        mix: Pick::Number(1),
+        channel: ChannelRef::Number(1),
+        level_db: None,
+        muted: None,
+        in_mix: None,
+    };
+    assert_eq!(error_code(client.call(&nothing)), ErrorCode::InvalidParams);
+    let unknown = Command::LanOutput { name: "airplay".into(), on: true };
+    assert_eq!(error_code(client.call(&unknown)), ErrorCode::InvalidParams);
+    let api = rig.service.api();
+    let network = Command::LanOutput { name: "vban-receive".into(), on: true };
+    let refused = api.execute(network, None, Access::Network).expect_err("refused");
+    assert_eq!(refused.code, ErrorCode::NotAllowed);
     rig.finish();
 }
 
@@ -356,10 +405,10 @@ fn the_socket_is_private_and_a_second_instance_is_redirected() {
         assert_eq!(mode & 0o777, 0o600);
     }
     assert!(matches!(socket::bind(&rig.path), Err(BindError::AlreadyRunning)));
-    assert_eq!(socket::activate_existing(&rig.path).expect("activate"), true);
+    assert!(socket::activate_existing(&rig.path).expect("activate"));
     assert!(rig.raised.load(Ordering::SeqCst));
     let nothing = channel_in(rig.shows.as_path(), "nobody");
-    assert_eq!(socket::activate_existing(&nothing).expect("no one there"), false);
+    assert!(!socket::activate_existing(&nothing).expect("no one there"));
     rig.finish();
 }
 
@@ -462,6 +511,94 @@ fn the_websocket_needs_the_token_and_a_local_origin() {
     let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
     assert_eq!(refused["error"]["data"]["code"], "not_allowed");
 
+    server.stop();
+    rig.finish();
+}
+
+fn http(addr: std::net::SocketAddr, request: &str) -> String {
+    let mut stream = TcpStream::connect(addr).expect("connect");
+    stream.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+    stream.write_all(request.as_bytes()).expect("write");
+    let mut reply = String::new();
+    let _ = stream.read_to_string(&mut reply);
+    reply
+}
+
+#[test]
+fn the_remote_page_pairs_a_phone_and_keeps_it_to_its_scope() {
+    let rig = rig();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let pairing = Arc::new(Pairing::load(dir.path().join("remote-devices")));
+    let server = RemoteServer::start(
+        "127.0.0.1:0".parse().expect("address"),
+        rig.service.api().clone(),
+        pairing.clone(),
+    )
+    .expect("start");
+    let addr = server.addr();
+
+    let page = http(addr, &format!("GET /remote HTTP/1.1\r\nHost: {addr}\r\n\r\n"));
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert!(page.contains("text/html") && page.contains("Content-Security-Policy"));
+    assert!(page.contains("pad.hold"));
+    let other = http(addr, &format!("GET /api-token HTTP/1.1\r\nHost: {addr}\r\n\r\n"));
+    assert!(other.starts_with("HTTP/1.1 404"), "{other}");
+    let rebound = http(addr, "GET /remote HTTP/1.1\r\nHost: evil.example.com\r\n\r\n");
+    assert!(rebound.starts_with("HTTP/1.1 403"), "{rebound}");
+
+    let (_, reply) = upgrade(addr, "/remote/ws?token=nope", "");
+    assert!(reply.starts_with("HTTP/1.1 401"), "{reply}");
+
+    let post = |code: &str| {
+        let body = format!(r#"{{"code":"{code}"}}"#);
+        http(
+            addr,
+            &format!(
+                "POST /remote/pair HTTP/1.1\r\nHost: {addr}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            ),
+        )
+    };
+    let code = pairing.code();
+    let wrong = if code == "000000" { "000001" } else { "000000" };
+    assert!(post(wrong).starts_with("HTTP/1.1 403"));
+    let paired = post(&code);
+    assert!(paired.starts_with("HTTP/1.1 200"), "{paired}");
+    let token = paired.rsplit("\r\n\r\n").next().and_then(|b| serde_json::from_str::<Value>(b).ok());
+    let token = token.and_then(|v| v["token"].as_str().map(str::to_string)).expect("token");
+
+    let (mut stream, reply) =
+        upgrade(addr, &format!("/remote/ws?token={token}"), &format!("Origin: http://{addr}\r\n"));
+    assert!(reply.starts_with("HTTP/1.1 101"), "{reply}");
+    stream.write_all(&masked_text(r#"{"jsonrpc":"2.0","id":1,"method":"state.get"}"#)).expect("send");
+    let answer: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+    assert_eq!(answer["result"]["connection"]["state"], "demo");
+    assert!(answer["result"]["pads"]["slots"][0].get("hold").is_some());
+    for (id, method) in [
+        (2, "raw.get"),
+        (3, "param.set"),
+        (4, "show.save"),
+        (5, "pad.save"),
+        (7, "obs.scene"),
+        (8, "lan.output"),
+        (9, "mix.strip"),
+    ] {
+        let line = format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{}}}}"#);
+        stream.write_all(&masked_text(&line)).expect("send");
+        let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+        assert_eq!(refused["error"]["data"]["code"], "not_allowed", "{method}");
+    }
+    stream
+        .write_all(&masked_text(
+            r#"{"jsonrpc":"2.0","id":6,"method":"channel.level","params":{"channel":1,"level":0.5}}"#,
+        ))
+        .expect("send");
+    let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+    assert_eq!(refused["error"]["data"]["code"], "not_allowed");
+
+    pairing.forget_all().expect("forget");
+    let (_, reply) = upgrade(addr, &format!("/remote/ws?token={token}"), "");
+    assert!(reply.starts_with("HTTP/1.1 401"), "{reply}");
     server.stop();
     rig.finish();
 }
@@ -573,5 +710,52 @@ fn osc_names_a_console_in_the_address() {
         }
     }
     server.stop();
+    rig.finish();
+}
+
+/// Whether channel 3 of the console called `console` is muted.
+fn third_muted(rig: &Rig, console: &str) -> bool {
+    let state = rig.client().call_on(Some(console), &Command::State).expect("state");
+    state["channels"][2]["muted"] == json!(true)
+}
+
+#[test]
+fn a_command_line_that_reads_then_writes_stays_on_the_console_it_read() {
+    let rig = rig_of(&[Source::Demo, Source::DemoDuo]);
+    let roster = rig.service.api().roster().clone();
+    let keys: Vec<String> =
+        roster.entries().iter().map(|e| e.remote.seat().key().expect("a key").to_hex()).collect();
+    let mut client = rig.client();
+    let pinned = client.shown_console().expect("consoles").expect("one is shown");
+    assert_eq!(pinned, keys[0]);
+    let was = third_muted(&rig, &pinned);
+    let other = third_muted(&rig, &keys[1]);
+
+    roster.show(roster.entries()[1].remote.id());
+    let toggle = Command::ChannelMute { channel: ChannelRef::Number(3), muted: !was };
+    client.call_on(Some(&pinned), &toggle).expect("toggle");
+    wait_until("the console read to change", || third_muted(&rig, &keys[0]) != was);
+    assert_eq!(third_muted(&rig, &keys[1]), other, "the console shown meanwhile was left alone");
+    rig.finish();
+}
+
+#[test]
+fn a_shortcut_acts_on_the_console_it_was_pressed_for_even_after_a_switch() {
+    let rig = rig_of(&[Source::Demo, Source::DemoDuo]);
+    let api = rig.service.api().clone();
+    let roster = api.roster().clone();
+    let keys: Vec<String> =
+        roster.entries().iter().map(|e| e.remote.seat().key().expect("a key").to_hex()).collect();
+    let first = roster.entries()[0].remote.id();
+    let (was, other) = (third_muted(&rig, &keys[0]), third_muted(&rig, &keys[1]));
+
+    roster.show(roster.entries()[1].remote.id());
+    let toggle = Command::ChannelMute { channel: ChannelRef::Number(3), muted: !was };
+    api.execute_at(first, toggle, Access::Local).expect("toggle");
+    wait_until("the first console to change", || third_muted(&rig, &keys[0]) != was);
+    assert_eq!(third_muted(&rig, &keys[1]), other, "the console shown meanwhile was left alone");
+
+    let refused = api.execute_at(first, Command::RecorderStart, Access::Local);
+    assert_eq!(error_code(refused), ErrorCode::AmbiguousConsole, "the recorder still needs a name");
     rig.finish();
 }

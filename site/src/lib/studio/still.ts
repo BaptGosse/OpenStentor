@@ -3,7 +3,7 @@ import { DeskState } from '#lib/desk.svelte.ts';
 import { DARK_GROUND } from './ground.ts';
 import { levels, play } from './journey.ts';
 import { KNOBS } from './model.ts';
-import { DISPLAY, fill, RECORD, STRIPS, VOICE, WHOLE, type Point } from './narrow.ts';
+import { DISPLAY, fill, RECORD, rim, spread, STRIPS, VOICE, WHOLE, type Point } from './narrow.ts';
 import { SCENES, type Scene } from './scenes.ts';
 import { STILL, type Shot } from './shot.ts';
 import { Stage } from './stage.ts';
@@ -38,6 +38,7 @@ const VIEWS: Record<Pictured, View> = {
 	record: { moment: 0.4, wide: 2350, narrow: { holds: RECORD, shot: { x: 400, y: 380, lens: 22, azimuth: -38, elevation: 34 } }, shot: { elevation: 28, azimuth: -30, sweep: 0 } },
 	setup: { moment: 0.75, wide: 2300, narrow: { holds: WHOLE }, shot: { elevation: 46, azimuth: -12 } },
 	apps: { moment: 0.45, wide: 2250, narrow: { holds: [...DISPLAY, ...STRIPS] }, shot: { elevation: 38, azimuth: 12, names: 1, sweep: 10 } },
+	everywhere: { moment: 0.5, wide: 3300, narrow: { holds: [...WHOLE, ...rim(900, false)], shot: { elevation: 58, ...spread(900) } }, shot: { elevation: 30, azimuth: -4, ...spread(1000), ringAlpha: 1 } },
 	download: { moment: 0.8, wide: 2200, narrow: { holds: WHOLE }, shot: { elevation: 32, azimuth: 0 } }
 };
 
@@ -158,7 +159,7 @@ export async function social(byline: string): Promise<string> {
 	c.fillStyle = '#f5f5f7';
 	c.fillRect(0, 0, 1200, 630);
 	const width = 1180;
-	c.drawImage(scene, (1200 - width) / 2, 190, width, (width * scene.height) / scene.width);
+	c.drawImage(scene, (1200 - width) / 2, 214, width, (width * scene.height) / scene.width);
 	c.font = "700 84px 'Radio Canada Variable'";
 	c.letterSpacing = '-2px';
 	const left = (1200 - c.measureText(NAME).width - 116) / 2;

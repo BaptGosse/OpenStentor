@@ -14,6 +14,8 @@ const OUT = 'static/stills';
 const DEBUG = 9247;
 /** `STILLS=light`, `dark` or `social` (the pictures that go with a link) draws one set and leaves the others as they are. */
 const ONLY = process.env['STILLS'];
+/** `STILLS_SCENE=<scene>` draws the pictures of that scene alone. */
+const SCENE = process.env['STILLS_SCENE'];
 const browser = process.env['CHROME'] ?? Bun.which('google-chrome') ?? Bun.which('chromium') ?? Bun.which('chromium-browser');
 if (!browser) throw new Error('Chrome or Chromium is needed. Give its path in CHROME.');
 
@@ -83,16 +85,18 @@ try {
 		if (ONLY && ONLY !== set) continue;
 		const night = set === 'dark';
 		const end = night ? '-dark.webp' : '.webp';
-		await draw(`rear(1600, ${night})`, `opening${end}`);
-		await draw(`ring(1, ${night})`, `ring${end}`);
-		await draw(`ring(0, ${night})`, `ring-bare${end}`);
+		if (!SCENE) {
+			await draw(`rear(1600, ${night})`, `opening${end}`);
+			await draw(`ring(1, ${night})`, `ring${end}`);
+			await draw(`ring(0, ${night})`, `ring-bare${end}`);
+		}
 		for (const scene of SCENES) {
-			if (scene === 'opening' || scene === 'app') continue;
+			if (scene === 'opening' || scene === 'app' || (SCENE && scene !== SCENE)) continue;
 			await draw(`still('${scene}', false, ${night})`, `${scene}${end}`);
 			await draw(`still('${scene}', true, ${night})`, `${scene}-narrow${end}`);
 		}
 	}
-	if (!ONLY || ONLY === 'social') for (const code of await liveCodes()) {
+	if (!SCENE && (!ONLY || ONLY === 'social')) for (const code of await liveCodes()) {
 		if (existsSync(`static/fonts/${code}.css`)) {
 			await send('Runtime.evaluate', { expression: `document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/fonts/${code}.css' }))` });
 			await Bun.sleep(500);

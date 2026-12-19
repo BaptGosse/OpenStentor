@@ -38,6 +38,7 @@ fn strip(s: &StripState) -> Strip {
     Strip {
         label: s.label.as_str().into(),
         name: s.name.as_str().into(),
+        given: s.given,
         mic: s.mic,
         colour: Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         has_colour: s.colour.is_some(),
@@ -101,6 +102,7 @@ fn pad(p: &PadState) -> Pad {
     let rgb = p.colour.and_then(|i| PAD_PALETTE.get(usize::from(i))).copied().unwrap_or(0x4a4a4a);
     Pad {
         label: p.label.as_str().into(),
+        word: crate::pages::pads::longest_word(&p.label).into(),
         colour: Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         assigned: p.assigned,
         active: p.active,
@@ -275,6 +277,8 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
         Update::Batch(update) => crate::pages::pads::session::on_batch(ui, update),
         Update::Board(update) => crate::pages::pads::boards::on_board(ui, update),
         Update::StorageLent(lent) => storage_lent(ui, lent.as_ref()),
+        Update::CardFacts(facts) => crate::pages::files::card_facts(ui, facts),
+        Update::CardEjected(result) => crate::pages::files::card_ejected(ui, result),
         Update::Refused(why) => say(ui, ToastKind::Warning, tr!("Not changed: {reason}.", reason = why)),
     }
 }

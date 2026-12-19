@@ -3,7 +3,7 @@ use std::time::Duration;
 use openstentor_device::pads::{self, PadType};
 use openstentor_device::restore::execute::{Controls, Pace, Request, run};
 use openstentor_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Write};
-use openstentor_device::{ExportOptions, Session, Show, SimulatedConsole};
+use openstentor_device::{Capabilities, Capability, ExportOptions, Session, Show, SimulatedConsole};
 use openstentor_protocol::{Change, Node, Value};
 
 fn connect() -> Session<SimulatedConsole> {
@@ -103,7 +103,9 @@ fn a_restore_brings_the_console_back_to_the_show() {
     let live = session.tree().expect("tree").clone();
     let show = saved_show(&live);
 
-    let options = Options::allowing(Danger::GainRaise).with(Danger::Louder);
+    let options = Options::allowing(Danger::GainRaise)
+        .with(Danger::Louder)
+        .capable(Capabilities::none().with(Capability::ClockDisplay));
     let plan = restore::plan_with(&live, &show, Some("1.7.7"), &options, &Selection::all());
     assert!(plan.firmware.is_none());
     assert_eq!(plan.count(Category::Channels), 4, "{:#?}", plan.steps);
@@ -119,7 +121,7 @@ fn a_restore_brings_the_console_back_to_the_show() {
     let reported: Vec<String> =
         plan.not_restorable.iter().map(|n| format!("{}: {}", n.what, n.reason)).collect();
     assert_eq!(reported.len(), 2, "{reported:#?}");
-    assert!(reported.iter().any(|r| r.starts_with("Pad 1 \"Applause\": padFilePath")));
+    assert!(reported.iter().any(|r| r.starts_with("Pad 1 \"Applause\": Sound file")));
     assert!(reported.iter().any(|r| r.contains("themeId")));
 
     let mut request = Request::new(&show);
@@ -183,6 +185,42 @@ fn a_restore_brings_the_console_back_to_the_show() {
     let first = pads::find_pad(&restored, 0).expect("first pad");
     assert_eq!(first.file_path, pads::find_pad(&live, 0).expect("first pad").file_path);
     assert!((robot.gain + 3.0).abs() < 1e-9);
+}
+
+#[test]
+fn the_clock_is_left_alone_while_its_switch_is_off() {
+    let mut session = connect();
+    let live = session.tree().expect("tree").clone();
+    let mut saved = live.clone();
+    for key in ["systemDateTime24h", "systemDateTimeOnHome"] {
+        let on = get(&live, "SYSTEM", 0, key).and_then(|v| v.as_bool()).expect("a switch of the console");
+        set(&mut saved, "SYSTEM", 0, key, Value::Bool(!on));
+    }
+    set(&mut saved, "GUI", 0, "screenBrightness", Value::Int(128));
+    let show = Show::from_tree(&saved, "Test", Some("1.7.7"), ExportOptions::default());
+    let plan = restore::plan(&live, &show, Some("1.7.7"));
+    assert_eq!(plan.steps.len(), 1, "{:#?}", plan.steps);
+    let left: Vec<&str> = plan.not_restorable.iter().map(|n| n.reason.as_str()).collect();
+    assert_eq!(left.len(), 2, "{left:?}");
+    assert!(left.iter().all(|reason| reason.contains("Under test")), "{left:?}");
+    assert!(restore::differs(&live, &show), "a backup still sees the difference");
+
+    let mut request = Request::new(&show);
+    request.pace = Pace::INSTANT;
+    let keep = |_: &mut Show, _: &[ItemRef]| -> Result<(), String> { Ok(()) };
+    let report = run(&mut session, &request, &Controls::new(), &mut { keep }, &mut |_| {});
+    assert!(report.is_complete() && !report.is_exact(), "{:?}", report.interruption);
+    let written = |c: &Change| match c {
+        Change::PropertyChanged { name, .. } => Some(name.clone()),
+        _ => None,
+    };
+    let names: Vec<String> = session.transport_mut().received.iter().filter_map(written).collect();
+    assert_eq!(names, ["screenBrightness"]);
+
+    let on = Options::default().capable(Capabilities::none().with(Capability::ClockDisplay));
+    let plan = restore::plan_with(&live, &show, Some("1.7.7"), &on, &Selection::all());
+    assert_eq!(plan.steps.len(), 3, "{:#?}", plan.steps);
+    assert!(plan.not_restorable.is_empty());
 }
 
 #[test]

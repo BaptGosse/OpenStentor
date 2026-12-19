@@ -7,7 +7,7 @@
 //! anything else without a command. The demo mode replaces PipeWire by a simulated computer.
 
 use openstentor_i18n::tr;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -21,15 +21,19 @@ use openstentor_computer::apps::{Application, Direction, Overview, PinReason};
 use openstentor_computer::combined::{
     self, Approved, Check, CombinedSourceRecipe, NoiseReduction, Overrides,
 };
-use openstentor_computer::console::{CaptureChannel, PlaybackChannel};
+use openstentor_computer::console::{CaptureChannel, ChannelRef, PlaybackChannel};
 use openstentor_computer::diagnosis::{self, Finding, Severity, UsbDevice};
 use openstentor_computer::flow;
 use openstentor_computer::graph::{Graph, NodeId};
+use openstentor_computer::guest::{self, Previous};
 use openstentor_computer::presets;
 use openstentor_computer::rules::{
     Conflict, Reconciler, RuleStore, RuleTarget, apply_plan, same_application,
 };
 use openstentor_computer::tools::ToolReport;
+
+use crate::channel_sources::{self, Offering};
+use crate::meters::{self, Capture, CaptureKind, Source as MeterSource};
 
 mod demo;
 mod icons;
@@ -46,6 +50,8 @@ const TICK: Duration = Duration::from_millis(40);
 pub const RULES_FILE: &str = "computer-audio.json";
 /// The command that makes PipeWire read its configuration again. Offered to copy, never run.
 pub const RESTART_COMMAND: &str = "systemctl --user restart pipewire pipewire-pulse wireplumber";
+/// How often the console's sound input is looked at while its channels are offered.
+const OFFER_EVERY: Duration = Duration::from_secs(3);
 
 /// The console channel an application plays on, or the computer's other outputs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,6 +116,8 @@ pub enum SourceId {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceKind {
+    /// A virtual channel made in OpenStentor.
+    Virtual,
     Default,
     Combined,
     Chat,
@@ -127,6 +135,8 @@ pub struct SourceChoice {
     pub detail: String,
     pub kind: SourceKind,
     pub recommended: bool,
+    /// Why it does not carry what its name says, or empty.
+    pub trouble: String,
 }
 
 /// An application that listens to a source.
@@ -228,6 +238,19 @@ pub struct PresetView {
     pub description: String,
 }
 
+/// An application that can take part in a call with a remote guest.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GuestApp {
+    pub key: String,
+    pub name: String,
+    pub icon: Option<Arc<IconImage>>,
+    /// A web browser, which is where a VDO.Ninja link is opened.
+    pub browser: bool,
+    pub active: bool,
+    /// It plays on Chat and listens to USB 1 chat, and is remembered for it.
+    pub routed: bool,
+}
+
 /// The console as the computer sees it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ConsoleView {
@@ -236,6 +259,17 @@ pub struct ConsoleView {
     pub profile: String,
     /// Channels PipeWire lists, which can receive an application.
     pub available: Vec<PlaybackChannel>,
+    /// The name each of them has in PipeWire, which a sound is aimed at.
+    pub nodes: Vec<(PlaybackChannel, String)>,
+}
+
+/// The channels offered to other software, as the page lists them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OfferView {
+    pub on: bool,
+    pub rows: Vec<channel_sources::Row>,
+    /// The console's multitrack input is not there.
+    pub waiting: bool,
 }
 
 /// Everything the page shows, rebuilt whenever the computer's audio changes.
@@ -253,6 +287,7 @@ pub struct ComputerState {
     pub rules: Vec<RuleView>,
     pub combined: Vec<CombinedView>,
     pub presets: Vec<PresetView>,
+    pub guests: Vec<GuestApp>,
     pub default_output: String,
     pub default_input: String,
     /// The noise reduction plugin, when it is installed.
@@ -348,6 +383,14 @@ pub enum Command {
         source: SourceId,
     },
     SwitchProfile,
+    /// Sends an application to Chat and gives it USB 1 chat to listen to, for a call with a guest.
+    GuestRoute {
+        key: String,
+    },
+    /// Takes the call's routing of an application away.
+    GuestUnroute {
+        key: String,
+    },
     PreviewPreset {
         id: String,
     },
@@ -367,6 +410,10 @@ pub enum Command {
     Console(Option<String>),
     /// Another console now has these applications: they are forgotten here.
     Release(Vec<Claim>),
+    /// Offers each channel of the console to other software, or stops doing it.
+    Offer(bool),
+    /// What the application shows for each fader of the console, empty for one that carries nothing.
+    Names(Vec<(MeterSource, String)>),
 }
 
 /// An application and what it does with the console it is remembered for.
@@ -383,6 +430,7 @@ pub enum Update {
     Installed(Box<Installed>),
     /// These applications are now remembered for this console, so for no other.
     Claimed(Vec<Claim>),
+    Offered(Box<OfferView>),
 }
 
 /// Where the computer comes from.
@@ -392,7 +440,7 @@ pub enum Mode {
     /// remember is in `rules`; `console` is the one to follow, as for [`Command::Console`].
     Real { rules: PathBuf, console: Option<String> },
     /// A simulated computer; nothing outside `dir` is touched.
-    Demo { dir: PathBuf, scenario: Scenario },
+    Demo { dir: PathBuf, scenario: Scenario, duo: bool },
 }
 
 impl Mode {
@@ -504,11 +552,63 @@ struct Worker<'a> {
     console: Option<String>,
     shares: Arc<Shares>,
     who: u32,
+    /// What each application was remembered for before a call took it over.
+    guest_previous: BTreeMap<String, Previous>,
+    offer: Offer,
+}
+
+/// The channels of the console offered to other software, and what decides them.
+struct Offer {
+    on: bool,
+    names: HashMap<MeterSource, String>,
+    offering: Offering,
+    checked: Option<Instant>,
+    shown: Option<OfferView>,
+    swept: bool,
+    /// This worker makes the offers of the software mixes.
+    mixes: bool,
+}
+
+impl Offer {
+    fn new(demo: bool) -> Offer {
+        let offering = if demo {
+            Offering::new(channel_sources::Pretend)
+        } else {
+            Offering::new(channel_sources::System)
+        };
+        Offer {
+            on: false,
+            names: HashMap::new(),
+            offering,
+            checked: None,
+            shown: None,
+            swept: demo,
+            mixes: false,
+        }
+    }
+}
+
+/// The multitrack input of a simulated console.
+fn demo_capture(duo: bool) -> Capture {
+    Capture {
+        node_name: "alsa_input.demo".into(),
+        description: "RØDECaster".into(),
+        kind: CaptureKind::Multitrack,
+        product_id: Some(if duo { 0x0095 } else { 0x0094 }),
+        channels: 20,
+        positions: (0..20).map(|c| format!("AUX{c}")).collect(),
+        rate: 48_000,
+        native_format: None,
+        sysfs: None,
+    }
 }
 
 impl Drop for Worker<'_> {
     fn drop(&mut self) {
         self.shares.leave(self.who);
+        if self.offer.mixes {
+            crate::softmix::offer::stop_all();
+        }
     }
 }
 
@@ -526,8 +626,8 @@ fn run(
             rules.clone(),
             combined::default_config_dir().unwrap_or_default(),
         ),
-        Mode::Demo { dir, scenario } => (
-            Box::new(demo::DemoBackend::new(*scenario, dir)),
+        Mode::Demo { dir, scenario, duo } => (
+            Box::new(demo::DemoBackend::new(*scenario, *duo, dir)),
             dir.join(RULES_FILE),
             dir.join("pipewire.conf.d"),
         ),
@@ -552,6 +652,8 @@ fn run(
         },
         shares,
         who: NEXT.fetch_add(1, Ordering::Relaxed),
+        guest_previous: BTreeMap::new(),
+        offer: Offer::new(mode.is_demo()),
     };
     worker.load_rules();
     worker.refresh_installed();
@@ -586,6 +688,7 @@ fn run(
             }
             dirty = true;
         }
+        worker.tend_offer();
         if dirty && since.elapsed() >= SETTLE {
             dirty = false;
             worker.publish();
@@ -747,9 +850,20 @@ impl Worker<'_> {
                 self.console = console;
                 self.reconciler.reset();
                 self.conflicts.clear();
+                self.offer.checked = None;
                 return;
             }
             Command::Release(claims) => return self.release(&claims),
+            Command::Offer(on) => return self.set_offer(on),
+            Command::Names(names) => {
+                let names: HashMap<MeterSource, String> = names.into_iter().collect();
+                crate::softmix::shared().set_names(names.clone());
+                if names != self.offer.names {
+                    self.offer.names = names;
+                    self.offer.checked = None;
+                }
+                return;
+            }
             _ => {}
         }
         let graph = self.graph();
@@ -809,6 +923,8 @@ impl Worker<'_> {
                 }
             }
             Command::SwitchProfile => self.switch_profile(&controller, &overview),
+            Command::GuestRoute { key } => self.guest_route(&controller, &graph, &overview, &key),
+            Command::GuestUnroute { key } => self.guest_unroute(&controller, &overview, &key),
             Command::PreviewPreset { id } => self.preview(&overview, &id),
             Command::ApplyPreset { id } => self.apply_preset(&overview, &id),
             Command::Check(request) => {
@@ -819,7 +935,104 @@ impl Worker<'_> {
                 self.install(&request, &graph, ignore_equivalent)
             }
             Command::Uninstall { slug } => self.uninstall(&slug),
-            Command::Console(_) | Command::Release(_) => {}
+            Command::Console(_) | Command::Release(_) | Command::Offer(_) | Command::Names(_) => {}
+        }
+    }
+
+    fn set_offer(&mut self, on: bool) {
+        if on == self.offer.on {
+            return;
+        }
+        self.offer.on = on;
+        self.offer.checked = None;
+        if !on {
+            self.offer.offering.stop();
+            self.offer.shown = None;
+            (self.notify)(Update::Offered(Box::default()));
+        } else {
+            self.sweep();
+        }
+    }
+
+    /// Once, stops what another run that ended badly left offered.
+    fn sweep(&mut self) {
+        if !self.offer.swept {
+            self.offer.swept = true;
+            channel_sources::sweep();
+        }
+    }
+
+    /// The software mixes are those of the console that is shown: only its worker offers them.
+    fn has_the_mixes(&self) -> bool {
+        match &self.mode {
+            Mode::Real { rules, .. } => crate::softmix::shared().folder().as_deref() == rules.parent(),
+            Mode::Demo { .. } => true,
+        }
+    }
+
+    /// The multitrack input of the console this worker follows.
+    fn offered_capture(&self) -> Option<Capture> {
+        let captures = match &self.mode {
+            Mode::Real { .. } => meters::find_captures().unwrap_or_default(),
+            Mode::Demo { duo, .. } => vec![demo_capture(*duo)],
+        };
+        let card = captures.first().map(|c| c.sysfs.clone());
+        let alone = captures.iter().all(|c| Some(&c.sysfs) == card.as_ref());
+        let console = self.console.as_deref();
+        channel_sources::pick(captures, |c| match console {
+            None => alone,
+            Some("") => false,
+            Some(device) => c.place().is_some_and(|p| p.device() == device),
+        })
+    }
+
+    /// Makes the offered sources what the console and the names say, every few seconds.
+    fn tend_offer(&mut self) {
+        if self.offer.checked.is_some_and(|at| at.elapsed() < OFFER_EVERY) {
+            return;
+        }
+        self.offer.checked = Some(Instant::now());
+        let mixes = self.has_the_mixes() && crate::softmix::offer::any();
+        if !mixes && self.offer.mixes {
+            crate::softmix::offer::stop_all();
+        }
+        self.offer.mixes = mixes;
+        if !self.offer.on && !mixes {
+            return;
+        }
+        self.sweep();
+        let capture = self.offered_capture();
+        let several = self.console.as_deref().filter(|d| !d.is_empty());
+        let named = capture.as_ref().map(|c| {
+            let prefix = match (several, meters::is_duo(c.product_id)) {
+                (None, _) => "RØDECaster",
+                (Some(_), true) => "RØDECaster Duo",
+                (Some(_), false) => "RØDECaster Pro II",
+            };
+            (c, prefix, channel_sources::console_key(c.product_id, several))
+        });
+        if mixes {
+            let wanted = match &named {
+                Some((_, prefix, key)) => crate::softmix::offer::wanted(prefix, key),
+                None => crate::softmix::offer::wanted("RØDECaster", "pro-ii"),
+            };
+            match (&self.mode, &named) {
+                (Mode::Demo { .. }, _) => crate::softmix::offer::pretend(&wanted),
+                (Mode::Real { .. }, Some(_)) => crate::softmix::offer::sync(&wanted),
+                (Mode::Real { .. }, None) => crate::softmix::offer::wait(&wanted),
+            }
+        }
+        if !self.offer.on {
+            return;
+        }
+        let wanted = named.as_ref().map_or_else(Vec::new, |(c, prefix, key)| {
+            channel_sources::wanted(c, prefix, key, &self.offer.names)
+        });
+        let rows = self.offer.offering.sync(wanted, Instant::now());
+        let view = OfferView { on: true, rows, waiting: capture.is_none() };
+        if self.offer.shown.as_ref() != Some(&view) {
+            self.offer.shown = Some(view.clone());
+            (self.notify)(Update::Offered(Box::new(view)));
         }
     }
 
@@ -874,6 +1087,80 @@ impl Worker<'_> {
             (self.notify)(Update::Claimed(vec![(app.identity.clone(), direction)]));
             self.say(Level::Success, text);
         }
+    }
+
+    fn guest_route(&mut self, controller: &Controller, graph: &Graph, overview: &Overview, key: &str) {
+        let Some(app) = overview.application(key) else {
+            self.say(Level::Warning, tr!("That application is not running any more."));
+            return;
+        };
+        if overview.console.is_none() {
+            self.say(
+                Level::Warning,
+                tr!("The console's sound card is not there, so nothing can be sent to it."),
+            );
+            return;
+        }
+        if app.streams().any(|s| s.pin == Some(PinReason::DontMove)) {
+            self.say(
+                Level::Warning,
+                tr!("{app} chooses its own device, a rule cannot change that.", app = app.display_name),
+            );
+            return;
+        }
+        if !guest::is_routed(&self.rules, &app.identity) {
+            let previous = guest::route(&mut self.rules, &app.identity);
+            self.guest_previous.insert(app.key.clone(), previous);
+        }
+        if !self.save_rules() {
+            return;
+        }
+        (self.notify)(Update::Claimed(vec![
+            (app.identity.clone(), Direction::Playback),
+            (app.identity.clone(), Direction::Capture),
+        ]));
+        for stream in &app.playback {
+            if let Err(e) = controller.move_to_channel(graph, stream, guest::TO_GUEST) {
+                self.say(Level::Error, e.to_string());
+            }
+        }
+        for stream in &app.capture {
+            if let Err(e) = controller.move_capture_to_channel(graph, stream, guest::FROM_CONSOLE) {
+                self.say(Level::Error, e.to_string());
+            }
+        }
+        self.last = None;
+        self.say(
+            Level::Success,
+            tr!(
+                "{app} now talks to your guest: it plays on Chat and listens to USB 1 chat.",
+                app = app.display_name
+            ),
+        );
+    }
+
+    fn guest_unroute(&mut self, controller: &Controller, overview: &Overview, key: &str) {
+        let Some(app) = overview.application(key) else {
+            self.say(Level::Warning, tr!("That application is not running any more."));
+            return;
+        };
+        let previous = self.guest_previous.remove(key).unwrap_or_default();
+        if guest::unroute(&mut self.rules, &app.identity, &previous) && !self.save_rules() {
+            return;
+        }
+        let ours = |s: &&openstentor_computer::Stream| {
+            matches!(
+                openstentor_computer::actions::current_channel(s),
+                Some(ChannelRef::Playback(guest::TO_GUEST) | ChannelRef::Capture(guest::FROM_CONSOLE))
+            )
+        };
+        for stream in app.streams().filter(ours) {
+            if let Err(e) = controller.reset_stream(stream) {
+                self.say(Level::Error, e.to_string());
+            }
+        }
+        self.last = None;
+        self.say(Level::Success, tr!("{app} goes where the system puts it.", app = app.display_name));
     }
 
     fn listen(

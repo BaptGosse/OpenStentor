@@ -7,12 +7,16 @@ use openstentor_device::place::Owner;
 
 use crate::worker::MeterFrame;
 
+#[path = "portal_keys.rs"]
+pub mod keys;
 #[path = "notify_dbus.rs"]
 pub mod notify;
 #[path = "portal_shortcuts.rs"]
-pub mod shortcuts;
+pub mod portal_shortcuts;
 #[path = "no_icon.rs"]
 pub mod tray;
+
+pub use portal_shortcuts as shortcuts;
 
 pub use super::freedesktop::*;
 pub use super::unix::{create_private, random, report_failure};

@@ -6,7 +6,7 @@ use openstentor_app::meters::Level;
 use openstentor_app::pages::channels::{self, GAIN_STEP_LIMIT_DB};
 use openstentor_app::pages::{EditFn, Editor};
 use openstentor_app::worker::MeterFrame;
-use openstentor_app::{AppWindow, ChannelsPage};
+use openstentor_app::{AppWindow, ChannelsPage, Ui};
 use openstentor_device::inputs::MicrophoneType;
 use openstentor_device::processing::{self, ParamValue, Scope, Section};
 use openstentor_protocol::{Change, Node, Value, apply};
@@ -281,7 +281,11 @@ fn phantom_power_asks_before_turning_on() {
     assert!(queue.borrow().is_empty());
 
     page.set_confirm_phantom(true);
-    click(&ui, "Turn on 48 V", AccessibleRole::Button);
+    ElementHandle::find_by_accessible_label(&*ui, "Turn on 48 V")
+        .filter(|e| e.accessible_role() == Some(AccessibleRole::Button))
+        .last()
+        .expect("the key of the question, which comes after the key of the finding")
+        .invoke_accessible_default_action();
     assert_eq!(run(&queue, &mut tree), vec![write(vec![12], "inputPower", Value::Int(1))]);
     channels::apply(&ui, &tree);
     assert!(page.get_phantom());
@@ -300,16 +304,46 @@ fn input_writes_target_the_source() {
     page.invoke_palette_selected(0, 2);
     page.invoke_colour_changed(0, "#123456".into());
     page.invoke_colour_changed(0, "nope".into());
-    page.invoke_source_selected(2, 2);
     assert_eq!(
         run(&queue, &mut tree),
         vec![
             write(vec![12], "inputPhaseFlip", Value::Bool(true)),
             write(vec![12], "inputColour", Value::String("ff00c0e0".into())),
             write(vec![12], "inputColour", Value::String("ff123456".into())),
-            write(vec![3], "channelInputSource", Value::Int(1)),
         ]
     );
+}
+
+#[test]
+fn a_source_that_is_on_another_channel_is_asked_about_then_taken_from_it() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(2, 2);
+    assert!(page.get_confirm_source(), "the console does not tell whether fader 3 is up");
+    assert!(queue.borrow().is_empty(), "nothing is written before the answer");
+    page.set_confirm_source(false);
+    page.invoke_source_confirmed();
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![2], "channelInputSource", Value::Int(-1))]);
+}
+
+#[test]
+fn the_source_list_shows_what_the_channel_plays_once_a_choice_is_cancelled() {
+    let (ui, queue, _) = window();
+    let tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_select(2);
+    let shown = || element(&ui, "Source", AccessibleRole::Combobox).accessible_value();
+    let before = shown();
+    element(&ui, "Source", AccessibleRole::Combobox).set_accessible_value("2");
+    assert!(page.get_confirm_source());
+    click(&ui, "Cancel", AccessibleRole::Button);
+    assert!(!page.get_confirm_source() && queue.borrow_mut().drain(..).all(|edit| edit(&tree).is_empty()));
+    assert_eq!(shown(), before);
+    page.invoke_select(0);
+    assert_eq!(shown().as_deref(), Some("Input 1"), "the list still follows the channel shown");
 }
 
 #[test]
@@ -442,7 +476,12 @@ fn processing_writes_follow_the_console() {
 
     page.invoke_param_moved(0, "channelDepth".into(), 0.8);
     let macros = run(&queue, &mut tree);
-    assert!(macros.contains(&write(vec![1], "channelDepth", Value::Double(0.8))));
+    assert!(
+        macros.iter().any(|c| matches!(c,
+            Change::PropertyChanged { path, name, value: Value::Double(v) }
+                if path == &[1] && name == "channelDepth" && (v - 0.8).abs() < 1e-6)),
+        "{macros:?}"
+    );
     assert!(macros.contains(&write(vec![1], "channelAdvancedProcessing", Value::Bool(false))));
 
     page.invoke_preset_selected(0, 0);
@@ -555,14 +594,166 @@ fn helpers() {
     let attack = processing::param("compressorAttack").expect("attack");
     assert_eq!(channels::format_value(attack, 0.4226), "0.7 ms");
     let tree = tree();
-    assert_eq!(
-        channels::source_change(&tree, 0, 0),
-        Some(write(vec![1], "channelInputSource", Value::Int(-1)))
-    );
-    assert_eq!(channels::source_change(&tree, 0, 9), None);
+    assert_eq!(channels::source_pick(&tree, 0, 0), Some(None));
+    assert_eq!(channels::source_pick(&tree, 0, 9), None);
+    assert_eq!(channels::source_pick(&tree, 2, 2), Some(Some(1)));
     assert_eq!(
         channels::preset_change(&tree, 0, 0),
         vec![write(vec![1], "channelCurrentFxPreset", Value::Int(0))]
     );
     assert_eq!(channels::param_change(&tree, 0, "eqOn", ParamValue::Bool(true)), None);
+}
+
+#[test]
+fn a_channel_is_given_a_name_and_emptying_it_gives_the_source_back() {
+    let (ui, queue, _) = window();
+    let tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    assert!(page.get_can_rename() && !page.get_title_given());
+    assert_eq!(page.get_source_name(), "Input 1");
+
+    page.invoke_rename(0, "  Alice  ".into());
+    assert_eq!(queue.borrow().len(), 1, "the console state is asked again, so that every page follows");
+    assert_eq!(page.get_title(), "Alice");
+    assert!(page.get_title_given());
+    assert_eq!(page.get_source_name(), "Input 1", "what an empty name gives back");
+    assert_eq!(page.get_tabs().row_data(0).expect("tab").source, "Alice");
+    assert_ne!(page.get_tabs().row_data(1).expect("tab").source, "Alice");
+
+    page.invoke_rename(0, "".into());
+    assert_eq!(page.get_title(), "Input 1");
+    assert!(!page.get_title_given());
+}
+
+#[test]
+fn a_name_waits_while_the_channel_plays_another_source_and_the_page_says_so() {
+    let (ui, _, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_rename(0, "Alice".into());
+    assert_eq!(page.get_title(), "Alice");
+
+    set_channel(&mut tree, 0, "channelInputSource", Value::Int(1));
+    channels::apply(&ui, &tree);
+    assert_ne!(page.get_title(), "Alice");
+    assert!(!page.get_title_given());
+    let says = page.get_findings().iter().any(|f| f.text.contains("Alice") && f.severity == 2);
+    assert!(says, "one short sentence tells where the name went");
+
+    set_channel(&mut tree, 0, "channelInputSource", Value::Int(0));
+    channels::apply(&ui, &tree);
+    assert_eq!(page.get_title(), "Alice");
+    assert!(page.get_findings().iter().all(|f| !f.text.contains("Alice")));
+}
+
+#[test]
+fn a_channel_that_plays_nothing_cannot_be_named() {
+    let (ui, queue, _) = window();
+    let tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_select(2);
+    assert!(!page.get_can_rename());
+    page.invoke_rename(2, "Nobody".into());
+    assert!(page.get_title().starts_with("Channel"));
+    assert!(!page.get_tabs().iter().any(|t| t.source == "Nobody"));
+    let _ = queue;
+}
+
+#[test]
+fn the_messages_of_a_named_channel_say_its_number_and_its_name() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_rename(0, "Alice".into());
+    queue.borrow_mut().clear();
+    page.invoke_gain_changed(0, 41);
+    run(&queue, &mut tree);
+    channels::apply(&ui, &tree);
+    assert!(page.get_undo_text().contains("1 (Alice)"), "{}", page.get_undo_text());
+}
+
+fn with_transmitter(tree: &mut Node, props: &[(&str, Value)]) {
+    set_channel(tree, 2, "channelInputSource", Value::Int(19));
+    tree.children.push(source(19, 0, -1, 3, "ff00cbf8"));
+    let mut radio = Node::new("RADIO");
+    let mut slot = Node::new("RADIOTX");
+    for (k, v) in props {
+        slot.set(k, v.clone());
+    }
+    radio.children.push(slot);
+    radio.children.push(Node::new("RADIOTX"));
+    tree.children.push(radio);
+}
+
+#[test]
+fn a_wireless_channel_says_whether_its_transmitter_is_there_and_what_it_reports() {
+    let (ui, _, _) = window();
+    let page = ui.global::<ChannelsPage>();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    assert!(!page.get_wireless_known(), "an ordinary channel has no wireless card");
+
+    with_transmitter(
+        &mut tree,
+        &[
+            ("txDeviceType", Value::Int(1)),
+            ("txConnected", Value::Bool(true)),
+            ("txBatteryLevel", Value::Int(12)),
+            ("txRecord", Value::Bool(true)),
+            ("txRemoteMute", Value::Bool(true)),
+            ("txDeviceSN", Value::String("SERIAL123".into())),
+        ],
+    );
+    page.set_selected(2);
+    channels::apply(&ui, &tree);
+    assert!(page.get_wireless_known() && page.get_wireless_state() == 2 && page.get_wireless_low());
+    assert_eq!(page.get_wireless_status(), "Transmitter connected");
+    assert_eq!(page.get_wireless_detail(), "Battery: 12 %, Recording, Muted");
+    assert!(page.get_wireless_advice().is_empty());
+    assert!(!page.get_wireless_raw().contains("SERIAL123"));
+
+    set_channel(&mut tree, 2, "channelWirelessMute", Value::Bool(true));
+    channels::apply(&ui, &tree);
+    assert!(page.get_wireless_detail().ends_with("Muted"));
+}
+
+#[test]
+fn a_wireless_channel_without_a_transmitter_says_what_to_do() {
+    let (ui, _, _) = window();
+    let page = ui.global::<ChannelsPage>();
+    let mut tree = tree();
+    with_transmitter(&mut tree, &[("txDeviceType", Value::Int(-1)), ("txConnected", Value::Bool(false))]);
+    page.set_selected(2);
+    channels::apply(&ui, &tree);
+    assert!(page.get_wireless_known() && page.get_wireless_state() == 0);
+    assert_eq!(page.get_wireless_status(), "No transmitter paired");
+    assert!(page.get_wireless_detail().is_empty());
+    assert!(page.get_wireless_advice().contains("Pair a transmitter"));
+}
+
+#[test]
+fn the_chain_of_processors_shows_on_every_stage_in_advanced_mode() {
+    let (ui, _queue, _editor) = window();
+    channels::apply(&ui, &tree());
+    ui.set_page(3);
+    ui.global::<Ui>().invoke_set_advanced(true);
+    for (width, height) in [(1280.0, 3000.0), (900.0, 3000.0)] {
+        ui.window().set_size(slint::LogicalSize::new(width, height));
+        for stage in 0..10 {
+            ui.global::<ChannelsPage>().set_stage(stage);
+            let glass =
+                ElementHandle::find_by_element_id(&*ui, "AdvancedPanel::glass").next().expect("the glass");
+            let chain = ElementHandle::find_by_accessible_label(&*ui, "Processing chain").next();
+            let wanted = chain.map_or(64.0, |c| c.size().height) + 56.0;
+            assert!(
+                glass.size().height >= wanted,
+                "stage {stage} at {width}: the glass is {} high for a chain and a header of {wanted}",
+                glass.size().height
+            );
+        }
+    }
 }

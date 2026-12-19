@@ -24,7 +24,7 @@ export function sheet(width: number, height: number): CanvasRenderingContext2D {
 
 export const lampOf = (recorder: Recorder) => ({ ready: '#f02a1e', recording: '#ff2a1f', paused: '#ff9012' })[recorder];
 
-export const GLASS = { x: 354, y: 130, w: 706, h: 373 };
+export const GLASS = { x: 355, y: 131, w: 704, h: 371 };
 
 /** Bars of the mark: where they start, how they turn, from the opening at the upper right. */
 const STEP = 0.4333;

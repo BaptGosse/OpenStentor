@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { LANGUAGES } from '../src/lib/lang/languages.ts';
-import { addressIn, named, neutralOf, tell } from '../src/lib/lang/neutral.ts';
+import { addressIn, named, neutralLink, neutralOf, tell } from '../src/lib/lang/neutral.ts';
 
 const home = { en: '/', fr: '/fr/', de: '/de/', zh: '/zh/' };
 const guide = { en: '/guides/install-linux/', fr: '/fr/guides/installer-sous-linux/', de: '/de/guides/linux-installieren/', zh: '/zh/guides/install-linux/' };
@@ -36,4 +36,15 @@ test('the bar shows the neutral address only when it would show this page to thi
 test('a language that has the page but not the one the visitor chose keeps its own address', () => {
 	expect(neutralOf('de', { en: '/features/', de: '/de/features/' }, 'fr', ['de'], LANGUAGES)).toBeNull();
 	expect(neutralOf('de', { en: '/features/', de: '/de/features/' }, null, ['de'], LANGUAGES)).toBe('/features/');
+});
+
+test('a link to a page of the language says its neutral address, and the others stay', () => {
+	const own = { '/fr/guides/installer-sous-linux/': '/guides/install-linux/', '/fr/mentions-legales/': '/legal/' };
+	expect(neutralLink('/fr/', 'fr', own)).toBe('/');
+	expect(neutralLink('/fr/features/', 'fr', own)).toBe('/features/');
+	expect(neutralLink('/fr/guides/installer-sous-linux/', 'fr', own)).toBe('/guides/install-linux/');
+	expect(neutralLink('/fr/mentions-legales/', 'fr', own)).toBe('/legal/');
+	expect(neutralLink('/de/features/', 'fr', own)).toBeNull();
+	expect(neutralLink('/licences.txt', 'fr', own)).toBeNull();
+	expect(neutralLink('/features/', 'en', {})).toBeNull();
 });

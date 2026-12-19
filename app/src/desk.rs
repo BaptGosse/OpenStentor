@@ -37,7 +37,7 @@ use crate::worker::{Command, Link, Update};
 use crate::{
     AppWindow, BoardStep, ChannelsPage, ComputerPage, Connection, ConsoleAlarm, ConsoleTab, Consoles,
     MixesPage, PadConfirm, PadsPage, RecordingsPage, ShowRestore, ShowsPage, StorageQuestion, Theme,
-    ToastKind, Ui, bridge, cli, gui, language, meters, platform, theme,
+    ToastKind, Ui, VirtualChannels, bridge, cli, gui, language, meters, platform, theme, zoom,
 };
 
 #[allow(clippy::all)]
@@ -204,6 +204,11 @@ pub struct Desk {
     /// The desktop asks for less motion.
     still: Cell<bool>,
     theme: Cell<theme::Choice>,
+    /// Size of the interface in percent.
+    size: Cell<u32>,
+    contrast: Cell<theme::Contrast>,
+    /// The desktop asks for more contrast.
+    firm: Cell<bool>,
 }
 
 impl Desk {
@@ -218,6 +223,9 @@ impl Desk {
             changing: Cell::new(false),
             still: Cell::new(false),
             theme: Cell::default(),
+            size: Cell::new(zoom::DEFAULT),
+            contrast: Cell::default(),
+            firm: Cell::new(false),
         });
         DESK.set(Rc::downgrade(&desk));
         desk.add_pane()?;
@@ -229,6 +237,9 @@ impl Desk {
         gui::dress(&window);
         window.global::<Theme>().set_reduced_motion(self.still.get());
         theme::apply(&window, self.theme.get());
+        zoom::dress(&window, self.size.get());
+        theme::apply_contrast(&window, self.contrast.get());
+        window.global::<Theme>().set_system_contrast(self.firm.get());
         language::dress(&window);
         theme::keep_frame(&window);
         gui::wire_preferences(&window, self.setup.preferences.clone(), self.setup.advanced);
@@ -336,6 +347,29 @@ impl Desk {
     pub fn set_theme(&self, choice: theme::Choice) {
         self.theme.set(choice);
         self.each_window(|window| theme::apply(window, choice));
+    }
+
+    /// More contrast, always, never or as the desktop says, in every window to come as well.
+    pub fn set_contrast(&self, choice: theme::Contrast) {
+        self.contrast.set(choice);
+        self.each_window(|window| theme::apply_contrast(window, choice));
+    }
+
+    /// What the desktop says about contrast.
+    pub fn set_system_contrast(&self, firm: bool) {
+        self.firm.set(firm);
+        self.each_window(|window| window.global::<Theme>().set_system_contrast(firm));
+    }
+
+    /// The size of the interface, in every window to come as well.
+    pub fn set_size(&self, percent: u32) {
+        let percent = zoom::nearest(percent);
+        self.size.set(percent);
+        self.each_window(|window| zoom::dress(window, percent));
+    }
+
+    pub fn size(&self) -> u32 {
+        self.size.get()
     }
 
     // ---- What happens to the sessions
@@ -446,6 +480,9 @@ impl Desk {
             self.settle(id);
             self.aim();
         }
+        if matches!(update, Update::State(_)) && self.shown() == Some(id) {
+            pages::own_mixes(&ui);
+        }
         let shows_dir = self.state.borrow().view(id).map(|v| v.home.shows.clone());
         bridge::apply(&ui, update, &shows_dir.unwrap_or_default());
         if !frequent {
@@ -544,12 +581,16 @@ impl Desk {
     }
 
     fn wire_computer(&self, id: SessionId, ui: &AppWindow) {
+        pages::virtual_channels::wire(ui);
         if self.chosen_elsewhere() {
             return pages::computer::show_elsewhere(ui, &ROUTING);
         }
         let state = self.state.borrow();
         if let Some(worker) = state.view(id).and_then(|v| v.computer.as_ref()) {
             pages::computer::wire(ui, worker.sender());
+            if Preferences::load(&self.setup.preferences).offer_channels {
+                let _ = worker.sender().send(computer::Command::Offer(true));
+            }
         }
     }
 
@@ -579,7 +620,10 @@ impl Desk {
         pages::wire_all(ui, &editor);
         let s = send.clone();
         let guarded: pages::GuardedEditor = Rc::new(move |edit| s(Command::EditGuarded(edit)));
-        pages::wire_guarded(ui, &guarded);
+        pages::wire_guarded(ui, &editor, &guarded);
+        let s = send.clone();
+        let reader: pages::Reader = Rc::new(move |read| s(Command::ReadAgain(read)));
+        pages::wire_reader(ui, &reader);
 
         let r = remote.clone();
         let shared: pads::Sender = Arc::new(move |command| {
@@ -602,6 +646,9 @@ impl Desk {
             pads::sounds::scan_at_start(ui);
         }
         self.wire_computer(id, ui);
+        if let Some(settings) = self.settings() {
+            pages::app_settings::connect_console(ui, &settings);
+        }
         pages::on_toast_action(ui, ToastOwner::Desk, |_| with(Desk::follow));
     }
 
@@ -629,15 +676,16 @@ impl Desk {
         if self.chosen_elsewhere() {
             return None;
         }
-        let (home, console) = {
+        let (home, console, duo) = {
             let state = self.state.borrow();
             let view = state.view(id)?;
-            (view.home.clone(), sound_card(&view.remote, state.views.len() == 1))
+            let duo = view.remote.seat().model().contains("Duo");
+            (view.home.clone(), sound_card(&view.remote, state.views.len() == 1), duo)
         };
         let mode = match self.setup.sound {
             Sound::Absent => return None,
             Sound::Real => Mode::Real { rules: home.config.join(RULES_FILE), console },
-            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario },
+            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario, duo },
         };
         let weak = ui.as_weak();
         Some(ComputerWorker::sharing(self.shares.clone(), mode, move |update| {
@@ -705,6 +753,27 @@ impl Desk {
             }
             None => self.change(id, None),
         }
+    }
+
+    /// Shows the recordings of a console and offers to copy its latest one, on that console in whatever
+    /// window it ends up: the main window only takes it two turns later. Without a console, on the one
+    /// shown.
+    pub fn offer_latest_recording(&self, id: Option<SessionId>) {
+        if let Some(id) = id {
+            self.choose(id);
+        }
+        self.raise();
+        let Some(id) = id.or_else(|| self.shown()) else { return };
+        let Some(ui) = self.window_of(id) else { return };
+        let page = cli::Page::Recordings.index();
+        if !self.is_visible(id)
+            && let Some(main) = self.main_window()
+        {
+            main.set_page(page);
+        }
+        ui.set_page(page);
+        self.catch_up(id);
+        files::offer_latest(&ui);
     }
 
     /// Shows the console the message on screen is about.
@@ -1127,6 +1196,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm_model()
                 || page.get_confirm_phantom()
                 || page.get_confirm_step()
+                || page.get_confirm_source()
                 || page.get_confirm_fix() >= 0
                 || page.get_confirm_delete() >= 0
         }
@@ -1135,6 +1205,14 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm() != PadConfirm::None || page.get_board_step() != BoardStep::None
         }
         Page::Mixes => ui.global::<MixesPage>().get_asking(),
+        Page::Guide => {
+            let page = ui.global::<ChannelsPage>();
+            page.get_confirm_model()
+                || page.get_confirm_phantom()
+                || page.get_confirm_step()
+                || page.get_confirm_source()
+                || ui.global::<MixesPage>().get_asking()
+        }
         Page::Shows => {
             let (page, restore) = (ui.global::<ShowsPage>(), ui.global::<ShowRestore>());
             page.get_ask_trash()
@@ -1151,6 +1229,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
                 || page.get_confirm_anyway()
                 || !page.get_confirm_remove().is_empty()
                 || page.get_form_open()
+                || ui.global::<VirtualChannels>().get_confirm_delete()
         }
         _ => false,
     };

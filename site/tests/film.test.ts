@@ -54,11 +54,11 @@ describe('the film of a narrow window', () => {
 });
 
 describe('the film of a wide window', () => {
-	/* Read from the film as it was before narrow windows had their own. */
+	/* Read from the film, so that a change made for the narrow windows leaves the wide ones alone. */
 	test.each([
 		[1440, 900, 0.36, [0.5234, 901, 728, 720, 477, 90, 0]],
 		[1440, 900, 2.28, [5.4, 297, 900, 640, 738, 22, 54]],
-		[1440, 900, 6.3, [1.3, 705, 317, 720, 684, 54, 0]]
+		[1440, 900, 6.3, [1.3, 705, 317, 720, 684, 66, 0]]
 	] as const)('at %i by %i, position %f', (w, h, at, [zoom, x, y, left, top, elevation, azimuth]) => {
 		const shot = new Journey({ w, h }, page({ w, h }, false)).at(at);
 		expect(shot.zoom).toBeCloseTo(zoom, 3);

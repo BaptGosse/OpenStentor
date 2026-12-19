@@ -1,19 +1,9 @@
 import { KNOBS } from './model.ts';
-import { along, fine, project, type Key, type Layout, type Room, type Size } from './narrow.ts';
+import { fill, fine, OUTLINE, project, rim, spread, WHOLE, type Key, type Layout, type Room, type Size } from './narrow.ts';
 import type { Scene } from './scenes.ts';
 import { STILL } from './shot.ts';
 
 const FULL: Room = { left: 0, top: 0, width: 1, height: 1 };
-
-/** The outline of the console, and what stands highest on it: the housing of the display and the four knobs. */
-const OUTLINE = [
-	...along(15, [100, 20], [1700, 20]),
-	...along(14, [88, 60], [88, 1400]),
-	...along(14, [1714, 60], [1714, 1400]),
-	...along(15, [100, 1440], [1700, 1440]),
-	...along(8, [337, 88], [1078, 88], 46),
-	...KNOBS.map(({ x }) => ({ x, y: 184, lift: 70 }))
-];
 
 /** Brings the console close to the words of its scene, never behind them, even if it has to be drawn smaller. */
 function clear(keys: Key[], size: Size, room: Room): Key[] {
@@ -60,6 +50,9 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 	const bright = { display: 1, rings: 1, encoder: 1, record: 1, switches: 1 };
 	const first = ring ?? { left: middle, top: h * 0.4, radius: w * 0.33 };
 	const last = { zoom: fit('download', 1740, 1150), elevation: 44, azimuth: 0, lens: 20, sweep: 0 };
+	const sent = rooms.everywhere ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
+	const box = { left: sent.left + w * 0.04, top: sent.top + 8, width: sent.width - w * 0.08, height: Math.max(80, sent.height - 16) };
+	const out = (azimuth: number, elevation: number, around: number) => fill({ x: 901, y: 728, lift: 0, elevation, azimuth, lens: 20 }, [...WHOLE, ...rim(around)], box, { w, h }, [0.5, 0.5]);
 	const scenes: Record<Scene, Key[]> = {
 		opening: [
 			[0, { ...STILL, ringLeft: first.left, ringTop: first.top, ringRadius: first.radius, ringLines: fine(first.radius), ringAlpha: 1, x: 901, y: 20, zoom: unit ?? cover, left: middle, top: edge, comeX: -5.2, comeY: 6.4, comeZ: -1 }],
@@ -98,9 +91,9 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 			[0.84, { x: 560, y: 330, zoom: fit('app', 900, 900), elevation: 42, azimuth: -6, lens: 20 }]
 		],
 		app: [
-			[0, { x: 707, y: 317, lift: 36, zoom: fit('app', 800, 620), ...at('app', 0.5, 0.5), elevation: 56, azimuth: -5, lens: 17, sweep: 0 }],
-			[0.3, { elevation: 60, azimuth: 0 }],
-			[0.78, { elevation: 64 }],
+			[0, { x: 707, y: 317, lift: 61, zoom: fit('app', 800, 620), ...at('app', 0.5, 0.5), elevation: 60, azimuth: -5, lens: 17, sweep: 0 }],
+			[0.3, { elevation: 68, azimuth: 0 }],
+			[0.78, { elevation: 74 }],
 			[0.92, { x: 901, y: 728, zoom: fit('setup', 1750, 1300), ...at('setup', 0.5, 0.5) }]
 		],
 		setup: [
@@ -115,7 +108,13 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 			[0.18, { names: 1 }],
 			[0.64, { azimuth: 6, elevation: 38, sweep: -20 }],
 			[0.76, { names: 0 }],
-			[0.97, { ...gone, lift: 0, elevation: 32, azimuth: 0, zoom: last.zoom * 1.3 }]
+			[0.9, { ...out(16, 40, 760), sweep: 0 }]
+		],
+		everywhere: [
+			[0, { ...out(12, 38, 760), ...spread(760), ringAlpha: 0 }],
+			[0.2, { ringAlpha: 1 }],
+			[0.66, { ...out(-6, 34, 1050), ...spread(1050) }],
+			[0.97, { ...gone, lift: 0, elevation: 32, azimuth: 0, zoom: last.zoom * 1.3, ringAlpha: 0 }]
 		],
 		download: [
 			[0, { ...gone, ...last, ...dark }],

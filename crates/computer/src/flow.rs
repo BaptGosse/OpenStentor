@@ -8,6 +8,8 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use openstentor_i18n::tr;
+
 use crate::apps::Overview;
 use crate::console::{CaptureChannel, ChannelRef, Console};
 use crate::graph::{Graph, Node, NodeId};
@@ -35,13 +37,14 @@ impl LoopFinding {
         let path = self.path.join(" -> ");
         match (self.certainty, self.involves_new_source) {
             (Certainty::Certain, true) => {
-                format!("Enabling this source would create a feedback loop: {path}.")
+                tr!("Enabling this source would create a feedback loop: {path}.", path = path)
             }
             (Certainty::Certain, false) => {
-                format!("The audio graph already contains a feedback loop: {path}.")
+                tr!("The audio graph already contains a feedback loop: {path}.", path = path)
             }
-            (Certainty::Possible, _) => format!(
-                "Feedback is possible if the console sends the playback channel back to a channel used by this source: {path}."
+            (Certainty::Possible, _) => tr!(
+                "Feedback is possible if the console sends the playback channel back to a channel used by this source: {path}.",
+                path = path
             ),
         }
     }
@@ -262,6 +265,12 @@ pub struct ExistingSource {
     pub filtered: BTreeSet<CaptureChannel>,
     /// Channels that reach it directly.
     pub unfiltered: BTreeSet<CaptureChannel>,
+    /// Other sound inputs of the computer that reach it, by the name people see, and whether they go
+    /// through a filter.
+    pub strangers: BTreeSet<(String, bool)>,
+    /// Sources that one of its parts asks for and that are not there: the system gave that part another
+    /// input, or none.
+    pub missing: BTreeSet<String>,
     /// Created by OpenStentor (its name starts with `openstentor_`).
     pub ours: bool,
 }
@@ -278,7 +287,19 @@ impl ExistingSource {
     }
 }
 
-/// Finds the virtual sources that mix console capture channels, following the graph upstream.
+/// The source a capture stream asks for by name, when no node has that name. The session manager's own
+/// streams do not count: the one of a Bluetooth headset waits for a microphone that only exists during
+/// a call.
+fn lost_target(graph: &Graph, stream: &Node) -> Option<String> {
+    if stream.props.str("media.class").is_some_and(|class| class.ends_with("/Internal")) {
+        return None;
+    }
+    let name = stream.props.str("target.object").filter(|n| n.parse::<u64>().is_err())?;
+    graph.node_by_name(name).is_none().then(|| name.to_owned())
+}
+
+/// Finds the virtual sources that mix console capture channels, following the graph upstream, and those
+/// that would if what they ask for were there.
 pub fn find_existing_sources(graph: &Graph) -> Vec<ExistingSource> {
     let console = Console::detect(graph);
     let Some(console) = console else { return Vec::new() };
@@ -286,6 +307,7 @@ pub fn find_existing_sources(graph: &Graph) -> Vec<ExistingSource> {
     for node in graph.nodes().filter(|n| n.is_source() && n.device_id().is_none()) {
         let mut filtered = BTreeSet::new();
         let mut unfiltered = BTreeSet::new();
+        let (mut strangers, mut missing) = (BTreeSet::new(), BTreeSet::new());
         let mut seen: HashSet<(NodeId, bool)> = HashSet::new();
         let mut stack = vec![(node.id, false)];
         while let Some((id, through_filter)) = stack.pop() {
@@ -304,6 +326,12 @@ pub fn find_existing_sources(graph: &Graph) -> Vec<ExistingSource> {
                 stack.push((up, through_filter));
             }
             let Some(current) = graph.node(id) else { continue };
+            if id != node.id && current.is_source() && current.device_id().is_some() {
+                strangers.insert((current.label().to_owned(), through_filter));
+            }
+            if is_stream_input(current) {
+                missing.extend(lost_target(graph, current));
+            }
             if let Some(group) = current.link_group()
                 && !is_stream_input(current)
             {
@@ -313,13 +341,15 @@ pub fn find_existing_sources(graph: &Graph) -> Vec<ExistingSource> {
                 }
             }
         }
-        if !filtered.is_empty() || !unfiltered.is_empty() {
+        if !filtered.is_empty() || !unfiltered.is_empty() || !missing.is_empty() {
             out.push(ExistingSource {
                 node_id: node.id,
                 node_name: node.name.clone(),
                 description: node.label().to_owned(),
                 filtered,
                 unfiltered,
+                strangers,
+                missing,
                 ours: node.name.starts_with("openstentor_"),
             });
         }
@@ -377,6 +407,44 @@ mod tests {
         assert!(!loops[0].involves_new_source);
         assert_eq!(loops[0].path.first(), loops[0].path.last());
         assert!(loops[0].message().contains("already contains a feedback loop"));
+    }
+
+    /// The graph of a hand-made source whose microphones are gone: the filter asks for a source that is
+    /// not there, and the system gave it another sound card.
+    fn without_its_microphones() -> Graph {
+        let text = include_str!("../tests/fixtures/dynamic.json");
+        let mut objects: Vec<Value> = serde_json::from_str(text).unwrap();
+        let known = dynamic();
+        let micros = known.node_by_name("Micros").expect("Micros").id;
+        let filter = known.downstream(micros)[0];
+        let goes = |o: &Value| {
+            let ends = ["output-node-id", "input-node-id"].map(|k| o["info"][k].as_u64());
+            o["id"].as_u64() == Some(u64::from(micros)) || ends.contains(&Some(u64::from(micros)))
+        };
+        objects.retain(|o| !goes(o));
+        for object in &mut objects {
+            if object["id"].as_u64() == Some(u64::from(filter)) {
+                object["info"]["props"]["target.object"] = serde_json::json!("Micros");
+            }
+        }
+        objects.push(serde_json::json!({"id": 900, "type": "PipeWire:Interface:Node", "info": {
+            "state": "running", "props": {"media.class": "Audio/Source", "node.name": "alsa_input.turntable",
+            "node.description": "Turntable", "device.id": 901, "object.serial": 1900}}}));
+        objects.push(serde_json::json!({"id": 902, "type": "PipeWire:Interface:Link", "info": {
+            "output-node-id": 900, "input-node-id": filter, "state": "active"}}));
+        Graph::from_dump(&serde_json::to_string(&objects).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_source_that_lost_its_microphones_says_which_one_it_asks_for_and_what_it_hears_instead() {
+        let sources = find_existing_sources(&without_its_microphones());
+        let combined = sources.iter().find(|s| s.node_name == "MicrosPads").expect("MicrosPads");
+        assert!(combined.filtered.is_empty());
+        assert_eq!(combined.unfiltered, BTreeSet::from([CaptureChannel::VirtualFader(2)]));
+        assert_eq!(combined.missing, BTreeSet::from(["Micros".to_owned()]));
+        assert!(combined.strangers.contains(&("Turntable".to_owned(), true)), "{combined:?}");
+        let whole = find_existing_sources(&dynamic());
+        assert!(whole.iter().all(|s| s.missing.is_empty()), "{whole:?}");
     }
 
     #[test]

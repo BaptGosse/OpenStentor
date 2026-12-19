@@ -5,11 +5,11 @@
 //! and never written, so a property added by a newer firmware cannot be written by accident.
 //! [`risks`] names the dangers of a change, judged on the values at the moment it is sent.
 
-use openstentor_i18n::tr;
+use openstentor_i18n::{tr, tr_noop};
 use openstentor_protocol::{Node, Value};
 
 use super::{Category, Stage, ranges};
-use crate::guard;
+use crate::guard::{self, Capability};
 use crate::snapshot::is_sensitive;
 
 /// Gain increase, in dB, above which a restore asks for confirmation.
@@ -201,7 +201,8 @@ pub enum Verdict {
     /// Restorable, within its range and once its [`risks`] are accepted.
     Write,
     Deny(Denied),
-    /// Compared and reported, never written; the text says what to do by hand.
+    /// Compared and reported, never written; the text says what to do by hand. It is marked with
+    /// [`tr_noop!`] and translated where it is shown.
     Report(&'static str),
     /// Not in any list.
     Unclassified,
@@ -301,6 +302,12 @@ pub fn guarded(property: &str) -> Option<(Danger, guard::Danger)> {
     (property == "outputMonFixed").then_some((Danger::Speakers, guard::Danger::LoudOutput))
 }
 
+/// The behaviour under test that has to be on for a property to be written: the pages that set it
+/// are locked without it, and a restore leaves it alone too.
+pub fn needs(property: &str) -> Option<Capability> {
+    matches!(property, "systemDateTime24h" | "systemDateTimeOnHome").then_some(Capability::ClockDisplay)
+}
+
 /// True for a property that must never be written by a restore.
 pub fn is_forbidden(property: &str) -> bool {
     FORBIDDEN.contains(&property) || is_sensitive(property)
@@ -327,19 +334,19 @@ pub fn classify(node: &str, property: &str) -> Verdict {
         ("INPUTSOURCE", "inputType") => Verdict::Deny(Denied::Derived),
         ("MIX" | "RCSYNCMIX", "mixLink") => Verdict::Deny(Denied::Derived),
         ("OUTPUT", "outputMonAutoMuteActive" | "outputBTAutoMuteActive") => Verdict::Deny(Denied::LiveState),
-        ("OUTPUT", "outputMultiMode") => Verdict::Report(
-            "change it on the console: it restarts its USB connection, which would stop the restore",
-        ),
+        ("OUTPUT", "outputMultiMode") => Verdict::Report(tr_noop!(
+            "change it on the console: it restarts its USB connection, which would stop the restore"
+        )),
         ("EFFECTS_PARAMETERS", "effectsIdx") | ("FXPRESET", "fxPresetIdx") => Verdict::Deny(Denied::Identity),
-        ("FXPRESET", "fxPresetContents") => {
-            Verdict::Report("the format of effect presets is not confirmed; save it again on the console")
-        }
+        ("FXPRESET", "fxPresetContents") => Verdict::Report(tr_noop!(
+            "the format of effect presets is not confirmed; save it again on the console"
+        )),
         ("AUDIO", p) if ranges::rule("AUDIO", p).is_none() => Verdict::Deny(Denied::Hardware),
         ("PAD", "padIdx" | "padIsInternal") => Verdict::Deny(Denied::Identity),
         ("PAD", "padType") => Verdict::Deny(Denied::Structure),
         ("PAD", "padActive" | "padSIPFlashState") => Verdict::Deny(Denied::LiveState),
         ("PAD", "padFilePath" | "padMixerCensorFilePath") => {
-            Verdict::Report("the file it points to is not stored in the show")
+            Verdict::Report(tr_noop!("the file it points to is not stored in the show"))
         }
         ("GUI", "selectedBank" | "broadcastMeters" | "padActiveEdit" | "screenTouched") => {
             Verdict::Deny(Denied::LiveState)
