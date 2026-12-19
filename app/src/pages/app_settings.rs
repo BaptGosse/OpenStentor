@@ -766,7 +766,10 @@ impl Shared {
         });
         let before = self.lan_alert.replace(text.clone());
         if before != text && !text.is_empty() && self.broadcast_tabs().is_empty() {
-            self.bad_input(&text);
+            let first = self.windows.borrow().iter().find_map(slint::Weak::upgrade);
+            if let Some(ui) = first.and_then(|window| window::showing(&window)) {
+                notify(&ui, ToastKind::Warning, &text);
+            }
         }
     }
 

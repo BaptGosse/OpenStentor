@@ -29,6 +29,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};
 
+use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use access::{Failures, Secrets};
