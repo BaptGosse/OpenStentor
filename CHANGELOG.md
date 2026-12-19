@@ -8,6 +8,8 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Windows: the command line and the API clients no longer get "OpenStentor closed the connection" now and then when they
+  connect.
 - The RTSP stream no longer gives players a clock that moves with the size of the captured chunks: its reports every five
   seconds could shift the sound by a few milliseconds, heard as a click in VLC. The first report now leaves as soon as
   a player starts.
