@@ -30,6 +30,36 @@ All notable changes to this project are written here. The format follows
 
 - Broadcast: a press or a text being typed is no longer lost when the state of an output, of a radio server or of OBS is
   refreshed: the lines are updated in place.
+### Added
+
+- Virtual channels, a tab of the Computer page between Playback and Microphones: one microphone made of the console's
+  channels, shown as what goes in, what happens to it and where it comes out. Four ready-made starts make one with a key
+  ("My microphones, cleaned", "Microphones and pads", "Everything", "Empty"). Channels are picked by their colour and
+  number, with a level each, and go through the effects or are added after them as they are. Eight effects in an order
+  you choose: low cut, noise reduction, noise gate, de-esser, equaliser, compressor, gain and limiter, one to three
+  settings each in Simple and all of them in Advanced. The noise reduction (RNNoise) is the same on Linux, Windows and
+  macOS and adds 20 ms. It comes out as a microphone for Discord, OBS or a call, and through the outputs of Broadcast: a
+  virtual channel is a mix of Broadcast, Mixes. On Windows and macOS a virtual cable is needed for the microphone, and the
+  page says which. Untested in a real call, on Windows and on macOS. See docs/virtual-channels.md.
+- Channels, under Voice: "Clean this microphone for calls…" opens that tab for the microphone.
+- API and command line: `mix.create`, `mix.channels`, `mix.effect`, `mix.offer` and `openstentor virtual`; `mixes.list` tells the
+  effects.
+
+### Changed
+
+- Computer, Microphones says what it is for. What the console prepares for calls and everything it plays come first with
+  what each is good for, every program has its cable, also one that follows the system, and the jacks are dim while no
+  program listens. "New combined source" and "Offer each channel to other software" are at the foot of Virtual channels,
+  with how they differ.
+- A mix of Broadcast whose "Offer to other software" is on is offered by itself, without the switch that offers every
+  channel of the console.
+
+### Fixed
+
+- Computer, Microphones: a source whose microphones are gone was described by what was left ("Virtual fader 2 mixed as they
+  are"). It now says which source it asks for and which input it hears instead.
+- With two consoles connected, the two no longer restart each other's offered mixes.
+
 - Windows: the command line and the API clients no longer get "OpenStentor closed the connection" now and then when they
   connect.
 - Channels: in narrow Advanced the gain dial and "Set the gain" come before the processing panel and the key is a normal one; the Voice tab no longer repeats Depth, Sparkle and Punch as bars above the three knobs; the arrange key reads "Arrange" from 1100 px wide; "Before" is "Unprocessed"; Simple says that the noise gate, compressor, EQ and effects are in Advanced mode.

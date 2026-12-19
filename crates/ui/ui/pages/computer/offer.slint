@@ -1,4 +1,4 @@
-import { Theme, Ui, Icons, Button, Switch, TextField, Legend, Note, ToastKind } from "../../components.slint";
+import { Theme, Ui, Icons, Button, Switch, TextField, Note, ToastKind } from "../../components.slint";
 import { ComputerPage, OfferItem } from "data.slint";
 
 component OfferRow inherits HorizontalLayout {
@@ -40,10 +40,6 @@ component OfferRow inherits HorizontalLayout {
 export component OfferSection inherits VerticalLayout {
     spacing: Theme.s3;
     padding-top: Theme.s6;
-    Legend {
-        text: @tr("Channels for other software");
-    }
-
     Switch {
         text: @tr("Offer each channel to other software");
         checked: ComputerPage.offer-on;
@@ -53,7 +49,7 @@ export component OfferSection inherits VerticalLayout {
     }
 
     Note {
-        text: @tr("Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit.");
+        text: @tr("One microphone for each channel of the console, as it is: nothing is mixed and no effect is added. For a recorder that wants every voice apart. They disappear when you turn this off or quit.");
     }
 
     if ComputerPage.offer-on && ComputerPage.offer-note != "": Note {

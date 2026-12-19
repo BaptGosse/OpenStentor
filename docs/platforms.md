@@ -59,6 +59,8 @@ not supported.
 | Previews | `pw-play` | the application itself | `afplay` | `pw-play` when installed |
 | Moving applications between console channels | yes | Windows settings only | not offered by macOS | no |
 | Combined sources | yes | no | no | no |
+| Virtual channels: levels, effects, noise reduction | yes | written | written | where PipeWire is |
+| A virtual channel as a microphone of other software | a source made with `pw-cat` | played into a virtual cable the user installed (VB-CABLE), written | the same (BlackHole, Loopback, Soundflower), written | where PipeWire is |
 | MIDI bindings | ALSA | WinMM, written | Core MIDI, written | no |
 | Automation socket, single instance | Unix socket | named pipe | Unix socket | Unix socket |
 | WebSocket and OSC | yes | yes | yes | yes |
@@ -174,7 +176,7 @@ On Windows and macOS RØDE's driver gives the console's channels to other softwa
 expanded mode (firmware 1.3.4). On Linux PipeWire shows the multitrack as one input whose ports are called `AUX0`
 to `AUX19`, so a recorder or a DAW lists "Line 3" and not the name of the guest.
 
-The switch "Offer each channel to other software" (Computer page, Microphones tab, off by default and remembered)
+The switch "Offer each channel to other software" (Computer page, at the foot of Virtual channels, off by default and remembered)
 makes a virtual microphone for each channel that carries something:
 
 - the main mix, and each fader that has a source on it. A fader with nothing on it is silence and is left out.
@@ -207,6 +209,17 @@ Pro II Fader 1" and so on, in the order of the faders and not of what they carry
 `alsa_input.hw_II_1` also exists. The sources offered here read that 20-channel node, which is the one the level
 meters use. Checks E12-94 to E12-104 are written and not yet run, so the behaviour of the sources in OBS and a DAW
 is unconfirmed.
+
+### Virtual channels
+
+A [virtual channel](virtual-channels.md) that asks for it is a source of its own, whatever the switch above says: one
+`pw-cat` that plays the mix as an `Audio/Source` called "RØDECaster: name", with the node
+`openstentor.<console>.mix-<number>`. With two consoles, only the mixes of the console that is shown are offered.
+
+Windows and macOS let only a driver add a microphone, and OpenStentor installs none. Every two seconds it looks at the
+sound outputs for a virtual cable, recognised by name ("CABLE Input", "BlackHole", "Loopback Audio", "Soundflower"), and
+plays each offered channel into one, in order. The other program then chooses the other side of the cable ("CABLE Output",
+"BlackHole 2ch"). The cable has to run at 48 kHz. This was written without a Windows or macOS computer and never tried.
 
 ## Drawing the window
 

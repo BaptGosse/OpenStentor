@@ -29,6 +29,8 @@ clap_complete = "4"
 clap_mangen = "0.2"
 getrandom = "0.4"
 jiff = "0.2"
+# Noise reduction (RNNoise) in Rust alone; its default features are a command line and its WAV files.
+nnnoiseless = { version = "0.5.2", default-features = false }
 png = "0.18"
 rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
 serde.workspace = true

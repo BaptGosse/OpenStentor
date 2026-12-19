@@ -1,0 +1,726 @@
+import { Theme, Ui, Pages, Icons, Icon, Button, ButtonKind, ToggleButton, IconButton, Switch, Segmented, Select, TextField, Slider, Meter, ChannelKey, CutText, Legend, Note, Rule, ScrollArea, ToastKind } from "../../components.slint";
+import { ComputerPage, ListenItem } from "data.slint";
+import { VirtualChannels, VirtualInput, VirtualEffect, VirtualSetting, VirtualStart } from "virtual-state.slint";
+import { OfferSection } from "offer.slint";
+import { AppIcon } from "parts.slint";
+
+/// The name of a part of the sentence, on the printed line that leads to the next one.
+component StepHead inherits HorizontalLayout {
+    in property <string> text;
+    /// The sound goes on to the right of it.
+    in property <bool> leads;
+    height: 32px;
+    spacing: Theme.s3;
+    Text {
+        text: root.text;
+        color: Theme.legend;
+        font-size: Theme.text-section-advanced;
+        font-weight: Theme.heavy;
+        vertical-alignment: center;
+    }
+
+    if root.leads: Rectangle {
+        horizontal-stretch: 1;
+        min-width: 24px;
+        Rectangle {
+            x: 0px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 8px;
+            height: 1.6px;
+            background: Theme.print-soft;
+        }
+
+        Icon {
+            x: parent.width - self.width + 4px;
+            y: (parent.height - self.height) / 2;
+            glyph: Icons.right;
+            size: 18px;
+            tint: Theme.print-soft;
+        }
+    }
+}
+
+/// The channels of the console as keys: lit, the channel goes in.
+component InputKeys inherits Rectangle {
+    property <length> key: 44px;
+    property <length> pitch: root.key + 8px;
+    property <int> per-line: max(1, floor((root.width + 8px) / root.pitch));
+    height: ceil(VirtualChannels.inputs.length / root.per-line) * root.pitch;
+    accessible-role: groupbox;
+    accessible-label: @tr("Channels of the console");
+    for input[i] in VirtualChannels.inputs: ChannelKey {
+        x: mod(i, root.per-line) * root.pitch;
+        y: floor(i / root.per-line) * root.pitch;
+        width: root.key;
+        height: root.key;
+        text-size: 18px;
+        colour: input.has-colour ? input.colour : Theme.blank-key;
+        text: input.label;
+        cut: !input.in-mix;
+        label: @tr("{} goes in", input.name);
+        tip: input.in-mix ? @tr("Take {} out", input.name) : @tr("Put {} in", input.name);
+        accessible-checkable: true;
+        accessible-checked: input.in-mix;
+        clicked => {
+            VirtualChannels.input-switched(input.index, !input.in-mix);
+        }
+    }
+}
+
+/// A channel that goes in: its level, and whether it goes through the effects.
+component InputRow inherits VerticalLayout {
+    in property <VirtualInput> input;
+    padding-top: Theme.s2;
+    HorizontalLayout {
+        spacing: Theme.s2;
+        height: 32px;
+        CutText {
+            text: root.input.name;
+            size: Theme.text-strong;
+            weight: Theme.heavy;
+            horizontal-stretch: 1;
+        }
+
+        if VirtualChannels.any-effect: VerticalLayout {
+            alignment: center;
+            ToggleButton {
+                small: true;
+                height: 30px;
+                text: root.input.around ? @tr("As it is") : @tr("Effects");
+                label: @tr("{} goes through the effects", root.input.name);
+                tip: root.input.around ? @tr("{} is added after the effects, as it is", root.input.name) : @tr("{} goes through the effects", root.input.name);
+                checked: !root.input.around;
+                clicked => {
+                    VirtualChannels.input-sent-around(root.input.index, !root.input.around);
+                }
+            }
+        }
+    }
+
+    Slider {
+        label: @tr("Level of {}", root.input.name);
+        minimum: -60;
+        maximum: 10;
+        key-step: 1;
+        origin: -60;
+        value: max(-60, root.input.level / 10);
+        default-value: 0;
+        has-default: true;
+        absolute: false;
+        typed: false;
+        small: true;
+        tint: root.input.has-colour ? root.input.colour : Theme.legend-soft;
+        display: root.input.level-text;
+        moved(v) => {
+            VirtualChannels.input-levelled(root.input.index, v <= -59.9 ? -900 : round(v * 10));
+        }
+    }
+
+    Meter {
+        horizontal: true;
+        thickness: 4px;
+        level: root.input.meter / 1000;
+    }
+}
+
+component InputStep inherits VerticalLayout {
+    in property <bool> leads;
+    alignment: start;
+    spacing: Theme.s3;
+    StepHead {
+        text: @tr("What goes in");
+        leads: root.leads;
+    }
+
+    InputKeys { }
+
+    if VirtualChannels.empty: Note {
+        text: @tr("Press the keys of the channels that go in.");
+    }
+    VerticalLayout {
+        for input in VirtualChannels.inputs: VerticalLayout {
+            if input.in-mix: InputRow {
+                input: input;
+            }
+        }
+    }
+}
+
+component SettingRow inherits VerticalLayout {
+    in property <string> effect;
+    in property <VirtualSetting> setting;
+    Text {
+        text: root.setting.label;
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        accessible-role: none;
+    }
+
+    Slider {
+        label: root.setting.label;
+        minimum: root.setting.minimum;
+        maximum: root.setting.maximum;
+        step: root.setting.step;
+        origin: root.setting.minimum < 0 && root.setting.maximum > 0 ? 0 : root.setting.minimum;
+        value: root.setting.value;
+        default-value: root.setting.usual;
+        has-default: true;
+        absolute: false;
+        typed: false;
+        small: true;
+        display: root.setting.reading;
+        reading-width: 92px;
+        moved(v) => {
+            VirtualChannels.effect-set(root.effect, root.setting.key, v);
+        }
+    }
+}
+
+/// One effect: the key that switches it on, what it does now, and its settings when it is open.
+component EffectRow inherits VerticalLayout {
+    in property <VirtualEffect> effect;
+    in property <int> place;
+    property <bool> open: VirtualChannels.open-effect == root.effect.slug;
+    spacing: Theme.s2;
+    HorizontalLayout {
+        spacing: Theme.s2;
+        height: Theme.control;
+        ToggleButton {
+            width: 212px;
+            text: root.effect.name;
+            checked: root.effect.on;
+            tip: root.effect.explanation;
+            clicked => {
+                VirtualChannels.effect-switched(root.effect.slug, !root.effect.on);
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.effect.on ? root.effect.work : "";
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.effect.on && root.effect.work != "" ? @tr("{} now takes away {}", root.effect.name, root.effect.work) : "";
+        }
+
+        IconButton {
+            icon: root.open ? Icons.up : Icons.down;
+            label: root.open ? @tr("Close the settings of {}", root.effect.name) : @tr("Settings of {}", root.effect.name);
+            accessible-expandable: true;
+            accessible-expanded: root.open;
+            clicked => {
+                VirtualChannels.effect-opened(root.open ? "" : root.effect.slug);
+            }
+        }
+    }
+
+    if root.open: VerticalLayout {
+        spacing: Theme.s3;
+        padding-bottom: Theme.s3;
+        Note {
+            text: root.effect.explanation;
+        }
+
+        for setting in VirtualChannels.settings: SettingRow {
+            effect: root.effect.slug;
+            setting: setting;
+        }
+        if root.effect.slug == "noise-reduction" && ComputerPage.noise-plugin != "": VerticalLayout {
+            spacing: Theme.s2;
+            Note {
+                text: @tr("DeepFilterNet is installed on this computer. It cleans more strongly, in a source that PipeWire makes by itself, without the other effects.");
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    small: true;
+                    text: @tr("Make a DeepFilterNet source");
+                    clicked => {
+                        ComputerPage.open-form();
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: start;
+            Button {
+                small: true;
+                icon: Icons.up;
+                text: @tr("Earlier");
+                label: @tr("Move {} earlier", root.effect.name);
+                enabled: root.place > 0;
+                clicked => {
+                    VirtualChannels.effect-moved(root.effect.slug, root.place - 1);
+                }
+            }
+
+            Button {
+                small: true;
+                icon: Icons.down;
+                text: @tr("Later");
+                label: @tr("Move {} later", root.effect.name);
+                enabled: root.place < VirtualChannels.effects.length - 1;
+                clicked => {
+                    VirtualChannels.effect-moved(root.effect.slug, root.place + 1);
+                }
+            }
+        }
+    }
+}
+
+component EffectStep inherits VerticalLayout {
+    in property <bool> leads;
+    alignment: start;
+    spacing: Theme.s3;
+    StepHead {
+        text: @tr("What happens to it");
+        leads: root.leads;
+    }
+
+    Legend {
+        text: @tr("The sound goes through the lit keys, from top to bottom.");
+        wrap: word-wrap;
+    }
+
+    VerticalLayout {
+        spacing: Theme.s1;
+        for effect[i] in VirtualChannels.effects: EffectRow {
+            effect: effect;
+            place: i;
+        }
+    }
+
+    Legend {
+        text: VirtualChannels.delay > 0 ? @tr("The effects hold the sound back by {} ms.", VirtualChannels.delay) : @tr("The effects add no delay.");
+        wrap: word-wrap;
+    }
+}
+
+/// A program that listens to a microphone now, with the key that gives it this channel.
+component ListenerRow inherits HorizontalLayout {
+    in property <ListenItem> item;
+    property <bool> here: VirtualChannels.source-index >= 0 && root.item.current == VirtualChannels.source-index;
+    spacing: Theme.s2;
+    height: 44px;
+    VerticalLayout {
+        alignment: center;
+        AppIcon {
+            size: 28px;
+            icon: root.item.icon;
+            has-icon: root.item.has-icon;
+            letter: root.item.letter;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        CutText {
+            height: 20px;
+            text: root.item.name;
+            weight: Theme.heavy;
+        }
+
+        CutText {
+            height: 18px;
+            text: root.here ? @tr("Hears this channel") : @tr("Hears {}", root.item.listening);
+            tint: Theme.legend-soft;
+            size: Theme.text-small;
+        }
+    }
+
+    if !root.here && root.item.own-device == "": VerticalLayout {
+        alignment: center;
+        Button {
+            small: true;
+            text: @tr("Use here");
+            label: @tr("Make {} hear this channel", root.item.name);
+            enabled: VirtualChannels.source-index >= 0;
+            tip: VirtualChannels.source-index >= 0 ? "" : @tr("The channel is not ready yet");
+            clicked => {
+                ComputerPage.listen(root.item.key, VirtualChannels.source-index);
+            }
+        }
+    }
+}
+
+/// The channel as a microphone of other software, where the system lets a program make one.
+component MicrophoneOut inherits VerticalLayout {
+    spacing: Theme.s2;
+    property <bool> cable: VirtualChannels.offer-way == 1;
+    Switch {
+        text: @tr("Microphone for other programs");
+        checked: VirtualChannels.offer;
+        toggled(on) => {
+            VirtualChannels.offered(on);
+        }
+    }
+
+    if !VirtualChannels.offer: Note {
+        text: @tr("Turn it on, and Discord, OBS or a call can choose this channel as their microphone.");
+    }
+    if VirtualChannels.offer: Text {
+        text: VirtualChannels.offer-text;
+        color: VirtualChannels.offer-state == 0 ? Theme.green-text : VirtualChannels.offer-state == 1 ? Theme.legend-soft : Theme.orange-text;
+        font-size: Theme.text-body;
+        font-weight: Theme.bold;
+        wrap: word-wrap;
+    }
+    if VirtualChannels.offer && VirtualChannels.offer-name != "": VerticalLayout {
+        spacing: Theme.s2;
+        Note {
+            text: @tr("In the other program, choose this microphone:");
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            field := TextField {
+                text: VirtualChannels.offer-name;
+                label: @tr("Name of the microphone");
+                read-only: true;
+                horizontal-stretch: 1;
+            }
+
+            IconButton {
+                kind: ButtonKind.normal;
+                icon: Icons.copy;
+                label: @tr("Copy the name");
+                clicked => {
+                    field.copy-all();
+                    Ui.notify(ToastKind.success, @tr("Name copied"));
+                }
+            }
+        }
+    }
+    if VirtualChannels.offer && !root.cable && ComputerPage.listeners.length == 0: Note {
+        text: @tr("A program that uses a microphone appears here while it runs, and one key gives it this channel.");
+    }
+    if VirtualChannels.offer && !root.cable: VerticalLayout {
+        for item in ComputerPage.listeners: ListenerRow {
+            item: item;
+        }
+    }
+}
+
+/// Where only a driver can add a microphone and no virtual cable is installed: what works, and what to
+/// install.
+component NoMicrophone inherits VerticalLayout {
+    spacing: Theme.s2;
+    Text {
+        text: @tr("Not yet a microphone for other programs");
+        color: Theme.legend;
+        font-size: Theme.text-strong;
+        font-weight: Theme.heavy;
+        wrap: word-wrap;
+    }
+
+    Note {
+        text: @tr("Windows and macOS let only a driver add a microphone, and OpenStentor installs none.");
+    }
+
+    Note {
+        text: @tr("Install a virtual cable, VB-CABLE on Windows or BlackHole on macOS. OpenStentor finds it, and a switch appears here.");
+    }
+
+    Note {
+        text: @tr("Without it, the outputs of Broadcast still send this channel, and OBS can read them. Recording the console does not change.");
+    }
+}
+
+component OutputStep inherits VerticalLayout {
+    alignment: start;
+    spacing: Theme.s3;
+    StepHead {
+        text: @tr("Where it comes out");
+    }
+
+    Meter {
+        horizontal: true;
+        thickness: 8px;
+        level: VirtualChannels.meter / 1000;
+    }
+
+    if VirtualChannels.offer-way == 0 || VirtualChannels.has-cable: MicrophoneOut { }
+    if VirtualChannels.offer-way == 1 && !VirtualChannels.has-cable: NoMicrophone { }
+    Rule { }
+    Text {
+        text: @tr("Sidebar page" => "Broadcast");
+        color: Theme.legend;
+        font-size: Theme.text-strong;
+        font-weight: Theme.heavy;
+    }
+
+    if VirtualChannels.outputs.length == 0: Note {
+        text: @tr("No output sends it. In Broadcast, choose it as the mix of the radio or of an output of the local network.");
+    }
+    for output in VirtualChannels.outputs: CutText {
+        height: 22px;
+        text: output;
+        weight: Theme.bold;
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            small: true;
+            text: @tr("Open Broadcast");
+            clicked => {
+                Ui.page = Pages.broadcast;
+            }
+        }
+    }
+
+    if VirtualChannels.offer-way == 0: VerticalLayout {
+        spacing: Theme.s1;
+        Rule { }
+        Switch {
+            text: @tr("Listen here");
+            checked: VirtualChannels.listening;
+            toggled(on) => {
+                VirtualChannels.listen(on);
+            }
+        }
+
+        if VirtualChannels.listening: Legend {
+            text: @tr("The channel plays on this computer, with your microphones in it: wear headphones.");
+            wrap: word-wrap;
+        }
+    }
+    if Ui.advanced: VerticalLayout {
+        spacing: Theme.s2;
+        Rule { }
+        Segmented {
+            label: @tr("Output");
+            options: [@tr("Stereo"), @tr("Mono")];
+            current: VirtualChannels.stereo ? 0 : 1;
+            small: true;
+            selected(i) => {
+                VirtualChannels.stereo-chosen(i == 0);
+            }
+        }
+
+        Legend {
+            text: @tr("Changing it stops the outputs that send this channel for a moment.");
+            wrap: word-wrap;
+        }
+    }
+}
+
+component StartRow inherits VerticalLayout {
+    in property <VirtualStart> start;
+    in property <bool> first;
+    spacing: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s4;
+        VerticalLayout {
+            alignment: center;
+            Button {
+                width: Ui.compact ? 248px : 296px;
+                height: Theme.control-main;
+                kind: root.first ? ButtonKind.main : ButtonKind.normal;
+                text: root.start.name;
+                clicked => {
+                    VirtualChannels.started(root.start.slug);
+                }
+            }
+        }
+
+        Note {
+            text: root.start.explanation;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+    }
+
+    Rule { }
+}
+
+/// The ready-made virtual channels, one key each.
+component Starts inherits VerticalLayout {
+    in property <bool> can-leave;
+    spacing: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        height: Theme.control;
+        Text {
+            text: VirtualChannels.only-name != "" ? @tr("Clean {} for calls", VirtualChannels.only-name) : @tr("Make a virtual channel");
+            color: Theme.legend;
+            font-size: Theme.text-section-advanced;
+            font-weight: Theme.heavy;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        if root.can-leave: Button {
+            text: @tr("Back");
+            clicked => {
+                VirtualChannels.leave-starts();
+            }
+        }
+    }
+
+    Note {
+        text: @tr("One key makes it. Then change its channels, its effects and its name as you like.");
+    }
+
+    for start[i] in VirtualChannels.starts: StartRow {
+        start: start;
+        first: i == 0;
+    }
+}
+
+component Chooser inherits HorizontalLayout {
+    spacing: Theme.s2;
+    Select {
+        label: @tr("Virtual channel");
+        label-beside: true;
+        max-width: 320px;
+        options: VirtualChannels.names;
+        current: VirtualChannels.current;
+        selected(i) => {
+            VirtualChannels.chosen(i);
+        }
+    }
+
+    TextField {
+        label: @tr("Name");
+        text: VirtualChannels.name;
+        max-width: 260px;
+        error: VirtualChannels.error;
+        accepted(t) => {
+            VirtualChannels.renamed(t);
+        }
+    }
+
+    Button {
+        icon: Icons.plus;
+        text: @tr("New");
+        label: @tr("Make a virtual channel");
+        enabled: VirtualChannels.can-add;
+        clicked => {
+            VirtualChannels.starting = true;
+        }
+    }
+
+    IconButton {
+        icon: Icons.trash;
+        label: @tr("Delete {}", VirtualChannels.name);
+        clicked => {
+            VirtualChannels.confirm-delete = true;
+        }
+    }
+
+    Rectangle {
+        horizontal-stretch: 1;
+    }
+}
+
+/// The sentence of a virtual channel: what goes in, what happens to it, where it comes out. In a narrow
+/// window the three parts follow each other.
+component Sentence inherits VerticalLayout {
+    in property <length> room;
+    property <bool> beside: root.room >= 940px;
+    accessible-role: groupbox;
+    accessible-label: VirtualChannels.sentence;
+    if root.beside: HorizontalLayout {
+        spacing: Theme.s4;
+        InputStep {
+            leads: true;
+            width: root.room * 0.31 - Theme.s4;
+        }
+
+        EffectStep {
+            leads: true;
+            width: root.room * 0.37 - Theme.s4;
+        }
+
+        OutputStep {
+            width: root.room * 0.32;
+        }
+    }
+    if !root.beside: VerticalLayout {
+        spacing: Theme.s4;
+        InputStep { }
+
+        Rule { }
+        EffectStep { }
+
+        Rule { }
+        OutputStep { }
+    }
+}
+
+/// What else can be a microphone for other software, and how it differs.
+component OtherWays inherits VerticalLayout {
+    spacing: Theme.s3;
+    padding-top: Theme.s6;
+    Rule { }
+    Text {
+        text: @tr("Other ways to make a microphone");
+        color: Theme.legend;
+        font-size: Theme.text-section-advanced;
+        font-weight: Theme.heavy;
+        wrap: word-wrap;
+    }
+
+    Note {
+        text: @tr("A combined source is made by PipeWire itself: it works while OpenStentor is closed, and can use DeepFilterNet, the strongest noise reduction. It has no levels and no other effect, and it appears after PipeWire restarts.");
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("New combined source");
+            icon: Icons.plus;
+            clicked => {
+                ComputerPage.open-form();
+            }
+        }
+    }
+
+    OfferSection { }
+}
+
+export component VirtualTab inherits VerticalLayout {
+    spacing: Theme.s3;
+    property <bool> has-one: VirtualChannels.names.length > 0;
+    Text {
+        text: @tr("One microphone made of the channels you choose, cleaned and levelled, for Discord, OBS or a call.");
+        color: Theme.legend-soft;
+        font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+        wrap: word-wrap;
+        vertical-stretch: 0;
+    }
+
+    if root.has-one && !VirtualChannels.starting: Chooser {
+        vertical-stretch: 0;
+    }
+    if VirtualChannels.error != "" && !VirtualChannels.starting: Text {
+        text: VirtualChannels.error;
+        color: Theme.orange-text;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+        vertical-stretch: 0;
+    }
+    ScrollArea {
+        label: @tr("Virtual channel");
+        space-right: Theme.s4;
+        space-below: Theme.s4;
+        more-rule: true;
+        room := VerticalLayout {
+            alignment: start;
+            if !root.has-one || VirtualChannels.starting: Starts {
+                can-leave: root.has-one;
+            }
+            if root.has-one && !VirtualChannels.starting: Sentence {
+                room: room.width;
+            }
+            if ComputerPage.phase != 4: OtherWays { }
+        }
+    }
+}

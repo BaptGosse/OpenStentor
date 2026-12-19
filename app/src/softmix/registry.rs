@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use openstentor_i18n::tr;
 
+use super::chain::{EffectKind, KINDS};
 use super::model::{MOST_MIXES, Mix, Strip, clean_name};
 use super::store::Store;
 use crate::meters::Source;
@@ -17,6 +18,7 @@ use crate::meters::Source;
 pub struct Meters {
     strips: Mutex<Vec<(Source, f32)>>,
     out: Mutex<f32>,
+    work: Mutex<[f32; KINDS]>,
 }
 
 impl Meters {
@@ -34,6 +36,19 @@ impl Meters {
         *old = out.max(*old * fall);
     }
 
+    /// Keeps how much each effect took away, in dB, letting the old values fall by `fall` first.
+    pub fn push_work(&self, work: &[f32; KINDS], fall: f32) {
+        let mut kept = self.work.lock().unwrap_or_else(|e| e.into_inner());
+        for (old, new) in kept.iter_mut().zip(work) {
+            *old = new.max(*old * fall);
+        }
+    }
+
+    /// How much an effect takes away now, in dB.
+    pub fn work(&self, kind: EffectKind) -> f32 {
+        self.work.lock().unwrap_or_else(|e| e.into_inner())[kind.index()]
+    }
+
     pub fn strip(&self, source: Source) -> f32 {
         let strips = self.strips.lock().unwrap_or_else(|e| e.into_inner());
         strips.iter().find(|(s, _)| *s == source).map_or(0.0, |(_, p)| *p)
@@ -46,6 +61,47 @@ impl Meters {
     pub fn clear(&self) {
         self.strips.lock().unwrap_or_else(|e| e.into_inner()).clear();
         *self.out.lock().unwrap_or_else(|e| e.into_inner()) = 0.0;
+        *self.work.lock().unwrap_or_else(|e| e.into_inner()) = [0.0; KINDS];
+    }
+}
+
+/// What a channel of the console carries, as far as a mix is concerned.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Role {
+    Microphone,
+    Pads,
+    #[default]
+    Other,
+    /// A fader with no source on it: silence.
+    Nothing,
+}
+
+/// What the console says of one channel.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Fact {
+    /// As printed on the console: `4` or `V2`.
+    pub label: String,
+    /// 0xAARRGGBB, when the console gives the channel one.
+    pub colour: Option<u32>,
+    pub role: Role,
+}
+
+impl Fact {
+    /// What a channel is by nature, before the console says anything of it.
+    pub fn of(source: Source) -> Fact {
+        Fact {
+            label: match source {
+                Source::Fader(n) | Source::Combo(n) => n.to_string(),
+                Source::VirtualFader(n) => format!("V{n}"),
+                _ => String::new(),
+            },
+            colour: None,
+            role: match source {
+                Source::Combo(_) => Role::Microphone,
+                Source::SmartPads => Role::Pads,
+                _ => Role::Other,
+            },
+        }
     }
 }
 
@@ -91,6 +147,7 @@ struct Inner {
     store: Store,
     folder: Option<PathBuf>,
     names: HashMap<Source, String>,
+    facts: Vec<(Source, Fact)>,
     selected: Option<u16>,
 }
 
@@ -120,6 +177,7 @@ impl Registry {
                 store: Store::memory(),
                 folder: None,
                 names: HashMap::new(),
+                facts: Vec::new(),
                 selected: None,
             }),
             stamp: AtomicU64::new(0),
@@ -165,6 +223,22 @@ impl Registry {
     /// The names the application shows for the channels (given names of the faders).
     pub fn set_names(&self, names: HashMap<Source, String>) {
         self.lock().names = names;
+    }
+
+    /// What the console says of its faders, in its order.
+    pub fn set_facts(&self, facts: Vec<(Source, Fact)>) {
+        self.lock().facts = facts;
+    }
+
+    /// The channels the console told about, in its order; empty when it told nothing yet.
+    pub fn known_channels(&self) -> Vec<Source> {
+        self.lock().facts.iter().map(|(s, _)| *s).collect()
+    }
+
+    /// What is known of a channel: what the console says, else what the channel is by nature.
+    pub fn fact(&self, source: Source) -> Fact {
+        let told = self.lock().facts.iter().find(|(s, _)| *s == source).map(|(_, f)| f.clone());
+        told.unwrap_or_else(|| Fact::of(source))
     }
 
     /// The name of a channel as the application shows it: given by the person, else its own.
@@ -242,7 +316,7 @@ impl Registry {
     }
 
     /// Changes a mix: the outputs that read it follow at once, and the file is written. A name is
-    /// refused when it is empty.
+    /// refused when it is empty. `change` must not ask anything of the registry, which is held meanwhile.
     pub fn edit(&self, id: u16, change: impl FnOnce(&mut Mix)) -> Result<(), String> {
         let inner = self.lock();
         let Some(live) = inner.live.iter().find(|l| l.mix().id == id).cloned() else { return Ok(()) };

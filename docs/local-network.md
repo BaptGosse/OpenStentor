@@ -190,9 +190,9 @@ The maths (`softmix::dsp`), on 32-bit float frames at 48 kHz:
   at the floor; four such mixes are timed by a unit test with a generous limit, not measured in a real run.
 
 Offered to other software (Advanced, "Offer to other software"): on Linux a mix can also be a source for other programs,
-named `RØDECaster: Radio mix`, with `pw-cat` (`softmix::offer`, the names and arguments in `channel_sources.rs`). It follows the
-offer of the console's channels on the Computer page and stops when it is turned off, when the mix is deleted and when the
-application quits.
+named `RØDECaster: Radio mix`, with `pw-cat` (`softmix::offer`, the names and arguments in `channel_sources.rs`). It stops when it is
+turned off, when the mix is deleted and when the application quits. The same mix is a virtual channel of the Computer page,
+with effects on the whole of it and what Windows and macOS need ([virtual-channels.md](virtual-channels.md)).
 
 ### The mixing desk
 

@@ -1,6 +1,7 @@
 //! The mixes of one console, in `software-mixes.json` of its settings folder. Nothing here
 //! reaches the console.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -8,6 +9,7 @@ use std::path::{Path, PathBuf};
 use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
+use super::chain::{Chain, Effect, EffectKind};
 use super::model::{Fx, MOST_MIXES, Mix, Strip, clean_name};
 use crate::lan::bus::{MOST_MIX_ID, source_from_slug, source_slug};
 use crate::portable;
@@ -30,6 +32,9 @@ struct Entry {
     offer: bool,
     master_db: f32,
     delay_ms: u16,
+    /// The effects of the whole mix, in order; not written when none was ever touched.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    effects: Vec<SavedEffect>,
     strips: Vec<Channel>,
 }
 
@@ -43,9 +48,49 @@ impl Default for Entry {
             offer: false,
             master_db: 0.0,
             delay_ms: 0,
+            effects: Vec::new(),
             strips: Vec::new(),
         }
     }
+}
+
+/// One effect of a mix: its name, and its settings by name.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+struct SavedEffect {
+    kind: String,
+    on: bool,
+    settings: BTreeMap<String, f32>,
+}
+
+fn saved_effects(chain: &Chain) -> Vec<SavedEffect> {
+    if *chain == Chain::default() {
+        return Vec::new();
+    }
+    chain
+        .effects()
+        .iter()
+        .map(|e| SavedEffect {
+            kind: e.kind.slug().into(),
+            on: e.on,
+            settings: e.kind.params().iter().zip(e.values).map(|(p, v)| (p.key.to_owned(), v)).collect(),
+        })
+        .collect()
+}
+
+fn chain_of(saved: &[SavedEffect]) -> Chain {
+    let list: Vec<Effect> = saved
+        .iter()
+        .filter_map(|s| {
+            let mut effect = Effect::new(EffectKind::from_slug(&s.kind)?);
+            effect.on = s.on;
+            for (key, value) in &s.settings {
+                effect.set(key, *value);
+            }
+            Some(effect)
+        })
+        .collect();
+    Chain::from_list(&list)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -62,6 +107,8 @@ struct Channel {
     mid_db: f32,
     high_db: f32,
     comp: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    around: bool,
 }
 
 impl Default for Channel {
@@ -78,6 +125,7 @@ impl Default for Channel {
             mid_db: 0.0,
             high_db: 0.0,
             comp: false,
+            around: false,
         }
     }
 }
@@ -95,6 +143,7 @@ impl Saved {
                     offer: m.offer,
                     master_db: m.master_db,
                     delay_ms: m.delay_ms,
+                    effects: saved_effects(&m.chain),
                     strips: m
                         .strips
                         .iter()
@@ -110,6 +159,7 @@ impl Saved {
                             mid_db: s.fx.mid_db,
                             high_db: s.fx.high_db,
                             comp: s.fx.comp,
+                            around: s.around,
                         })
                         .collect(),
                 })
@@ -148,6 +198,7 @@ impl Saved {
                                 high_db: c.high_db,
                                 comp: c.comp,
                             },
+                            around: c.around,
                         }
                         .clamped(),
                     );
@@ -161,6 +212,7 @@ impl Saved {
                         offer: entry.offer,
                         master_db: entry.master_db,
                         delay_ms: entry.delay_ms,
+                        chain: chain_of(&entry.effects),
                         strips,
                     }
                     .clamped(),
@@ -248,7 +300,44 @@ mod tests {
         m.delay_ms = 120;
         m.strips[1].trim_db = 4.5;
         m.strips[1].fx = Fx { hpf: true, low_db: 2.0, mid_db: -1.5, high_db: 3.0, comp: true };
+        m.strips[3].around = true;
+        m.chain.effect_mut(EffectKind::Noise).on = true;
+        m.chain.effect_mut(EffectKind::Noise).set("strength", 75.0);
+        m.chain.move_to(EffectKind::Compressor, 0);
         m
+    }
+
+    /// What version 0.5 wrote.
+    const OLD: &str = r#"{ "mixes": [ { "id": 3, "name": "Radio", "stereo": true, "limiter": true,
+        "offer": true, "master_db": -2.0, "delay_ms": 40, "strips": [
+        { "source": "fader-1", "in_mix": true, "mute": false, "level_db": -4.5, "pan": 0.25, "trim_db": 1.0,
+          "hpf": true, "low_db": 1.0, "mid_db": 0.0, "high_db": -2.0, "comp": true },
+        { "source": "main", "in_mix": false, "mute": false, "level_db": 0.0, "pan": 0.0, "trim_db": 0.0,
+          "hpf": false, "low_db": 0.0, "mid_db": 0.0, "high_db": 0.0, "comp": false } ] } ] }"#;
+
+    #[test]
+    fn a_file_from_before_the_effects_gives_the_same_mix_and_is_written_back_the_same() {
+        let list = from_json(OLD);
+        assert_eq!(list.len(), 1);
+        let mix = &list[0];
+        assert!(mix.chain.is_off() && mix.chain == Chain::default());
+        assert!(mix.strips.iter().all(|s| !s.around));
+        assert_eq!((mix.id, mix.master_db, mix.delay_ms, mix.offer), (3, -2.0, 40, true));
+        assert_eq!((mix.strips[0].level_db, mix.strips[0].pan, mix.strips[0].trim_db), (-4.5, 0.25, 1.0));
+        let before: serde_json::Value = serde_json::from_str(OLD).expect("json");
+        let after = serde_json::to_value(Saved::of(&list)).expect("json");
+        assert_eq!(after, before);
+    }
+
+    #[test]
+    fn an_effect_this_version_does_not_know_is_left_out_and_the_others_are_kept() {
+        let text = r#"{ "mixes": [ { "id": 1, "name": "A", "effects": [
+            { "kind": "reverb", "on": true },
+            { "kind": "gate", "on": true, "settings": { "threshold": -300.0, "colour": 2.0 } } ] } ] }"#;
+        let chain = from_json(text)[0].chain;
+        assert!(chain.effect(EffectKind::Gate).on);
+        assert_eq!(chain.effect(EffectKind::Gate).get("threshold"), Some(-80.0));
+        assert_eq!(chain.active().count(), 1);
     }
 
     #[test]

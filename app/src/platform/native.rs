@@ -9,7 +9,7 @@ use super::PLAY_COMMAND;
 use crate::dialogs::{Request, Wanted};
 
 pub use super::native_audio::{
-    METERS, captures, computer_sources, console_hub, meter_source, open_player, play,
+    METERS, captures, computer_sources, console_hub, meter_source, open_player, output_names, play, play_on,
 };
 
 #[path = "midi.rs"]

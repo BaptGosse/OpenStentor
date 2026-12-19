@@ -8,6 +8,7 @@
 //! password or a key: the private link of the HTTP stream and the address of a server are given on
 //! the local socket only.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::sync_channel;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -22,14 +23,17 @@ use super::exec::Access;
 use super::hub::Feed;
 use super::obs::{self, Do};
 use super::types::{
-    ChannelRef, Command, Event, LanInfo, LanOutputInfo, MixInfo, MixStripInfo, MixesInfo, ObsInfo, Pick,
-    Topic,
+    ChannelRef, Command, Event, LanInfo, LanOutputInfo, MixEffectInfo, MixInfo, MixStripInfo, MixesInfo,
+    ObsInfo, Pick, Topic,
 };
 use crate::lan::bus::source_slug;
 use crate::lan::{self, LanPrefs};
+use crate::meters::Source;
 use crate::pages::app_settings as settings;
+use crate::softmix::chain::{EffectKind, KINDS};
 use crate::softmix::model::{CEILING_DB, FLOOR_DB, Mix, Strip};
-use crate::softmix::{self, registry::Registry};
+use crate::softmix::starts::{self, Start};
+use crate::softmix::{self, offer, registry::Registry};
 
 /// How long a request waits for the interface thread.
 const INTERFACE_WAIT: Duration = Duration::from_secs(5);
@@ -64,6 +68,10 @@ pub fn is_broadcast_command(command: &Command) -> bool {
             | Command::LanOutput { .. }
             | Command::Mixes
             | Command::MixStrip { .. }
+            | Command::MixCreate { .. }
+            | Command::MixChannels { .. }
+            | Command::MixEffect { .. }
+            | Command::MixOffer { .. }
     )
 }
 
@@ -105,6 +113,17 @@ pub fn answer(command: &Command, access: Access) -> Option<Result<Json, ApiError
         Command::MixStrip { mix, channel, level_db, muted, in_mix } => {
             strip_change(softmix::shared(), mix, channel, *level_db, *muted, *in_mix)
         }
+        Command::MixCreate { start, name, offer } => {
+            let registry = softmix::shared();
+            let sources = starts::sources(registry);
+            create(registry, &sources, start.as_deref(), name.as_deref(), offer.unwrap_or(false))
+        }
+        Command::MixChannels { mix, channels } => choose_channels(softmix::shared(), mix, channels),
+        Command::MixEffect { mix, effect, on, settings, place } => {
+            effect_change(softmix::shared(), mix, effect, *on, settings, *place)
+        }
+        Command::MixOffer { mix, on } => find_mix(softmix::shared(), mix)
+            .and_then(|m| mix_change(softmix::shared(), m.id, |m| m.offer = *on)),
         _ => return None,
     })
 }
@@ -276,6 +295,7 @@ fn strip_info(position: usize, strip: &Strip, name: String) -> MixStripInfo {
         muted: strip.mute,
         level_db: strip.level_db,
         pan: strip.pan,
+        around: strip.around,
     }
 }
 
@@ -286,6 +306,18 @@ fn mix_info(mix: &Mix, registry: &Registry) -> MixInfo {
         stereo: mix.stereo,
         limiter: mix.limiter,
         offer: mix.offer,
+        microphone: offer::offer_of(mix.id).filter(|o| mix.offer && !o.name.is_empty()).map(|o| o.name),
+        delay_ms: mix.chain.delay_ms(),
+        effects: mix
+            .chain
+            .effects()
+            .iter()
+            .map(|e| MixEffectInfo {
+                effect: e.kind.slug().into(),
+                on: e.on,
+                settings: e.kind.params().iter().zip(e.values).map(|(p, v)| (p.key.into(), v)).collect(),
+            })
+            .collect(),
         channels: mix
             .strips
             .iter()
@@ -414,6 +446,92 @@ fn strip_change(
     Ok(json!({ "ok": true, "mix": now.id, "strip": info }))
 }
 
+/// Changes the mix `id` and answers with the whole of it, as `mixes.list` tells it.
+fn mix_change(registry: &Registry, id: u16, change: impl FnOnce(&mut Mix)) -> Result<Json, ApiError> {
+    registry.edit(id, change).map_err(|why| ApiError::new(ErrorCode::Failed, why))?;
+    let now = registry
+        .get(id)
+        .map(|live| live.mix())
+        .ok_or_else(|| ApiError::new(ErrorCode::Failed, "the mix was deleted meanwhile"))?;
+    Ok(json!({ "ok": true, "mix": mix_info(&now, registry) }))
+}
+
+fn create(
+    registry: &Registry,
+    sources: &[Source],
+    start: Option<&str>,
+    name: Option<&str>,
+    offered: bool,
+) -> Result<Json, ApiError> {
+    let start = match start.map(str::trim) {
+        None => Start::Empty,
+        Some(word) => Start::from_slug(word).ok_or_else(|| {
+            let known = Start::ALL.map(Start::slug).join(", ");
+            invalid(format!("no virtual channel starts from \"{word}\"; it is one of {known}"))
+        })?,
+    };
+    let id = starts::create(registry, sources, start, name.unwrap_or_default(), None)
+        .map_err(|why| ApiError::new(ErrorCode::Failed, why))?;
+    mix_change(registry, id, |m| m.offer = offered)
+}
+
+fn choose_channels(registry: &Registry, mix: &Pick, channels: &[ChannelRef]) -> Result<Json, ApiError> {
+    let found = find_mix(registry, mix)?;
+    let chosen: Vec<usize> =
+        channels.iter().map(|c| find_strip(&found, c, registry)).collect::<Result<_, _>>()?;
+    mix_change(registry, found.id, |m| {
+        for (at, strip) in m.strips.iter_mut().enumerate() {
+            strip.in_mix = chosen.contains(&at);
+        }
+    })
+}
+
+fn effect_change(
+    registry: &Registry,
+    mix: &Pick,
+    effect: &str,
+    on: Option<bool>,
+    settings: &BTreeMap<String, f32>,
+    place: Option<u32>,
+) -> Result<Json, ApiError> {
+    if on.is_none() && settings.is_empty() && place.is_none() {
+        return Err(invalid("give on, settings or place"));
+    }
+    let word = effect.trim().to_lowercase().replace('_', "-");
+    let kind = EffectKind::from_slug(&word).ok_or_else(|| {
+        let known = EffectKind::ALL.map(EffectKind::slug).join(", ");
+        invalid(format!("no effect is called \"{effect}\"; the effects are {known}"))
+    })?;
+    for (key, value) in settings {
+        let Some(param) = kind.params().iter().find(|p| p.key == key) else {
+            let known: Vec<&str> = kind.params().iter().map(|p| p.key).collect();
+            return Err(invalid(format!("{word} has no setting \"{key}\"; it has {}", known.join(", "))));
+        };
+        if !(param.min..=param.max).contains(value) {
+            return Err(invalid(format!("{key} goes from {} to {}", param.min, param.max)));
+        }
+    }
+    let place = match place {
+        Some(n) if !(1..=KINDS as u32).contains(&n) => {
+            return Err(invalid(format!("place goes from 1 to {KINDS}")));
+        }
+        other => other.map(|n| n as usize - 1),
+    };
+    let found = find_mix(registry, mix)?;
+    mix_change(registry, found.id, |m| {
+        let changed = m.chain.effect_mut(kind);
+        if let Some(on) = on {
+            changed.on = on;
+        }
+        for (key, value) in settings {
+            changed.set(key, *value);
+        }
+        if let Some(place) = place {
+            m.chain.move_to(kind, place);
+        }
+    })
+}
+
 /// Remembers the last value of something and says whether a new one differs.
 struct Last<T>(Mutex<Option<T>>);
 
@@ -505,7 +623,6 @@ impl Watch {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::meters::Source;
 
     const SOURCES: [Source; 3] = [Source::MainMix, Source::Fader(1), Source::Fader(2)];
 
@@ -651,6 +768,67 @@ mod tests {
         assert_eq!(mix.channels[2].channel, 3);
         let json = to_json(&info);
         assert_eq!(json["mixes"][0]["channels"][1]["in"], json!(true));
+    }
+
+    #[test]
+    fn a_virtual_channel_is_made_from_a_start_and_told_whole() {
+        let registry = Registry::new();
+        let made = create(&registry, &SOURCES, Some("everything"), Some("Tape"), true).expect("made");
+        assert_eq!(made["mix"]["name"], json!("Tape"));
+        assert_eq!(made["mix"]["offer"], json!(true));
+        assert_eq!(made["mix"]["channels"][1]["in"], json!(true));
+        assert_eq!(made["mix"]["effects"].as_array().map(Vec::len), Some(KINDS));
+        let empty = create(&registry, &SOURCES, None, None, false).expect("made");
+        assert_eq!(empty["mix"]["channels"][1]["in"], json!(false));
+        assert_eq!(
+            code(create(&registry, &SOURCES, Some("band"), None, false)),
+            Some(ErrorCode::InvalidParams)
+        );
+        assert_eq!(registry.list().len(), 2);
+    }
+
+    #[test]
+    fn the_channels_of_a_mix_are_chosen_all_at_once() {
+        let (registry, id) = registry();
+        let pick = Pick::Number(u32::from(id));
+        let told = choose_channels(&registry, &pick, &[ChannelRef::from("fader-2")]).expect("chosen");
+        assert_eq!(told["mix"]["channels"][2]["in"], json!(true));
+        assert_eq!(registry.get(id).expect("live").mix().heard(), [Source::Fader(2)]);
+        let wrong = [ChannelRef::from("fader-1"), ChannelRef::from("fader-9")];
+        assert_eq!(code(choose_channels(&registry, &pick, &wrong)), Some(ErrorCode::UnknownChannel));
+        assert_eq!(
+            registry.get(id).expect("live").mix().heard(),
+            [Source::Fader(2)],
+            "nothing changes when one is unknown"
+        );
+        choose_channels(&registry, &pick, &[]).expect("emptied");
+        assert!(registry.get(id).expect("live").mix().heard().is_empty());
+    }
+
+    #[test]
+    fn an_effect_is_switched_set_and_moved_and_a_wrong_value_changes_nothing() {
+        let (registry, id) = registry();
+        let pick = Pick::Number(u32::from(id));
+        let set = |key: &str, value: f32| BTreeMap::from([(key.to_string(), value)]);
+        let told =
+            effect_change(&registry, &pick, "Noise_Reduction", Some(true), &set("strength", 80.0), Some(1))
+                .expect("changed");
+        assert_eq!(told["mix"]["effects"][0]["effect"], json!("noise-reduction"));
+        assert_eq!(told["mix"]["effects"][0]["settings"]["strength"], json!(80.0));
+        assert_eq!(told["mix"]["delay_ms"], json!(20));
+        let before = registry.get(id).expect("live").mix();
+        let none = BTreeMap::new();
+        for wrong in [
+            effect_change(&registry, &pick, "reverb", Some(true), &none, None),
+            effect_change(&registry, &pick, "gate", None, &none, None),
+            effect_change(&registry, &pick, "gate", Some(true), &set("strength", 1.0), None),
+            effect_change(&registry, &pick, "gate", Some(true), &set("threshold", 5.0), None),
+            effect_change(&registry, &pick, "gate", Some(true), &set("threshold", f32::NAN), None),
+            effect_change(&registry, &pick, "gate", Some(true), &none, Some(0)),
+        ] {
+            assert_eq!(code(wrong), Some(ErrorCode::InvalidParams));
+        }
+        assert_eq!(registry.get(id).expect("live").mix(), before);
     }
 
     #[test]

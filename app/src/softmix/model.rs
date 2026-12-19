@@ -1,5 +1,6 @@
 //! What a software mix is: its channels and how each one is mixed.
 
+use super::chain::Chain;
 use crate::meters::Source;
 
 /// The level that means "off", shown as minus infinity.
@@ -58,6 +59,8 @@ pub struct Strip {
     /// A gain before the effects, in dB.
     pub trim_db: f32,
     pub fx: Fx,
+    /// Goes around the effects of the mix and is added after them, such as pads next to cleaned voices.
+    pub around: bool,
 }
 
 impl Strip {
@@ -71,6 +74,7 @@ impl Strip {
             pan: 0.0,
             trim_db: 0.0,
             fx: Fx::default(),
+            around: false,
         }
     }
 
@@ -101,6 +105,8 @@ pub struct Mix {
     pub master_db: f32,
     /// Holds the whole mix back, in milliseconds, to line it up with a picture.
     pub delay_ms: u16,
+    /// The effects on the sum of the channels, before the fader of the mix.
+    pub chain: Chain,
     pub strips: Vec<Strip>,
 }
 
@@ -137,6 +143,7 @@ impl Mix {
             offer: false,
             master_db: 0.0,
             delay_ms: 0,
+            chain: Chain::default(),
             strips: sources.iter().map(|s| Strip::new(*s)).collect(),
         }
     }
@@ -156,11 +163,12 @@ impl Mix {
             .collect()
     }
 
-    /// Brings the master and the delay back into range.
+    /// Brings the master, the delay and the effects back into range.
     pub fn clamped(mut self) -> Mix {
         self.master_db =
             if self.master_db.is_finite() { self.master_db.clamp(FLOOR_DB, CEILING_DB) } else { 0.0 };
         self.delay_ms = self.delay_ms.min(LONGEST_DELAY_MS);
+        self.chain = self.chain.clamped();
         self
     }
 

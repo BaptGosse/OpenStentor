@@ -78,6 +78,13 @@ impl MixSource {
             })
             .collect();
         self.renderer.set_fx(&fx);
+        let around: Vec<bool> = self
+            .lanes
+            .iter()
+            .map(|(source, _)| mix.strips.iter().any(|s| s.source == *source && s.around))
+            .collect();
+        self.renderer.set_around(&around, self.seen == 0);
+        self.renderer.set_chain(&mix.chain);
         self.targets = self
             .lanes
             .iter()
@@ -106,6 +113,7 @@ impl AudioSource for MixSource {
                 self.renderer.render(&samples, &self.targets, &mut self.scratch);
                 let (peaks, out) = self.renderer.take_peaks();
                 self.live.meters.push(&self.sources, &peaks, out, FALL);
+                self.live.meters.push_work(&self.renderer.take_work(), FALL);
                 let twice = self.duplicate && !self.stereo;
                 let mut bytes = Vec::with_capacity(self.scratch.len() * if twice { 8 } else { 4 });
                 for sample in &self.scratch {

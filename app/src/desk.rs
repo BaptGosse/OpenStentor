@@ -37,7 +37,7 @@ use crate::worker::{Command, Link, Update};
 use crate::{
     AppWindow, BoardStep, ChannelsPage, ComputerPage, Connection, ConsoleAlarm, ConsoleTab, Consoles,
     MixesPage, PadConfirm, PadsPage, RecordingsPage, ShowRestore, ShowsPage, StorageQuestion, Theme,
-    ToastKind, Ui, bridge, cli, gui, language, meters, platform, theme, zoom,
+    ToastKind, Ui, VirtualChannels, bridge, cli, gui, language, meters, platform, theme, zoom,
 };
 
 #[allow(clippy::all)]
@@ -578,6 +578,7 @@ impl Desk {
     }
 
     fn wire_computer(&self, id: SessionId, ui: &AppWindow) {
+        pages::virtual_channels::wire(ui);
         if self.chosen_elsewhere() {
             return pages::computer::show_elsewhere(ui, &ROUTING);
         }
@@ -1225,6 +1226,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
                 || page.get_confirm_anyway()
                 || !page.get_confirm_remove().is_empty()
                 || page.get_form_open()
+                || ui.global::<VirtualChannels>().get_confirm_delete()
         }
         _ => false,
     };

@@ -116,6 +116,8 @@ pub enum SourceId {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceKind {
+    /// A virtual channel made in OpenStentor.
+    Virtual,
     Default,
     Combined,
     Chat,
@@ -133,6 +135,8 @@ pub struct SourceChoice {
     pub detail: String,
     pub kind: SourceKind,
     pub recommended: bool,
+    /// Why it does not carry what its name says, or empty.
+    pub trouble: String,
 }
 
 /// An application that listens to a source.
@@ -561,6 +565,8 @@ struct Offer {
     checked: Option<Instant>,
     shown: Option<OfferView>,
     swept: bool,
+    /// This worker makes the offers of the software mixes.
+    mixes: bool,
 }
 
 impl Offer {
@@ -570,7 +576,15 @@ impl Offer {
         } else {
             Offering::new(channel_sources::System)
         };
-        Offer { on: false, names: HashMap::new(), offering, checked: None, shown: None, swept: demo }
+        Offer {
+            on: false,
+            names: HashMap::new(),
+            offering,
+            checked: None,
+            shown: None,
+            swept: demo,
+            mixes: false,
+        }
     }
 }
 
@@ -592,6 +606,9 @@ fn demo_capture(duo: bool) -> Capture {
 impl Drop for Worker<'_> {
     fn drop(&mut self) {
         self.shares.leave(self.who);
+        if self.offer.mixes {
+            crate::softmix::offer::stop_all();
+        }
     }
 }
 
@@ -929,13 +946,27 @@ impl Worker<'_> {
         self.offer.on = on;
         self.offer.checked = None;
         if !on {
-            crate::softmix::offer::stop_all();
             self.offer.offering.stop();
             self.offer.shown = None;
             (self.notify)(Update::Offered(Box::default()));
-        } else if !self.offer.swept {
+        } else {
+            self.sweep();
+        }
+    }
+
+    /// Once, stops what another run that ended badly left offered.
+    fn sweep(&mut self) {
+        if !self.offer.swept {
             self.offer.swept = true;
             channel_sources::sweep();
+        }
+    }
+
+    /// The software mixes are those of the console that is shown: only its worker offers them.
+    fn has_the_mixes(&self) -> bool {
+        match &self.mode {
+            Mode::Real { rules, .. } => crate::softmix::shared().folder().as_deref() == rules.parent(),
+            Mode::Demo { .. } => true,
         }
     }
 
@@ -957,30 +988,46 @@ impl Worker<'_> {
 
     /// Makes the offered sources what the console and the names say, every few seconds.
     fn tend_offer(&mut self) {
-        if !self.offer.on || self.offer.checked.is_some_and(|at| at.elapsed() < OFFER_EVERY) {
+        if self.offer.checked.is_some_and(|at| at.elapsed() < OFFER_EVERY) {
             return;
         }
         self.offer.checked = Some(Instant::now());
+        let mixes = self.has_the_mixes() && crate::softmix::offer::any();
+        if !mixes && self.offer.mixes {
+            crate::softmix::offer::stop_all();
+        }
+        self.offer.mixes = mixes;
+        if !self.offer.on && !mixes {
+            return;
+        }
+        self.sweep();
         let capture = self.offered_capture();
         let several = self.console.as_deref().filter(|d| !d.is_empty());
-        let wanted = capture.as_ref().map_or_else(Vec::new, |c| {
+        let named = capture.as_ref().map(|c| {
             let prefix = match (several, meters::is_duo(c.product_id)) {
                 (None, _) => "RØDECaster",
                 (Some(_), true) => "RØDECaster Duo",
                 (Some(_), false) => "RØDECaster Pro II",
             };
-            let key = channel_sources::console_key(c.product_id, several);
-            channel_sources::wanted(c, prefix, &key, &self.offer.names)
+            (c, prefix, channel_sources::console_key(c.product_id, several))
         });
-        if let (Some(c), Mode::Real { .. }) = (&capture, &self.mode) {
-            let prefix = match (several, meters::is_duo(c.product_id)) {
-                (None, _) => "RØDECaster",
-                (Some(_), true) => "RØDECaster Duo",
-                (Some(_), false) => "RØDECaster Pro II",
+        if mixes {
+            let wanted = match &named {
+                Some((_, prefix, key)) => crate::softmix::offer::wanted(prefix, key),
+                None => crate::softmix::offer::wanted("RØDECaster", "pro-ii"),
             };
-            let key = channel_sources::console_key(c.product_id, several);
-            crate::softmix::offer::sync(&crate::softmix::offer::wanted(prefix, &key));
+            match (&self.mode, &named) {
+                (Mode::Demo { .. }, _) => crate::softmix::offer::pretend(&wanted),
+                (Mode::Real { .. }, Some(_)) => crate::softmix::offer::sync(&wanted),
+                (Mode::Real { .. }, None) => crate::softmix::offer::wait(&wanted),
+            }
         }
+        if !self.offer.on {
+            return;
+        }
+        let wanted = named.as_ref().map_or_else(Vec::new, |(c, prefix, key)| {
+            channel_sources::wanted(c, prefix, key, &self.offer.names)
+        });
         let rows = self.offer.offering.sync(wanted, Instant::now());
         let view = OfferView { on: true, rows, waiting: capture.is_none() };
         if self.offer.shown.as_ref() != Some(&view) {

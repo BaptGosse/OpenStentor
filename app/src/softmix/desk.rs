@@ -48,7 +48,7 @@ pub fn unique_name(taken: &[String], base: &str) -> String {
         .unwrap_or_else(|| base.clone())
 }
 
-fn names(registry: &Registry) -> Vec<String> {
+pub(super) fn names(registry: &Registry) -> Vec<String> {
     registry.list().into_iter().map(|(_, name)| name).collect()
 }
 
@@ -75,6 +75,7 @@ pub fn duplicate(registry: &Registry, id: u16) -> Result<u16, String> {
         m.limiter = original.limiter;
         m.master_db = original.master_db;
         m.delay_ms = original.delay_ms;
+        m.chain = original.chain;
         m.strips = original.strips.clone();
     })?;
     Ok(new)
@@ -179,6 +180,7 @@ pub fn desk(registry: &Registry, uses: &[OutputUse]) -> Desk {
 
 #[cfg(test)]
 mod tests {
+    use super::super::chain::EffectKind;
     use super::*;
 
     fn registry() -> Registry {
@@ -216,6 +218,7 @@ mod tests {
                 m.delay_ms = 90;
                 m.strips[0].level_db = -8.0;
                 m.strips[1].fx.hpf = true;
+                m.chain.effect_mut(EffectKind::Noise).on = true;
             })
             .expect("edited");
         let one = duplicate(&registry, id).expect("copy");
@@ -224,7 +227,7 @@ mod tests {
         assert_eq!(names, ["Radio", "Radio copy", "Radio copy 2"]);
         let copy = registry.get(one).expect("live").mix();
         assert_eq!((copy.master_db, copy.delay_ms, copy.strips[0].level_db), (-4.0, 90, -8.0));
-        assert!(copy.strips[1].fx.hpf);
+        assert!(copy.strips[1].fx.hpf && copy.chain.effect(EffectKind::Noise).on);
         assert_ne!(one, two);
         assert_eq!(registry.selected(), Some(two));
     }

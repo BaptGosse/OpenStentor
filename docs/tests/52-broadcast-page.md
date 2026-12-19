@@ -10,7 +10,7 @@ the sharing on the local network, the software mixes, OBS and the guests left Se
 | E52-03 | e2e | `openstentor --demo --page broadcast`, simple then advanced mode | the sidebar lists Broadcast after Computer; six tabs; advanced mode adds the parameters each section already hid in simple mode | to run |
 | E52-04 | e2e | Settings, OBS then Streaming, Remote control (end of the page) | each shows one line and "Open Broadcast", which opens the right tab | to run |
 | E52-05 | e2e | Settings search for "icecast", "obs address", "mount point", press Enter | the Broadcast page opens on the Radio or OBS tab and the line found is marked for a moment | to run |
-| E52-06 | e2e | Computer page | three tabs: Playback, Microphones, Checks; the guests are on Broadcast | to run |
+| E52-06 | e2e | Computer page | four tabs: Playback, Virtual channels, Microphones, Checks; the guests are on Broadcast | to run |
 | E52-07 | e2e | Keyboard only: Tab to the sidebar entry Broadcast, Enter; Tab to the tabs | the entry is reachable and announced as selected; the tabs are a list of tabs with their names | to run |
 | E52-08 | e2e | Screenshots `--page=broadcast` with `--state broadcast-tab=0..4`, light and dark, 1280x800 and 900x600 | nothing cut or overlapping | to run |
 | E52-09 | unit | `cargo test -p openstentor softmix::` | the strip fields (trim, tone, compressor, master, delay) are clamped, kept and read back; the effects behave (high-pass cuts 20 Hz, shelves and peak move their band, compressor lowers a loud sound only, delay holds frames back); copies and mixes made for an output get unique names; chips and the "On air" line read as written | to run |

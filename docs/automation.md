@@ -28,6 +28,9 @@ openstentor pad shown PAD                       # a pad of the bank the console 
 openstentor pad save BANK PAD [--cut] [--output DIR]   # save the sound of a pad to this computer
 openstentor sound play NAME                     # a tile of the soundboard of this computer, whatever the case
 openstentor sound stop [NAME]                   # one tile, or every sound of this computer
+openstentor virtual list | create [START] [--name NAME] [--offer]   # virtual channels, see virtual-channels.md
+openstentor virtual channels CHANNEL [INPUT]... | offer CHANNEL [on|off]
+openstentor virtual effect CHANNEL EFFECT [on|off] [SETTING=VALUE]... [--place N]
 openstentor guest invite [--no-open]           # a VDO.Ninja room for a remote guest, see guests.md
 openstentor sound list                          # the tiles, page by page
 openstentor bank select N | next | previous
@@ -132,8 +135,12 @@ supported.
 | `lan.state` | none | `{sharing, outputs[]}`, one entry for each of `http`, `rtp`, `rtsp`, `ndi`, `vban-send`, `vban-receive`: `{name, label, on, running, text, address?, who, private, listeners?, packets?}`; `on` is the switch, `running` whether it serves now (`text` says why not); `address` is left out when it holds the private key of the HTTP stream (`private`), on the network |
 | `lan.share` | `on` | `{ok, output}`: the HTTP stream of Simple mode, as its switch in Broadcast, Local network; `output` is its entry as in `lan.state`, so a refusal (no ffmpeg, a port in use) shows in `text` |
 | `lan.output` | `name`, `on` | `{ok, output}`: one output by name, as its switch does; `invalid_params` for another name; turning `vban-receive` on is `not_allowed` from the network |
-| `mixes.list` | none | `{mixes: [{id, name, stereo, limiter, offer, channels: [{channel, source, name, in, muted, level_db, pan}]}]}`: the mixes of this computer (Broadcast, Mixes) for the console shown; `channel` is the position in the mix from 1, `source` is `main`, `fader-1`, `chat`… |
+| `mixes.list` | none | `{mixes: [{id, name, stereo, limiter, offer, microphone?, delay_ms, effects: [{effect, on, settings}], channels: [{channel, source, name, in, muted, level_db, pan, around}]}]}`: the mixes of this computer (Broadcast, Mixes), which are also its virtual channels, for the console shown; `effects` are in the order the sound goes through them, `around` says that a channel is added after them, `delay_ms` is how long they hold the sound back, `microphone` is the name to choose in other programs while it is offered; `channel` is the position in the mix from 1, `source` is `main`, `fader-1`, `chat`… |
 | `mix.strip` | `mix`, `channel`, and `level_db` (-90 to 10), `muted`, `in` (at least one) | `{ok, mix, strip}`: changes one channel of a mix and returns it as `mixes.list` does. `mix` is the number or the name of a mix, `channel` its position, its source or its name; the outputs that read the mix follow at once |
+| `mix.create` | optional `start` (`microphones`, `microphones-and-pads`, `everything`, `empty`, the default), `name`, `offer` | `{ok, mix}`: makes a virtual channel and returns it as `mixes.list` does |
+| `mix.channels` | `mix`, `channels[]` | `{ok, mix}`: these channels go in, the others are taken out; each is a position, a source or a name. Nothing changes when one is unknown |
+| `mix.effect` | `mix`, `effect`, and `on`, `settings` (an object) or `place` (from 1), at least one | `{ok, mix}`: one of `low-cut`, `noise-reduction`, `gate`, `de-esser`, `equaliser`, `compressor`, `gain`, `limiter`; the names and the values of the settings are those of `mixes.list`, and one out of range is `invalid_params` |
+| `mix.offer` | `mix`, `on` | `{ok, mix}`: makes it a microphone for other programs, or stops |
 | `events.subscribe` / `events.unsubscribe` | see Events | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | local socket only |
 
@@ -177,14 +184,15 @@ consoles connected, and the command line answers `not_running` when the applicat
   hidden in the tray); `timeout` means it did not answer.
 - **The network.** `lan.share` and `lan.output` are the switches of Broadcast, Local network, with the same checks: what a
   switch refuses (no ffmpeg, a port in use, a password to choose) is told in the `text` of the answer.
-- **Mixes.** `mixes.list` and `mix.strip` read and change the mixes of Broadcast, Mixes, "Mixes on this computer":
-  they never write to the console.
+- **Mixes.** `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` and `mix.offer` read and change the mixes of
+  Broadcast, Mixes, which are the virtual channels of the Computer page ([virtual-channels.md](virtual-channels.md)): they
+  never write to the console. None of them deletes a mix.
 
 ```
 -> {"jsonrpc":"2.0","id":1,"method":"streaming.stop","params":{"destination":"Backup"}}
 <- {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
 -> {"jsonrpc":"2.0","id":2,"method":"mix.strip","params":{"mix":"Radio","channel":"fader-2","muted":true}}
-<- {"jsonrpc":"2.0","id":2,"result":{"ok":true,"mix":1,"strip":{"channel":3,"source":"fader-2","name":"Combo 2","in":true,"muted":true,"level_db":0.0,"pan":0.0}}}
+<- {"jsonrpc":"2.0","id":2,"result":{"ok":true,"mix":1,"strip":{"channel":3,"source":"fader-2","name":"Combo 2","in":true,"muted":true,"level_db":0.0,"pan":0.0,"around":false}}}
 ```
 
 ### Compositions

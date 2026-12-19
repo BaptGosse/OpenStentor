@@ -327,7 +327,7 @@ msgstr "此组合"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #, rust-format
 msgid "Name"
 msgstr "名称"
@@ -358,8 +358,8 @@ msgid "Move the composition down"
 msgstr "下移组合"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/computer.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/recordings.slint
 msgid "Delete"
 msgstr "删除"
 
@@ -465,6 +465,7 @@ msgid "R {}"
 msgstr "右 {}"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Level of {}"
 msgstr "{} 的电平"
 
@@ -501,6 +502,8 @@ msgid "Master level of the mix"
 msgstr "混音总电平"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Limiter"
 msgstr "限幅器"
 
@@ -529,6 +532,7 @@ msgid "Delete this mix"
 msgstr "删除此混音"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Listen here"
 msgstr "在此试听"
 
@@ -572,14 +576,20 @@ msgid "Gain before the effects"
 msgstr "效果前增益"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Low"
 msgstr "低频"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Middle"
 msgstr "中频"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgctxt "Equaliser"
 msgid "High"
 msgstr "高频"
@@ -593,7 +603,7 @@ msgstr "高通滤波器"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/channels/chain.slint
-#: crates/device/src/processing.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Compressor"
 msgstr "压缩器"
@@ -603,22 +613,22 @@ msgid "The whole mix"
 msgstr "整个混音"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: crates/ui/ui/pages/mixes/check.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
 #, rust-format
 msgid "Output"
 msgstr "输出"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: app/src/lan/rows.rs
-#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Stereo"
 msgstr "立体声"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: app/src/lan/rows.rs
-#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Mono"
 msgstr "单声道"
@@ -1411,7 +1421,7 @@ msgstr "整理好推子后，在这里以名称保存。"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Delete {}"
 msgstr "删除 {}"
 
@@ -1498,8 +1508,8 @@ msgid "Gate"
 msgstr "噪声门"
 
 #: crates/ui/ui/pages/channels/chain.slint
+#: app/src/softmix/words.rs
 #: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "De-esser"
 msgstr "去齿音"
@@ -1533,7 +1543,7 @@ msgstr "Compellor"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
-#: crates/ui/ui/pages/pads/kinds.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #, rust-format
 msgid "Effects"
 msgstr "效果"
@@ -1897,6 +1907,14 @@ msgstr "调音台没有报告这个通道的处理。"
 msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
 msgstr "更多处理见高级模式：噪声门、压缩器、EQ、效果。"
 
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "Clean this microphone for calls…"
+msgstr "为通话净化此麦克风…"
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "Takes the background noise away on this computer, for Discord, OBS or a call"
+msgstr "在这台电脑上去除背景噪声，用于 Discord、OBS 或通话"
+
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1970,8 +1988,29 @@ msgid "Undo"
 msgstr "撤销"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "One fader alone"
-msgstr "只有一个推子"
+msgid "For calls"
+msgstr "用于通话"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "For streams and recordings"
+msgstr "用于直播和录音"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Recommended"
+msgstr "推荐"
+
+#: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Virtual channel"
+msgstr "虚拟通道"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Just one channel"
+msgstr "仅一个通道"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "The program hears only the key its cable ends on, for example only your microphone."
+msgstr "程序只听到连接线所接的那个按键，例如只有你的麦克风。"
 
 #: crates/ui/ui/pages/computer/capture.slint
 msgid "{} chooses its own input"
@@ -2030,21 +2069,21 @@ msgid "Use the suggested source for {}"
 msgstr "为 {} 使用建议的来源"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "No application is listening"
-msgstr "没有应用在收听"
+msgid "No program is using a microphone now"
+msgstr "目前没有程序在使用麦克风"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "Calls, streaming and recording software appear here while they run, with the source each one hears."
-msgstr "通话、直播和录音软件运行时会出现在这里，并显示各自听到的来源。"
+msgid "Open your call or streaming program (Discord, Zoom, OBS) and start a test call or a recording: it appears here, with a cable to the source it hears."
+msgstr "打开你的通话或直播程序（Discord、Zoom、OBS），开始一次测试通话或录音：它会出现在这里，并有一根连接线通向它听到的音源。"
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "New combined source"
-msgstr "新的组合来源"
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make a virtual channel"
+msgstr "创建虚拟通道"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music."
-msgstr "组合来源就是给 Discord、OBS 或通话用的一支麦克风：你的麦克风（可按需降噪），加上你的音效垫，不含音乐。"
+msgid "Several channels as one microphone, cleaned of background noise if you like, with or without your pads."
+msgstr "把多个通道合成一个麦克风，可去除背景噪声，可带或不带打击垫。"
 
 #: crates/ui/ui/pages/computer/checks.slint
 msgid "Fine"
@@ -2134,6 +2173,8 @@ msgstr "默认输入"
 
 #: crates/ui/ui/pages/computer/checks.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Noise reduction"
 msgstr "降噪"
 
@@ -2224,6 +2265,7 @@ msgid "Name of the source"
 msgstr "音源名称"
 
 #: crates/ui/ui/pages/computer/offer.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Copy the name"
 msgstr "复制名称"
 
@@ -2232,20 +2274,17 @@ msgid "Copy the name {}"
 msgstr "复制名称 {}"
 
 #: crates/ui/ui/pages/computer/offer.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Name copied"
 msgstr "名称已复制"
-
-#: crates/ui/ui/pages/computer/offer.slint
-msgid "Channels for other software"
-msgstr "供其他软件使用的通道"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Offer each channel to other software"
 msgstr "将每个通道提供给其他软件"
 
 #: crates/ui/ui/pages/computer/offer.slint
-msgid "Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit."
-msgstr "调音台的每个通道都会在 OBS、录音软件或通话中显示为独立的麦克风，名称与此处相同。不会移动其他任何内容；关闭此选项或退出应用后，这些麦克风就会消失。"
+msgid "One microphone for each channel of the console, as it is: nothing is mixed and no effect is added. For a recorder that wants every voice apart. They disappear when you turn this off or quit."
+msgstr "控制台的每个通道各成一个麦克风，保持原样：不混音，也不加效果。适合想把每个声音分开录制的录音软件。关闭此项或退出后它们会消失。"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "A preset sends each kind of application to its own channel. You see the result before anything moves."
@@ -2264,6 +2303,7 @@ msgid "Applying moves them now and remembers it: each one goes there every time 
 msgstr "应用后它们会立刻移动，并被记住：每个应用每次启动都会去那里。"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: crates/ui/ui/pages/guide.slint
 msgid "Back"
 msgstr "返回"
@@ -2275,6 +2315,11 @@ msgstr "应用 {}"
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Source written"
 msgstr "来源已写入"
+
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "New combined source"
+msgstr "新的组合来源"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
@@ -2362,6 +2407,201 @@ msgstr "命令已复制"
 msgid "Done"
 msgstr "完成"
 
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Channels of the console"
+msgstr "控制台的通道"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} goes in"
+msgstr "{} 进入"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Take {} out"
+msgstr "移出 {}"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Put {} in"
+msgstr "加入 {}"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "As it is"
+msgstr "原样"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} goes through the effects"
+msgstr "{} 经过效果"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} is added after the effects, as it is"
+msgstr "{} 在效果之后原样加入"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "What goes in"
+msgstr "进入的声音"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Press the keys of the channels that go in."
+msgstr "按下要进入的通道的按键。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} now takes away {}"
+msgstr "{} 现在减去 {}"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Close the settings of {}"
+msgstr "关闭 {} 的设置"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Settings of {}"
+msgstr "{} 的设置"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "DeepFilterNet is installed on this computer. It cleans more strongly, in a source that PipeWire makes by itself, without the other effects."
+msgstr "这台电脑已安装 DeepFilterNet。它净化得更强，由 PipeWire 自己生成音源，不带其他效果。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make a DeepFilterNet source"
+msgstr "创建 DeepFilterNet 音源"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Earlier"
+msgstr "提前"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Move {} earlier"
+msgstr "把 {} 提前"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Later"
+msgstr "推后"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Move {} later"
+msgstr "把 {} 推后"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "What happens to it"
+msgstr "对它的处理"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The sound goes through the lit keys, from top to bottom."
+msgstr "声音从上到下经过亮起的按键。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The effects hold the sound back by {} ms."
+msgstr "效果使声音延迟 {} 毫秒。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The effects add no delay."
+msgstr "效果不增加延迟。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Hears this channel"
+msgstr "正在听此通道"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Hears {}"
+msgstr "正在听 {}"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Use here"
+msgstr "在此使用"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make {} hear this channel"
+msgstr "让 {} 听此通道"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The channel is not ready yet"
+msgstr "通道尚未就绪"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Microphone for other programs"
+msgstr "供其他程序使用的麦克风"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Turn it on, and Discord, OBS or a call can choose this channel as their microphone."
+msgstr "打开后，Discord、OBS 或通话就可以把此通道选作麦克风。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "In the other program, choose this microphone:"
+msgstr "在另一个程序中选择这个麦克风："
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Name of the microphone"
+msgstr "麦克风名称"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "A program that uses a microphone appears here while it runs, and one key gives it this channel."
+msgstr "正在使用麦克风的程序会显示在这里，按一下键即可把此通道交给它。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Not yet a microphone for other programs"
+msgstr "还不能作为其他程序的麦克风"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Windows and macOS let only a driver add a microphone, and OpenStentor installs none."
+msgstr "Windows 和 macOS 只允许驱动程序添加麦克风，而 OpenStentor 不安装驱动程序。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Install a virtual cable, VB-CABLE on Windows or BlackHole on macOS. OpenStentor finds it, and a switch appears here."
+msgstr "请安装虚拟音频线：Windows 用 VB-CABLE，macOS 用 BlackHole。OpenStentor 找到后，这里会出现一个开关。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Without it, the outputs of Broadcast still send this channel, and OBS can read them. Recording the console does not change."
+msgstr "没有它，广播的各个输出仍会发送此通道，OBS 也能读取。控制台的录音不受影响。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Where it comes out"
+msgstr "声音的去向"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+#: crates/ui/ui/shell/navigation.slint
+msgctxt "Sidebar page"
+msgid "Broadcast"
+msgstr "广播"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "No output sends it. In Broadcast, choose it as the mix of the radio or of an output of the local network."
+msgstr "没有输出在发送它。请在广播中把它选为电台或本地网络输出的混音。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open Broadcast"
+msgstr "打开广播"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The channel plays on this computer, with your microphones in it: wear headphones."
+msgstr "此通道正在这台电脑上播放，其中有你的麦克风：请戴上耳机。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Changing it stops the outputs that send this channel for a moment."
+msgstr "更改会使发送此通道的输出短暂停止。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Clean {} for calls"
+msgstr "为通话净化 {}"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "One key makes it. Then change its channels, its effects and its name as you like."
+msgstr "按一个键即可创建。之后可随意更改它的通道、效果和名称。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "New"
+msgstr "新建"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Other ways to make a microphone"
+msgstr "制作麦克风的其他方法"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "A combined source is made by PipeWire itself: it works while OpenStentor is closed, and can use DeepFilterNet, the strongest noise reduction. It has no levels and no other effect, and it appears after PipeWire restarts."
+msgstr "组合音源由 PipeWire 自己生成：OpenStentor 关闭时它也能工作，还能使用最强的降噪 DeepFilterNet。它没有电平，也没有其他效果，并且在 PipeWire 重启后才会出现。"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "One microphone made of the channels you choose, cleaned and levelled, for Discord, OBS or a call."
+msgstr "用你选择的通道组成一个麦克风，经过净化和电平调整，用于 Discord、OBS 或通话。"
+
 #: crates/ui/ui/pages/computer.slint
 msgid "No application is playing sound. Start one: it appears on the fader it plays on."
 msgstr "没有应用在播放声音。启动一个：它会出现在它所播放的推子上。"
@@ -2399,6 +2639,10 @@ msgid "Open the checks"
 msgstr "打开检查"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "What should the others hear?"
+msgstr "别人应该听到什么？"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "Where does each application play?"
 msgstr "每个应用在哪里播放？"
 
@@ -2415,12 +2659,32 @@ msgid "Playback"
 msgstr "播放"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "Virtual channels"
+msgstr "虚拟通道"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "Details"
 msgstr "详情"
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Drag a cable to another source."
-msgstr "把线缆拖到另一个来源上。"
+msgid "Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder."
+msgstr "选择这台电脑上每个程序把什么当作麦克风：Discord、Zoom、OBS、录音软件。"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder. Drag its cable to another source, or pick one in the list under the program."
+msgstr "选择这台电脑上每个程序把什么当作麦克风：Discord、Zoom、OBS、录音软件。把它的连接线拖到另一个音源，或在程序下方的列表中选择。"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Delete {}?"
+msgstr "删除 {}？"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "It is also the mix that outputs of Broadcast send: they stop until you choose another one. Programs that hear it lose their microphone."
+msgstr "广播的某些输出也在发送这个混音：它们会停止，直到你选择另一个。正在听它的程序会失去麦克风。"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Programs that hear it lose their microphone. Nothing changes on the console."
+msgstr "正在听它的程序会失去麦克风。控制台上没有任何变化。"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Switch the console's sound card profile?"
@@ -3326,6 +3590,8 @@ msgid "What {} hears"
 msgstr "{} 听到什么"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: app/src/softmix/starts.rs
+#, rust-format
 msgid "Everything"
 msgstr "全部"
 
@@ -6620,10 +6886,6 @@ msgid "Copied"
 msgstr "已复制"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Open Broadcast"
-msgstr "打开广播"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/api/remote.rs
 #, rust-format
@@ -7839,11 +8101,6 @@ msgstr "在别处使用中"
 #, rust-format
 msgid "Shows"
 msgstr "Show"
-
-#: crates/ui/ui/shell/navigation.slint
-msgctxt "Sidebar page"
-msgid "Broadcast"
-msgstr "广播"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -9300,8 +9557,9 @@ msgstr "电脑的声音输入"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "{filtered} cleaned, then {unfiltered} added as they are"
-msgstr "{filtered} 已降噪，另外 {unfiltered} 原样加入"
+msgid "{filtered} cleaned, then {unfiltered} added as it is"
+msgid_plural "{filtered} cleaned, then {unfiltered} added as they are"
+msgstr[0] "{filtered} 已净化，然后原样加入 {unfiltered}"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9310,33 +9568,39 @@ msgstr "{filtered} 已降噪"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "{unfiltered} mixed as they are"
-msgstr "{unfiltered} 原样混入"
+msgid "{unfiltered} as it is"
+msgid_plural "{unfiltered} mixed as they are"
+msgstr[0] "{unfiltered} 原样"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "System default input"
-msgstr "系统默认输入"
+msgid "A part is silent: it needs “{missing}”, which is not there."
+msgstr "有一部分没有声音：它需要“{missing}”，但它不在。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Follows the system's choice, now {name}."
-msgstr "跟随系统的选择，现在是 {name}。"
+msgid "It needs “{missing}”, which is not there, and hears {others} instead."
+msgstr "它需要“{missing}”，但它不在，因此改听 {others}。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Follows the system's choice."
-msgstr "跟随系统的选择。"
+msgid "What the console prepares for calls"
+msgstr "控制台为通话准备的声音"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "The mix the console prepares for calls."
-msgstr "调音台为通话准备的混音。"
+msgid "Chat send: everyone but the caller."
+msgstr "聊天发送：除来电者外的所有人。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Everything the console plays, music and games included."
-msgstr "调音台播放的全部声音，包括音乐和游戏。"
+msgid "Everything the console plays"
+msgstr "控制台播放的全部声音"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "Main mix, music and games included."
+msgstr "主混音，包括音乐和游戏。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9345,8 +9609,28 @@ msgstr "只有从这个推子进来的声音。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
+msgid "What the system chooses"
+msgstr "系统选择的输入"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "Now {name}."
+msgstr "现在是 {name}。"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "One channel of the console, as it is."
+msgstr "控制台的一个通道，保持原样。"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
 msgid "A source made on this computer."
 msgstr "在这台电脑上生成的来源。"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "A virtual channel you made."
+msgstr "你创建的虚拟通道。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9357,6 +9641,11 @@ msgstr "目前没有"
 #, rust-format
 msgid "Everyone on the call hears your music: the main mix carries everything the console plays."
 msgstr "通话中的所有人都会听到你的音乐：主混音包含调音台播放的一切。"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "{name}, your virtual channel, carries your voices without the noise."
+msgstr "{name} 是你的虚拟通道，传送没有噪声的人声。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -12062,6 +12351,7 @@ msgid "Exciter mix"
 msgstr "Exciter 混合"
 
 #: app/src/pages/channels/render.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Make-up gain"
 msgstr "补偿增益"
@@ -12073,6 +12363,7 @@ msgstr "房间大小"
 
 #: app/src/pages/channels/render.rs
 #: app/src/pages/pads/options.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Low cut"
 msgstr "低切"
@@ -14034,6 +14325,7 @@ msgid "{n} of 10"
 msgstr "{n} / 10"
 
 #: app/src/pages/pads/options.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Strength"
 msgstr "强度"
@@ -16552,6 +16844,53 @@ msgstr "声音已更新"
 msgid "Undo sound change"
 msgstr "撤销声音更改"
 
+#: app/src/pages/virtual_channels.rs
+#: app/src/softmix/rows.rs
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{db} dB"
+msgstr "{db} dB"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "{name}, cleaned"
+msgstr "{name}（已净化）"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Only {name}, without the rumble and the background noise."
+msgstr "只有 {name}，没有低频隆隆声和背景噪声。"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Other programs can choose it now."
+msgstr "其他程序现在可以选择它。"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Getting ready…"
+msgstr "正在准备…"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Waiting for the sound of the console. It has to be plugged in, in multitrack mode."
+msgstr "正在等待控制台的声音。控制台必须已连接并处于多轨模式。"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "{tool} is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+msgstr "未安装 {tool}。它在 Fedora 的 pipewire-utils、Debian 和 Ubuntu 的 pipewire-bin 以及 Arch 的 pipewire 中。"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Each virtual cable carries one channel, and another channel has it already."
+msgstr "每根虚拟音频线只传送一个通道，另一个通道已在使用它。"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Other programs cannot have it: {why}"
+msgstr "其他程序无法使用它：{why}"
+
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
@@ -16584,8 +16923,13 @@ msgstr "控制台的声音使用 {other}，不受支持"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
-msgstr "控制台的这个输出为 {rate} Hz，对讲需要 48000 Hz"
+msgid "{output} runs at {rate} Hz. Set it to 48000 Hz in the sound settings of the system"
+msgstr "{output} 的采样率为 {rate} Hz。请在系统声音设置中改为 48000 Hz"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound output {name} is not there"
+msgstr "声音输出 {name} 不在"
 
 #: app/src/platform/audio.rs
 #, rust-format
@@ -16973,11 +17317,6 @@ msgstr "混音需要一个名称"
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "{db} dB"
-msgstr "{db} dB"
-
-#: app/src/softmix/rows.rs
-#, rust-format
 msgid "Level of this channel"
 msgstr "此声道的电平"
 
@@ -17043,8 +17382,8 @@ msgstr "多个声道叠加时避免削波。"
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
-msgstr "其他程序会将其列为以混音命名的麦克风。它跟随“电脑”页面中控制台声道的提供设置。"
+msgid "Other programs list it as a microphone named after the mix. The Computer page, Virtual channels, tells how it goes."
+msgstr "其他程序会把它列为以混音命名的麦克风。“电脑”页面的“虚拟通道”会显示其状态。"
 
 #: app/src/softmix/rows.rs
 #, rust-format
@@ -17055,6 +17394,223 @@ msgstr "请输入 {low} 到 +{high} 之间的电平(dB),或输入 off"
 #, rust-format
 msgid "This mix does not exist any more"
 msgstr "此混音已不存在"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "My microphones, cleaned"
+msgstr "我的麦克风（已净化）"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Microphones and pads"
+msgstr "麦克风和打击垫"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Only voices, without the rumble and the background noise. For Discord or a call."
+msgstr "只有人声，没有低频隆隆声和背景噪声。用于 Discord 或通话。"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "The same voices, with your sound pads added as they are. For a call with your sounds."
+msgstr "同样的人声，并原样加入你的声音打击垫。用于带音效的通话。"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Every channel of the console, without any effect. For a recorder or a stream."
+msgstr "控制台的所有通道，不加任何效果。用于录音软件或直播。"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Nothing yet: you choose the channels and the effects."
+msgstr "暂时为空：由你选择通道和效果。"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "My channel"
+msgstr "我的通道"
+
+#: app/src/softmix/words.rs
+#: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate"
+msgstr "噪声门"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Equaliser"
+msgstr "均衡器"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Takes away the rumble: traffic, a desk that is bumped, the breath of a fan."
+msgstr "去除低频隆隆声：车流、碰到桌子、风扇的气流。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Takes away what is not a voice: a fan, a hum, the street. It would take music for noise too, so send music and pads around the effects."
+msgstr "去除不是人声的声音：风扇、嗡嗡声、街道。它也会把音乐当成噪声，所以请让音乐和打击垫绕过效果。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes the sound while nobody speaks, and opens it at the first word."
+msgstr "没人说话时关闭声音，听到第一个字就打开。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Softens the “s” and the “sh” that whistle."
+msgstr "减轻刺耳的“s”和“sh”音。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Makes a voice fuller, clearer or brighter."
+msgstr "让人声更饱满、更清晰或更明亮。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Brings quiet and loud words closer, so that everything is understood."
+msgstr "让轻声和大声更接近，每个字都听得清。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Makes the whole louder or quieter."
+msgstr "让整体更响或更轻。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Never lets the sound go over a level, even when somebody shouts."
+msgstr "即使有人大喊，声音也不会超过设定的电平。"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Cuts under"
+msgstr "切除低于"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Steepness"
+msgstr "陡度"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Mute what is not a voice"
+msgstr "静音非人声"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes under"
+msgstr "低于此值关闭"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Goes down by"
+msgstr "降低"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Opens in"
+msgstr "打开时间"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Stays open for"
+msgstr "保持打开"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes in"
+msgstr "关闭时间"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Softens by up to"
+msgstr "最多减轻"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Works above"
+msgstr "作用高于"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Starts at"
+msgstr "开始于"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Low: under"
+msgstr "低频：低于"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Middle: around"
+msgstr "中频：中心"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "High: above"
+msgstr "高频：高于"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Ratio"
+msgstr "压缩比"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Reacts in"
+msgstr "反应时间"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Never over"
+msgstr "不超过"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Lets go in"
+msgstr "释放时间"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} %"
+msgstr "{n}%"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} kHz"
+msgstr "{n} kHz"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} Hz"
+msgstr "{n} Hz"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} ms"
+msgstr "{n} 毫秒"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} dB per octave"
+msgstr "每倍频程 {n} dB"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "No channel goes in yet"
+msgstr "还没有通道进入"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{inputs}, without any effect"
+msgstr "{inputs}，无效果"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{inputs}: {effects}"
+msgstr "{inputs}：{effects}"
 
 #: app/src/soundboard.rs
 #, rust-format
@@ -18620,12 +19176,6 @@ msgstr "Windows 会自动给调音台的存储分配一个盘符"
 #, rust-format
 msgid "{device} is not a drive letter"
 msgstr "{device} 不是盘符"
-
-#: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "Noise gate"
-msgstr "噪声门"
 
 #: crates/device/src/processing.rs
 #, rust-format
@@ -20928,6 +21478,63 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "One fader alone"
+#~ msgstr "只有一个推子"
+
+#~ msgid "No application is listening"
+#~ msgstr "没有应用在收听"
+
+#~ msgid "Calls, streaming and recording software appear here while they run, with the source each one hears."
+#~ msgstr "通话、直播和录音软件运行时会出现在这里，并显示各自听到的来源。"
+
+#~ msgid "A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music."
+#~ msgstr "组合来源就是给 Discord、OBS 或通话用的一支麦克风：你的麦克风（可按需降噪），加上你的音效垫，不含音乐。"
+
+#~ msgid "Channels for other software"
+#~ msgstr "供其他软件使用的通道"
+
+#~ msgid "Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit."
+#~ msgstr "调音台的每个通道都会在 OBS、录音软件或通话中显示为独立的麦克风，名称与此处相同。不会移动其他任何内容；关闭此选项或退出应用后，这些麦克风就会消失。"
+
+#~ msgid "Drag a cable to another source."
+#~ msgstr "把线缆拖到另一个来源上。"
+
+#, rust-format
+#~ msgid "{filtered} cleaned, then {unfiltered} added as they are"
+#~ msgstr "{filtered} 已降噪，另外 {unfiltered} 原样加入"
+
+#, rust-format
+#~ msgid "{unfiltered} mixed as they are"
+#~ msgstr "{unfiltered} 原样混入"
+
+#, rust-format
+#~ msgid "System default input"
+#~ msgstr "系统默认输入"
+
+#, rust-format
+#~ msgid "Follows the system's choice, now {name}."
+#~ msgstr "跟随系统的选择，现在是 {name}。"
+
+#, rust-format
+#~ msgid "Follows the system's choice."
+#~ msgstr "跟随系统的选择。"
+
+#, rust-format
+#~ msgid "The mix the console prepares for calls."
+#~ msgstr "调音台为通话准备的混音。"
+
+#, rust-format
+#~ msgid "Everything the console plays, music and games included."
+#~ msgstr "调音台播放的全部声音，包括音乐和游戏。"
+
+#, rust-format
+#~ msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+#~ msgstr "控制台的这个输出为 {rate} Hz，对讲需要 48000 Hz"
+
+#, rust-format
+#~ msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
+#~ msgstr "其他程序会将其列为以混音命名的麦克风。它跟随“电脑”页面中控制台声道的提供设置。"
 
 #~ msgid "Before"
 #~ msgstr "处理前"

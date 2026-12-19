@@ -465,8 +465,12 @@ fn show_states(ui: &AppWindow, options: &Options, words: &[String]) -> Duration 
         match word.as_str() {
             "mics" => page.set_tab(1),
             "checks" => page.set_tab(2),
+            "virtual" | "virtual-new" | "virtual-effect" => page.set_tab(pages::virtual_channels::TAB),
             _ => {}
         }
+    }
+    if words.iter().any(|w| w == "virtual-new" || w == "virtual-effect") {
+        pages::virtual_channels::demo(ui, words.iter().any(|w| w == "virtual-effect"));
     }
     let (form, presets) = (words.iter().any(|w| w == "form"), words.iter().any(|w| w == "presets"));
     let weak = ui.as_weak();

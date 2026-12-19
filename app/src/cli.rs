@@ -2,13 +2,14 @@
 //! through the running application when there is one, or on a console opened by the command
 //! itself.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use clap::error::ErrorKind;
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
 
-use crate::api::types::{ChannelRef, Command, SubscribeParams, Topic};
+use crate::api::types::{ChannelRef, Command, Pick, SubscribeParams, Topic};
 use crate::gui;
 use crate::worker::Source;
 
@@ -24,6 +25,10 @@ Examples:
   openstentor sound play Airhorn       Play the tile Airhorn of the soundboard of this computer
   openstentor sound stop               Stop every sound of this computer
   openstentor composition run Pause    Run the composition Pause
+  openstentor virtual create microphones --name Voices --offer
+                                       Make a virtual channel of your microphones, cleaned, for other programs
+  openstentor virtual effect Voices noise-reduction on strength=80
+                                       Set an effect of a virtual channel
   openstentor record start             Start recording
   openstentor record toggle            Start recording, or stop it when one runs
   openstentor recording play 2         Play recording 2 of the console (numbers: openstentor recordings)
@@ -126,7 +131,8 @@ pub struct Cli {
     /// guide at step N, guide-absent shows its second step for a console that is refused
     #[arg(long, hide = true, value_name = "NAME")]
     pub state: Vec<String>,
-    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools; on
+    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools, with mics,
+    /// checks or virtual for a tab, virtual-new and virtual-effect for a virtual channel; on
     /// Channels, `arrange` opens the arrangement of the faders with changes pending, `arrange-layouts` adds its saved
     /// list, `arrange-question` the question asked before a source is heard at once
     #[arg(long, hide = true, requires = "demo", value_name = "NAME")]
@@ -213,6 +219,8 @@ pub enum Cmd {
     Sound(SoundArgs),
     /// The compositions of this computer: list them, run one or stop the one that runs
     Composition(CompositionArgs),
+    /// The virtual channels of this computer: list them, make one, choose its channels and its effects
+    Virtual(VirtualArgs),
     /// Choose the pad bank shown on the console
     Bank(BankArgs),
     /// Control the recorder
@@ -391,6 +399,56 @@ pub enum CompositionAction {
     },
     /// Stop the composition that runs, after its current step
     Stop,
+}
+
+#[derive(Args, Debug)]
+pub struct VirtualArgs {
+    #[command(subcommand)]
+    pub action: VirtualAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum VirtualAction {
+    /// List the virtual channels with what goes in, their effects and where they come out
+    List,
+    /// Make a virtual channel
+    Create {
+        /// What it starts from: microphones, microphones-and-pads, everything or empty
+        #[arg(default_value = "microphones")]
+        start: String,
+        /// Its name (default: the name of what it starts from)
+        #[arg(long)]
+        name: Option<String>,
+        /// Make it a microphone for other programs at once
+        #[arg(long)]
+        offer: bool,
+    },
+    /// Choose the channels that go in; the others are taken out
+    Channels {
+        /// The virtual channel, by its number or its name
+        channel: String,
+        /// Positions, sources (fader-1, virtual-2) or names; none empties it
+        inputs: Vec<String>,
+    },
+    /// Switch an effect on or off, change its settings or its place
+    Effect {
+        /// The virtual channel, by its number or its name
+        channel: String,
+        /// low-cut, noise-reduction, gate, de-esser, equaliser, compressor, gain or limiter
+        effect: String,
+        /// `on` or `off`, and settings such as strength=80
+        changes: Vec<String>,
+        /// Its place in the chain, from 1
+        #[arg(long)]
+        place: Option<u32>,
+    },
+    /// Make it a microphone for other programs, or stop
+    Offer {
+        /// The virtual channel, by its number or its name
+        channel: String,
+        #[arg(value_enum, default_value_t = Switch::On)]
+        state: Switch,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -650,6 +708,58 @@ fn window_size(text: &str) -> Result<(u32, u32), String> {
     gui::parse_size(text).ok_or_else(|| "expected WIDTHxHEIGHT".into())
 }
 
+/// `on`, `off` and `setting=value` as the changes of an effect.
+fn parse_effect(changes: &[String]) -> Result<(Option<bool>, BTreeMap<String, f32>), clap::Error> {
+    let (mut on, mut settings) = (None, BTreeMap::new());
+    for change in changes {
+        match (change.as_str(), change.split_once('=')) {
+            ("on", _) => on = Some(true),
+            ("off", _) => on = Some(false),
+            (_, Some((key, value))) => {
+                let number: f32 = value.trim().parse().map_err(|_| {
+                    Cli::command()
+                        .error(ErrorKind::InvalidValue, format!("{change}: the value must be a number"))
+                })?;
+                settings.insert(key.trim().to_owned(), number);
+            }
+            _ => {
+                return Err(Cli::command().error(
+                    ErrorKind::InvalidValue,
+                    format!("{change}: expected on, off or a setting such as strength=80"),
+                ));
+            }
+        }
+    }
+    Ok((on, settings))
+}
+
+fn virtual_command(action: VirtualAction) -> Result<Command, clap::Error> {
+    Ok(match action {
+        VirtualAction::List => Command::Mixes,
+        VirtualAction::Create { start, name, offer } => {
+            Command::MixCreate { start: Some(start), name, offer: offer.then_some(true) }
+        }
+        VirtualAction::Channels { channel, inputs } => Command::MixChannels {
+            mix: Pick::from(channel.as_str()),
+            channels: inputs.iter().map(|i| ChannelRef::from(i.as_str())).collect(),
+        },
+        VirtualAction::Effect { channel, effect, changes, place } => {
+            let (on, settings) = parse_effect(&changes)?;
+            Command::MixEffect { mix: Pick::from(channel.as_str()), effect, on, settings, place }
+        }
+        VirtualAction::Offer { channel, state } => {
+            let on = match state {
+                Switch::On => true,
+                Switch::Off => false,
+                Switch::Toggle => {
+                    return Err(Cli::command().error(ErrorKind::InvalidValue, "offer takes on or off"));
+                }
+            };
+            Command::MixOffer { mix: Pick::from(channel.as_str()), on }
+        }
+    })
+}
+
 fn parse_level(text: &str) -> Result<f32, clap::Error> {
     let text = text.trim();
     let (number, divisor) = text.strip_suffix('%').map_or((text, 1.0), |n| (n, 100.0));
@@ -762,6 +872,7 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             }
             CompositionAction::Stop => Command::CompositionStop,
         }),
+        Cmd::Virtual(VirtualArgs { action }) => call(virtual_command(action)?),
         Cmd::Bank(BankArgs { action }) => call(match action {
             BankAction::Select { bank } => Command::BankSelect { bank },
             BankAction::Next => Command::BankStep { step: 1 },
@@ -1106,6 +1217,49 @@ mod tests {
             Task::Call(Command::ShowSave { include_credentials: true, output: None })
         );
         assert_eq!(run(&["raise"]).task, Task::Call(Command::AppShow));
+    }
+
+    #[test]
+    fn the_virtual_channels_are_made_and_set_from_the_command_line() {
+        let call = |args: &[&str]| run(args).task;
+        assert_eq!(call(&["virtual", "list"]), Task::Call(Command::Mixes));
+        assert_eq!(
+            call(&["virtual", "create", "microphones", "--name", "Voices", "--offer"]),
+            Task::Call(Command::MixCreate {
+                start: Some("microphones".into()),
+                name: Some("Voices".into()),
+                offer: Some(true),
+            })
+        );
+        assert_eq!(
+            call(&["virtual", "channels", "Voices", "fader-1", "2"]),
+            Task::Call(Command::MixChannels {
+                mix: Pick::Name("Voices".into()),
+                channels: vec![ChannelRef::Name("fader-1".into()), ChannelRef::Number(2)],
+            })
+        );
+        assert_eq!(
+            call(&["virtual", "effect", "1", "gate", "on", "threshold=-45", "--place", "2"]),
+            Task::Call(Command::MixEffect {
+                mix: Pick::Number(1),
+                effect: "gate".into(),
+                on: Some(true),
+                settings: BTreeMap::from([("threshold".to_string(), -45.0)]),
+                place: Some(2),
+            })
+        );
+        assert_eq!(
+            call(&["virtual", "offer", "Voices", "off"]),
+            Task::Call(Command::MixOffer { mix: Pick::Name("Voices".into()), on: false })
+        );
+        for wrong in [
+            ["virtual", "effect", "1", "gate", "threshold=low"],
+            ["virtual", "effect", "1", "gate", "maybe"],
+            ["virtual", "offer", "1", "toggle", ""],
+        ] {
+            let args: Vec<&str> = wrong.into_iter().filter(|a| !a.is_empty()).collect();
+            assert!(parse(&args).is_err(), "{args:?}");
+        }
     }
 
     #[test]

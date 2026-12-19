@@ -1,6 +1,7 @@
 //! Commands, results and events of the automation interface. Nothing here depends on how they
 //! travel: the same values are used on the local socket, WebSocket, OSC and in the command line.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -279,6 +280,36 @@ pub enum Command {
         #[serde(default, rename = "in", skip_serializing_if = "Option::is_none")]
         in_mix: Option<bool>,
     },
+    /// Makes a virtual channel: a mix with the channels and the effects of `start` (`microphones`,
+    /// `microphones-and-pads`, `everything` or `empty`, which is what it is without it).
+    #[serde(rename = "mix.create")]
+    MixCreate {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        offer: Option<bool>,
+    },
+    /// Chooses the channels that go in a mix; the others are taken out.
+    #[serde(rename = "mix.channels")]
+    MixChannels { mix: Pick, channels: Vec<ChannelRef> },
+    /// Changes one effect of a mix: on or off, its settings by name, its place in the chain from 1. At
+    /// least one of them is needed.
+    #[serde(rename = "mix.effect")]
+    MixEffect {
+        mix: Pick,
+        effect: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on: Option<bool>,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        settings: BTreeMap<String, f32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        place: Option<u32>,
+    },
+    /// Makes a mix a microphone for other software, or stops.
+    #[serde(rename = "mix.offer")]
+    MixOffer { mix: Pick, on: bool },
     /// The compositions kept on this computer, and the one that runs.
     #[serde(rename = "compositions.list")]
     Compositions,
@@ -672,6 +703,18 @@ pub struct MixStripInfo {
     pub muted: bool,
     pub level_db: f32,
     pub pan: f32,
+    /// Added after the effects of the mix, as it is.
+    #[serde(default)]
+    pub around: bool,
+}
+
+/// One effect of a mix, in the order the sound goes through them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MixEffectInfo {
+    /// `noise-reduction`, `gate`…
+    pub effect: String,
+    pub on: bool,
+    pub settings: BTreeMap<String, f32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -681,6 +724,14 @@ pub struct MixInfo {
     pub stereo: bool,
     pub limiter: bool,
     pub offer: bool,
+    /// What to choose as the microphone in other programs, while it is offered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub microphone: Option<String>,
+    /// How long the effects hold the sound back.
+    #[serde(default)]
+    pub delay_ms: u32,
+    #[serde(default)]
+    pub effects: Vec<MixEffectInfo>,
     pub channels: Vec<MixStripInfo>,
 }
 
@@ -883,6 +934,40 @@ mod tests {
         );
         assert!(!Command::ObsState.is_write() && !Command::Mixes.is_write());
         assert!(Command::ObsTransition.is_write() && Command::LanShare { on: true }.is_write());
+    }
+
+    #[test]
+    fn the_commands_of_the_virtual_channels_use_their_names() {
+        let command = |text: &str| serde_json::from_str::<Command>(text).expect("parse");
+        assert_eq!(
+            command(r#"{"method":"mix.create","params":{"start":"microphones","offer":true}}"#),
+            Command::MixCreate { start: Some("microphones".into()), name: None, offer: Some(true) }
+        );
+        assert_eq!(
+            command(r#"{"method":"mix.channels","params":{"mix":"Voices","channels":[2,"fader-3"]}}"#),
+            Command::MixChannels {
+                mix: Pick::Name("Voices".into()),
+                channels: vec![ChannelRef::Number(2), ChannelRef::Name("fader-3".into())],
+            }
+        );
+        let effect = command(
+            r#"{"method":"mix.effect","params":{"mix":1,"effect":"gate","on":true,"settings":{"threshold":-45.0}}}"#,
+        );
+        assert_eq!(
+            effect,
+            Command::MixEffect {
+                mix: Pick::Number(1),
+                effect: "gate".into(),
+                on: Some(true),
+                settings: BTreeMap::from([("threshold".to_string(), -45.0)]),
+                place: None,
+            }
+        );
+        assert_eq!(
+            command(r#"{"method":"mix.offer","params":{"mix":1,"on":false}}"#),
+            Command::MixOffer { mix: Pick::Number(1), on: false }
+        );
+        assert!(effect.is_write());
     }
 
     #[test]

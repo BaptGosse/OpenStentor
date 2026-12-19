@@ -327,7 +327,7 @@ msgstr "Diese Komposition"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #, rust-format
 msgid "Name"
 msgstr "Name"
@@ -358,8 +358,8 @@ msgid "Move the composition down"
 msgstr "Komposition nach unten"
 
 #: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/computer.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/recordings.slint
 msgid "Delete"
 msgstr "Löschen"
 
@@ -465,6 +465,7 @@ msgid "R {}"
 msgstr "R {}"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Level of {}"
 msgstr "Pegel von {}"
 
@@ -501,6 +502,8 @@ msgid "Master level of the mix"
 msgstr "Summenpegel des Mixes"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Limiter"
 msgstr "Limiter"
 
@@ -529,6 +532,7 @@ msgid "Delete this mix"
 msgstr "Diesen Mix löschen"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Listen here"
 msgstr "Hier mithören"
 
@@ -572,14 +576,20 @@ msgid "Gain before the effects"
 msgstr "Verstärkung vor den Effekten"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Low"
 msgstr "Tiefen"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Middle"
 msgstr "Mitten"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgctxt "Equaliser"
 msgid "High"
 msgstr "Höhen"
@@ -593,7 +603,7 @@ msgstr "Hochpass"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/channels/chain.slint
-#: crates/device/src/processing.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Compressor"
 msgstr "Kompressor"
@@ -603,22 +613,22 @@ msgid "The whole mix"
 msgstr "Der ganze Mix"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: crates/ui/ui/pages/mixes/check.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
 #, rust-format
 msgid "Output"
 msgstr "Ausgang"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: app/src/lan/rows.rs
-#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Stereo"
 msgstr "Stereo"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: app/src/lan/rows.rs
-#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Mono"
 msgstr "Mono"
@@ -1411,7 +1421,7 @@ msgstr "Ordne die Fader an und speichere sie hier unter einem Namen."
 
 #: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Delete {}"
 msgstr "{} löschen"
 
@@ -1498,8 +1508,8 @@ msgid "Gate"
 msgstr "Gate"
 
 #: crates/ui/ui/pages/channels/chain.slint
+#: app/src/softmix/words.rs
 #: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "De-esser"
 msgstr "De-Esser"
@@ -1533,7 +1543,7 @@ msgstr "Compellor"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
-#: crates/ui/ui/pages/pads/kinds.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #, rust-format
 msgid "Effects"
 msgstr "Effekte"
@@ -1897,6 +1907,14 @@ msgstr "Die Konsole meldet für diesen Kanal keine Bearbeitung."
 msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
 msgstr "Mehr Bearbeitung im erweiterten Modus: Noise Gate, Kompressor, EQ, Effekte."
 
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "Clean this microphone for calls…"
+msgstr "Dieses Mikrofon für Anrufe säubern…"
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "Takes the background noise away on this computer, for Discord, OBS or a call"
+msgstr "Entfernt die Hintergrundgeräusche auf diesem Computer, für Discord, OBS oder einen Anruf"
+
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1970,8 +1988,29 @@ msgid "Undo"
 msgstr "Rückgängig"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "One fader alone"
-msgstr "Ein Fader allein"
+msgid "For calls"
+msgstr "Für Anrufe"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "For streams and recordings"
+msgstr "Für Streams und Aufnahmen"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Recommended"
+msgstr "Empfohlen"
+
+#: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Virtual channel"
+msgstr "Virtueller Kanal"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Just one channel"
+msgstr "Nur ein Kanal"
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "The program hears only the key its cable ends on, for example only your microphone."
+msgstr "Das Programm hört nur die Taste, an der sein Kabel endet, zum Beispiel nur Ihr Mikrofon."
 
 #: crates/ui/ui/pages/computer/capture.slint
 msgid "{} chooses its own input"
@@ -2030,21 +2069,21 @@ msgid "Use the suggested source for {}"
 msgstr "Die vorgeschlagene Quelle für {} verwenden"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "No application is listening"
-msgstr "Keine Anwendung hört zu"
+msgid "No program is using a microphone now"
+msgstr "Gerade nutzt kein Programm ein Mikrofon"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "Calls, streaming and recording software appear here while they run, with the source each one hears."
-msgstr "Anruf-, Streaming- und Aufnahmesoftware erscheint hier, solange sie läuft, mit der Quelle, die sie jeweils hört."
+msgid "Open your call or streaming program (Discord, Zoom, OBS) and start a test call or a recording: it appears here, with a cable to the source it hears."
+msgstr "Öffnen Sie Ihr Anruf- oder Streaming-Programm (Discord, Zoom, OBS) und starten Sie einen Testanruf oder eine Aufnahme: Es erscheint hier, mit einem Kabel zu der Quelle, die es hört."
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "New combined source"
-msgstr "Neue kombinierte Quelle"
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make a virtual channel"
+msgstr "Virtuellen Kanal anlegen"
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music."
-msgstr "Eine kombinierte Quelle ist ein Mikrofon für Discord, OBS oder einen Anruf: deine Mikrofone, auf Wunsch bereinigt, mit deinen Pads dazu und ohne Musik."
+msgid "Several channels as one microphone, cleaned of background noise if you like, with or without your pads."
+msgstr "Mehrere Kanäle als ein Mikrofon, auf Wunsch ohne Hintergrundgeräusche, mit oder ohne Ihre Pads."
 
 #: crates/ui/ui/pages/computer/checks.slint
 msgid "Fine"
@@ -2134,6 +2173,8 @@ msgstr "Standardeingang"
 
 #: crates/ui/ui/pages/computer/checks.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Noise reduction"
 msgstr "Rauschunterdrückung"
 
@@ -2225,6 +2266,7 @@ msgid "Name of the source"
 msgstr "Name der Quelle"
 
 #: crates/ui/ui/pages/computer/offer.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Copy the name"
 msgstr "Namen kopieren"
 
@@ -2233,20 +2275,17 @@ msgid "Copy the name {}"
 msgstr "Namen kopieren {}"
 
 #: crates/ui/ui/pages/computer/offer.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Name copied"
 msgstr "Name kopiert"
-
-#: crates/ui/ui/pages/computer/offer.slint
-msgid "Channels for other software"
-msgstr "Kanäle für andere Programme"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Offer each channel to other software"
 msgstr "Jeden Kanal anderen Programmen anbieten"
 
 #: crates/ui/ui/pages/computer/offer.slint
-msgid "Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit."
-msgstr "Jeder Kanal der Konsole erscheint in OBS, einem Rekorder oder einem Anruf als eigenes Mikrofon, mit dem Namen, den er hier trägt. Sonst wird nichts verschoben, und die Mikrofone verschwinden, wenn Sie dies ausschalten oder das Programm beenden."
+msgid "One microphone for each channel of the console, as it is: nothing is mixed and no effect is added. For a recorder that wants every voice apart. They disappear when you turn this off or quit."
+msgstr "Ein Mikrofon für jeden Kanal der Konsole, so wie er ist: Nichts wird gemischt, kein Effekt kommt dazu. Für einen Rekorder, der jede Stimme einzeln will. Sie verschwinden, wenn Sie dies ausschalten oder beenden."
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "A preset sends each kind of application to its own channel. You see the result before anything moves."
@@ -2265,6 +2304,7 @@ msgid "Applying moves them now and remembers it: each one goes there every time 
 msgstr "Beim Anwenden werden sie sofort verschoben und gemerkt: Jede geht dann bei jedem Start dorthin."
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: crates/ui/ui/pages/guide.slint
 msgid "Back"
 msgstr "Zurück"
@@ -2276,6 +2316,11 @@ msgstr "{} anwenden"
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Source written"
 msgstr "Quelle geschrieben"
+
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "New combined source"
+msgstr "Neue kombinierte Quelle"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
@@ -2363,6 +2408,201 @@ msgstr "Befehl kopiert"
 msgid "Done"
 msgstr "Fertig"
 
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Channels of the console"
+msgstr "Kanäle der Konsole"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} goes in"
+msgstr "{} geht hinein"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Take {} out"
+msgstr "{} herausnehmen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Put {} in"
+msgstr "{} hineinnehmen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "As it is"
+msgstr "Wie es ist"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} goes through the effects"
+msgstr "{} geht durch die Effekte"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} is added after the effects, as it is"
+msgstr "{} kommt nach den Effekten dazu, unverändert"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "What goes in"
+msgstr "Was hineingeht"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Press the keys of the channels that go in."
+msgstr "Drücken Sie die Tasten der Kanäle, die hineingehen."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} now takes away {}"
+msgstr "{} nimmt gerade {} weg"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Close the settings of {}"
+msgstr "Einstellungen von {} schließen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Settings of {}"
+msgstr "Einstellungen von {}"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "DeepFilterNet is installed on this computer. It cleans more strongly, in a source that PipeWire makes by itself, without the other effects."
+msgstr "DeepFilterNet ist auf diesem Computer installiert. Es säubert stärker, in einer Quelle, die PipeWire selbst macht, ohne die anderen Effekte."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make a DeepFilterNet source"
+msgstr "DeepFilterNet-Quelle anlegen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Earlier"
+msgstr "Früher"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Move {} earlier"
+msgstr "{} früher einsetzen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Later"
+msgstr "Später"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Move {} later"
+msgstr "{} später einsetzen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "What happens to it"
+msgstr "Was damit geschieht"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The sound goes through the lit keys, from top to bottom."
+msgstr "Der Ton läuft durch die leuchtenden Tasten, von oben nach unten."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The effects hold the sound back by {} ms."
+msgstr "Die Effekte verzögern den Ton um {} ms."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The effects add no delay."
+msgstr "Die Effekte verzögern nichts."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Hears this channel"
+msgstr "Hört diesen Kanal"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Hears {}"
+msgstr "Hört {}"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Use here"
+msgstr "Hier nutzen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make {} hear this channel"
+msgstr "{} diesen Kanal hören lassen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The channel is not ready yet"
+msgstr "Der Kanal ist noch nicht bereit"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Microphone for other programs"
+msgstr "Mikrofon für andere Programme"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Turn it on, and Discord, OBS or a call can choose this channel as their microphone."
+msgstr "Schalten Sie es ein, dann können Discord, OBS oder ein Anruf diesen Kanal als Mikrofon wählen."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "In the other program, choose this microphone:"
+msgstr "Wählen Sie im anderen Programm dieses Mikrofon:"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Name of the microphone"
+msgstr "Name des Mikrofons"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "A program that uses a microphone appears here while it runs, and one key gives it this channel."
+msgstr "Ein Programm, das ein Mikrofon nutzt, erscheint hier, solange es läuft, und eine Taste gibt ihm diesen Kanal."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Not yet a microphone for other programs"
+msgstr "Noch kein Mikrofon für andere Programme"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Windows and macOS let only a driver add a microphone, and OpenStentor installs none."
+msgstr "Windows und macOS lassen nur einen Treiber ein Mikrofon hinzufügen, und OpenStentor installiert keinen."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Install a virtual cable, VB-CABLE on Windows or BlackHole on macOS. OpenStentor finds it, and a switch appears here."
+msgstr "Installieren Sie ein virtuelles Kabel, VB-CABLE unter Windows oder BlackHole unter macOS. OpenStentor findet es, und hier erscheint ein Schalter."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Without it, the outputs of Broadcast still send this channel, and OBS can read them. Recording the console does not change."
+msgstr "Ohne das senden die Ausgänge von Übertragung diesen Kanal trotzdem, und OBS kann sie lesen. Die Aufnahme der Konsole ändert sich nicht."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Where it comes out"
+msgstr "Wo es herauskommt"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+#: crates/ui/ui/shell/navigation.slint
+msgctxt "Sidebar page"
+msgid "Broadcast"
+msgstr "Übertragung"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "No output sends it. In Broadcast, choose it as the mix of the radio or of an output of the local network."
+msgstr "Kein Ausgang sendet ihn. Wählen Sie ihn unter Übertragung als Mix des Radios oder eines Ausgangs im lokalen Netzwerk."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open Broadcast"
+msgstr "Übertragung öffnen"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The channel plays on this computer, with your microphones in it: wear headphones."
+msgstr "Der Kanal läuft auf diesem Computer, mit Ihren Mikrofonen darin: Tragen Sie Kopfhörer."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Changing it stops the outputs that send this channel for a moment."
+msgstr "Eine Änderung hält die Ausgänge, die diesen Kanal senden, kurz an."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Clean {} for calls"
+msgstr "{} für Anrufe säubern"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "One key makes it. Then change its channels, its effects and its name as you like."
+msgstr "Eine Taste legt ihn an. Ändern Sie danach Kanäle, Effekte und Namen, wie Sie möchten."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "New"
+msgstr "Neu"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Other ways to make a microphone"
+msgstr "Andere Wege zu einem Mikrofon"
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "A combined source is made by PipeWire itself: it works while OpenStentor is closed, and can use DeepFilterNet, the strongest noise reduction. It has no levels and no other effect, and it appears after PipeWire restarts."
+msgstr "Eine kombinierte Quelle macht PipeWire selbst: Sie läuft auch, wenn OpenStentor geschlossen ist, und kann DeepFilterNet nutzen, die stärkste Rauschunterdrückung. Sie hat keine Pegel und keinen anderen Effekt und erscheint erst nach einem Neustart von PipeWire."
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "One microphone made of the channels you choose, cleaned and levelled, for Discord, OBS or a call."
+msgstr "Ein Mikrofon aus den Kanälen, die Sie wählen, gesäubert und ausgepegelt, für Discord, OBS oder einen Anruf."
+
 #: crates/ui/ui/pages/computer.slint
 msgid "No application is playing sound. Start one: it appears on the fader it plays on."
 msgstr "Keine Anwendung spielt Ton. Starte eine: Sie erscheint auf dem Fader, auf dem sie spielt."
@@ -2400,6 +2640,10 @@ msgid "Open the checks"
 msgstr "Prüfungen öffnen"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "What should the others hear?"
+msgstr "Was sollen die anderen hören?"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "Where does each application play?"
 msgstr "Wo spielt jede Anwendung?"
 
@@ -2416,12 +2660,32 @@ msgid "Playback"
 msgstr "Wiedergabe"
 
 #: crates/ui/ui/pages/computer.slint
+msgid "Virtual channels"
+msgstr "Virtuelle Kanäle"
+
+#: crates/ui/ui/pages/computer.slint
 msgid "Details"
 msgstr "Details"
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Drag a cable to another source."
-msgstr "Ziehe ein Kabel zu einer anderen Quelle."
+msgid "Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder."
+msgstr "Wählen Sie, was jedes Programm auf diesem Computer als Mikrofon hört: Discord, Zoom, OBS, ein Rekorder."
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder. Drag its cable to another source, or pick one in the list under the program."
+msgstr "Wählen Sie, was jedes Programm auf diesem Computer als Mikrofon hört: Discord, Zoom, OBS, ein Rekorder. Ziehen Sie sein Kabel auf eine andere Quelle oder wählen Sie eine in der Liste unter dem Programm."
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Delete {}?"
+msgstr "{} löschen?"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "It is also the mix that outputs of Broadcast send: they stop until you choose another one. Programs that hear it lose their microphone."
+msgstr "Ausgänge von Übertragung senden ihn auch als Mix: Sie halten an, bis Sie einen anderen wählen. Programme, die ihn hören, verlieren ihr Mikrofon."
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Programs that hear it lose their microphone. Nothing changes on the console."
+msgstr "Programme, die ihn hören, verlieren ihr Mikrofon. An der Konsole ändert sich nichts."
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Switch the console's sound card profile?"
@@ -3330,6 +3594,8 @@ msgid "What {} hears"
 msgstr "Was {} hört"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: app/src/softmix/starts.rs
+#, rust-format
 msgid "Everything"
 msgstr "Alles"
 
@@ -6630,10 +6896,6 @@ msgid "Copied"
 msgstr "Kopiert"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Open Broadcast"
-msgstr "Übertragung öffnen"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/api/remote.rs
 #, rust-format
@@ -7854,11 +8116,6 @@ msgstr "Anderswo in Benutzung"
 #, rust-format
 msgid "Shows"
 msgstr "Shows"
-
-#: crates/ui/ui/shell/navigation.slint
-msgctxt "Sidebar page"
-msgid "Broadcast"
-msgstr "Übertragung"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -9318,8 +9575,10 @@ msgstr "Klangeingang des Computers"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "{filtered} cleaned, then {unfiltered} added as they are"
-msgstr "{filtered} bereinigt, dazu {unfiltered} unverändert"
+msgid "{filtered} cleaned, then {unfiltered} added as it is"
+msgid_plural "{filtered} cleaned, then {unfiltered} added as they are"
+msgstr[0] "{filtered} gesäubert, dann {unfiltered} unverändert dazu"
+msgstr[1] "{filtered} gesäubert, dann {unfiltered} unverändert dazu"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9328,33 +9587,40 @@ msgstr "{filtered} bereinigt"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "{unfiltered} mixed as they are"
-msgstr "{unfiltered} unverändert gemischt"
+msgid "{unfiltered} as it is"
+msgid_plural "{unfiltered} mixed as they are"
+msgstr[0] "{unfiltered} unverändert"
+msgstr[1] "{unfiltered} unverändert gemischt"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "System default input"
-msgstr "Standardeingang des Systems"
+msgid "A part is silent: it needs “{missing}”, which is not there."
+msgstr "Ein Teil ist stumm: Er braucht „{missing}“, das nicht da ist."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Follows the system's choice, now {name}."
-msgstr "Folgt der Wahl des Systems, derzeit {name}."
+msgid "It needs “{missing}”, which is not there, and hears {others} instead."
+msgstr "Sie braucht „{missing}“, das nicht da ist, und hört stattdessen {others}."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Follows the system's choice."
-msgstr "Folgt der Wahl des Systems."
+msgid "What the console prepares for calls"
+msgstr "Was die Konsole für Anrufe vorbereitet"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "The mix the console prepares for calls."
-msgstr "Der Mix, den die Konsole für Anrufe vorbereitet."
+msgid "Chat send: everyone but the caller."
+msgstr "Chat-Senden: alle außer dem Anrufer."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Everything the console plays, music and games included."
-msgstr "Alles, was die Konsole abspielt, auch Musik und Spiele."
+msgid "Everything the console plays"
+msgstr "Alles, was die Konsole spielt"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "Main mix, music and games included."
+msgstr "Hauptmix, mit Musik und Spielen."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9363,8 +9629,28 @@ msgstr "Nur das, was auf diesem Fader hereinkommt."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
+msgid "What the system chooses"
+msgstr "Was das System wählt"
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "Now {name}."
+msgstr "Jetzt {name}."
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "One channel of the console, as it is."
+msgstr "Ein Kanal der Konsole, unverändert."
+
+#: app/src/computer/snapshot.rs
+#, rust-format
 msgid "A source made on this computer."
 msgstr "Eine Quelle, die auf diesem Computer erzeugt wird."
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "A virtual channel you made."
+msgstr "Ein virtueller Kanal, den Sie angelegt haben."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9375,6 +9661,11 @@ msgstr "Gerade nichts"
 #, rust-format
 msgid "Everyone on the call hears your music: the main mix carries everything the console plays."
 msgstr "Alle im Anruf hören deine Musik: Der Main-Mix enthält alles, was die Konsole abspielt."
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "{name}, your virtual channel, carries your voices without the noise."
+msgstr "{name}, Ihr virtueller Kanal, überträgt Ihre Stimmen ohne Rauschen."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -12091,6 +12382,7 @@ msgid "Exciter mix"
 msgstr "Exciter-Mix"
 
 #: app/src/pages/channels/render.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Make-up gain"
 msgstr "Make-up-Gain"
@@ -12102,6 +12394,7 @@ msgstr "Raumgröße"
 
 #: app/src/pages/channels/render.rs
 #: app/src/pages/pads/options.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Low cut"
 msgstr "Low Cut"
@@ -14083,6 +14376,7 @@ msgid "{n} of 10"
 msgstr "{n} von 10"
 
 #: app/src/pages/pads/options.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Strength"
 msgstr "Stärke"
@@ -16619,6 +16913,53 @@ msgstr "Sound aktualisiert"
 msgid "Undo sound change"
 msgstr "Soundänderung rückgängig"
 
+#: app/src/pages/virtual_channels.rs
+#: app/src/softmix/rows.rs
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{db} dB"
+msgstr "{db} dB"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "{name}, cleaned"
+msgstr "{name}, gesäubert"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Only {name}, without the rumble and the background noise."
+msgstr "Nur {name}, ohne Rumpeln und Hintergrundgeräusche."
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Other programs can choose it now."
+msgstr "Andere Programme können ihn jetzt wählen."
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Getting ready…"
+msgstr "Wird vorbereitet…"
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Waiting for the sound of the console. It has to be plugged in, in multitrack mode."
+msgstr "Wartet auf den Ton der Konsole. Sie muss angeschlossen und im Multitrack-Modus sein."
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "{tool} is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+msgstr "{tool} ist nicht installiert. Es gehört zu pipewire-utils unter Fedora, pipewire-bin unter Debian und Ubuntu und pipewire unter Arch."
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Each virtual cable carries one channel, and another channel has it already."
+msgstr "Jedes virtuelle Kabel trägt einen Kanal, und ein anderer Kanal hat es schon."
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Other programs cannot have it: {why}"
+msgstr "Andere Programme können ihn nicht bekommen: {why}"
+
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's sound cannot be opened: {error}"
@@ -16651,8 +16992,13 @@ msgstr "der Ton der Konsole verwendet {other}, das nicht unterstützt wird"
 
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
-msgstr "Dieser Ausgang der Konsole läuft mit {rate} Hz, die Gegensprechanlage braucht 48000 Hz"
+msgid "{output} runs at {rate} Hz. Set it to 48000 Hz in the sound settings of the system"
+msgstr "{output} läuft mit {rate} Hz. Stellen Sie 48000 Hz in den Toneinstellungen des Systems ein"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound output {name} is not there"
+msgstr "Der Tonausgang {name} ist nicht da"
 
 #: app/src/platform/audio.rs
 #, rust-format
@@ -17043,11 +17389,6 @@ msgstr "Der Mix braucht einen Namen"
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "{db} dB"
-msgstr "{db} dB"
-
-#: app/src/softmix/rows.rs
-#, rust-format
 msgid "Level of this channel"
 msgstr "Pegel dieses Kanals"
 
@@ -17113,8 +17454,8 @@ msgstr "Verhindert Übersteuerung, wenn viele Kanäle zusammenkommen."
 
 #: app/src/softmix/rows.rs
 #, rust-format
-msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
-msgstr "Andere Programme listen ihn als Mikrofon mit dem Namen des Mixes auf. Er folgt dem Angebot der Kanäle der Konsole auf der Seite Computer."
+msgid "Other programs list it as a microphone named after the mix. The Computer page, Virtual channels, tells how it goes."
+msgstr "Andere Programme führen ihn als Mikrofon mit dem Namen des Mixes. Die Seite Computer, Virtuelle Kanäle, zeigt den Stand."
 
 #: app/src/softmix/rows.rs
 #, rust-format
@@ -17125,6 +17466,223 @@ msgstr "Geben Sie einen Pegel in dB von {low} bis +{high} ein, oder off"
 #, rust-format
 msgid "This mix does not exist any more"
 msgstr "Dieser Mix existiert nicht mehr"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "My microphones, cleaned"
+msgstr "Meine Mikrofone, gesäubert"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Microphones and pads"
+msgstr "Mikrofone und Pads"
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Only voices, without the rumble and the background noise. For Discord or a call."
+msgstr "Nur Stimmen, ohne Rumpeln und Hintergrundgeräusche. Für Discord oder einen Anruf."
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "The same voices, with your sound pads added as they are. For a call with your sounds."
+msgstr "Dieselben Stimmen, dazu Ihre Soundpads, unverändert. Für einen Anruf mit Ihren Klängen."
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Every channel of the console, without any effect. For a recorder or a stream."
+msgstr "Alle Kanäle der Konsole, ohne Effekt. Für einen Rekorder oder einen Stream."
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Nothing yet: you choose the channels and the effects."
+msgstr "Noch nichts: Sie wählen die Kanäle und die Effekte."
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "My channel"
+msgstr "Mein Kanal"
+
+#: app/src/softmix/words.rs
+#: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate"
+msgstr "Noise Gate"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Equaliser"
+msgstr "Equalizer"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Takes away the rumble: traffic, a desk that is bumped, the breath of a fan."
+msgstr "Entfernt das Rumpeln: Verkehr, ein Stoß gegen den Tisch, das Wehen eines Lüfters."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Takes away what is not a voice: a fan, a hum, the street. It would take music for noise too, so send music and pads around the effects."
+msgstr "Entfernt, was keine Stimme ist: ein Lüfter, ein Brummen, die Straße. Auch Musik hielte es für Rauschen: Führen Sie Musik und Pads um die Effekte herum."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes the sound while nobody speaks, and opens it at the first word."
+msgstr "Schließt den Ton, solange niemand spricht, und öffnet ihn beim ersten Wort."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Softens the “s” and the “sh” that whistle."
+msgstr "Macht zischende „s“ und „sch“ weicher."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Makes a voice fuller, clearer or brighter."
+msgstr "Macht eine Stimme voller, klarer oder heller."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Brings quiet and loud words closer, so that everything is understood."
+msgstr "Bringt leise und laute Wörter näher zusammen, damit alles verständlich ist."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Makes the whole louder or quieter."
+msgstr "Macht das Ganze lauter oder leiser."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Never lets the sound go over a level, even when somebody shouts."
+msgstr "Lässt den Ton nie über einen Pegel steigen, auch wenn jemand schreit."
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Cuts under"
+msgstr "Schneidet unter"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Steepness"
+msgstr "Steilheit"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Mute what is not a voice"
+msgstr "Stumm, was keine Stimme ist"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes under"
+msgstr "Schließt unter"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Goes down by"
+msgstr "Senkt um"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Opens in"
+msgstr "Öffnet in"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Stays open for"
+msgstr "Bleibt offen"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes in"
+msgstr "Schließt in"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Softens by up to"
+msgstr "Dämpft um bis zu"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Works above"
+msgstr "Wirkt über"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Starts at"
+msgstr "Beginnt bei"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Low: under"
+msgstr "Tiefen: unter"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Middle: around"
+msgstr "Mitten: um"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "High: above"
+msgstr "Höhen: über"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Ratio"
+msgstr "Verhältnis"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Reacts in"
+msgstr "Reagiert in"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Never over"
+msgstr "Nie über"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Lets go in"
+msgstr "Lässt los in"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} %"
+msgstr "{n} %"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} kHz"
+msgstr "{n} kHz"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} Hz"
+msgstr "{n} Hz"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} ms"
+msgstr "{n} ms"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} dB per octave"
+msgstr "{n} dB pro Oktave"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "No channel goes in yet"
+msgstr "Noch geht kein Kanal hinein"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{inputs}, without any effect"
+msgstr "{inputs}, ohne Effekt"
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{inputs}: {effects}"
+msgstr "{inputs}: {effects}"
 
 #: app/src/soundboard.rs
 #, rust-format
@@ -18691,12 +19249,6 @@ msgstr "Windows gibt dem Speicher der Konsole selbst einen Laufwerksbuchstaben"
 #, rust-format
 msgid "{device} is not a drive letter"
 msgstr "{device} ist kein Laufwerksbuchstabe"
-
-#: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "Noise gate"
-msgstr "Noise Gate"
 
 #: crates/device/src/processing.rs
 #, rust-format
@@ -20999,6 +21551,63 @@ msgstr "Dez"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "One fader alone"
+#~ msgstr "Ein Fader allein"
+
+#~ msgid "No application is listening"
+#~ msgstr "Keine Anwendung hört zu"
+
+#~ msgid "Calls, streaming and recording software appear here while they run, with the source each one hears."
+#~ msgstr "Anruf-, Streaming- und Aufnahmesoftware erscheint hier, solange sie läuft, mit der Quelle, die sie jeweils hört."
+
+#~ msgid "A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music."
+#~ msgstr "Eine kombinierte Quelle ist ein Mikrofon für Discord, OBS oder einen Anruf: deine Mikrofone, auf Wunsch bereinigt, mit deinen Pads dazu und ohne Musik."
+
+#~ msgid "Channels for other software"
+#~ msgstr "Kanäle für andere Programme"
+
+#~ msgid "Each channel of the console appears as a microphone of its own in OBS, a recorder or a call, named as it is here. Nothing else is moved, and the microphones disappear when you turn this off or quit."
+#~ msgstr "Jeder Kanal der Konsole erscheint in OBS, einem Rekorder oder einem Anruf als eigenes Mikrofon, mit dem Namen, den er hier trägt. Sonst wird nichts verschoben, und die Mikrofone verschwinden, wenn Sie dies ausschalten oder das Programm beenden."
+
+#~ msgid "Drag a cable to another source."
+#~ msgstr "Ziehe ein Kabel zu einer anderen Quelle."
+
+#, rust-format
+#~ msgid "{filtered} cleaned, then {unfiltered} added as they are"
+#~ msgstr "{filtered} bereinigt, dazu {unfiltered} unverändert"
+
+#, rust-format
+#~ msgid "{unfiltered} mixed as they are"
+#~ msgstr "{unfiltered} unverändert gemischt"
+
+#, rust-format
+#~ msgid "System default input"
+#~ msgstr "Standardeingang des Systems"
+
+#, rust-format
+#~ msgid "Follows the system's choice, now {name}."
+#~ msgstr "Folgt der Wahl des Systems, derzeit {name}."
+
+#, rust-format
+#~ msgid "Follows the system's choice."
+#~ msgstr "Folgt der Wahl des Systems."
+
+#, rust-format
+#~ msgid "The mix the console prepares for calls."
+#~ msgstr "Der Mix, den die Konsole für Anrufe vorbereitet."
+
+#, rust-format
+#~ msgid "Everything the console plays, music and games included."
+#~ msgstr "Alles, was die Konsole abspielt, auch Musik und Spiele."
+
+#, rust-format
+#~ msgid "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz"
+#~ msgstr "Dieser Ausgang der Konsole läuft mit {rate} Hz, die Gegensprechanlage braucht 48000 Hz"
+
+#, rust-format
+#~ msgid "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
+#~ msgstr "Andere Programme listen ihn als Mikrofon mit dem Namen des Mixes auf. Er folgt dem Angebot der Kanäle der Konsole auf der Seite Computer."
 
 #~ msgid "Before"
 #~ msgstr "Davor"

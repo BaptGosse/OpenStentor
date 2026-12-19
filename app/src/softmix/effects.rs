@@ -17,7 +17,7 @@ const RELEASE_MS: f32 = 120.0;
 
 /// One second-order filter section.
 #[derive(Clone, Copy, Debug)]
-struct Biquad {
+pub(super) struct Biquad {
     b0: f32,
     b1: f32,
     b2: f32,
@@ -40,17 +40,32 @@ impl Biquad {
         }
     }
 
-    fn high_pass(hz: f32) -> Biquad {
+    pub(super) fn high_pass(hz: f32) -> Biquad {
+        Biquad::high_pass_q(hz, std::f32::consts::FRAC_1_SQRT_2)
+    }
+
+    /// A high-pass filter with a resonance of its own, to put several in a row.
+    pub(super) fn high_pass_q(hz: f32, q: f32) -> Biquad {
         let w = 2.0 * PI * hz / RATE as f32;
         let (sin, cos) = w.sin_cos();
-        let alpha = sin / (2.0 * std::f32::consts::FRAC_1_SQRT_2);
+        let alpha = sin / (2.0 * q);
         Biquad::from(
             [(1.0 + cos) / 2.0, -(1.0 + cos), (1.0 + cos) / 2.0],
             [1.0 + alpha, -2.0 * cos, 1.0 - alpha],
         )
     }
 
-    fn peaking(hz: f32, db: f32) -> Biquad {
+    pub(super) fn low_pass(hz: f32) -> Biquad {
+        let w = 2.0 * PI * hz / RATE as f32;
+        let (sin, cos) = w.sin_cos();
+        let alpha = sin / (2.0 * std::f32::consts::FRAC_1_SQRT_2);
+        Biquad::from(
+            [(1.0 - cos) / 2.0, 1.0 - cos, (1.0 - cos) / 2.0],
+            [1.0 + alpha, -2.0 * cos, 1.0 - alpha],
+        )
+    }
+
+    pub(super) fn peaking(hz: f32, db: f32) -> Biquad {
         let a = 10f32.powf(db / 40.0);
         let w = 2.0 * PI * hz / RATE as f32;
         let (sin, cos) = w.sin_cos();
@@ -61,7 +76,7 @@ impl Biquad {
         )
     }
 
-    fn shelf(hz: f32, db: f32, high: bool) -> Biquad {
+    pub(super) fn shelf(hz: f32, db: f32, high: bool) -> Biquad {
         let a = 10f32.powf(db / 40.0);
         let w = 2.0 * PI * hz / RATE as f32;
         let (sin, cos) = w.sin_cos();
@@ -96,7 +111,16 @@ impl Biquad {
         }
     }
 
-    fn run(&mut self, x: f32) -> f32 {
+    /// Takes the coefficients of `other` and keeps what the filter remembers.
+    pub(super) fn retune(&mut self, other: &Biquad) {
+        *self = Biquad { z1: self.z1, z2: self.z2, ..*other };
+    }
+
+    pub(super) fn reset(&mut self) {
+        (self.z1, self.z2) = (0.0, 0.0);
+    }
+
+    pub(super) fn run(&mut self, x: f32) -> f32 {
         let y = self.b0 * x + self.z1;
         self.z1 = self.b1 * x - self.a1 * y + self.z2;
         self.z2 = self.b2 * x - self.a2 * y;

@@ -7,14 +7,18 @@
 //!   whole; the pan does not apply.
 //! * Changes of gain: a straight line over at most [`RAMP`] frames, never a jump.
 //! * Trim, high-pass, tone and compressor: [`super::effects`], before the fader.
-//! * Master: a gain of the whole mix before the limiter; delay: after it.
+//! * Effects of the mix: [`super::rack`], on the sum of the channels that go through them; the
+//!   others are added after them.
+//! * Master: a gain of the whole mix after its effects and before the limiter; delay: after it.
 //! * Limiter: the sum never goes over [`LIMIT_DBFS`](super::model::LIMIT_DBFS); it reacts at once
 //!   and lets go over about 40 ms.
 
 use std::f32::consts::FRAC_PI_4;
 
+use super::chain::{Chain, KINDS};
 use super::effects::{Delay, LaneFx, delay_frames};
 use super::model::{Fx, LIMIT_DBFS, Strip, gain};
+use super::rack::Rack;
 
 /// Frames a gain takes to go from nothing to one.
 pub const RAMP: f32 = 240.0;
@@ -80,6 +84,9 @@ pub struct Renderer {
     peaks: Vec<f32>,
     out_peak: f32,
     fx: Vec<LaneFx>,
+    /// Where each channel goes: 0 through the effects of the mix, 1 around them; and where it is going.
+    around: Vec<(f32, f32)>,
+    rack: Rack,
     master: f32,
     master_target: f32,
     delay: Delay,
@@ -99,6 +106,8 @@ impl Renderer {
             peaks: vec![0.0; count],
             out_peak: 0.0,
             fx: vec![LaneFx::default(); count],
+            around: vec![(0.0, 0.0); count],
+            rack: Rack::new(stereo),
             master: 1.0,
             master_target: 1.0,
             delay: Delay::default(),
@@ -110,6 +119,27 @@ impl Renderer {
         for (lane, fx) in self.fx.iter_mut().zip(list) {
             lane.set(*fx);
         }
+    }
+
+    /// Which lanes go around the effects of the mix, in the order of the lanes. The first time they go
+    /// straight to their place, then they move there smoothly.
+    pub fn set_around(&mut self, list: &[bool], at_once: bool) {
+        for (lane, around) in self.around.iter_mut().zip(list) {
+            lane.1 = f32::from(u8::from(*around));
+            if at_once {
+                lane.0 = lane.1;
+            }
+        }
+    }
+
+    /// The effects of the whole mix.
+    pub fn set_chain(&mut self, chain: &Chain) {
+        self.rack.set(chain);
+    }
+
+    /// How much each effect of the mix took away at most since the last call, in dB.
+    pub fn take_work(&mut self) -> [f32; KINDS] {
+        self.rack.take_work()
     }
 
     /// The fader of the whole mix, as a factor; it is followed smoothly.
@@ -154,6 +184,8 @@ impl Renderer {
         out.reserve(frames * self.out_width());
         for frame in input.chunks_exact(self.width) {
             let (mut left, mut right) = (0.0f32, 0.0f32);
+            let mut aside = (0.0f32, 0.0f32);
+            let idle = self.rack.is_idle();
             for (i, lane) in self.lanes.iter().enumerate() {
                 let want = targets.get(i).copied().unwrap_or((0.0, 0.0));
                 let now = &mut self.current[i];
@@ -176,12 +208,24 @@ impl Renderer {
                 if heard > self.peaks[i] {
                     self.peaks[i] = heard;
                 }
-                left += a;
-                right += b;
+                let place = &mut self.around[i];
+                place.0 = approach(place.0, place.1, step);
+                if idle || place.0 == 0.0 {
+                    left += a;
+                    right += b;
+                } else {
+                    left += a * (1.0 - place.0);
+                    right += b * (1.0 - place.0);
+                    aside = (aside.0 + a * place.0, aside.1 + b * place.0);
+                }
             }
             if !self.stereo {
                 left += right;
                 right = 0.0;
+                aside = (aside.0 + aside.1, 0.0);
+            }
+            if !idle {
+                (left, right) = self.rack.run((left, right), aside);
             }
             self.master = approach(self.master, self.master_target, step);
             left *= self.master;
@@ -211,6 +255,7 @@ impl Renderer {
 
 #[cfg(test)]
 mod tests {
+    use super::super::chain::EffectKind;
     use super::*;
     use crate::meters::Source;
 
@@ -295,6 +340,35 @@ mod tests {
         r.set_master(0.5);
         let out = settled(&mut r, &[0.4; 1000], &[(1.0, 0.0)]);
         assert!((out[out.len() - 1] - 0.2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_effects_of_the_mix_leave_alone_the_channels_that_go_around_them() {
+        let lanes = vec![Lane { offset: 0, stereo: false }, Lane { offset: 1, stereo: false }];
+        let mut r = Renderer::new(lanes, 2, false, false);
+        let mut chain = Chain::default();
+        chain.effect_mut(EffectKind::Gain).on = true;
+        chain.effect_mut(EffectKind::Gain).set("gain", 6.0206);
+        r.set_around(&[false, true], true);
+        r.set_chain(&chain);
+        let input: Vec<f32> = [0.1, 0.3].repeat(2000);
+        let both = [(1.0, 0.0), (1.0, 0.0)];
+        let out = settled(&mut r, &input, &both);
+        assert!((out[out.len() - 1] - (0.2 + 0.3)).abs() < 1e-3, "{}", out[out.len() - 1]);
+        r.set_around(&[false, false], false);
+        let out = settled(&mut r, &input, &both);
+        assert!((out[out.len() - 1] - 0.8).abs() < 1e-3, "{}", out[out.len() - 1]);
+    }
+
+    #[test]
+    fn a_channel_that_goes_around_changes_nothing_while_no_effect_is_on() {
+        let lanes = vec![Lane { offset: 0, stereo: true }, Lane { offset: 2, stereo: true }];
+        let input: Vec<f32> = [0.1, 0.2, 0.3, -0.1].repeat(500);
+        let both = [(0.7, 0.7), (0.5, 0.5)];
+        let mut plain = Renderer::new(lanes.clone(), 4, true, true);
+        let mut aside = Renderer::new(lanes, 4, true, true);
+        aside.set_around(&[false, true], false);
+        assert_eq!(settled(&mut plain, &input, &both), settled(&mut aside, &input, &both));
     }
 
     #[test]

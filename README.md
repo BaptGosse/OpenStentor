@@ -73,7 +73,7 @@ real console.
 | A sample rate for exports (44.1 or 48 kHz) | Under test |
 | Recording a sound onto a pad, cutting and exporting recordings | Proven |
 | Backups, comparing shows, restoring a show | Under test, restoring is off until you switch it on |
-| Application routing, combined sources, noise reduction | Under test |
+| Application routing, virtual channels with effects, combined sources, noise reduction | Under test |
 | Command line, local socket, WebSocket, OSC, MIDI | Under test |
 | The freeze guard service of the packages | Under test |
 | Importing boards, deleting unused files | Under test, off until you switch them on |

@@ -389,7 +389,8 @@ fn console_output(device: &Device) -> Result<SupportedStreamConfig, String> {
         })
         .ok_or_else(|| {
             tr!(
-                "This output of the console runs at {rate} Hz and the intercom needs 48000 Hz",
+                "{output} runs at {rate} Hz. Set it to 48000 Hz in the sound settings of the system",
+                output = name_of(device).unwrap_or_default(),
                 rate = usual.sample_rate()
             )
         })
@@ -446,15 +447,23 @@ impl Player for Speaker {
 /// Plays the intercom into `channel` of the console: the output device whose name carries the name
 /// of the channel. When none does, the error lists the outputs of the console.
 pub fn open_player(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
-    let names: Vec<String> = cpal::default_host()
+    let names = output_names();
+    let name =
+        names.get(output_for(&names, channel)?).ok_or_else(|| tr!("The console's channel is not there"))?;
+    play_on(name)
+}
+
+/// The names of the sound outputs of this computer; one without a name is empty.
+pub fn output_names() -> Vec<String> {
+    cpal::default_host()
         .output_devices()
-        .map_err(|e| e.to_string())?
-        .map(|d| name_of(&d).unwrap_or_default())
-        .collect();
-    let name = names
-        .get(output_for(&names, channel)?)
-        .cloned()
-        .ok_or_else(|| tr!("The console's channel is not there"))?;
+        .map(|all| all.map(|d| name_of(&d).unwrap_or_default()).collect())
+        .unwrap_or_default()
+}
+
+/// Plays stereo sound at 48 kHz on the output called `name`.
+pub fn play_on(name: &str) -> Result<Box<dyn Player>, String> {
+    let name = name.to_owned();
     let queue = Arc::new(Mutex::new(VecDeque::new()));
     let over = Arc::new(AtomicBool::new(false));
     let (shared, flag) = (queue.clone(), over.clone());
@@ -464,7 +473,7 @@ pub fn open_player(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> 
                 .output_devices()
                 .map_err(|e| e.to_string())?
                 .find(|d| name_of(d).as_deref() == Some(name.as_str()))
-                .ok_or_else(|| tr!("The console's channel is not there"))?;
+                .ok_or_else(|| tr!("The sound output {name} is not there", name = name))?;
             let config = console_output(&device)?;
             match config.sample_format() {
                 SampleFormat::F32 => out_stream::<f32>(&device, &config, shared, flag),

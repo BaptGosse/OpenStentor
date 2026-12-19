@@ -49,6 +49,7 @@ pub fn apply(preset: &Mix, mix: &mut Mix) {
     mix.master_db = preset.master_db;
     mix.delay_ms = preset.delay_ms;
     mix.limiter = preset.limiter;
+    mix.chain = preset.chain;
     for strip in &mut mix.strips {
         if let Some(saved) = preset.strips.iter().find(|s| s.source == strip.source) {
             *strip = saved.clone();

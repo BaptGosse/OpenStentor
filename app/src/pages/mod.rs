@@ -29,6 +29,7 @@ pub mod settings;
 pub mod settings_index;
 pub mod shows;
 pub mod trim;
+pub mod virtual_channels;
 
 /// The pages that offer an action on a message, such as `Undo`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,6 +131,7 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
     settings::apply(ui, tree);
     recordings::apply(ui, tree);
     computer::apply(ui, tree);
+    virtual_channels::apply(ui, tree);
     guide::apply(ui, tree);
 }
 
@@ -151,6 +153,7 @@ pub fn shown(ui: &AppWindow) {
     if let Some(home) = ui.session().home() {
         shows::refresh(ui, &home.shows);
         crate::softmix::shared().use_folder(&home.config);
+        virtual_channels::shown(ui);
     }
 }
 

@@ -192,7 +192,7 @@ pub fn lines(registry: &Registry, advanced: bool, listen: bool) -> Vec<Line> {
         let mut offer = Line::new("mix.offer", Kind::Switch, tr!("Offer to other software"));
         offer.checked = mix.offer;
         offer.tip = tr!(
-            "Other programs list it as a microphone named after the mix. It follows the offer of the console's channels on the Computer page."
+            "Other programs list it as a microphone named after the mix. The Computer page, Virtual channels, tells how it goes."
         );
         out.push(offer);
     }
@@ -213,15 +213,18 @@ pub enum Outcome {
     Lists,
 }
 
+/// The channels of the console's multitrack sound device, when it is there.
+pub fn multitrack_sources() -> Option<Vec<Source>> {
+    let capture = crate::channel_sources::pick(meters::find_captures().ok()?, |_| true)?;
+    Some(capture.tracks().into_iter().map(|t| t.source).collect())
+}
+
 /// The channels a new mix is made of: those of the console's multitrack, or of a Pro II when none is
 /// there.
 pub fn console_sources() -> Vec<Source> {
-    let found = meters::find_captures().ok().and_then(|c| crate::channel_sources::pick(c, |_| true));
-    let tracks = match found {
-        Some(capture) => capture.tracks(),
-        None => meters::tracks_for(CaptureKind::Multitrack, 20, None),
-    };
-    tracks.into_iter().map(|t| t.source).collect()
+    multitrack_sources().unwrap_or_else(|| {
+        meters::tracks_for(CaptureKind::Multitrack, 20, None).into_iter().map(|t| t.source).collect()
+    })
 }
 
 /// A level typed in dB: `-6.5`, `-6,5`, `+3`, or `off`.
