@@ -16,8 +16,8 @@ export interface Booth {
 
 /** After this long, in milliseconds, the visitor is reading the pictures: the film comes only where it changes nothing. */
 const PATIENCE = 12_000;
-/** A film that is ready waits this long, in milliseconds, for the visitor to stop scrolling. Then it comes as they scroll. */
-const COURTESY = 400;
+/** A film that is ready waits this long, in milliseconds, after the last scroll. Without any scroll it comes at once. */
+const COURTESY = 160;
 /** A film that is not ready after this long is given up, and tried again later. */
 const DEADLINE = 25_000;
 /** How long to wait before each new try, in milliseconds. After them, the pictures stay. */
@@ -25,14 +25,8 @@ const AGAIN = [6_000, 20_000, 60_000];
 
 const sleep = (time: number) => new Promise<void>((done) => setTimeout(done, time));
 
-/** Once the page is there, and has nothing more urgent to do. A picture that never comes does not hold it. */
-const leisure = () =>
-	new Promise<void>((done) => {
-		const soon = () => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 1200 }) : setTimeout(done, 200));
-		if (document.readyState === 'complete') return soon();
-		const late = setTimeout(soon, 3000);
-		addEventListener('load', () => (clearTimeout(late), soon()), { once: true });
-	});
+/** After the next picture of the page, so that the first paint is not held by the film. */
+const leisure = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done)));
 
 /** Once the page is in front of the visitor: a tab opened behind another one draws nothing. */
 const seen = () =>
@@ -88,7 +82,7 @@ export function projector({ journey, build, lay, outdated }: Booth) {
 			signal.addEventListener('abort', () => listening.abort(), { once: true });
 			let timer: ReturnType<typeof setTimeout>;
 			let touched = false;
-			const asked = performance.now();
+			let moved = Number.NEGATIVE_INFINITY;
 			const enter = () => {
 				if (mine !== turn) return listening.abort();
 				const late = shown || performance.now() - opened > PATIENCE;
@@ -98,10 +92,11 @@ export function projector({ journey, build, lay, outdated }: Booth) {
 			};
 			const settle = () => {
 				clearTimeout(timer);
-				if (performance.now() - asked > COURTESY) return enter();
-				timer = setTimeout(enter, 160);
+				const idle = performance.now() - moved;
+				if (idle > COURTESY) return enter();
+				timer = setTimeout(enter, COURTESY - idle);
 			};
-			addEventListener('scroll', settle, options);
+			addEventListener('scroll', () => ((moved = performance.now()), settle()), options);
 			addEventListener('touchstart', () => (touched = true), options);
 			for (const name of ['touchend', 'touchcancel']) addEventListener(name, () => ((touched = false), settle()), options);
 			document.addEventListener('visibilitychange', settle, options);

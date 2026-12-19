@@ -34,10 +34,11 @@
 	.word {
 		max-width: none;
 		margin-inline-start: -0.06em;
-		font-size: clamp(9rem, 36.5vw, 34.5rem);
+		font-size: clamp(5rem, 17vw, 13rem);
 		font-weight: 700;
 		letter-spacing: -0.045em;
 		line-height: 0.98;
+		white-space: nowrap;
 	}
 
 	.columns {
@@ -53,9 +54,14 @@
 		line-height: 1.08;
 	}
 
+	/* The name reads as the second line of the title, at its size. */
 	.family {
-		margin-top: 0.75rem;
-		font-size: 1.25rem;
+		margin-top: 0.25rem;
+		font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+		white-space: nowrap;
 	}
 
 	.text p + p {

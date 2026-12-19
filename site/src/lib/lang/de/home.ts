@@ -28,7 +28,7 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 Pads zum Belegen',
-			text: `Such eine Datei auf deinem Computer aus, schneide sie zu und gib dem Pad eine Farbe. Ob MP3, FLAC oder etwas anderes: ${NAME} wandelt sie für die Konsole um.`
+			text: `Such eine Datei auf deinem Computer aus, schneide sie zu und gib dem Pad eine Farbe. Ob MP3, FLAC oder etwas anderes: ${NAME} wandelt sie für die Konsole um. Ein Pad kann auch die Szene in OBS wechseln.`
 		},
 		record: {
 			title: 'Aufnahmen kopieren, Karte bleibt drin',
@@ -46,7 +46,16 @@ export const COPY: HomeCopy = {
 			title: 'Das Spiel leiser, nicht die Freunde.',
 			text: 'Unter Linux kann jede Anwendung ihren eigenen Fader bekommen, die Musik auf einem und Discord auf einem anderen.'
 		},
+		everywhere: {
+			title: 'Schick den Klang der Konsole überallhin',
+			text: 'An ein Internetradio oder an jedes Gerät im Haus, mit dem Mix der Konsole oder deinem eigenen. Ein Gast kommt über einen Link dazu, und die Regie antwortet über die Sprechanlage. In OBS hat jeder Kanal seinen Namen.'
+		},
 		download: { title: `${NAME} herunterladen`, text: '' }
+	},
+	everywhere: {
+		with: 'Funktioniert mit Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP und NDI®.',
+		notice: 'NDI® ist eine eingetragene Marke der Vizrt NDI AB.',
+		guides: 'Anleitungen Schritt für Schritt'
 	},
 	channels: ['Stimme', 'Gast', 'Web', 'Chat', 'Spiel', 'Musik']
 };

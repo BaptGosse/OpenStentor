@@ -155,7 +155,7 @@ test.skipIf(!built)('each picture of the home page has its dark version, loaded 
 	expect(homes.length).toBeGreaterThan(1);
 	for (const file of homes) {
 		const pictures = [...html(file).matchAll(/<picture[^>]*>(.*?)<\/picture>/gs)].map((match) => match[1] ?? '');
-		expect(pictures.length).toBe(9);
+		expect(pictures.length).toBe(10);
 		for (const picture of pictures) {
 			const parts = [...picture.matchAll(/<(source|img)\b[^>]*>/g)].map((match) => match[0]);
 			const name = /stills\/(\w+)\.webp/.exec(parts.at(-1) ?? '')?.[1] ?? '';

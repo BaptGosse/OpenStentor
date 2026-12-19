@@ -116,6 +116,14 @@ siendo escribible para los demás programas durante una copia, y OpenStentor sol
 Con dos consolas conectadas, Windows y macOS rechazan cualquier almacenamiento mientras no se haya probado allí: mira
 [architecture/consoles.md](architecture/consoles.md#what-each-system-provides).
 
+### Expulsar la tarjeta SD
+
+Cuando la tarjeta se presta al ordenador y no hay ninguna copia en marcha, la página Grabaciones ofrece «Expulsar la tarjeta». Solo se puede expulsar la tarjeta SD, nunca el almacenamiento de los pads. Linux: `udisksctl unmount` y luego `udisksctl power-off`; si el sistema responde «ocupado», OpenStentor nombra los programas que tienen un archivo en la tarjeta. macOS: `diskutil eject`. Windows: el verbo «Expulsar» del Shell y una espera de diez segundos. Después la tarjeta se devuelve a la consola, y nunca se escribe nada en la tarjeta.
+
+### Estado de la tarjeta
+
+La línea sobre las grabaciones dice cuánto espacio queda y, cuando el ordenador tiene la tarjeta, lo que puede leer sin escribir: el sistema de archivos, el tamaño de la partición, el bloqueo y los indicadores «no cerrada correctamente» y «errores» del sector de arranque. El sector de arranque solo se lee si el sistema deja al usuario leer el disco y ningún programa tiene la tarjeta montada para escribir; si no, la línea se apoya en lo que dice la consola. Los tamaños se comparan con una tolerancia del 15 %.
+
 ## Medidores de nivel
 
 En Linux, la tarjeta de sonido da el ID de producto USB y la disposición de canales. Windows y macOS solo dan un
@@ -135,6 +143,14 @@ macOS pregunta al usuario antes de que una aplicación pueda escuchar un disposi
 
 `openstentor_computer::system::ROUTING` contiene estas explicaciones, los pasos y la dirección de la página
 de ajustes, para que la página PC las muestre.
+
+## Canales ofrecidos a otros programas
+
+En Windows y macOS, el controlador de RØDE ofrece los canales de la consola como dispositivos. En Linux, el interruptor «Ofrecer cada canal a otros programas» (página PC, al pie de Canales virtuales) crea un micrófono virtual para la mezcla principal y para cada fader que lleva una fuente, por ejemplo «RØDECaster: Alice», con un proceso `pw-loopback` cada uno; hace falta `pw-loopback`. Escrito, aún sin probar en OBS ni en un DAW.
+
+### Canales virtuales
+
+Un [canal virtual](https://github.com/BaptGosse/OpenStentor/blob/main/docs/virtual-channels.md) ofrecido es una fuente propia, independiente del interruptor de arriba. Windows y macOS solo dejan que un controlador añada un micrófono, y OpenStentor no instala ninguno: cada dos segundos busca un cable virtual (CABLE Input, BlackHole, Loopback Audio, Soundflower) y reproduce en él cada canal ofrecido; el otro programa elige el otro lado del cable. El cable debe funcionar a 48 kHz. Escrito sin un ordenador Windows ni macOS, nunca probado.
 
 ## Dibujar la ventana
 

@@ -26,9 +26,17 @@ export const TESTS: TestsCopy = {
 		'14': 'Paquets Linux',
 		'15': 'Systèmes et processeurs',
 		'16': 'Langues de l’application',
+		'17': 'Qualité et performances',
 		'19': 'Site web et résultats des tests',
 		'20': 'RØDECaster Duo',
-		'21': 'Deux consoles en même temps'
+		'21': 'Deux consoles en même temps',
+		'22': 'Commande à distance depuis un téléphone',
+		'45': 'OBS, la console comme mélangeur vidéo',
+		'49': 'Diffusion sur une radio',
+		'50': 'Réseau local, écoute et interphone',
+		'51': 'Module Companion pour Stream Deck',
+		'52': 'La page Diffusion',
+		'53': 'Compositions'
 	},
 	area: 'Domaine',
 	table: 'Vérifications par domaine et par type',

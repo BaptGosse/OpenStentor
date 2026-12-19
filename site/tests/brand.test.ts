@@ -162,13 +162,16 @@ test.skipIf(!built)('the page of each language gives every file, shows drawings 
 	}
 });
 
-test.skipIf(!built)('someone who looks for the logo in the help finds the page, at a part that exists', () => {
+test.skipIf(!built)('someone who looks for the logo or the licence in the help finds the page, at a part that exists', () => {
 	for (const code of CODES) {
+		const prefix = code === DEFAULT ? '' : `/${code}`;
 		const found = (JSON.parse(readFileSync(`${BUILD}/${code === DEFAULT ? '' : `${code}/`}search.json`, 'utf8')) as { path?: string; id: string }[]).filter(({ path }) => path);
-		expect(found.length, code).toBe(6);
+		expect(found.filter(({ path }) => path === `${prefix}/brand/`).length, code).toBe(6);
+		expect(found.filter(({ path }) => path === `${prefix}/licence/`).length, code).toBe(3);
 		for (const { path, id } of found) {
-			expect(path).toBe(`${code === DEFAULT ? '' : `/${code}`}/brand/`);
-			expect(pageOf(code), `${code} #${id}`).toContain(`id="${id}"`);
+			expect([`${prefix}/brand/`, `${prefix}/licence/`]).toContain(path ?? '');
+			const page = path === `${prefix}/brand/` ? pageOf(code) : readFileSync(`${BUILD}${path}index.html`, 'utf8');
+			expect(page, `${code} ${path} #${id}`).toContain(`id="${id}"`);
 		}
 	}
 });

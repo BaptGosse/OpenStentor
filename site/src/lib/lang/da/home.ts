@@ -28,7 +28,7 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pads at fylde',
-			text: `Vælg en fil på din computer, klip den til, og giv padden en farve. Om det er MP3, FLAC eller noget andet, konverterer ${NAME} den til konsollen.`
+			text: `Vælg en fil på din computer, klip den til, og giv padden en farve. Om det er MP3, FLAC eller noget andet, konverterer ${NAME} den til konsollen. En pad kan også skifte scenen i OBS.`
 		},
 		record: {
 			title: 'Kopier optagelser, kortet bliver siddende',
@@ -46,7 +46,16 @@ export const COPY: HomeCopy = {
 			title: 'Skru ned for spillet, ikke for vennerne.',
 			text: 'På Linux kan hvert program få sin egen fader, musikken på én og Discord på en anden.'
 		},
+		everywhere: {
+			title: 'Send konsollens lyd ud overalt',
+			text: 'Til en netradio eller til alle apparater i huset, med konsollens mix eller dit eget. En gæst kommer med via et link, og kontrolrummet svarer over samtaleanlægget. I OBS har hver kanal sit navn.'
+		},
 		download: { title: `Download ${NAME}`, text: '' }
+	},
+	everywhere: {
+		with: 'Virker med Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP og NDI®.',
+		notice: 'NDI® er et registreret varemærke tilhørende Vizrt NDI AB.',
+		guides: 'Vejledninger trin for trin'
 	},
 	channels: ['Stemme', 'Gæst', 'Web', 'Chat', 'Spil', 'Musik']
 };

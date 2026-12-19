@@ -230,7 +230,7 @@ export const LIBRARY: Library = {
 		summary: 'Mit einem Kartenleser, über das USB-Kabel oder mit OpenStentor, das jede kopierte Datei prüft.',
 		lead: `Die Aufnahmen des ${COMPATIBLE} liegen auf seiner microSD-Karte (oder auf einem USB-Laufwerk), als WAV-Dateien mit 24 Bit und 48 kHz. Zum Kopieren kannst du die Karte in einen Kartenleser stecken, sie dir von der Konsole über USB freigeben lassen oder ${NAME} nehmen, das außerdem prüft, ob die Kopien vollständig sind.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-19',
 		sections: [
 			{
 				id: 'reader',
@@ -272,7 +272,8 @@ export const LIBRARY: Library = {
 							'Sie schreibt nichts auf die Karte und löscht nichts von ihr.',
 							'Nach dem Kopieren vergleicht sie Größe und SHA-256 jeder Datei.',
 							'Wird das Kopieren unterbrochen, macht sie dort weiter, wo sie aufgehört hat. Bereits kopierte Aufnahmen sind in der Liste markiert.',
-							'Sie kann auch eine kopierte Aufnahme abspielen und Spuren mit ffmpeg als FLAC oder MP3 exportieren.'
+							'„Auf diesem Computer anhören“ spielt die Kopie einer Aufnahme ab, die auf diesem Computer liegt. Gibt es keine, kopiert „Kopieren und hier anhören“ sie und spielt sie ab, wenn das Kopieren zu Ende ist. Sie kann auch Spuren als FLAC oder MP3 mit ffmpeg exportieren.',
+							'Spielt die Konsole selbst eine Aufnahme von ihrer Karte ab, geht der Ton an die eigenen Ausgänge der Konsole, nicht an diesen Computer, und die Seite sagt es: Ein stummer Computer ist kein Fehler.'
 						]
 					},
 					{ note: `Das Kopieren mit ${NAME} wurde bisher nur mit der simulierten Konsole ausprobiert und muss an einem echten ${COMPATIBLE} noch bestätigt werden. Bleibt die Konsole im Übertragungsmodus, zieh das USB-Kabel ab und steck es wieder an.` }
@@ -295,7 +296,7 @@ export const LIBRARY: Library = {
 		summary: 'Spiel, Musik und Chat auf getrennten Fadern, mit PipeWire und ohne Treiber.',
 		lead: `Damit du das Spiel leiser stellen kannst, ohne deine Freunde leiser zu stellen, muss jede Anwendung auf einem eigenen Kanal ankommen. Unter Windows und macOS übernimmt das RØDEs Treiber. Unter Linux brauchst du keinen: Die Kanäle des ${COMPATIBLE} sind schon als USB-Ausgänge da, und PipeWire kann jede Anwendung auf den schicken, den du willst.`,
 		published: '2026-12-16',
-		modified: '2026-12-17',
+		modified: '2026-12-19',
 		sections: [
 			{
 				id: 'setup',
@@ -332,7 +333,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `Mit ${NAME}`,
 				blocks: [
-					{ p: 'Die Seite Computer hat für jeden Ausgang der Konsole eine Spalte, in der Farbe seines Faders. Jede geöffnete Anwendung hat dort eine Karte mit ihrer Lautstärke und ihrem Mute. Zieh die Karte in eine andere Spalte oder nutze ihr Menü. Mit „Immer hier“ kehrt die Anwendung beim nächsten Mal auf denselben Fader zurück. Besteht eine Anwendung auf ihrem eigenen Gerät, steht das auf ihrer Karte, mit der Einstellung, die du ändern musst.' },
+					{ p: 'Die Seite Computer hat im Reiter Wiedergabe für jeden Kanal der Konsole ein Band, untereinander, in der Farbe seines Faders. Jede Anwendung ist eine Zeile in dem Band, auf dem sie spielt, mit ihrem Namen, „Spielt“ und einer Lampe, solange sie Ton macht, ihrer Lautstärke und ihrer Stummtaste. Spielende Anwendungen stehen zuerst. Ziehe eine Zeile in ein anderes Band (ein leeres Band sagt „Anwendung hierher ziehen“) oder nutze ihr Menü. Mit „Immer hier“ kommt die Anwendung beim nächsten Mal auf denselben Fader zurück, und ihre Zeile sagt „Spielt auf …“. Besteht eine Anwendung auf ihrem eigenen Gerät, sagt das ihre Zeile und nennt dir, welche Einstellung du ändern musst.' },
 					{ note: `Das Verschieben einer Anwendung wurde noch nicht an einem echten ${COMPATIBLE} geprüft. OpenStentor verschiebt nichts, solange du es nicht verlangst.` }
 				]
 			}
@@ -344,6 +345,125 @@ export const LIBRARY: Library = {
 			['Welchen Ausgang nutze ich für Anrufe?', 'Das Chat-Paar, als Ausgang und als Eingang der Anruf-Anwendung. Die Konsole nimmt den Anrufer aus dem heraus, was er hört.'],
 			['Kann ich einem Kanal einen eigenen Namen geben?', 'An der Konsole trägt ein Kanal den Namen seiner Quelle. In OpenStentor kannst du auf der Seite Kanäle einen anderen Namen eintippen. Er erscheint überall in der Anwendung, bleibt aber auf dem Computer, und die Konsole weiß nichts davon.'],
 			['Wie lege ich ein Mikrofon auf einen anderen Fader?', 'Drücke in OpenStentor oben auf der Seite Kanäle auf „Kanäle anordnen“ und ziehe die Quelle auf den Fader, den du willst. Du kannst auch eine Quelle drücken und dann den Ort, an den sie soll. Beim Anordnen wird nichts geschrieben. Bevor etwas angewendet wird, fragt die Seite nach, wenn eine Quelle sofort zu hören wäre, und bei einem Mikrofon, das rückkoppeln könnte, sagt sie das dazu. Das wurde an einer echten Konsole noch nicht ausprobiert.']
+		]
+	},
+
+	virtual: {
+		slug: 'mikrofone-fuer-discord-oder-obs-saeubern',
+		title: 'Mikrofone für Discord oder OBS säubern',
+		seoTitle: 'Mikrofone für Discord oder OBS säubern',
+		description: 'Lege mit OpenStentor 0.7.0 einen virtuellen Kanal an: deine Mikrofone am RODECaster Pro 2 ohne Lüfterrauschen, als ein Mikrofon für Discord, OBS oder einen Anruf.',
+		summary: 'Ein Mikrofon aus den Kanälen deiner Wahl, mit Low Cut, Rauschunterdrückung und weiteren Effekten, das Discord, OBS oder ein Anruf wählen kann.',
+		lead: `Ein virtueller Kanal ist ein Mikrofon, das aus mehreren Kanälen des ${COMPATIBLE} besteht. Du wählst, was hineingeht, was damit geschieht und wo es herauskommt: deine zwei Mikrofone ohne das Rauschen des Lüfters, mit den Pads unverändert dazu, für Discord. In die Konsole wird nichts geschrieben, und die Kanäle selbst ändern sich nicht. Es ist ein Reiter der Seite Computer, zwischen Wiedergabe und Mikrofone, in ${NAME} 0.7.0.`,
+		credit: `Geschrieben von Baptiste Gosselin für ${NAME} 0.7.0, nach der Dokumentation und dem Code des Projekts. Die Effekte wurden an gemachten Klängen getestet. Eine echte Stimme in einem echten Anruf, Windows, macOS und die virtuellen Kabel wurden noch nicht ausprobiert.`,
+		published: '2026-12-19',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'make',
+				title: '1. Einen anlegen',
+				blocks: [
+					{
+						ol: [
+							'Öffne Computer, dann den Reiter Virtuelle Kanäle, und drücke „Virtuellen Kanal anlegen“.',
+							'Wähle einen Start: „Meine Mikrofone, gesäubert“ (die Kanäle mit einem Mikrofon gehen hinein, Low Cut und Rauschunterdrückung sind an), „Mikrofone und Pads“, „Alles“ (jeder Kanal, ohne Effekt) oder „Leer“.',
+							'Ändere bei Bedarf seinen „Name“. Diesen Namen zeigen andere Programme an.'
+						]
+					},
+					{ p: 'Von Kanäle aus öffnet die Taste „Dieses Mikrofon für Anrufe säubern…“ unter Stimme denselben Reiter nur für dieses Mikrofon.' }
+				]
+			},
+			{
+				id: 'in',
+				title: '2. Was hineingeht',
+				blocks: [
+					{ p: 'Unter „Was hineingeht“ sind die Tasten die Kanäle der Konsole, mit Farbe und Nummer: Drücke eine Taste, um einen Kanal herauszunehmen oder zurückzuholen. Ein Fader ohne Quelle wird nicht gezeigt. Jeder Kanal, der hineingeht, hat seinen „Pegel von …“, von aus bis +10 dB, und eine Taste:' },
+					{
+						ul: [
+							'„Effekte“: Der Kanal geht durch die Effekte;',
+							'„Wie es ist“: Er wird nach ihnen dazugegeben. Das ist der übliche Platz für Pads, Musik und Anrufe, denn die Rauschunterdrückung hält alles, was keine Stimme ist, für Rauschen.'
+						]
+					},
+					{ p: 'Was an den Effekten vorbeigeht, wartet genauso lange wie sie, damit beides im Takt bleibt.' }
+				]
+			},
+			{
+				id: 'effects',
+				title: '3. Was damit geschieht',
+				blocks: [
+					{ p: 'Unter „Was damit geschieht“ stehen acht Effekte, jeder einmal, in einer Reihenfolge, die du mit „Früher“ und „Später“ änderst. Der Ton geht durch die leuchtenden Tasten, von oben nach unten, dann durch den Master des Mixes und seinen Limiter. „Einstellungen von …“ öffnet die Einstellungen eines Effekts: einige im einfachen Modus, alle im erweiterten Modus.' },
+					{
+						table: {
+							head: ['Effekt', 'Was er tut'],
+							rows: [
+								['Low Cut', 'Nimmt das Dröhnen weg.'],
+								['Rauschunterdrückung', 'Nimmt weg, was keine Stimme ist: den Lüfter, die Tastatur, den Raum.'],
+								['Noise Gate', 'Schließt den Ton, solange niemand spricht.'],
+								['De-Esser', 'Mildert das „s“ und das „sch“.'],
+								['Equalizer', 'Voller, klarer oder heller.'],
+								['Kompressor', 'Rückt leise und laute Wörter näher zusammen.'],
+								['Gain', 'Lauter oder leiser.'],
+								['Limiter', 'Nie über einem Pegel.']
+							]
+						}
+					},
+					{ p: 'Einen Effekt ein- oder auszuschalten, zu verschieben oder eine Einstellung zu ändern, geschieht überblendet, sodass nichts knackt. Die Anzeige neben einer leuchtenden Taste sagt, was der Effekt gerade wegnimmt.' },
+					{ p: 'Die Rauschunterdrückung ist [RNNoise](https://gitlab.xiph.org/xiph/rnnoise), unter Linux, Windows und macOS gleich, ohne etwas zu installieren. Sie hält den Ton um 20 ms zurück, und die Seite sagt es: Die anderen Effekte fügen nichts hinzu. Bei 90 %, der üblichen Stärke, kann das Rauschen höchstens um 20 dB sinken; bei 100 % kann eine Stimme hohl klingen.' }
+				]
+			},
+			{
+				id: 'out',
+				title: '4. Wo es herauskommt',
+				blocks: [
+					{ p: 'Schalte unter „Mikrofon für andere Programme“ den Schalter ein, und Discord, OBS oder ein Anruf können diesen Kanal als Mikrofon wählen. „Wählen Sie im anderen Programm dieses Mikrofon:“ zeigt seinen Namen, mit „Namen kopieren“.' },
+					{
+						ul: [
+							'In Discord: Benutzereinstellungen, Stimme und Video, Eingabegerät, dann der angezeigte Name.',
+							'In OBS: eine Audio-Eingangsaufnahme hinzufügen und denselben Namen wählen.',
+							'Nutzt ein Programm schon ein Mikrofon, steht es unter „Wo es herauskommt“, und „Hier nutzen“ gibt ihm diesen Kanal.'
+						]
+					},
+					{ p: 'Für das Radio oder das Netzwerk wähle den virtuellen Kanal in Übertragung als „Mix“ des Radios oder eines Ausgangs: Ein virtueller Kanal ist auch ein Mix des Reiters Mixe. „Hier mithören“ spielt ihn auf diesem Computer (Linux): Die Mikrofone sind darin, trage also Kopfhörer.' }
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows und macOS',
+				blocks: [
+					{
+						ul: [
+							'Unter Linux ist das Mikrofon eine Quelle namens „RØDECaster: Name des Kanals“, die entsteht, solange OpenStentor läuft.',
+							'Windows und macOS lassen nur einen Treiber ein Mikrofon hinzufügen, und OpenStentor installiert keinen. Installiere ein virtuelles Kabel, [VB-CABLE](https://vb-audio.com/Cable/) unter Windows oder [BlackHole](https://github.com/ExistentialAudio/BlackHole) unter macOS: OpenStentor findet es, ein Schalter erscheint, und die Seite sagt, welches Mikrofon du im anderen Programm wählst. Ein Kabel trägt einen Kanal.',
+							'Ohne Kabel senden die Ausgänge von Übertragung den Kanal trotzdem, und OBS kann sie lesen. Die Aufnahme der Konsole ändert sich nicht.'
+						]
+					}
+				]
+			},
+			{
+				id: 'others',
+				title: 'Andere Wege zu einem Mikrofon',
+				blocks: [
+					{ p: 'Am Fuß des Reiters hält „Andere Wege zu einem Mikrofon“ zwei weitere bereit. „Neue kombinierte Quelle“ macht PipeWire selbst: Sie funktioniert auch, wenn OpenStentor geschlossen ist, und kann DeepFilterNet nutzen, eine stärkere Rauschunterdrückung, hat aber weder Pegel noch andere Effekte und erscheint erst nach einem Neustart von PipeWire. „Jeden Kanal anderen Programmen anbieten“ gibt jedem Kanal sein eigenes Mikrofon, unverändert.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'Was geprüft wurde',
+				blocks: [
+					{
+						ul: [
+							'An gemachten Klängen: Ein Rauschen fällt um mehr als 12 dB, während eine synthetische Stimme ihren Pegel auf 3 dB genau behält, die Verzögerung ist die, die die Seite nennt, die Reihenfolge der Effekte zählt, und das Ein- und Ausschalten, Verschieben und Einstellen eines Effekts hinterlässt keine Stufe im Ton.',
+							'Noch nicht ausprobiert: eine echte Stimme in einem echten Anruf, Windows, macOS und die virtuellen Kabel.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Ändert es die Konsole?', 'Nein. In die Konsole wird nichts geschrieben, und die Kanäle selbst ändern sich nicht. Der virtuelle Kanal existiert nur auf dem Computer, solange OpenStentor läuft.'],
+			['Funktioniert es in Discord und OBS?', 'Unter Linux erscheint das Mikrofon in beiden. Unter Windows und macOS braucht es ein virtuelles Kabel. Ein echter Anruf damit wurde noch nicht ausprobiert.'],
+			['Warum sind Pads und Musik auf „Wie es ist“?', 'Die Rauschunterdrückung hält alles, was keine Stimme ist, für Rauschen: Musik und Klänge würden abgeschnitten. Tasten auf „Wie es ist“ werden nach den Effekten dazugegeben.'],
+			['Fügt die Rauschunterdrückung eine Verzögerung hinzu?', 'Ja, 20 ms. Die Seite sagt es, und was an den Effekten vorbeigeht, wartet genauso lange, sodass alles im Takt bleibt.']
 		]
 	},
 
@@ -487,18 +607,165 @@ export const LIBRARY: Library = {
 
 	obs: {
 		slug: 'rodecaster-obs-multitrack-pipewire',
-		title: 'Jeden Fader in OBS auf eine eigene Audiospur aufnehmen',
-		seoTitle: 'Jeden Fader in OBS auf eine eigene Audiospur aufnehmen',
-		description: 'Jeden Fader eines RODECaster Pro 2 in OBS unter Linux mit PipeWire auf eine eigene Spur aufnehmen: der passende USB-Modus und die zehn Eingänge der Konsole.',
-		summary: 'Die zehn Stereo-Eingänge der Konsole in PipeWire und wie du sie in OBS nutzt. Der OBS-Teil wurde noch nicht ausprobiert.',
-		lead: `Unter Windows und macOS gibt RØDEs Treiber OBS jeden Fader des ${COMPATIBLE} als eigenen Eingang. Unter Linux macht PipeWire das ohne Treiber: Jeder Fader ist ein Stereo-Eingang. Die Namen und USB-Kanäle hier wurden an einer echten Konsole aufgezeichnet, aber OBS wurde damit noch nicht ausprobiert.`,
-		credit: `Geschrieben von Baptiste Gosselin, am 16. Dezember 2026 geprüft an einem ${COMPATIBLE} mit Firmware 1.7.7. Der hier genutzte PipeWire-Graph wurde mit PipeWire 1.6.12 aufgezeichnet. Die Distribution und der Kernel dieses Rechners wurden nicht festgehalten.`,
+		title: 'Eine Show mit OBS von der Konsole aus fahren',
+		seoTitle: 'Eine Show mit OBS von der Konsole aus fahren',
+		description: 'OBS-Szenen mit den Pads einer RODECaster Pro 2 wechseln, die Vorschau auf Sendung schalten, die laufende Szene leuchten lassen und OBS-Pegel per Fader regeln.',
+		summary: 'Szenen auf den Pads, Studiomodus mit Take-Pad, ein Tally und ein Fader, der einen OBS-Pegel regelt. Danach unter Linux jeden Fader auf eigener Spur.',
+		lead: `Mit ${NAME} 0.7.0 arbeitet die ${COMPATIBLE} wie ein kleiner Videomischer für OBS. Die Pads sind die Szenentasten, ein Pad schaltet die Vorschau auf Sendung, das Pad der Szene auf Sendung leuchtet, und ein Fader kann die Lautstärke eines OBS-Eingangs regeln. ${NAME} spricht mit dem WebSocket-Server, der seit Version 28 in OBS eingebaut ist, du musst also nichts in OBS installieren. Die App von RØDE steuert OBS nicht. Der letzte Teil dieser Seite zeigt für Linux, wie du jeden Fader auf eine eigene Spur aufnimmst.`,
+		credit: `Geschrieben von Baptiste Gosselin für ${NAME} 0.7.0. Die Anfragen an OBS wurden am Protokoll von OBS 32.1.1 geprüft. Die Steuerung von OBS wurde noch nicht mit einer echten Konsole ausprobiert. Der Multitrack-Teil wurde am 16. Dezember 2026 an einer ${COMPATIBLE} mit Firmware 1.7.7 und PipeWire 1.6.12 geprüft.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-19',
 		sections: [
 			{
+				id: 'server',
+				title: '1. Den WebSocket-Server in OBS einschalten',
+				blocks: [
+					{ p: 'Du brauchst OBS 28 oder neuer. Der Server gehört schon zu OBS und ist standardmäßig aus. Die Menünamen unten sind die von OBS auf Englisch.' },
+					{
+						ol: [
+							'Öffne in OBS Tools, dann WebSocket Server Settings.',
+							'Hake Enable WebSocket server an. Der Port ist 4455, solange du ihn nicht änderst.',
+							'Läuft OBS auf dem Computer, auf dem du OpenStentor nutzt, ist ein Passwort optional. Läuft OBS auf einem anderen Computer, setze eins.',
+							'Die Schaltfläche Show Connect Info zeigt Adresse und Passwort zum Kopieren.'
+						]
+					},
+					{ p: 'Das Protokoll ist in [der Dokumentation von obs-websocket](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md) beschrieben (auf Englisch).' }
+				]
+			},
+			{
+				id: 'connect',
+				title: '2. OpenStentor sagen, wo OBS ist',
+				blocks: [
+					{
+						ol: [
+							'Öffne Übertragung, dann den Reiter OBS. Die erste Zeile, „OBS steuern“, hat einen Schalter, standardmäßig aus, und eine Taste „Verbindung“.',
+							'Drücke „Verbindung“. Tippe bei „OBS-Adresse“ die Adresse als `host:port` ein, zum Beispiel `192.168.1.20:4455`. Leer bedeutet dieser Computer, Port 4455. Drücke „Anwenden“.',
+							'Tippe bei „OBS-Passwort“ das Passwort des Servers ein, falls er eines hat, und drücke „Anwenden“. Es liegt in einer Datei, die nur du lesen kannst, und nie in einem Protokoll. „Vergessen“ entfernt es.',
+							'Schalte „OBS steuern“ ein.'
+						]
+					},
+					{ p: 'Die Seite sagt in Worten, wo die Verbindung steht. Ist OBS geschlossen, versucht OpenStentor es von selbst erneut, nach 1, 2, 4 und 8 Sekunden und danach alle 15 Sekunden. Es wartet nie auf OBS, die Oberfläche bleibt also nicht stehen.' }
+				]
+			},
+			{
+				id: 'scenes',
+				title: '3. Die Bank und die Szenen wählen',
+				blocks: [
+					{ p: 'Wähle unter „Szenen auf den Pads“ bei „Bank des Umschalters“ eine Bank der Konsole. Jedes Pad der Bank bekommt eine Szene, standardmäßig die ersten Szenen von OBS in der Reihenfolge, in der OBS sie auflistet.' },
+					{ p: 'Das kann nur ein Trigger-Pad, denn nur ein Trigger-Pad sendet eine Nachricht, die OpenStentor beantworten kann. Die Seite sagt, welche Pads der Bank Trigger-Pads sind, welche leer sind und welche etwas anderes enthalten.' },
+					{
+						ul: [
+							'„Leere Pads zu Trigger-Pads machen“ legt an jedem leeren Platz, der eine Szene hat, ein Trigger-Pad an. Ein Pad mit Sound oder Effekt ändert es nie.',
+							'„Pads einrichten“ gibt jedem Pad seine Szene und schaltet die MIDI-Zuweisungen der Einstellungen ein. Ein Pad, das schon etwas anderes tut, bleibt, wie es ist, und wird genannt.',
+							'Die Taste „Testen“ neben einem Pad tut, was das Pad tut.'
+						]
+					},
+					{ note: '„Leere Pads zu Trigger-Pads machen“ schreibt in die Konsole, wie die Wahl der Art eines leeren Pads auf der Seite Pads. Sichere vorher dein Setup, wie bei jeder Änderung.' }
+				]
+			},
+			{
+				id: 'studio',
+				title: '4. Studiomodus, Take-Pad und Übergang',
+				blocks: [
+					{ p: 'Im Studiomodus zeigt OBS neben der Szene auf Sendung eine Vorschau. Ist der Studiomodus an, legt ein Szenen-Pad seine Szene in die Vorschau, und das Take-Pad bringt die Vorschau auf Sendung. Ist er aus, bringt ein Szenen-Pad seine Szene sofort auf Sendung.' },
+					{
+						ul: [
+							'„Take-Pad“: Wähle das Pad, das die Vorschau auf Sendung bringt. Außerhalb des Studiomodus lehnt OBS es ab, und OpenStentor sagt es in Worten.',
+							'„Übergang“: Schnitt oder Fade. Stelle bei einer Überblendung ihre Länge in „Dauer der Überblendung“ in Millisekunden ein.',
+							'OpenStentor findet den Übergang an seiner Art, die Namen deiner Übergänge und die Sprache von OBS spielen also keine Rolle.'
+						]
+					}
+				]
+			},
+			{
+				id: 'tally',
+				title: '5. Tally: die Szene auf Sendung sehen',
+				blocks: [
+					{ p: 'Auf der Seite hat jedes Pad der Bank eine Lampe: „Auf Sendung“ in Rot, „Vorschau“ in Grün, „Nicht auf Sendung“ dunkel.' },
+					{ p: 'Im erweiterten Modus tut „Pads nach der Szene auf Sendung leuchten lassen“ dasselbe auf der Konsole: Das Pad auf Sendung wird rot und das Pad in der Vorschau grün. Die Konsole kann ein Pad nicht dimmen, die anderen behalten also ihre Farbe. Es ist standardmäßig aus. Die Farben, die die Pads hatten, kommen zurück, wenn du es ausschaltest, wenn OBS verschwindet und wenn du OpenStentor beendest, und beim nächsten Start, wenn OpenStentor abgeschossen wurde.' }
+				]
+			},
+			{
+				id: 'fader',
+				title: '6. Ein Fader, der die Lautstärke eines OBS-Eingangs bewegt',
+				blocks: [
+					{ p: 'Im erweiterten Modus verknüpft „Lautstärken von OBS auf den virtuellen Fadern“ jeden virtuellen Fader der Konsole mit einem Eingang von OBS. Bewegst du den Fader, folgt die Lautstärke dieses Eingangs, von -100 bis +26 dB, dem Bereich von OBS.' },
+					{ p: 'Ein physischer Fader wird so nie bewegt, und in die Konsole wird nichts geschrieben. In den ersten Momenten nach der Verbindung der Konsole wird nichts gesendet, das Lesen der Fader bewegt OBS also nie.' }
+				]
+			},
+			{
+				id: 'video',
+				title: '7. Videopads',
+				blocks: [
+					{ p: 'Die Konsole hat Videopads (Camera, Scene, Media, Overlay, Control), gemacht für einen RØDECaster Video. Ohne ihn gibt „Videopads steuern OBS“ (standardmäßig aus) ihnen in OBS eine Bedeutung: Kameras nehmen die ersten sechs Szenen, Scene-Tasten bringen eine im Pad-Editor gewählte Szene auf Sendung, Media-Tasten starten eine Medienquelle neu oder stoppen sie, Overlay-Tasten blenden eine Quelle ein oder aus, und Control-Tasten blenden nach Schwarz, nehmen die Vorschau oder schneiden.' },
+					{
+						ul: [
+							'„Bank 8 zur Videobank machen“ macht die leeren Pads der Bank 8 zu Videopads. Ein Pad anderer Art bleibt unberührt.',
+							'„OBS-Namen auf der Konsole anzeigen“ benennt die Videopads nach ihrer Szene oder Quelle um, außer denen, die du selbst benannt hast.',
+							'Im erweiterten Modus färbt „Videopads nach der Szene auf Sendung beleuchten“ sie wie das Tally. Das ist ungetestet, weil Videopads keine eigene Palettenfarbe haben.'
+						]
+					}
+				]
+			},
+			{
+				id: 'actions',
+				title: '8. Weitere Pads für OBS',
+				blocks: [
+					{ p: 'Im Editor eines Pads gibt es unter „OBS steuern“ mehr als die Szene:' },
+					{
+						table: {
+							head: ['Pad-Aktion', 'Was sie tut'],
+							rows: [
+								['OBS-Szene wechseln', 'Bringt eine Szene auf Sendung.'],
+								['Aufnahme in OBS starten oder beenden', 'Dasselbe Pad startet, dann beendet es.'],
+								['Stream in OBS starten oder beenden', 'Dasselbe Pad startet, dann beendet es.'],
+								['Eine Quelle in OBS ein- oder ausblenden', 'In einer Szene, die du nennst. Einblenden, ausblenden oder umschalten.'],
+								['Eine Quelle in OBS stumm- oder wieder laut schalten', 'Ein Audioeingang von OBS. An, aus oder umschalten.'],
+								['Replay-Puffer von OBS speichern', 'Der Replay-Puffer muss zuerst in OBS gestartet werden.'],
+								['Einen Screenshot in OBS aufnehmen', 'Ein PNG der Szene auf Sendung, in deinem Ordner Bilder. OBS schreibt die Datei, es muss also auf diesem Computer laufen.'],
+								['Virtuelle Kamera von OBS starten oder stoppen', 'Dasselbe Pad startet, dann beendet es.']
+							]
+						}
+					},
+					{ p: 'Um mehrere davon mit einem Druck auszulösen, mache eine Komposition: Der Reiter Kompositionen der Seite Übertragung führt eine Liste von Schritten (eine OBS-Szene, ein Mute, einen Mix, die Aufnahme) von einem Pad, einem Kürzel oder seiner eigenen Zeile aus aus.' }
+				]
+			},
+			{
+				id: 'trouble',
+				title: 'Wenn etwas nicht antwortet',
+				blocks: [
+					{
+						table: {
+							head: ['Was du siehst', 'Was zu prüfen ist'],
+							rows: [
+								['Die Seite sagt, OBS antwortet nicht', 'OBS ist geschlossen, oder sein Server ist aus (Schritt 1), oder Adresse oder Port stimmen nicht. Ein anderer Computer braucht vielleicht eine Firewall, die den Port durchlässt.'],
+								['Ein Passwort wird abgelehnt', 'Tippe es bei „OBS-Passwort“ noch einmal ein. Es leer zu lassen geht nur, wenn der Server von OBS kein Passwort hat.'],
+								['Eine Szene existiert nicht', 'Der Name muss der sein, den OBS zeigt. Wähle ihn aus der Liste, die der Editor von OBS lädt, statt ihn zu tippen.'],
+								['Das Take-Pad wird abgelehnt', 'Der Studiomodus ist in OBS aus.'],
+								['Ein Pad tut nichts', 'Es ist kein Trigger-Pad, die MIDI-Zuweisungen sind aus, „OBS steuern“ ist aus, oder OpenStentor läuft nicht. Es funktioniert nur, solange OpenStentor läuft.'],
+								['Die Pads leuchten nicht', '„Pads nach der Szene auf Sendung leuchten lassen“ ist aus, oder du bist im einfachen Modus.']
+							]
+						}
+					},
+					{ p: 'Ein Problem wird einmal gemeldet. Es wird nicht erneut gemeldet, bis eine Anfrage geklappt oder sich eine Einstellung geändert hat.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'Was geprüft wurde',
+				blocks: [
+					{
+						ul: [
+							'Die Anfragen und Antworten folgen dem Protokoll von OBS 32.1.1.',
+							'Noch keine echte Konsole hat OBS gesteuert. OBS auf einem anderen Computer, OBS als Flatpak und OpenStentor unter Windows und macOS wurden auch noch nicht ausprobiert.',
+							'Die Szenen-Pads, der Take, der Fade und das Tally müssen noch in einer echten Show gesehen werden.'
+						]
+					}
+				]
+			},
+			{
 				id: 'console',
-				title: '1. Die Konsole in den Multitrack-Modus bringen',
+				title: 'Multitrack unter Linux: die Konsole in den Multitrack-Modus schalten',
 				blocks: [
 					{ p: 'Schalte Multitrack ein und wähle in den USB-Einstellungen der Konsole den erweiterten Eingang USB 1 (Outputs, Multitrack, USB, laut RØDEs Anleitung). Die Konsole kommt mit einer anderen ID am USB-Bus zurück. Prüfe es:' },
 					{ code: 'lsusb -d 19f7:' },
@@ -508,7 +775,7 @@ export const LIBRARY: Library = {
 			},
 			{
 				id: 'inputs',
-				title: '2. Die zehn Eingänge',
+				title: 'Multitrack unter Linux: die zehn Eingänge',
 				blocks: [
 					{ p: 'Im Profil `HiFi` der Karte listet PipeWire diese Stereo-Eingänge für die Konsole auf. Die USB-Kanäle werden ab 1 gezählt, ALSA nennt sie AUX0 bis AUX19.' },
 					{
@@ -534,8 +801,8 @@ export const LIBRARY: Library = {
 				]
 			},
 			{
-				id: 'obs',
-				title: '3. In OBS (noch nicht ausprobiert)',
+				id: 'tracks',
+				title: 'Multitrack unter Linux: in OBS aufnehmen (noch nicht ausprobiert)',
 				blocks: [
 					{ note: 'OBS wurde unter Linux noch nicht mit dieser Konsole gestartet, weder in der nativen Version noch als Flatpak. Die Schritte unten sollten funktionieren, aber niemand hat sie getestet.' },
 					{
@@ -546,12 +813,13 @@ export const LIBRARY: Library = {
 							'Nimm ein paar Sekunden auf, mit einem Signal immer nur auf einem Fader, und prüfe, dass jede Spur nur diesen Fader enthält.'
 						]
 					},
+					{ p: 'Seit 0.7.0 geht es einfacher: Schalte „Jeden Kanal anderen Programmen anbieten“ ein (Seite Computer, Reiter Virtuelle Kanäle, ganz unten). Jeder Kanal erscheint dann in OBS als eigenes Mikrofon, benannt wie in der Anwendung, zum Beispiel `RØDECaster: Alice`, und sonst bewegt sich nichts. Das ist geschrieben, aber noch nicht ausprobiert.' },
 					{ p: 'RØDE hat auch eine Seite zu OBS und Multitrack, geschrieben für den Duo und seinen Treiber unter Windows und macOS: [How to use your RØDECaster Pro II Duo with OBS Multitrack](https://help.rode.com/hc/en-us/articles/6798161158671).' }
 				]
 			},
 			{
 				id: 'untried',
-				title: 'Was nicht ausprobiert wurde',
+				title: 'Multitrack: was nicht ausprobiert wurde',
 				blocks: [
 					{
 						ul: [
@@ -576,15 +844,563 @@ export const LIBRARY: Library = {
 						]
 					}
 				]
-			}
+			},
 		],
 		questions: [
 			['Kann ich jeden Fader eines RODECaster Pro 2 in OBS unter Linux auf eine eigene Spur aufnehmen?', 'Es sollte funktionieren, denn PipeWire zeigt jeden Fader als eigenen Stereo-Eingang, und OBS kann sie einzeln nehmen. Diese Eingänge wurden an einer echten Konsole aufgezeichnet, aber OBS wurde noch nicht ausprobiert.'],
 			['Brauche ich RØDEs Treiber für virtuelle Geräte unter Linux?', 'Nein, der Treiber ist für Windows und macOS. Unter Linux sind die Eingänge gewöhnliche USB-Kanäle, die PipeWire von selbst findet.'],
 			['Warum sehe ich keine zehn Eingänge?', 'Prüfe, dass `lsusb -d 19f7:` `19f7:0094` zeigt, also Multitrack ein mit erweitertem Eingang, und dass die Karte auf ihrem Profil `HiFi` steht ([die Prüfungen](guide:detect)). Die anderen Modi wurden nicht aufgezeichnet.'],
-			['Welcher Eingang ist der ganze Mix?', '„RODECaster Pro II Main“, der Ausgang Main der Konsole, auf den USB-Kanälen 1 und 2.']
+			['Welcher Eingang ist der ganze Mix?', '„RODECaster Pro II Main“, der Ausgang Main der Konsole, auf den USB-Kanälen 1 und 2.'],
+			['Muss ich etwas in OBS installieren?', 'Nein. OBS 28 und neuer hat den WebSocket-Server eingebaut. Du schaltest ihn nur ein, unter Tools, WebSocket Server Settings.'],
+			['Kann OBS auf einem anderen Computer laufen?', 'Die Adresse nimmt `host:port`, es sollte also gehen. Niemand hat es bisher ausprobiert. Nimm dann ein Passwort und lass den Port durch die Firewall.'],
+			['Warum tut ein Pad nichts?', 'Nur ein Trigger-Pad kann OBS steuern, und OpenStentor muss mit eingeschaltetem „OBS steuern“ laufen. [Die Prüfungen](#trouble) gehen die anderen Ursachen durch.'],
+			['Kann die App von RØDE das?', 'Nein. Die App von RØDE steuert OBS nicht, und es gibt sie nicht für Linux.']
 		]
-	}
+	},
+
+	phone: {
+		slug: 'konsole-mit-dem-smartphone-steuern',
+		title: 'Die Konsole mit dem Smartphone steuern',
+		seoTitle: 'Die Konsole mit dem Smartphone steuern',
+		description: 'Fader bewegen, Pads drücken und aufnehmen von einem Smartphone oder Tablet im selben Netz, mit OpenStentor 0.7.0: einschalten, koppeln, Sicherheit.',
+		summary: 'Eine Seite für ein Smartphone oder Tablet in deinem Netz: Fader, Stummschaltungen, Pads und Recorder, nach der Kopplung mit einem 6-stelligen Code.',
+		lead: `Mit ${NAME} 0.7.0 kann ein Smartphone oder Tablet im selben Netz eine Seite öffnen, die die Fader bewegt, die Pads drückt und die Aufnahme der ${COMPATIBLE} startet. Auf dem Smartphone ist nichts zu installieren, weder unter Android noch unter iOS. Es ist aus, bis du es einschaltest. Die App von RØDE hat keine solche Seite.`,
+		credit: `Geschrieben von Baptiste Gosselin für ${NAME} 0.7.0, nach der Dokumentation und dem Code des Projekts. Die Seite wurde noch nicht mit einer echten Konsole ausprobiert.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'on',
+				title: '1. Einschalten',
+				blocks: [
+					{ p: 'Schalte in den Einstellungen unter „Fernsteuerung“ „Fernsteuerung per Smartphone oder Tablet“ ein. Die Einstellungen zeigen dann die Adresse der Seite, die so aussieht:' },
+					{ code: 'http://192.168.1.20:9173/remote' },
+					{ p: 'Die Zahl nach dem Doppelpunkt ist der Port, 9173, solange du ihn nicht unter „Port der Fernsteuerung“ änderst. Diese Seite wird an allen Adressen des Computers angeboten, weil das Smartphone ein anderes Gerät ist. Alles andere von OpenStentor bleibt auf dem Computer.' }
+				]
+			},
+			{
+				id: 'pair',
+				title: '2. Das Smartphone koppeln',
+				blocks: [
+					{
+						ol: [
+							'Öffne diese Adresse im Browser des Smartphones.',
+							'Die Seite fragt nach einem Code. Gib den 6-stelligen ein, den die Einstellungen unter „Kopplungscode“ zeigen.',
+							'Das Smartphone ist gekoppelt. Es behält einen Schlüssel in seinem Browser, du gibst den Code nicht noch einmal ein.'
+						]
+					},
+					{ p: 'Ein Code gilt einmal und 10 Minuten lang. Nach 5 falschen Versuchen geht er nicht mehr, und die Einstellungen zeigen einen neuen. „Neuer Code“ erzeugt jederzeit einen.' }
+				]
+			},
+			{
+				id: 'page',
+				title: 'Was die Seite bietet',
+				blocks: [
+					{
+						ul: [
+							'Den Recorder: starten, stoppen, eine Markierung und die Zeit.',
+							'Die neun Fader: Stumm- und Mithörtasten für jeden, einen Regler bei den virtuellen und den Pegel der physischen, der angezeigt wird und sich nicht bewegen lässt.',
+							'Die Pads der Bank in ihren Farben, mit vorheriger und nächster Bank. Ein Pad, das nur spielt, solange man es hält, spielt, solange dein Finger darauf liegt.'
+						]
+					},
+					{ p: 'Die Seite folgt dem hellen oder dunklen Aussehen des Smartphones und spricht die Sprache der Anwendung. Es gelten dieselben Regeln wie in der Anwendung: Eine Recorder-Taste wirkt nur im passenden Zustand.' }
+				]
+			},
+			{
+				id: 'safety',
+				title: 'Sicherheit, in einfachen Worten',
+				blocks: [
+					{
+						ul: [
+							'Nur ein Gerät im selben Netz erreicht die Seite. Sie ist nicht fürs Internet gedacht: Öffne den Port nicht auf deinem Router.',
+							'Ein Gerät muss mit dem Code gekoppelt sein, bevor es irgendetwas tun kann. Bis zu 16 Geräte können gekoppelt werden.',
+							'Der Verkehr läuft über einfaches HTTP. Jeder im selben Netz kann ihn lesen. Nimm ein Netz, dem du traust, kein öffentliches WLAN.',
+							'Der Computer behält nur einen Fingerabdruck jedes Schlüssels, in einer Datei, die nur du lesen kannst.',
+							'Ein gekoppeltes Smartphone kann nur tun, was die Seite zeigt. Den Rest der Steuerschnittstelle von OpenStentor erreicht es nicht.'
+						]
+					},
+					{ p: 'Um die Smartphones zu vergessen, drücke in den Einstellungen „Gekoppelte Geräte vergessen“. Das löscht sie und schließt die offenen Seiten. Um alles zu beenden, schalte den Schalter aus: Nichts hört mehr zu.' }
+				]
+			},
+			{
+				id: 'problems',
+				title: 'Wenn die Seite sich nicht öffnet',
+				blocks: [
+					{
+						ul: [
+							'OpenStentor muss laufen, mit eingeschaltetem Schalter.',
+							'Das Smartphone muss im selben Netz sein. Ein Gäste-WLAN hält seine Geräte oft voneinander getrennt.',
+							'Gib die Adresse genau so ein, wie die Einstellungen sie zeigen, mit `http://` und nicht `https://`.',
+							'Eine Firewall auf dem Computer kann den Port sperren. Sagen die Einstellungen „An, hört nicht zu“, wähle unter „Port der Fernsteuerung“ einen anderen Port.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Brauche ich eine App auf dem Smartphone?', 'Nein. Die Seite öffnet sich im Browser, unter Android und unter iOS.'],
+			['Geht das auch außerhalb von zu Hause?', 'Nein. Es ist für ein Smartphone im selben Netz wie der Computer gemacht und sollte nicht ins Internet geöffnet werden.'],
+			['Kann jemand in meinem WLAN die Konsole übernehmen?', 'Nicht ohne den Code, und ein Code gilt nur einmal. Aber der Verkehr ist nicht verschlüsselt: Jemand im selben Netz könnte lesen, was das Smartphone sendet. Nimm ein Netz, dem du traust.'],
+			['Kann die App von RØDE das?', 'Nein. Die App von RØDE hat keine Seite für ein Smartphone oder Tablet und gibt es nicht für Linux.']
+		]
+	},
+
+	radio: {
+		slug: 'konsole-an-ein-internetradio-streamen',
+		title: 'Die Konsole an ein Internetradio streamen',
+		seoTitle: 'Die Konsole an ein Internetradio streamen',
+		description: 'Schicke den Mix eines RODECaster Pro 2 mit OpenStentor 0.7.0 vom Computer an Icecast, SHOUTcast oder AzuraCast: eine Adresse, ein Test, dann auf Sendung.',
+		summary: 'Der Mix der Konsole geht vom Computer an Icecast, SHOUTcast oder AzuraCast: eine Adresse einfügen, testen, dann auf Sendung.',
+		lead: `Mit ${NAME} 0.7.0 schickt der Computer den Mix des ${COMPATIBLE} an einen Radioserver: Icecast, SHOUTcast oder eine AzuraCast-Station. Der Ton wird über das USB-Kabel gelesen, auf dem Computer kodiert und von dort gesendet. Nichts läuft über die Cloud von RØDE, nichts wird in die Konsole geschrieben, und nichts geht raus, bevor du „Auf Sendung gehen“ drückst. Alles liegt auf der Seite Übertragung im Reiter Radio.`,
+		credit: `Geschrieben von Baptiste Gosselin für ${NAME} 0.7.0. Am 18. Dezember 2026 wurden die Anfragen der Anwendung an einen echten Icecast-2.4.4-Server geschickt, und das Lesen der AzuraCast-Stationen wurde mit der öffentlichen Demo verglichen. SHOUTcast wurde noch nicht an einem echten Server ausprobiert, und noch keine Sendung lief von einer echten Konsole.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'need',
+				title: 'Was du brauchst',
+				blocks: [
+					{
+						ul: [
+							'Die Konsole per USB angeschlossen, mit eingeschaltetem USB-Audio. Das Radio sendet den Hauptmix der Konsole oder einen auf dem Computer gemachten Mix, wie du es wählst.',
+							'`ffmpeg` mit dem Kodierer des gewählten Formats: `libmp3lame` für MP3, `libopus` für Opus, `aac` für AAC. Unter Fedora hat das Paket `ffmpeg-free` keinen MP3-Kodierer: nimm das `ffmpeg` von RPM Fusion. Fehlt es, sagt es die Seite.',
+							'Ein Quellpasswort: das des Icecast- oder SHOUTcast-Servers oder das eines DJ-Kontos in AzuraCast.'
+						]
+					}
+				]
+			},
+			{
+				id: 'simple',
+				title: '1. Den Server angeben: die Adresse einfügen',
+				blocks: [
+					{
+						ol: [
+							'Öffne Übertragung, dann den Reiter Radio. Solange kein Server angegeben ist, steht dort „Geben Sie zuerst unten den Server Ihres Radios an.“',
+							'Wähle in den Einstellungen des Servers unter „Wohin streamen Sie?“ AzuraCast, Icecast oder SHOUTcast.',
+							'Füge die Adresse, die dir dein Radio gegeben hat, bei „Fügen Sie die erhaltene Adresse ein“ ein und drücke „Ausfüllen“. Die Felder füllen sich von selbst: Art, Adresse, Port, Mountpoint, Benutzer und Passwort. Drücke „Speichern“.'
+						]
+					},
+					{ code: 'icecast://source:passwort@radio.beispiel:8000/live\nshoutcast://radio.beispiel:8000\nhttps://radio.beispiel/public/meine_station' },
+					{ p: 'Die dritte Form, die Adresse einer AzuraCast-Station, schaltet die Einstellungen auf AzuraCast. Das Standardformat ist MP3 mit 128 kbit/s in Stereo: Jeder Server nimmt es an und jeder Player spielt es ab. Nach dem Speichern ist der Server eine Zeile der Liste „Server“, mit seinem Zustand und den Tasten „Bearbeiten“ und „Entfernen“.' }
+				]
+			},
+			{
+				id: 'air',
+				title: '2. Testen, dann auf Sendung gehen',
+				blocks: [
+					{
+						ol: [
+							'Drücke in den Einstellungen des Servers „Verbindung testen“. Die Anwendung verbindet sich und trennt sofort wieder, ohne etwas zu senden, und sagt in Worten, was der Server geantwortet hat. Bei SHOUTcast findet sie auch heraus, ob der Server Version 1 oder 2 ist.',
+							'Drücke oben im Reiter „Auf Sendung gehen“. Die oberste Zeile der Seite lautet jetzt „Auf Sendung“, mit einer Taste „Stopp“, die es beendet.',
+							'Zum Beenden drückst du „Stopp“. Auch das Beenden von OpenStentor stoppt den Stream.'
+						]
+					},
+					{ p: 'Der Zustand steht in Worten: Verbindung wird aufgebaut, live seit 1:23 mit 128 kbit/s, „Abgelehnt: falsches Passwort“, „Abgelehnt: Der Mountpoint wird bereits verwendet“ oder „Der Server ist nicht erreichbar. Neuer Versuch in 8 s“. Bei mehreren Servern bringt „Nur auf … auf Sendung gehen“ nur einen davon auf Sendung.' }
+				]
+			},
+			{
+				id: 'mix',
+				title: '3. Wählen, was gesendet wird',
+				blocks: [
+					{ p: 'Unter „Mix“, auch im einfachen Modus, sendet das Radio den Hauptmix der Konsole. Es kann stattdessen einen auf dem Computer gemachten Mix senden, zum Beispiel ohne den Anruf-Kanal und mit etwas leiserer Musik: „Mix dafür erstellen“ legt einen nach dem Radio benannten Mix an und schickt ihn dorthin, und im [Reiter Mixe](guide:network#mixes) stellst du ihn ein. Ein auf Sendung geänderter Pegel wird sofort ohne Unterbrechung übernommen. Alle Server der Liste bekommen denselben Mix.' },
+					{ p: 'Auch ein [virtueller Kanal](guide:virtual) kann der Mix des Radios sein: deine Mikrofone, gesäubert, ohne die Pads.' }
+				]
+			},
+			{
+				id: 'azuracast',
+				title: '4. Mit AzuraCast',
+				blocks: [
+					{
+						ol: [
+							'Erstelle in AzuraCast unter deinem Konto einen API-Schlüssel. Füge ihn bei „AzuraCast-API-Schlüssel“ ein, zusammen mit der „AzuraCast-Adresse“ des Panels. Er liegt in einer Datei, die nur du lesen kannst.',
+							'Drücke „Meine Stationen suchen“, wähle eine „Station“ und dann den Mountpoint, dessen „Format“ du willst. Der Stream übernimmt sein Format und seine Bitrate.',
+							'Öffne in der Station Streamers/DJs und füge ein Konto hinzu. Trage seinen Namen und sein Passwort bei „Name des DJ-Kontos“ und „DJ-Passwort“ ein: AzuraCast lässt niemanden ein DJ-Passwort zurücklesen. Die Verbindung geht an den DJ-Port der Station.'
+						]
+					}
+				]
+			},
+			{
+				id: 'advanced',
+				title: '5. Im erweiterten Modus',
+				blocks: [
+					{
+						ul: [
+							'Das „Audioformat“: MP3, Opus oder AAC, und die „Bitrate“. Opus klingt bei niedriger Bitrate besser, aber nur Icecast nimmt es an.',
+							'„Weiteren Server hinzufügen“: mehrere Radios gleichzeitig. Für jedes Format und jede Bitrate läuft eine Kodierung, die alle Ziele teilen, die sie nutzen.',
+							'„Namen des laufenden Sounds anzeigen“ lässt den Namen des Soundboard-Sounds an die Stelle des „Name der Sendung“ treten, solange er läuft. Der „Name der Sendung“, auch im einfachen Modus sichtbar, wird den Servern, die ihn annehmen, als laufender Titel geschickt. Ein Opus-Stream bekommt keinen Titel.',
+							'„Auf Sendung gehen, wenn die Konsole die Aufnahme startet“, standardmäßig aus: Der Stream startet mit dem Recorder der Konsole und endet mit ihm.'
+						]
+					}
+				]
+			},
+			{
+				id: 'breaks',
+				title: 'Wenn die Verbindung abbricht',
+				blocks: [
+					{ p: 'Ein Ziel, das seinen Server verliert, versucht es nach 2, 4, 8 und 16 Sekunden erneut, danach alle 30 Sekunden. Ein falsches Passwort oder ein abgelehntes Format wird nicht erneut versucht: Die Seite zeigt es, und du behebst es. Verschwindet die Konsole oder hält `ffmpeg` an, hält alles an, und die Seite sagt warum.' }
+				]
+			},
+			{
+				id: 'safety',
+				title: 'Passwörter',
+				blocks: [
+					{
+						ul: [
+							'Die Passwörter und der AzuraCast-Schlüssel liegen in Dateien, die nur du lesen kannst, nie in einem Protokoll oder einer Fehlermeldung.',
+							'Die Verbindung zum Radioserver wird von OpenStentor nicht verschlüsselt. Ein Passwort, das über das Internet an einen Server geht, reist im Klartext, es sei denn, du erreichst ihn über einen Tunnel. Der TLS-Port von Icecast wird nicht unterstützt.',
+							'Der AzuraCast-Schlüssel geht an die Adresse, die du angegeben hast: Nimm lieber eine `https://`-Adresse.'
+						]
+					}
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows und macOS',
+				blocks: [
+					{ p: 'Das Radio funktioniert auf den drei Systemen gleich: Die Konsole wird unter Linux über PipeWire gelesen und unter Windows und macOS über die Audiogeräte der Konsole, geschrieben und dort noch nicht ausprobiert. Läuft die Konsole mit 44,1 kHz, folgt der Kodierer ihrer Rate. Unter macOS wartet das erste Lesen auf die Erlaubnis, das Mikrofon zu benutzen.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'Was geprüft wurde',
+				blocks: [
+					{
+						ul: [
+							'Am 18. Dezember 2026, gegen Icecast 2.4.4: eine Quelle, die sich verbindet, ein bereits belegter Mountpoint abgelehnt, ein falsches Passwort abgelehnt, die ältere Methode der Server vor 2.4 und der gesendete Titel.',
+							'Die Liste der AzuraCast-Stationen, verglichen mit der der öffentlichen Demo.',
+							'Noch nicht ausprobiert: SHOUTcast 1 und 2 an einem echten Server, eine ganze Sendung von einer echten Konsole und das Radio unter Windows und macOS.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Läuft der Ton über die Cloud von RØDE?', 'Nein. Er wird über das USB-Kabel gelesen, auf dem Computer kodiert und direkt an deinen Radioserver geschickt.'],
+			['Warum fehlt MP3 unter Fedora?', 'Das Paket `ffmpeg-free` von Fedora hat keinen MP3-Kodierer. Installiere das `ffmpeg` von RPM Fusion oder wähle Opus, wenn dein Server ein Icecast ist.'],
+			['Kann ich an zwei Radios gleichzeitig streamen?', 'Ja, mit „Weiteren Server hinzufügen“, im erweiterten Modus. Zwei Server im selben Format und mit derselben Bitrate kosten eine Kodierung.'],
+			['Kann ich die Anrufe aus dem Stream heraushalten?', 'Ja. Mache einen [Mix auf dem Computer](guide:network#mixes) ohne den Anruf-Kanal und wähle ihn dann unter „Mix“.']
+		]
+	},
+
+	network: {
+		slug: 'klang-im-lokalen-netzwerk-teilen',
+		title: 'Den Klang der Konsole im Netzwerk teilen',
+		seoTitle: 'Den Klang der Konsole im Netzwerk teilen',
+		description: 'Höre einen RODECaster Pro 2 auf Handy, Fernseher oder in VLC im selben Netzwerk, oder schicke ihn per RTSP oder NDI an eine Regie, mit OpenStentor 0.7.0.',
+		summary: 'Ein Hörlink für jedes Gerät im Haus, ein eigens gemachter Mix und Streams mit geringer Latenz für eine Regie: RTP, RTSP, NDI.',
+		lead: `Mit ${NAME} 0.7.0 teilt der Computer den Klang des ${COMPATIBLE} mit den anderen Geräten im Netzwerk: einem Handy, einem Fernseher, einem anderen Computer, einer Regie. Alles ist standardmäßig aus, nichts geht ins Internet, und nichts wird in die Konsole geschrieben. Alles liegt auf der Seite Übertragung im Reiter Lokales Netzwerk: eine Zeile für jede Art zu hören, mit Schalter, was das Einschalten bewirkt und für wen, dem Zustand in Worten, der Adresse und „Adresse kopieren“.`,
+		credit: `Geschrieben von Baptiste Gosselin für ${NAME} 0.7.0, nach der Dokumentation und dem Code des Projekts. Nichts auf dieser Seite wurde bisher mit einer echten Konsole ausprobiert, und der NDI-Ausgang wurde nirgends ausprobiert.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'listen',
+				title: '1. Auf dem Handy oder in VLC hören',
+				blocks: [
+					{
+						ol: [
+							'Öffne Übertragung, dann den Reiter Lokales Netzwerk, und schalte die Zeile „Im Browser oder in VLC hören“ ein.',
+							'Drücke auf dieser Zeile „Einstellungen“ und wähle die „Qualität“: Normal (MP3 mit 128 kbit/s), Hoch (MP3 mit 320 kbit/s) oder Verlustfrei (FLAC).',
+							'Drücke „Adresse kopieren“ und öffne sie auf dem anderen Gerät.'
+						]
+					},
+					{ code: 'http://192.168.1.20:9174/listen' },
+					{ p: 'Ein Browser, VLC, mpv, Kodi oder ein Fernseher spielt es ab, etwa eine Sekunde verzögert. Ohne `/listen` öffnet die Adresse eine Seite mit Player und den Schritten für VLC und OBS. In OBS: eine Medienquelle hinzufügen, Lokale Datei abwählen und die Adresse einfügen. Die Zeile sagt, wie viele zuhören: „Ein, 3 hören zu“.' },
+					{ p: 'MP3, Opus, AAC und FLAC brauchen `ffmpeg`; fehlt es, sagt die Seite, wie man es installiert. Beim ersten Mal fragt Windows, ob die Anwendung durchgelassen werden soll: Erlaube nur private Netzwerke.' }
+				]
+			},
+			{
+				id: 'who',
+				title: '2. Wählen, wer zuhören darf',
+				blocks: [
+					{
+						ul: [
+							'Standardmäßig jeder im Netzwerk: „Jeder in Ihrem Netzwerk“. Eine Internetadresse wird nie beantwortet.',
+							'„Privater Link“ hängt der Adresse einen zufälligen Schlüssel an: Ohne ihn hört man nichts. „Neuen privaten Link erstellen“ macht einen anderen, und die alte Adresse funktioniert nicht mehr.',
+							'Im erweiterten Modus: „Benutzername und Passwort“ und „Nur diese Adressen“, eine Liste von Adressen oder Bereichen.'
+						]
+					},
+					{ p: 'Eine Ablehnung sagt nie, welche Prüfung gescheitert ist. Die Seite der Handy-Fernbedienung bietet „Mix anhören“ nur an, wenn das Hören weder Schlüssel noch Passwort noch Liste hat.' }
+				]
+			},
+			{
+				id: 'mixes',
+				title: '3. Einen auf dem Computer gemachten Mix senden',
+				blocks: [
+					{ p: 'Was rausgeht, muss nicht der Mix der Konsole sein. Der Reiter Mixe der Seite Übertragung macht eigene Mixe aus den Multitrack-Kanälen, um genau das zu senden, was gebraucht wird, und Kanäle wegzulassen. Es ist nicht die Seite Mixe der Konsole: Dort wird nichts geschrieben.' },
+					{
+						ol: [
+							'Drücke im Reiter Mixe „Mix hinzufügen“ und gib ihm einen „Name“, zum Beispiel „Radio“.',
+							'Das Pult hat für jeden Kanal der Konsole einen Streifen, benannt wie in der Anwendung. Die Taste eines Streifens leuchtet, solange der Kanal im Mix ist; sie zu drücken nimmt den Kanal heraus oder holt ihn zurück. Der Fader stellt den Pegel ein; ein Meter folgt jedem Kanal und dem Mix.',
+							'Wähle in den Einstellungen eines Ausgangs den Mix unter „Mix“. „Mix dafür erstellen“ macht beides auf einmal: Es legt einen nach dem Ausgang benannten Mix an und schickt ihn dorthin.'
+						]
+					},
+					{ p: 'Im erweiterten Modus hat jeder Streifen auch ein Panorama, und der Mix hat die Effekte eines Kanals (Gain, Tiefen, Mitten und Höhen, Hochpassfilter, Kompressor), eine „Verzögerung (ms)“, einen Mono- oder Stereo-„Ausgang“ und einen „Limiter“ bei -1 dBFS, am besten eingeschaltet. „Hier mithören“ spielt den Mix auf diesem Computer ab (Linux): Die Mikrofone sind darin, trage also Kopfhörer. Ein Pegel, der sich bewegt, wird innerhalb von etwa zehn Millisekunden übernommen, ohne den Ausgang zu unterbrechen. Nur der Wechsel zwischen Mono und Stereo oder das Löschen des Mixes startet neu, was ihn sendet.' }
+				]
+			},
+			{
+				id: 'channels',
+				title: '4. Im erweiterten Modus: mehrere Kanäle senden',
+				blocks: [
+					{ p: '„Was gesendet wird“ bietet auch „Hauptmix und Fader 1 bis 8“ oder „Eine andere Kanalliste“, mit Kommas geschrieben: `main,fader-1,fader-2`. Wie viele Kanäle durchgehen, hängt vom Ausgang ab:' },
+					{
+						table: {
+							head: ['Ausgang', 'Kanäle'],
+							rows: [
+								['Hören in MP3 oder AAC', 'höchstens 2'],
+								['Hören in Opus oder FLAC', 'höchstens 8'],
+								['Hören in WAV', 'so viele wie in der Liste'],
+								['Stream mit geringer Latenz', 'höchstens 64, 8 empfohlen für AES67-Empfänger'],
+								['RTSP und NDI', 'so viele wie in der Liste']
+							]
+						}
+					},
+					{ p: 'Die Namen der Kanäle stehen in der Beschreibung des Streams, aber die meisten Player ignorieren sie.' }
+				]
+			},
+			{
+				id: 'rtp',
+				title: '5. Ein Stream mit geringer Latenz für VLC und PipeWire',
+				blocks: [
+					{ p: 'Die Zeile „Geringe Latenz für VLC und Linux“ sendet den Ton unkomprimiert an eine Multicast-Gruppe, etwa 100 ms hinter der Konsole, und kündigt ihn alle 5 Sekunden an. PipeWire findet ihn auf einem anderen Computer, der auf diese Ankündigungen lauscht.' },
+					{ p: 'VLC kann diesen Stream nicht über eine `rtp://`-Adresse öffnen. Drei Wege, auf der Zeile angezeigt, solange er läuft:' },
+					{
+						ul: [
+							'In VLC: Wiedergabeliste, Lokales Netzwerk, Netzwerk-Streams (SAP).',
+							'„Datei für VLC speichern“ schreibt `OpenStentor.sdp` in deinen Ordner Downloads. In VLC: Medien, Datei öffnen, wähle sie.',
+							'Ist auch „Im Browser oder in VLC hören“ eingeschaltet, ist „In VLC öffnen“ eine Adresse, die du bei „Netzwerkstream öffnen“ einfügst. Sie hat denselben Schutz wie die anderen HTTP-Adressen.'
+						]
+					},
+					{ note: 'Ein Multicast-Stream kann nicht geschützt werden: Das ganze Netzwerk kann ihn empfangen. In den Einstellungen der Zeile schickt „Nur ein Computer (privat)“ ihn an eine einzige Adresse und kündigt ihn nicht an.' }
+				]
+			},
+			{
+				id: 'rtsp',
+				title: '6. Ein RTSP-Stream für eine Regie',
+				blocks: [
+					{ p: 'Die Zeile „Für VLC und OBS“ gibt eine Adresse, die VLC, ffplay und die Medienquelle von OBS (Lokale Datei abgewählt) öffnen können. Der Ton ist unkomprimiert, kommt etwa 100 ms nach der Konsole an, und 8 Player können gleichzeitig hören, höchstens 64. Im erweiterten Modus lassen sich Port und Pfad ändern.' },
+					{ code: 'rtsp://192.168.1.20:8554/mix' },
+					{ p: 'Blockiert das Netzwerk UDP, bitte den Player um TCP, zum Beispiel `vlc --rtsp-tcp rtsp://192.168.1.20:8554/mix`. „Nur diese Adressen“ und „Benutzername und Passwort“ schützen auch RTSP, aber das Passwort reist dort im Klartext, und einen privaten Link gibt es dafür nicht.' }
+				]
+			},
+			{
+				id: 'ndi',
+				title: '7. NDI®-Ton für eine Regie (noch nicht ausprobiert)',
+				blocks: [
+					{ p: 'Die Zeile „Für Videoprogramme“ lässt die Konsole in der NDI-Software des Netzwerks erscheinen: OBS mit seinem NDI-Plugin, vMix, NDI Studio Monitor. Die Quelle trägt den Namen des Computers, gefolgt vom „Name der NDI-Quelle“, den du im erweiterten Modus wählst, zum Beispiel „STUDIO (OpenStentor)“.' },
+					{
+						ul: [
+							'Es braucht GStreamer, sein NDI-Plugin (`gst-plugin-ndi` in manchen Distributionen) und die NDI-Laufzeit, installiert von ndi.video. OpenStentor liefert die Bibliothek von NDI nie mit.',
+							'Fehlt ein Teil, sagt die Seite welcher, und der Schalter bleibt aus.',
+							'NDI kann nicht durch ein Passwort geschützt werden.'
+						]
+					},
+					{ note: 'Dieser Ausgang wurde nach der Dokumentation des GStreamer-Plugins geschrieben, ohne ein NDI-Plugin zum Ausprobieren. NDI® ist eine eingetragene Marke von Vizrt NDI AB.' }
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows und macOS',
+				blocks: [
+					{ p: 'Unter Linux und unter BSD mit PipeWire funktioniert alles. Unter Windows und macOS wird die Konsole über ihre Audiogeräte gelesen, ein Stream, den alle Ausgänge teilen: geschrieben und dort noch nicht ausprobiert. Die Netzwerkausgänge, die auf dem Computer gemachten Mixe und die Sprechanlage brauchen die Konsole mit 48 kHz und sagen es, wenn sie mit 44,1 kHz läuft. Unter macOS wartet das erste Lesen auf die Erlaubnis, das Mikrofon zu benutzen. „Hier mithören“ gibt es vorerst nur unter Linux.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'Was geprüft wurde',
+				blocks: [
+					{
+						ul: [
+							'Nichts auf dieser Seite lief bisher mit einer echten Konsole.',
+							'Noch mit echten Playern zu sehen: die RTSP-Felder in VLC, ffplay und OBS, die von VLC gelesene Ankündigung und die Datei für VLC, die `ffmpeg`-Einstellungen jedes Formats und der NDI-Ausgang mit einem echten Plugin.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Brauche ich eine App auf dem Handy?', 'Nein. Die Adresse öffnet sich im Browser, unter Android wie unter iOS.'],
+			['Geht der Ton ins Internet?', 'Nein. Alles bleibt im lokalen Netzwerk. Öffne diese Ports nicht auf deinem Router.'],
+			['Mit welcher Verzögerung muss ich rechnen?', 'Etwa eine Sekunde beim Hören im Browser, etwa 100 ms beim Stream mit geringer Latenz, bei RTSP und bei NDI, und rund zwanzig Millisekunden bei [der Sprechanlage](guide:intercom).'],
+			['Kann ich einen Kanal aus dem Gesendeten weglassen?', 'Ja. Mache einen [Mix auf dem Computer](#mixes) ohne diesen Kanal und wähle ihn dann unter „Mix“.']
+		]
+	},
+
+	intercom: {
+		slug: 'sprechanlage-mit-einer-regie',
+		title: 'Per Sprechanlage mit der Regie sprechen',
+		seoTitle: 'Per Sprechanlage mit der Regie sprechen',
+		description: 'Sprich mit einer Regie oder einem anderen Computer von einem RODECaster Pro 2 aus, in beide Richtungen, über VBAN mit OpenStentor 0.7.0: Voicemeeter oder eine Handy-App.',
+		summary: 'Der Klang der Konsole zu einer Regie und die Stimme der Regie auf einem Kanal der Konsole, rund zwanzig Millisekunden verzögert, über VBAN.',
+		lead: `Mit ${NAME} 0.7.0 sprechen der ${COMPATIBLE} und eine Regie in beide Richtungen im lokalen Netzwerk miteinander, rund zwanzig Millisekunden verzögert. Die Sprechanlage nutzt VBAN, das Protokoll von Voicemeeter und seinen Handy-Apps, und funktioniert auch zwischen zwei Computern mit ${NAME}. Sie liegt auf der Seite Übertragung im Reiter Lokales Netzwerk, mit zwei Zeilen: „Mit jemandem in einem anderen Raum sprechen“ und „Jemanden in einem anderen Raum hören“.`,
+		credit: `Geschrieben von Baptiste Gosselin für ${NAME} 0.7.0. Der VBAN-Header wurde am 18. Dezember 2026 mit der Spezifikation von VB-Audio, Revision 13, verglichen. Das Sprechen mit Voicemeeter und den VBAN-Apps wurde noch nicht ausprobiert, ebenso wenig die Sprechanlage mit einer echten Konsole.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'send',
+				title: '1. Den Ton an die Regie senden',
+				blocks: [
+					{
+						ol: [
+							'Öffne Übertragung, dann den Reiter Lokales Netzwerk, und such die Zeile „Mit jemandem in einem anderen Raum sprechen“.',
+							'Drücke auf dieser Zeile „Einstellungen“ und tippe die „Adresse des anderen Computers“ ein. Ohne Adresse wird nichts gesendet, und eine Adresse im Internet wird abgelehnt.',
+							'Schalte die Zeile ein. Ihr Zustand sagt, wohin sie sendet: „Ein, sendet an …“.'
+						]
+					},
+					{ p: 'Gib im erweiterten Modus einen „Streamname“ mit 1 bis 16 Zeichen an: Die Gegenseite muss denselben Namen erwarten. „Was gesendet wird“ ist standardmäßig der Stereomix. Es kann eine Liste von Kanälen sein oder ein [auf dem Computer gemachter Mix](guide:network#mixes), zum Beispiel ein Return für die Regie ohne die Musik.' }
+				]
+			},
+			{
+				id: 'receive',
+				title: '2. Die Regie in der Konsole hören',
+				blocks: [
+					{
+						ol: [
+							'Drücke auf der Zeile „Jemanden in einem anderen Raum hören“ „Einstellungen“ und wähle den „Kanal des Pults“: standardmäßig Chat. Die Stimme der Regie hat dann ihren eigenen Fader auf der Konsole.',
+							'„Von diesen Adressen annehmen“: leer, wird nur die auf der anderen Zeile eingetippte Adresse angenommen.',
+							'Schalte die Zeile ein. Sie zeigt den Pegel dessen, was ankommt: „Ein, Pegel … dB“ oder „Ein, wartet auf Ton“.'
+						]
+					},
+					{ p: 'Im erweiterten Modus ist „Name des abzuspielenden Streams“ der, den die Regie sendet, und knistert der Ton, kannst du den „Puffer (ms)“ erhöhen: standardmäßig 20, von 5 bis 500. Nur 48 kHz werden abgespielt, und die Wiedergabe schließt sich von selbst nach einer Sekunde ohne Ankunft. Unter Linux ändert sie nie den Standardausgang oder einen anderen Stream.' }
+				]
+			},
+			{
+				id: 'other',
+				title: '3. Auf der anderen Seite',
+				blocks: [
+					{
+						ul: [
+							'Mit Voicemeeter unter Windows: in seinem VBAN-Fenster ein eingehender Stream mit der Adresse dieses Computers und dem Namen, den du sendest, und ein ausgehender Stream zu diesem Computer unter dem Namen, den du abspielst, mit 48 kHz.',
+							'Mit einer VBAN-Handy-App: dieselben zwei Namen und dieselben zwei Adressen.',
+							'Mit einem anderen Computer, der OpenStentor hat: dieselben Einstellungen, mit vertauschten Namen.'
+						]
+					}
+				]
+			},
+			{
+				id: 'protect',
+				title: 'Was die Sprechanlage schützt',
+				blocks: [
+					{ p: 'VBAN hat kein Passwort und ist nicht verschlüsselt. Die Liste der angenommenen Adressen und der Streamname sind der einzige Schutz, und die Adresse eines Senders lässt sich in einem lokalen Netzwerk fälschen: Halte die Sprechanlage in einem Netzwerk, dem du vertraust.' }
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows und macOS',
+				blocks: [
+					{ p: 'Unter Linux wird die Stimme von `pw-cat` in die Konsole gespielt. Unter Windows und macOS wird sie in den Audioausgang der Konsole gespielt, dessen Name den Namen des Kanals trägt (Chat, System, Game, Music, Virtual A, Virtual B); passt keiner, listet die Seite die Ausgänge auf, die sie sieht. Beides ist geschrieben, dort nicht ausprobiert, und braucht die Konsole mit 48 kHz.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'Was geprüft wurde',
+				blocks: [
+					{
+						ul: [
+							'Der Header der Pakete, verglichen mit Revision 13 der VBAN-Spezifikation: 28 Bytes, die Abtastraten in der Reihenfolge der Spezifikation, höchstens 256 Samples und 1436 Bytes pro Paket, Port 6980.',
+							'Noch nicht ausprobiert: Voicemeeter, die Handy-Apps und die Sprechanlage mit einer echten Konsole.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Mit welcher Verzögerung muss ich rechnen?', 'Rund zwanzig Millisekunden in einem lokalen Netzwerk, plus den Puffer, den du wählst.'],
+			['Brauche ich Voicemeeter?', 'Nein. Jede VBAN-Software geht, eine Handy-App oder ein anderer Computer mit OpenStentor.'],
+			['Kann ich sie über das Internet nutzen?', 'Nein. Eine Adresse im Internet wird abgelehnt, und VBAN hat weder Passwort noch Verschlüsselung.'],
+			['Warum knistert die Stimme der Regie?', 'Das Netzwerk kommt nicht mit. Erhöhe im erweiterten Modus den „Puffer (ms)“, zum Beispiel auf 40.']
+		]
+	},
+
+	guest: {
+		slug: 'einen-gast-aus-der-ferne-dazuholen',
+		title: 'Einen Gast aus der Ferne dazuholen',
+		seoTitle: 'Einen Gast aus der Ferne dazuholen',
+		description: 'Hol einen Gast aus der Ferne mit einem VDO.Ninja-Link oder mit Discord oder Zoom auf einen RODECaster Pro 2, ohne Konto, mit OpenStentor 0.7.0. Schritt für Schritt.',
+		summary: 'Ein Link für den Gast, seine Stimme auf dem Kanal Chat und ein Return, in dem er alle außer sich selbst hört. Mit VDO.Ninja oder deiner eigenen Anruf-App.',
+		lead: `Mit ${NAME} 0.7.0 kommt ein Gast mit einem einfachen Link aus seinem Browser dazu, ohne Konto und ohne etwas zu installieren, und seine Stimme kommt auf dem Kanal Chat der Konsole an. Der Reiter Gäste der Seite Übertragung macht den Link mit VDO.Ninja, einem freien Dienst mit offenem Quellcode, oder lässt dich die Anruf-App deiner Wahl benutzen. CallMe und die Cloud von RØDE werden nicht benutzt.`,
+		credit: `Geschrieben von Baptiste Gosselin für ${NAME} 0.7.0, nach der Dokumentation und dem Code des Projekts. Die Links folgen der Dokumentation von VDO.Ninja. Der Reiter wurde noch nicht mit einer echten Konsole ausprobiert.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'invite',
+				title: '1. Ihm einen Link schicken',
+				blocks: [
+					{
+						ol: [
+							'Öffne Übertragung, dann den Reiter Gäste, und drücke „Gast einladen“. Ein Raum mit einem zufälligen Namen aus 20 Zeichen wird angelegt.',
+							'Kopiere den „Link für Ihren Gast“ mit „Kopieren“ und schicke ihn in einer Nachricht. „Link kopiert“ bestätigt es.',
+							'Dein eigener Link öffnet sich in deinem Browser. Erlaube sein Mikrofon.'
+						]
+					},
+					{ p: 'Der Gast braucht nur den Link: kein Konto, nichts zu installieren. Einen QR-Code gibt es nicht.' }
+				]
+			},
+			{
+				id: 'console',
+				title: '2. Den Anruf zur Konsole schicken',
+				blocks: [
+					{
+						ol: [
+							'Sobald dein Browser Ton spielt, erscheint er unter „Anruf zur Konsole schicken“. Spielen mehrere Browser Ton, wähle den, der deinen Link hat.',
+							'Drücke „Für den Anruf nutzen“.',
+							'Drücke am Ende „Stopp“: Was ersetzt wurde, kommt zurück.'
+						]
+					},
+					{ p: 'Der Browser spielt dann auf dem Kanal Chat, und der Gast ist auf der Konsole wie jede andere Stimme zu hören. Er hört USB 1 Chat, das alles außer dem Gast enthält: Er hört alle außer sich selbst. Keine andere Anwendung wird verschoben.' },
+					{ note: 'Die Konsole muss im dynamischen Multitrack-Modus sein, wie für den Rest der Tonführung. Der Reiter Prüfungen der Seite Computer sagt, wie.' }
+				]
+			},
+			{
+				id: 'own',
+				title: 'Mit deiner eigenen Anruf-App',
+				blocks: [
+					{ p: '„Mit Ihrer eigenen App anrufen“ listet die Anwendungen auf, die Ton haben: Discord, Zoom, Jitsi oder ein per Bluetooth verbundenes Handy. Wähle deine und drücke „Für den Anruf nutzen“. OpenStentor übernimmt nur die Tonführung oben; der Anruf bleibt in der Anwendung.' }
+				]
+			},
+			{
+				id: 'terminal',
+				title: 'Aus einem Terminal',
+				blocks: [
+					{ code: 'openstentor guest invite\nopenstentor guest invite --no-open' },
+					{ p: 'Der erste Befehl gibt den Link des Gasts aus, dann deinen, und öffnet deinen. Der zweite gibt sie nur aus.' }
+				]
+			},
+			{
+				id: 'privacy',
+				title: 'Was privat bleibt',
+				blocks: [
+					{
+						ul: [
+							'Die Stimmen gehen von Browser zu Browser. Die Server von VDO.Ninja helfen den beiden Browsern, sich zu finden, und leiten den Ton weiter, wenn es keinen direkten Weg gibt.',
+							'Der Name des Raums ist das einzige Geheimnis: Wer den Link hat, kann hineinkommen. Gib ihn nur deinem Gast, und drücke „Neuer Raum“, um ihn zu ändern.',
+							'Weder CallMe noch die Cloud von RØDE noch irgendeine Anmeldung wird benutzt.'
+						]
+					}
+				]
+			},
+			{
+				id: 'checked',
+				title: 'Was geprüft wurde',
+				blocks: [
+					{
+						ul: [
+							'Die Parameter der Links (`room`, `director`, `showdirector`, `audioonly`, `novideo`) sind die, die VDO.Ninja dokumentiert.',
+							'Noch nicht ausprobiert: der Reiter mit einer echten Konsole, die Tonführung auf Chat und USB 1 Chat und ein ganzer Anruf.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Muss der Gast etwas installieren?', 'Nein. Ein aktueller Browser und der Link genügen.'],
+			['Brauche ich ein VDO.Ninja-Konto?', 'Nein. VDO.Ninja verlangt kein Konto, weder von dir noch vom Gast.'],
+			['Warum hört der Gast ein Echo?', 'Sein Browser hört nicht USB 1 Chat. „Für den Anruf nutzen“ stellt das für die gewählte Anwendung ein; prüfe, ob es der Browser ist, der deinen Link hat.'],
+			['Kann ich stattdessen Discord benutzen?', 'Ja. Wähle Discord unter „Mit Ihrer eigenen App anrufen“: Die Stimme kommt genauso auf Chat an.']
+		]
+	},
 };
 
 export const GUIDES: GuidesBundle = { words: WORDS, library: LIBRARY, indexTitle: 'Anleitungen: der RØDECaster Pro II an deinem Computer' };

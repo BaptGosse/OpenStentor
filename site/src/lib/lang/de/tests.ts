@@ -26,9 +26,17 @@ export const TESTS: TestsCopy = {
 		'14': 'Linux-Pakete',
 		'15': 'Systeme und Prozessoren',
 		'16': 'Sprachen der Anwendung',
+		'17': 'Qualität und Leistung',
 		'19': 'Website und Testergebnisse',
 		'20': 'RØDECaster Duo',
-		'21': 'Zwei Geräte gleichzeitig'
+		'21': 'Zwei Geräte gleichzeitig',
+		'22': 'Fernsteuerung per Smartphone',
+		'45': 'OBS, die Konsole als Videomischer',
+		'49': 'Streaming an ein Radio',
+		'50': 'Lokales Netzwerk, Hören und Sprechanlage',
+		'51': 'Companion-Modul für Stream Deck',
+		'52': 'Die Seite Übertragung',
+		'53': 'Kompositionen'
 	},
 	area: 'Bereich',
 	table: 'Prüfungen nach Bereich und Art',

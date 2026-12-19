@@ -1,5 +1,5 @@
 /** The guides, in the order they are listed. */
-export const GUIDES = ['linux', 'detect', 'pads', 'recordings', 'faders', 'obs'] as const;
+export const GUIDES = ['linux', 'detect', 'pads', 'recordings', 'faders', 'virtual', 'obs', 'phone', 'radio', 'network', 'intercom', 'guest'] as const;
 export type GuideId = (typeof GUIDES)[number];
 
 /**

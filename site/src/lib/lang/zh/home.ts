@@ -28,7 +28,7 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 个音效垫等你来填',
-			text: `在电脑上选一个文件，裁剪好，再给音效垫选个颜色。不管是 MP3、FLAC 还是别的格式，${NAME} 都会转换成调音台能用的格式。`
+			text: `在电脑上选一个文件，裁剪好，再给音效垫选个颜色。不管是 MP3、FLAC 还是别的格式，${NAME} 都会转换成调音台能用的格式。音效垫还能切换 OBS 里的场景。`
 		},
 		record: {
 			title: '不用拔卡，直接复制录音',
@@ -46,7 +46,16 @@ export const COPY: HomeCopy = {
 			title: '调低游戏，别调低朋友。',
 			text: `在 Linux 上，每个应用都可以有自己的推子，比如音乐一个，Discord 一个。`
 		},
+		everywhere: {
+			title: '把调音台的声音送到任何地方',
+			text: '送到网络电台或家里的任何设备，用调音台的混音或你自己的混音。嘉宾点一个链接就能加入，导播间通过对讲回话。在 OBS 里，每个通道都有自己的名字。'
+		},
 		download: { title: `下载 ${NAME}`, text: '' }
+	},
+	everywhere: {
+		with: '支持 Icecast、SHOUTcast、AzuraCast、VLC、OBS、VDO.Ninja、VBAN、RTSP 和 NDI®。',
+		notice: 'NDI® 是 Vizrt NDI AB 的注册商标。',
+		guides: '分步指南'
 	},
 	channels: ['人声', '嘉宾', '网络', '聊天', '游戏', '音乐']
 };

@@ -116,6 +116,14 @@ accessible en écriture aux autres programmes pendant une copie, et OpenStentor 
 Avec deux consoles connectées, Windows et macOS refusent tout stockage tant qu’il n’y a pas été essayé : voir
 [architecture/consoles.md](architecture/consoles.md#what-each-system-provides).
 
+### Éjecter la carte SD
+
+Quand la carte est prêtée à l’ordinateur et qu’aucune copie ne tourne, la page Enregistrements propose « Éjecter la carte ». Seule la carte SD peut être éjectée, jamais le stockage des pads. Linux : `udisksctl unmount` puis `udisksctl power-off` ; quand le système répond « occupé », OpenStentor nomme les programmes qui ont un fichier sur la carte. macOS : `diskutil eject`. Windows : le verbe « Éjecter » du Shell, puis une attente de dix secondes. La carte est ensuite rendue à la console, et rien n’est jamais écrit sur la carte.
+
+### Santé de la carte
+
+La ligne au-dessus des enregistrements dit combien de place reste et, quand l’ordinateur a la carte, ce qu’il peut lire sans écrire : le système de fichiers, la taille de la partition, le verrou et les indicateurs « mal fermé » et « erreurs » du secteur de démarrage. Ce secteur n’est lu que si le système laisse l’utilisateur lire le disque et qu’aucun programme n’a la carte montée en écriture ; sinon la ligne s’appuie sur ce que dit la console. Les tailles sont comparées avec une tolérance de 15 %.
+
 ## Vumètres
 
 Sous Linux, la carte son donne l’identifiant USB du produit et la disposition des voies. Windows et macOS ne donnent qu’un
@@ -135,6 +143,14 @@ macOS demande à l’utilisateur avant qu’une application puisse écouter un p
 
 `openstentor_computer::system::ROUTING` contient ces explications, les étapes et l’adresse de la page
 de réglages, pour que la page Ordinateur les affiche.
+
+## Voies proposées aux autres logiciels
+
+Sous Windows et macOS, le pilote de RØDE donne les voies de la console comme des périphériques. Sous Linux, l’interrupteur « Proposer chaque voie aux autres logiciels » (page Ordinateur, en bas de Canaux virtuels) crée un micro virtuel pour le mixage principal et pour chaque fader qui porte une source, nommé par exemple « RØDECaster: Alice », avec un processus `pw-loopback` chacun ; il faut `pw-loopback`. Écrit, pas encore essayé dans OBS ni dans une station audio.
+
+### Canaux virtuels
+
+Un [canal virtuel](https://github.com/BaptGosse/OpenStentor/blob/main/docs/virtual-channels.md) proposé est une source à part, qui ne dépend pas de l’interrupteur ci-dessus. Windows et macOS ne laissent qu’un pilote ajouter un micro, et OpenStentor n’en installe aucun : toutes les deux secondes, il cherche un câble virtuel (CABLE Input, BlackHole, Loopback Audio, Soundflower) et y joue chaque voie proposée ; l’autre logiciel choisit l’autre côté du câble. Le câble doit tourner à 48 kHz. Écrit sans ordinateur Windows ni macOS, jamais essayé.
 
 ## Dessin de la fenêtre
 

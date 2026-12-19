@@ -131,6 +131,14 @@ en `marker` een lopende; al het andere is `wrong_state` (geen schakelaar die het
 van wat je bedoelde). De recorderopdrachten drukken op de opnameknop zoals de console dat doet;
 hun effect op een echte console is nog niet gecontroleerd.
 
+### OBS, uitzenden, het netwerk en de mixes
+
+Deze methoden gaan over de applicatie, niet over een console: ze nemen geen `console`, antwoorden hetzelfde met twee consoles en de opdrachtregel antwoordt `not_running` als de applicatie niet draait. `obs.scene`, `obs.transition` en `obs.studio` vragen OBS via zijn WebSocket-server, met het adres en wachtwoord van Uitzenden, OBS; `obs.state` en het onderwerp `obs` zeggen wat de applicatie van OBS weet zolang ‘OBS bedienen’ aan staat. `streaming.state`, `streaming.start` en `streaming.stop` sturen de radiobestemmingen van Uitzenden, Radio net als zijn toetsen. `lan.state`, `lan.share` en `lan.output` zijn de schakelaars van Uitzenden, Lokaal netwerk, met dezelfde controles. `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` en `mix.offer` lezen en wijzigen de mixes van Uitzenden, Mixes, die de virtuele kanalen van de pagina Computer zijn; ze schrijven nooit naar de console en geen enkele verwijdert een mix. Volledige voorbeelden staan op de [Engelse pagina](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+### Composities
+
+Een compositie is een benoemde lijst stappen die één druk uitvoert. `compositions.list` somt ze op, `composition.run` neemt `id` of `name`, `composition.stop` beëindigt de lopende na haar huidige stap en `composition.answer` beantwoordt de vraag van een stap ‘Vragen voor je doorgaat’. Het onderwerp `compositions` stuurt de toestanden `started`, `step`, `waiting`, `failed`, `done`, `stopped` en `declined`. Opdrachtregel: `openstentor composition list`, `composition run Pauze`, `composition stop`.
+
 ### Meerdere consoles
 
 Elke methode die een console betreft, neemt naast haar eigen parameters ook `console` aan: de naam die de app toont
@@ -280,6 +288,10 @@ def script_load(settings):
 - Met terugkoppeling (een toets die de mutestatus toont): Bitfocus Companion met een algemene OSC- of
   WebSocket-verbinding, met de adressen en berichten hieronder.
 
+### Stream Deck en bedieningsvlakken (Companion)
+
+`integrations/companion/` bevat een module voor [Bitfocus Companion](https://bitfocus.io/companion), die een Stream Deck (en andere vlakken) tot bedieningsvlak van de console maakt. Hij praat met de WebSocket van de applicatie (Instellingen, Afstandsbediening; poort 9171 en token uit `~/.config/openstentor/api-token`). Acties: dempknoppen, virtuele faders, pads, banken, recorder, soundboard, OBS, uitzenden, netwerkdelen en kanalen van een mix. Terugkoppelingen, variabelen en presets zijn er ook; wat de API niet biedt, kan geen toets zijn. Details: `integrations/companion/README.md`.
+
 ## WebSocket
 
 Standaard uit. Schakel hem in bij de voorkeuren (`websocket_enabled`); hij luistert op
@@ -292,6 +304,14 @@ Standaard uit. Schakel hem in bij de voorkeuren (`websocket_enabled`); hij luist
 - Een verzoek met een `Origin`-header (een webpagina) wordt geweigerd, tenzij de host `localhost`,
   `127.0.0.1` of `[::1]` is, of de oorsprong in `websocket_origins` staat.
 - Niet beschikbaar via het netwerk: `raw.*`, `show.save` met `output`, bestandspaden in antwoorden.
+
+## Afstandsbediening met een telefoon
+
+Een pagina die de applicatie aanbiedt voor een telefoon of tablet op hetzelfde netwerk, zonder iets te installeren. Ze staat standaard uit: zet ‘Bediening op afstand met een telefoon of tablet’ aan in Instellingen, Afstandsbediening; de pagina staat dan op `http://<adres van deze computer>:9173/remote`. Het koppelen vraagt de code van 6 cijfers uit de Instellingen (één keer geldig, 10 minuten, 5 pogingen) en geeft een token van 256 bit dat de telefoon bewaart; de computer bewaart alleen de vingerafdruk, voor hoogstens 16 apparaten, en ‘Gekoppelde apparaten vergeten’ wist ze. Een gekoppeld token mag alleen een vaste lijst methoden aanroepen (toestand, kanalen, pads, recorder, uitzenden). Het verkeer is gewoon HTTP: gebruik een netwerk dat je vertrouwt.
+
+## Het geluid delen op het lokale netwerk
+
+De mix van de console kan op het lokale netwerk worden aangeboden als HTTP-, RTP- of VBAN-stream: Uitzenden, Lokaal netwerk, en de methoden `lan.state`, `lan.share` en `lan.output` hierboven. Zie [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md).
 
 ## OSC
 
@@ -432,6 +452,14 @@ Het gebruiken schrijft `padTriggerCustom` en `padTriggerControl` van dat pad met
 “Eigen bericht” en “Controller”. De koppeling van een pad volgt zijn bericht als dat in de editor verandert, tenzij een
 ander pad het oude of het nieuwe stuurt, of het nieuwe al een koppeling heeft: dan blijft ze op het oude bericht, en de
 pagina zegt dat met een toets om haar te verwijderen.
+
+### OBS-scènes vanaf een pad
+
+Een pad kan de scène van OBS Studio wisselen of zijn opname of stream starten en stoppen. OpenStentor praat met de WebSocket-server van OBS 28 en nieuwer (Hulpmiddelen, Instellingen WebSocket-server; poort 4455). In de editor van een pad biedt ‘OBS bedienen’ ‘De OBS-scène wisselen’ en het starten of stoppen van opname en stream; de koppelingen heten `obs_scene`, `obs_recording` en `obs_streaming`. Het wachtwoord staat bij Uitzenden, OBS, in een bestand dat alleen jij kunt lezen, en komt nooit in een logboek. Een probleem wordt maar één keer gemeld en alles werkt alleen zolang OpenStentor draait.
+
+### Een uitzending draaien met OBS
+
+Het tabblad OBS van de pagina Uitzenden maakt van de console een kleine videomixer: ‘OBS bedienen’ houdt een verbinding open die scènes, studiomodus, opname, stream en audio-ingangen volgt. De videopads van de console kunnen OBS aansturen en een bank pads kan als scèneschakelaar dienen (koppelingen `obs_switch` en `obs_take`, overgang als cut of fade). De tally licht rood op voor de scène in de lucht en groen voor het voorbeeld. Verder: `obs_source`, `obs_mute`, `obs_replay`, `obs_screenshot`, `obs_virtual_cam`; een virtuele fader kan het volume van een ingang volgen van -100 tot +26 dB. Elk verzoek staat op de [Engelse pagina](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
 
 ## Het soundboard van deze computer
 

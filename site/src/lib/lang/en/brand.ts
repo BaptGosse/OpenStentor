@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Thirteen bars',
-			text: 'The drawing was tried with fifteen, thirteen and eleven bars, and the version with thirteen stayed. The bars have the colours of the pads. The longest is twice the length of the shortest, and the opening follows the pointer, at 45° to the upper right.'
+			text: 'Thirteen is the number of notes in an octave, from one C to the next: twelve semitones, then the first note again, one octave higher. The ring follows that octave. Its first and last bars are the same length, like the two Cs. The longest is twice the shortest, just as a note one octave up vibrates twice as fast. The colours of the pads go once round the colour wheel, from orange back to red, and the opening follows the pointer, at 45° to the upper right.'
 		},
 		voice: {
 			title: 'The Voice',
 			text: 'This is the ring laid flat, with fifty bars. The number comes from the Iliad, where Stentor, the herald of the Greeks, shouts as loud as fifty men together. The software is named after him, with “Open” in front because the code is open and anyone can take part.'
-		}
-	},
-	aside: {
-		title: 'The other ideas',
-		text: 'They were drawn on white and on black, and also very small, at the size of a browser tab. Here are six of them, next to the one that was kept.',
-		kept: 'A knob and thirteen bars',
-		names: {
-			onAir: 'On air',
-			capOnChannels: 'A fader on its channels',
-			threeFaders: 'Three faders',
-			padOnAir: 'A pad on air',
-			padsAndKnob: 'Eight pads around a knob',
-			lamps: 'A knob and its level lamps'
 		}
 	},
 	colours: {
@@ -81,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Mark alone', use: 'Icon, avatar, favicon. From 40 px.' },
 			small: { name: 'Mark for small sizes', use: 'Under 40 px, its own drawing: nine thicker bars.' },
 			oneColour: { name: 'One colour', use: 'Engraving, stamps, one-colour printing.' },
+			greyscale: { name: 'Greyscale logo', use: 'Printing in black and white, a document or a newspaper without colour. Each bar keeps its own shade.' },
+			greyMark: { name: 'Greyscale mark', use: 'The mark alone, for the same uses, from 40 px.' },
 			animated: { name: 'Animated mark', use: 'The opening of an application or of a video, in 1.2 s.' },
 			voice: { name: 'The Voice', use: 'Use it whole and without stretching it, with the bars in this order. It does not replace the logo.' }
 		}
@@ -114,6 +103,7 @@ export const BRAND: BrandCopy = {
 				'Suggest that the project supports or approves your product.'
 			]
 		},
-		more: 'Read the full text'
+		more: 'Read the full text',
+		licence: 'The licence in plain words, with examples'
 	}
 };

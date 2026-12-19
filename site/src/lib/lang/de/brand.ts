@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Dreizehn Balken',
-			text: 'Die Zeichnung wurde mit fünfzehn, dreizehn und elf Balken ausprobiert, und die Version mit dreizehn blieb. Die Balken haben die Farben der Pads. Der längste ist doppelt so lang wie der kürzeste, und die Öffnung folgt dem Zeiger, 45° nach rechts oben.'
+			text: 'Dreizehn ist die Zahl der Töne einer Oktave, von einem C bis zum nächsten: zwölf Halbtöne, dann noch einmal der erste Ton, eine Oktave höher. Der Ring folgt dieser Oktave. Sein erster und sein letzter Balken sind gleich lang, wie die beiden Cs. Der längste ist doppelt so lang wie der kürzeste, so wie ein Ton eine Oktave höher doppelt so schnell schwingt. Die Farben der Pads gehen einmal um den Farbkreis, von Orange bis Rot, und die Öffnung folgt dem Zeiger, 45° nach rechts oben.'
 		},
 		voice: {
 			title: 'Die Stimme',
 			text: 'Das ist der Ring, flach ausgerollt, mit fünfzig Balken. Die Zahl stammt aus der Ilias, wo Stentor, der Herold der Griechen, so laut ruft wie fünfzig Männer zusammen. Die Software ist nach ihm benannt, mit „Open“ davor, weil der Code offen ist und alle mitmachen können.'
-		}
-	},
-	aside: {
-		title: 'Die anderen Ideen',
-		text: 'Sie wurden auf Weiß und auf Schwarz gezeichnet und auch ganz klein, in der Größe eines Browser-Tabs. Hier sind sechs davon, neben der einen, die geblieben ist.',
-		kept: 'Ein Drehregler und dreizehn Balken',
-		names: {
-			onAir: 'Auf Sendung',
-			capOnChannels: 'Ein Fader auf seinen Kanälen',
-			threeFaders: 'Drei Fader',
-			padOnAir: 'Ein Pad auf Sendung',
-			padsAndKnob: 'Acht Pads um einen Drehregler',
-			lamps: 'Ein Drehregler mit Pegelleuchten'
 		}
 	},
 	colours: {
@@ -81,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Nur das Zeichen', use: 'Icon, Avatar, Favicon. Ab 40 px.' },
 			small: { name: 'Das Zeichen in klein', use: 'Unter 40 px eine eigene Zeichnung: neun dickere Balken.' },
 			oneColour: { name: 'Einfarbig', use: 'Gravur, Stempel, einfarbiger Druck.' },
+			greyscale: { name: 'Logo in Graustufen', use: 'Druck in Schwarz-Weiß, ein Dokument oder eine Zeitung ohne Farbe. Jeder Balken behält seinen eigenen Grauton.' },
+			greyMark: { name: 'Zeichen in Graustufen', use: 'Das Zeichen allein, für dieselben Zwecke, ab 40 px.' },
 			animated: { name: 'Das bewegte Zeichen', use: 'Für den Start einer Anwendung oder eines Videos, 1,2 s lang.' },
 			voice: { name: 'Die Stimme', use: 'Nutze sie ganz und ohne sie zu strecken, mit den Balken in dieser Reihenfolge. Sie ersetzt nicht das Logo.' }
 		}
@@ -114,6 +103,7 @@ export const BRAND: BrandCopy = {
 				'Den Eindruck erwecken, dass das Projekt dein Produkt unterstützt oder gutheißt.'
 			]
 		},
-		more: 'Den ganzen Text lesen'
+		more: 'Den ganzen Text lesen',
+		licence: 'Die Lizenz in einfachen Worten, mit Beispielen'
 	}
 };

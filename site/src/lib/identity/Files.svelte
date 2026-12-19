@@ -32,16 +32,17 @@
 	<span class="use">{typo(text.items[item].use, lang)}</span>
 {/snippet}
 
-{#snippet pair(item: 'horizontal' | 'stacked', width: number, height: number)}
+{#snippet pair(item: 'horizontal' | 'stacked' | 'greyscale', width: number, height: number)}
+	{@const drawing = item === 'greyscale' ? 'horizontal-greyscale' : item}
 	<figure class={item}>
 		<div class="plates">
-			<div class="paper"><img src={file(svgName(`${item}-light-background`))} alt="" {width} {height} loading="lazy" /></div>
-			<div class="ink"><img src={file(svgName(`${item}-dark-background`))} alt="" {width} {height} loading="lazy" /></div>
+			<div class="paper"><img src={file(svgName(`${drawing}-light-background`))} alt="" {width} {height} loading="lazy" /></div>
+			<div class="ink"><img src={file(svgName(`${drawing}-dark-background`))} alt="" {width} {height} loading="lazy" /></div>
 		</div>
 		<figcaption>
 			{@render caption(item)}
-			<span class="ground">{text.light}</span>{@render links(`${item}-light-background`, `${text.items[item].name}, ${text.light}`)}
-			<span class="ground">{text.dark}</span>{@render links(`${item}-dark-background`, `${text.items[item].name}, ${text.dark}`)}
+			<span class="ground">{text.light}</span>{@render links(`${drawing}-light-background`, `${text.items[item].name}, ${text.light}`)}
+			<span class="ground">{text.dark}</span>{@render links(`${drawing}-dark-background`, `${text.items[item].name}, ${text.dark}`)}
 		</figcaption>
 	</figure>
 {/snippet}
@@ -101,6 +102,13 @@
 				<button type="button" onclick={() => turns++}>{typo(text.again, lang)}</button>
 			</div>
 			<figcaption>{@render caption('animated')}{@render links('mark-animated', text.items.animated.name)}</figcaption>
+		</figure>
+
+		{@render pair('greyscale', 2603, 512)}
+
+		<figure class="grey-mark">
+			<div class="paper"><img src={file(svgName('mark-greyscale'))} alt="" width="512" height="512" loading="lazy" /></div>
+			<figcaption>{@render caption('greyMark')}{@render links('mark-greyscale', text.items.greyMark.name)}</figcaption>
 		</figure>
 	</div>
 </section>
@@ -168,11 +176,13 @@
 		grid-column: 1 / -1;
 	}
 
-	.stacked {
+	.stacked,
+	.greyscale {
 		grid-column: span 8;
 	}
 
-	.mark {
+	.mark,
+	.grey-mark {
 		grid-column: span 4;
 	}
 
@@ -212,8 +222,12 @@
 		max-height: 100%;
 	}
 
-	.horizontal img {
+	:is(.horizontal, .greyscale) img {
 		width: min(100%, 25rem);
+	}
+
+	.greyscale img {
+		width: min(100%, 18rem);
 	}
 
 	.horizontal :is(.paper, .ink) {
@@ -224,7 +238,7 @@
 		width: min(100%, 15rem);
 	}
 
-	:is(.mark, .one, .moving) img {
+	:is(.mark, .one, .moving, .grey-mark) img {
 		width: 10.5rem;
 		height: 10.5rem;
 	}
@@ -261,12 +275,12 @@
 	}
 
 	/* The links of each ground stand under it. */
-	:is(.horizontal, .stacked) figcaption {
+	:is(.horizontal, .stacked, .greyscale) figcaption {
 		grid-template-columns: 1fr 1fr;
 		column-gap: 0;
 	}
 
-	:is(.horizontal, .stacked) :is(strong, .use) {
+	:is(.horizontal, .stacked, .greyscale) :is(strong, .use) {
 		grid-column: 1 / -1;
 	}
 
@@ -276,7 +290,7 @@
 		font-weight: 600;
 	}
 
-	:is(.horizontal, .stacked) .links {
+	:is(.horizontal, .stacked, .greyscale) .links {
 		grid-row: 4;
 		margin: 0;
 	}
@@ -310,11 +324,12 @@
 	}
 
 	@media (max-width: 58rem) {
-		.stacked {
+		.stacked,
+		.greyscale {
 			grid-column: 1 / -1;
 		}
 
-		:is(.mark, .small, .one, .moving) {
+		:is(.mark, .small, .one, .moving, .grey-mark) {
 			grid-column: span 6;
 		}
 
@@ -337,7 +352,7 @@
 			grid-column: 1 / -1;
 		}
 
-		.horizontal .plates {
+		:is(.horizontal, .greyscale) .plates {
 			grid-template-columns: minmax(0, 1fr);
 		}
 

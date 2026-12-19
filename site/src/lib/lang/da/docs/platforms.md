@@ -116,6 +116,14 @@ skrivbart for de andre programmer under en kopiering, og OpenStentor læser det 
 Når to konsoller er tilsluttet, afviser Windows og macOS alt lager, indtil det er prøvet der: se
 [architecture/consoles.md](architecture/consoles.md#what-each-system-provides).
 
+### Skub SD-kortet ud
+
+Når kortet er lånt ud til computeren, og ingen kopiering kører, tilbyder siden Optagelser »Skub kortet ud«. Kun SD-kortet kan skubbes ud, aldrig padsenes lager. Linux: `udisksctl unmount` og derefter `udisksctl power-off`; svarer systemet »optaget«, nævner OpenStentor de programmer, der har en fil på kortet. macOS: `diskutil eject`. Windows: Shellens verbum »Skub ud« og en ventetid på ti sekunder. Derefter gives kortet tilbage til konsollen, og der skrives aldrig noget på kortet.
+
+### Kortets tilstand
+
+Linjen over optagelserne siger, hvor meget plads der er tilbage, og når computeren har kortet, hvad den kan læse uden at skrive: filsystemet, partitionens størrelse, skrivebeskyttelsen og flagene »ikke lukket korrekt« og »fejl« i bootsektoren. Bootsektoren læses kun, hvis systemet lader brugeren læse disken, og intet program har kortet monteret til skrivning; ellers bygger linjen på det, konsollen melder. Størrelserne sammenlignes med en tolerance på 15 %.
+
 ## Niveaumålere
 
 På Linux giver lydkortet USB-produktets id og kanalopsætningen. Windows og macOS giver kun
@@ -135,6 +143,14 @@ macOS spørger brugeren, før et program må lytte til en lydenhed.
 
 `openstentor_computer::system::ROUTING` rummer disse forklaringer, trinnene og adressen på indstillingssiden,
 som siden Computer viser.
+
+## Kanaler tilbudt til andre programmer
+
+På Windows og macOS giver RØDEs driver konsollens kanaler videre som enheder. På Linux laver kontakten »Tilbyd hver kanal til andre programmer« (siden Computer, nederst under Virtuelle kanaler) en virtuel mikrofon til hovedmixet og til hver fader, der bærer en kilde, for eksempel »RØDECaster: Alice«, med en `pw-loopback`-proces hver; `pw-loopback` er nødvendig. Skrevet, endnu ikke prøvet i OBS eller en DAW.
+
+### Virtuelle kanaler
+
+En tilbudt [virtuel kanal](https://github.com/BaptGosse/OpenStentor/blob/main/docs/virtual-channels.md) er en kilde for sig, uafhængig af kontakten ovenfor. Windows og macOS lader kun en driver tilføje en mikrofon, og OpenStentor installerer ingen: Hvert andet sekund leder det efter et virtuelt kabel (CABLE Input, BlackHole, Loopback Audio, Soundflower) og afspiller hver tilbudt kanal ind i det; det andet program vælger kablets anden side. Kablet skal køre ved 48 kHz. Skrevet uden en Windows- eller macOS-computer, aldrig prøvet.
 
 ## Tegning af vinduet
 

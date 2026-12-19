@@ -116,6 +116,14 @@ tijdens een kopie beschrijfbaar voor de andere programma’s, en OpenStentor lee
 Als twee consoles zijn aangesloten, weigeren Windows en macOS elke opslag zolang het daar niet is geprobeerd: zie
 [architecture/consoles.md](architecture/consoles.md#what-each-system-provides).
 
+### De SD-kaart uitwerpen
+
+Als de kaart aan de computer is uitgeleend en er geen kopie loopt, biedt de pagina Opnames ‘De kaart uitwerpen’. Alleen de SD-kaart kan worden uitgeworpen, nooit de padopslag. Linux: `udisksctl unmount`, dan `udisksctl power-off`; zegt het systeem ‘bezet’, dan noemt OpenStentor de programma’s met een bestand op de kaart. macOS: `diskutil eject`. Windows: het Shell-werkwoord ‘Uitwerpen’, daarna tien seconden wachten. Daarna gaat de kaart terug naar de console en er wordt nooit iets op de kaart geschreven.
+
+### Gezondheid van de kaart
+
+De regel boven de opnames zegt hoeveel ruimte er over is en, als de computer de kaart heeft, wat hij zonder schrijven kan lezen: het bestandssysteem, de grootte van de partitie, de schrijfbeveiliging en de vlaggen ‘niet netjes afgesloten’ en ‘fouten’ van de bootsector. De bootsector wordt alleen gelezen als het systeem de gebruiker de schijf laat lezen en geen programma de kaart voor schrijven heeft aangekoppeld; anders steunt de regel op wat de console meldt. De groottes worden met 15 % tolerantie vergeleken.
+
 ## Niveaumeters
 
 Op Linux geeft de geluidskaart de USB-productcode en de kanaalindeling. Windows en macOS geven alleen een
@@ -135,6 +143,14 @@ macOS vraagt de gebruiker om toestemming voordat een app naar een geluidsapparaa
 
 `openstentor_computer::system::ROUTING` bevat deze uitleg, de stappen en het adres van de instellingen-
 pagina, die de pagina Computer toont.
+
+## Kanalen aangeboden aan andere programma’s
+
+Op Windows en macOS geeft het stuurprogramma van RØDE de kanalen van de console als apparaten door. Op Linux maakt de schakelaar ‘Elk kanaal aanbieden aan andere programma’s’ (pagina Computer, onderaan Virtuele kanalen) een virtuele microfoon voor de hoofdmix en voor elke fader met een bron, bijvoorbeeld ‘RØDECaster: Alice’, met telkens een `pw-loopback`-proces; `pw-loopback` is nodig. Geschreven, nog niet geprobeerd in OBS of een DAW.
+
+### Virtuele kanalen
+
+Een aangeboden [virtueel kanaal](https://github.com/BaptGosse/OpenStentor/blob/main/docs/virtual-channels.md) is een eigen bron, onafhankelijk van de schakelaar hierboven. Windows en macOS laten alleen een stuurprogramma een microfoon toevoegen en OpenStentor installeert er geen: elke twee seconden zoekt het een virtuele kabel (CABLE Input, BlackHole, Loopback Audio, Soundflower) en speelt elk aangeboden kanaal erin af; het andere programma kiest de andere kant van de kabel. De kabel moet op 48 kHz draaien. Geschreven zonder Windows- of macOS-computer, nooit geprobeerd.
 
 ## Het venster tekenen
 

@@ -130,6 +130,14 @@ og `marker` en, der kører; alt andet giver `wrong_state` (der er ingen knap, de
 af det, du mente). Optagerkommandoerne trykker på optageknappen, sådan som konsollen selv gør;
 deres virkning på en rigtig konsol er endnu ikke kontrolleret.
 
+### OBS, udsendelse, netværket og mixene
+
+Disse metoder handler om programmet, ikke om en konsol: De tager ikke `console`, svarer ens med to konsoller, og kommandolinjen svarer `not_running`, når programmet ikke kører. `obs.scene`, `obs.transition` og `obs.studio` spørger OBS gennem dets WebSocket-server med adressen og adgangskoden fra Udsendelse, OBS; `obs.state` og emnet `obs` fortæller, hvad programmet ved om OBS, mens »Styr OBS« er slået til. `streaming.state`, `streaming.start` og `streaming.stop` styrer radiodestinationerne i Udsendelse, Radio ligesom dens taster. `lan.state`, `lan.share` og `lan.output` er kontakterne i Udsendelse, Lokalt netværk med de samme kontroller. `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` og `mix.offer` læser og ændrer mixene i Udsendelse, Mix, som er de virtuelle kanaler på siden Computer; de skriver aldrig til konsollen, og ingen af dem sletter et mix. De fulde eksempler står på den [engelske side](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+### Kompositioner
+
+En komposition er en navngiven liste af trin, som ét tryk kører. `compositions.list` viser dem, `composition.run` tager `id` eller `name`, `composition.stop` afslutter den, der kører, efter dens nuværende trin, og `composition.answer` besvarer spørgsmålet i et trin »Spørg, før du fortsætter«. Emnet `compositions` sender tilstandene `started`, `step`, `waiting`, `failed`, `done`, `stopped` og `declined`. Kommandolinje: `openstentor composition list`, `composition run Pause`, `composition stop`.
+
 ### Flere konsoller
 
 Hver metode, der angår en konsol, tager `console` ud over sine egne parametre: det navn, programmet viser
@@ -278,6 +286,10 @@ def script_load(settings):
 - Med tilbagemelding (en tast, der viser mute-tilstanden): Bitfocus Companion med en generisk OSC- eller
   WebSocket-forbindelse, med de adresser og meddelelser, der står nedenfor.
 
+### Stream Deck og kontrolflader (Companion)
+
+`integrations/companion/` indeholder et modul til [Bitfocus Companion](https://bitfocus.io/companion), der gør et Stream Deck (og andre flader) til en kontrolflade for konsollen. Det taler med programmets WebSocket (Indstillinger, Fjernstyring; port 9171 og token fra `~/.config/openstentor/api-token`). Handlinger: mute, virtuelle fadere, pads, banker, optager, lydbræt, OBS, udsendelse, deling på netværket og kanaler i et mix. Der er også tilbagemeldinger, variabler og presets; det, API’en ikke tilbyder, kan ikke være en tast. Detaljer: `integrations/companion/README.md`.
+
 ## WebSocket
 
 Slået fra som standard. Slå den til i indstillingerne (`websocket_enabled`); den lytter på
@@ -290,6 +302,14 @@ Slået fra som standard. Slå den til i indstillingerne (`websocket_enabled`); d
 - En forespørgsel med en `Origin`-header (en webside) afvises, medmindre værten er `localhost`,
   `127.0.0.1` eller `[::1]`, eller oprindelsen står i `websocket_origins`.
 - Ikke tilgængeligt fra netværket: `raw.*`, `show.save` med `output` og filstier i svarene.
+
+## Fjernbetjening fra en telefon
+
+En side, som programmet serverer til en telefon eller tablet på samme netværk, uden noget at installere. Den er slået fra som standard: Slå »Fjernbetjening fra en telefon eller tablet« til i Indstillinger, Fjernstyring; siden ligger så på `http://<denne computers adresse>:9173/remote`. Parringen beder om den sekscifrede kode fra Indstillinger (virker én gang, 10 minutter, 5 forsøg) og giver et token på 256 bit, som telefonen gemmer; computeren gemmer kun aftrykket, for højst 16 enheder, og »Glem de parrede enheder« sletter dem. Et parret token kan kun kalde en fast liste af metoder (tilstand, kanaler, pads, optager, udsendelse). Trafikken er almindelig HTTP: Brug et netværk, du stoler på.
+
+## Del lyden på det lokale netværk
+
+Konsollens mix kan serveres på det lokale netværk som HTTP-, RTP- eller VBAN-stream: Udsendelse, Lokalt netværk, og metoderne `lan.state`, `lan.share` og `lan.output` ovenfor. Se [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md).
 
 ## OSC
 
@@ -426,6 +446,14 @@ editoren det og tilbyder det laveste nummer, som intet andet sender. At bruge de
 “Egen meddelelse” og “Controller”. En pads binding følger dens meddelelse, når den ændres i editoren, medmindre en anden
 pad sender den gamle eller den nye, eller den nye allerede har en binding: Så bliver den på den gamle meddelelse, og
 siden siger det med en tast til at fjerne den.
+
+### OBS-scener fra en pad
+
+En pad kan skifte scene i OBS Studio eller starte og stoppe dets optagelse eller stream. OpenStentor taler med WebSocket-serveren i OBS 28 og nyere (Værktøjer, Indstillinger for WebSocket-server; port 4455). I en pads editor tilbyder »Styr OBS« »Skift OBS-scene« samt start og stop af optagelse og stream; bindingerne hedder `obs_scene`, `obs_recording` og `obs_streaming`. Adgangskoden opbevares i Udsendelse, OBS, i en fil, som kun du kan læse, og kommer aldrig i en log. Et problem fortælles kun én gang, og alt dette virker kun, mens OpenStentor kører.
+
+### Kør et program med OBS
+
+Fanen OBS på siden Udsendelse gør konsollen til en lille videomixer: »Styr OBS« holder en forbindelse åben, der følger scener, studietilstand, optagelse, stream og lydindgange. Konsollens videopads kan styre OBS, og en bank af pads kan fungere som scenevælger (bindingerne `obs_switch` og `obs_take`, overgang som klip eller fade). Tally tænder padsene røde for scenen i luften og grønne for forhåndsvisningen. Andre handlinger: `obs_source`, `obs_mute`, `obs_replay`, `obs_screenshot`, `obs_virtual_cam`; en virtuel fader kan følge lydstyrken på en indgang fra -100 til +26 dB. Hver forespørgsel står på den [engelske side](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
 
 ## Soundboardet på denne computer
 

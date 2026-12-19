@@ -28,7 +28,7 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pads à remplir',
-			text: `Choisissez un fichier sur l’ordinateur, coupez-le, donnez une couleur au pad. MP3, FLAC ou autre, ${NAME} le convertit pour la console.`
+			text: `Choisissez un fichier sur l’ordinateur, coupez-le, donnez une couleur au pad. MP3, FLAC ou autre, ${NAME} le convertit pour la console. Un pad peut aussi changer la scène dans OBS.`
 		},
 		record: {
 			title: 'Récupérez vos enregistrements sans sortir la carte',
@@ -46,7 +46,16 @@ export const COPY: HomeCopy = {
 			title: 'Baissez le jeu, pas les copains.',
 			text: 'Sous Linux, chaque application peut aller sur son propre fader : la musique d’un côté, Discord de l’autre.'
 		},
+		everywhere: {
+			title: 'Envoyez le son de la console partout',
+			text: 'À une radio en ligne ou sur tous les appareils de la maison, avec le mixage de la console ou le vôtre. Un invité vous rejoint d’un lien, et la régie vous répond par l’interphone. Dans OBS, chaque voie a son nom.'
+		},
 		download: { title: `Télécharger ${NAME}`, text: '' }
+	},
+	everywhere: {
+		with: 'Fonctionne avec Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP et NDI®.',
+		notice: 'NDI® est une marque déposée de Vizrt NDI AB.',
+		guides: 'Les guides pas à pas'
 	},
 	channels: ['Voix', 'Invité', 'Web', 'Discussion', 'Jeu', 'Musique']
 };

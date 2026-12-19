@@ -132,6 +132,14 @@ und `marker` einen laufenden. Alles andere ergibt `wrong_state` (kein Umschalter
 dessen tut, was du meintest). Die Recorder-Befehle drücken die Aufnahmetaste so, wie es die Konsole tut.
 Ihre Wirkung an einer echten Konsole wurde noch nicht geprüft.
 
+### OBS, Sendung, Netzwerk und Mixe
+
+Diese Methoden betreffen die Anwendung, nicht eine Konsole: Sie nehmen kein `console`, antworten mit zwei Konsolen gleich, und die Kommandozeile antwortet `not_running`, wenn die Anwendung nicht läuft. `obs.scene`, `obs.transition` und `obs.studio` fragen OBS über seinen WebSocket-Server mit Adresse und Passwort von Übertragung, OBS; `obs.state` und das Thema `obs` sagen, was die Anwendung von OBS weiß, solange „OBS steuern“ an ist. `streaming.state`, `streaming.start` und `streaming.stop` steuern die Radioziele von Übertragung, Radio wie dessen Tasten. `lan.state`, `lan.share` und `lan.output` sind die Schalter von Übertragung, Lokales Netzwerk, mit denselben Prüfungen. `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` und `mix.offer` lesen und ändern die Mixe von Übertragung, Mixe, die die virtuellen Kanäle der Seite Computer sind; sie schreiben nie in die Konsole, und keine löscht einen Mix. Vollständige Beispiele stehen auf der [englischen Seite](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+### Kompositionen
+
+Eine Komposition ist eine benannte Liste von Schritten, die ein Druck ausführt. `compositions.list` listet sie auf, `composition.run` nimmt `id` oder `name`, `composition.stop` beendet die laufende nach ihrem aktuellen Schritt, und `composition.answer` beantwortet die Frage eines Schritts „Vor dem Weitermachen fragen“. Das Thema `compositions` sendet die Zustände `started`, `step`, `waiting`, `failed`, `done`, `stopped` und `declined`. Kommandozeile: `openstentor composition list`, `composition run Pause`, `composition stop`.
+
 ### Mehrere Konsolen
 
 Jede Methode, die eine Konsole betrifft, nimmt neben ihren eigenen Parametern `console` an: den Namen, den die
@@ -280,6 +288,10 @@ def script_load(settings):
 - Mit Rückmeldung (eine Taste, die den Mute-Zustand anzeigt): Bitfocus Companion mit einer allgemeinen OSC- oder
   WebSocket-Verbindung, mit den Adressen und Nachrichten weiter unten.
 
+### Stream Deck und Bedienflächen (Companion)
+
+`integrations/companion/` enthält ein Modul für [Bitfocus Companion](https://bitfocus.io/companion), das ein Stream Deck (und andere Flächen) zur Bedienfläche der Konsole macht. Es spricht mit dem WebSocket der Anwendung (Einstellungen, Fernsteuerung; Port 9171 und Token aus `~/.config/openstentor/api-token`). Aktionen: Stummschaltungen, virtuelle Fader, Pads, Bänke, Recorder, Soundboard, OBS, Sendung, Netzwerkfreigabe und Kanäle eines Mixes. Rückmeldungen, Variablen und Presets gibt es dazu; was die API nicht anbietet, kann keine Taste sein. Einzelheiten: `integrations/companion/README.md`.
+
 ## WebSocket
 
 Standardmäßig aus. Schalte ihn in den Einstellungen ein (`websocket_enabled`). Er lauscht auf
@@ -292,6 +304,14 @@ Standardmäßig aus. Schalte ihn in den Einstellungen ein (`websocket_enabled`).
 - Eine Anfrage mit einem `Origin`-Header (eine Webseite) wird abgelehnt, es sei denn, der Host ist `localhost`,
   `127.0.0.1` oder `[::1]` oder der Origin steht in `websocket_origins`.
 - Nicht aus dem Netzwerk verfügbar: `raw.*`, `show.save` mit `output`, Dateipfade in Antworten.
+
+## Fernbedienung per Smartphone
+
+Eine Seite, die die Anwendung für ein Smartphone oder Tablet im selben Netzwerk ausliefert, ohne etwas zu installieren. Sie ist standardmäßig aus: Schalte „Fernsteuerung per Smartphone oder Tablet“ in Einstellungen, Fernsteuerung ein; die Seite liegt dann unter `http://<Adresse dieses Computers>:9173/remote`. Das Koppeln verlangt den 6-stelligen Code aus den Einstellungen (einmal gültig, 10 Minuten, 5 Versuche) und gibt ein Token mit 256 Bit, das das Smartphone behält; der Computer behält nur den Fingerabdruck, für höchstens 16 Geräte, und „Gekoppelte Geräte vergessen“ löscht sie. Ein gekoppeltes Token darf nur eine feste Liste von Methoden aufrufen (Zustand, Kanäle, Pads, Recorder, Sendung). Der Verkehr ist einfaches HTTP: Nutze ein Netzwerk, dem du vertraust.
+
+## Den Klang im lokalen Netzwerk teilen
+
+Der Mix der Konsole kann im lokalen Netzwerk als HTTP-, RTP- oder VBAN-Stream ausgeliefert werden: Übertragung, Lokales Netzwerk, und die Methoden `lan.state`, `lan.share` und `lan.output` oben. Siehe [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md).
 
 ## OSC
 
@@ -431,6 +451,14 @@ Sie zu benutzen schreibt `padTriggerCustom` und `padTriggerControl` dieses Pads 
 „Eigene Nachricht“ und „Controller“. Die Zuordnung eines Pads folgt seiner Nachricht, wenn sie sich im Editor ändert,
 außer ein anderes Pad sendet die alte oder die neue, oder die neue hat schon eine Zuordnung: Dann bleibt sie auf der
 alten Nachricht, und die Seite sagt es mit einer Taste zum Entfernen.
+
+### OBS-Szenen von einem Pad
+
+Ein Pad kann die Szene von OBS Studio wechseln oder seine Aufnahme oder seinen Stream starten und stoppen. OpenStentor spricht mit dem WebSocket-Server von OBS 28 und neuer (Werkzeuge, WebSocket-Servereinstellungen; Port 4455). Im Editor eines Pads bietet „OBS steuern“ „OBS-Szene wechseln“ sowie Start und Stopp von Aufnahme und Stream; die Zuweisungen heißen `obs_scene`, `obs_recording` und `obs_streaming`. Das Passwort liegt bei Übertragung, OBS, in einer Datei, die nur du lesen kannst, und gelangt nie in ein Protokoll. Ein Problem wird nur einmal gemeldet, und alles funktioniert nur, solange OpenStentor läuft.
+
+### Eine Sendung mit OBS fahren
+
+Der Reiter OBS der Seite Übertragung macht die Konsole zu einem kleinen Videomischer: „OBS steuern“ hält eine Verbindung, die Szenen, Studiomodus, Aufnahme, Stream und Audioeingänge verfolgt. Die Videopads der Konsole können OBS steuern, und eine Bank von Pads kann als Szenenumschalter dienen (Zuweisungen `obs_switch` und `obs_take`, Übergang als Schnitt oder Fade). Das Tally leuchtet rot für die Szene auf Sendung und grün für die Vorschau. Weitere Aktionen: `obs_source`, `obs_mute`, `obs_replay`, `obs_screenshot`, `obs_virtual_cam`; ein virtueller Fader kann die Lautstärke eines Eingangs von -100 bis +26 dB folgen. Jede Anfrage steht auf der [englischen Seite](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
 
 ## Das Soundboard dieses Computers
 

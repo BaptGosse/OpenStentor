@@ -11,7 +11,9 @@
 	import { typo } from '#lib/i18n.ts';
 	import { DEFAULT } from '#lib/lang/languages.ts';
 	import { needed } from '#lib/lang/needed.ts';
+	import { pathOf } from '#lib/lang/links.ts';
 	import { homePath } from '#lib/lang/paths.ts';
+	import { href } from '#lib/lang/resolve.ts';
 	import { application, website } from '#lib/structured.ts';
 	import { nightly } from '#lib/theme.ts';
 	import { theme } from '#lib/theme.svelte.ts';
@@ -28,6 +30,7 @@
 	import { Machine } from './machine.svelte.ts';
 	import Mark from './Mark.svelte';
 	import { projector } from './projector.ts';
+	import { FILM } from './screens.ts';
 	import Screen from '#lib/components/Screen.svelte';
 	import Skip from './Skip.svelte';
 	import Words from './Words.svelte';
@@ -56,17 +59,27 @@
 	const NARROW = '(max-width: 44rem)';
 	const GESTURES: Partial<Record<Scene, 'level' | 'press'>> = { faders: 'level', mixes: 'level', pads: 'press' };
 
+	let code: Promise<typeof import('./film.ts')> | undefined;
+	let letters: Promise<unknown> | undefined;
+	/** The code of the film and the letters of the words are asked for as soon as the page is alive, and only once. */
+	const prepare = () => {
+		code ??= import('./film.ts').catch((cause: unknown) => {
+			code = undefined;
+			throw new Refusal('missing', { cause });
+		});
+		letters ??= Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
+		return code;
+	};
+
 	const play: Attachment<HTMLElement> = (journey) => {
 		void machine.look();
+		if (matchMedia(FILM).matches && 'WebGL2RenderingContext' in window) prepare().catch(() => undefined);
 		show = projector({
 			journey,
 			lay: (film) => flushSync(() => (live = film)),
 			outdated: () => updated.check(),
 			async build(canvas, onfail) {
-				const letters = Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
-				const { film } = await import('./film.ts').catch((cause: unknown) => {
-					throw new Refusal('missing', { cause });
-				});
+				const { film } = await prepare();
 				await Promise.race([letters, new Promise((done) => setTimeout(done, 2500))]);
 				return film({
 					view: canvas.parentElement ?? journey,
@@ -182,6 +195,10 @@
 					{#if scene === 'opening' || scene === 'download'}
 						<div class="act"><Get {machine} {lang} large={scene === 'download'} /></div>
 						{#if scene === 'download' || !beta}<p class="note">{scene === 'download' ? copy.plain : copy.note}</p>{/if}
+					{/if}
+					{#if scene === 'everywhere'}
+						<p class="with">{typo(copy.everywhere.with, lang)} <a href={href(pathOf('guides', lang, page.data.offered))}>{copy.everywhere.guides}</a></p>
+						<p class="notice">{typo(copy.everywhere.notice, lang)}</p>
 					{/if}
 				</Words>
 				{#if scene === 'opening'}
@@ -302,6 +319,28 @@
 		color: var(--quiet);
 		font-size: 0.9375rem;
 		text-wrap: balance;
+	}
+
+	/* What the sound goes to, by name, and the notice of a mark among them: small, under the words. */
+	.with {
+		max-width: 40em;
+		margin-top: 1.125rem;
+		color: var(--quiet);
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		opacity: var(--text, 1);
+		text-wrap: balance;
+	}
+
+	.with a {
+		white-space: nowrap;
+	}
+
+	.notice {
+		margin-top: 0.375rem;
+		color: var(--quiet);
+		font-size: 0.75rem;
+		opacity: var(--text, 1);
 	}
 
 	.pictured {
@@ -622,7 +661,8 @@
 		}
 
 		.act,
-		.note {
+		.note,
+		.with a {
 			pointer-events: auto;
 		}
 

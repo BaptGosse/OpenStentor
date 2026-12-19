@@ -3,6 +3,7 @@ import type { Chrome } from '../types.ts';
 
 export const CHROME: Chrome = {
 	features: 'Funciones',
+	tour: 'Recorrido',
 	docs: 'Ayuda',
 	guides: 'Guías',
 	linux: 'Usar la RØDECaster Pro II en Linux',
@@ -22,6 +23,8 @@ export const CHROME: Chrome = {
 	reserved: 'El nombre y el logotipo están reservados.',
 	source: 'Código fuente',
 	thirdParty: 'Obras de terceros',
+	licencePage: 'Licencia',
+	footer: { app: 'Programa', docs: 'Documentación', project: 'Proyecto', legal: 'Aspectos legales' },
 	language: 'Idioma',
 	languages: 'Idiomas',
 	theme: 'Tema',

@@ -23,24 +23,11 @@ export const BRAND: BrandCopy = {
 		},
 		bars: {
 			title: 'Tretten streger',
-			text: 'Tegningen blev prøvet med femten, tretten og elleve streger, og versionen med tretten blev. Stregerne har padsenes farver. Den længste er dobbelt så lang som den korteste, og åbningen følger markøren, 45° opad mod højre.'
+			text: 'Tretten er antallet af toner i en oktav, fra ét C til det næste: tolv halvtoner og så den første tone igen, en oktav højere. Ringen følger den oktav. Den første og den sidste streg er lige lange, som de to C’er. Den længste er dobbelt så lang som den korteste, ligesom en tone en oktav højere svinger dobbelt så hurtigt. Padsenes farver går én gang rundt i farvecirklen, fra orange til rød, og åbningen følger markøren, 45° opad mod højre.'
 		},
 		voice: {
 			title: 'Stemmen',
 			text: 'Det er ringen rullet ud, med halvtreds streger. Tallet kommer fra Iliaden, hvor Stentor, grækernes herold, råber lige så højt som halvtreds mænd tilsammen. Programmet er opkaldt efter ham, med »Open« foran, fordi koden er åben, og alle kan være med.'
-		}
-	},
-	aside: {
-		title: 'De andre ideer',
-		text: 'De blev tegnet på hvidt og på sort, og også helt små, i størrelsen af en fane i browseren. Her er seks af dem ved siden af den, der blev valgt.',
-		kept: 'En drejeknap og tretten streger',
-		names: {
-			onAir: 'I luften',
-			capOnChannels: 'En fader på sine kanaler',
-			threeFaders: 'Tre fadere',
-			padOnAir: 'En pad i luften',
-			padsAndKnob: 'Otte pads rundt om en drejeknap',
-			lamps: 'En drejeknap og dens niveaulamper'
 		}
 	},
 	colours: {
@@ -81,6 +68,8 @@ export const BRAND: BrandCopy = {
 			mark: { name: 'Kun mærket', use: 'Ikon, avatar, favicon. Fra 40 px.' },
 			small: { name: 'Mærket i små størrelser', use: 'Under 40 px sin egen tegning: ni tykkere streger.' },
 			oneColour: { name: 'Én farve', use: 'Gravering, stempel, tryk i én farve.' },
+			greyscale: { name: 'Logo i gråtoner', use: 'Tryk i sort-hvid, et dokument eller en avis uden farver. Hver streg beholder sin egen tone.' },
+			greyMark: { name: 'Mærke i gråtoner', use: 'Mærket alene, til de samme formål, fra 40 px.' },
 			animated: { name: 'Mærket i bevægelse', use: 'Åbningen af et program eller en video på 1,2 s.' },
 			voice: { name: 'Stemmen', use: 'Brug den hel og uden at strække den, med stregerne i denne rækkefølge. Den erstatter ikke logoet.' }
 		}
@@ -114,6 +103,7 @@ export const BRAND: BrandCopy = {
 				'Give indtryk af, at projektet støtter eller godkender dit produkt.'
 			]
 		},
-		more: 'Læs hele teksten'
+		more: 'Læs hele teksten',
+		licence: 'Licensen i almindelige ord, med eksempler'
 	}
 };
