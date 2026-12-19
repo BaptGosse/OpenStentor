@@ -1090,7 +1090,10 @@ mod tests {
             tracks: plan_tracks(&c, Mode::EveryChannel, &HashMap::new()),
         };
         let mut recorder = Recorder::start(spec, Box::new(reader)).expect("start");
-        thread::sleep(Duration::from_millis(500));
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while recorder.status().elapsed < Duration::from_millis(300) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
         let done = recorder.stop();
         assert_eq!(done.ended, Some(Ended::Stopped));
         assert_eq!(done.files.len(), 10);

@@ -737,6 +737,14 @@ impl SimulatedConsole {
         }
     }
 
+    /// Makes the running recording `by` older, as if it had been started that much earlier. Unlike a
+    /// [`SimulatedConsole::tick`] in the future, the next reading does not undo it.
+    pub fn age_recording(&mut self, by: Duration) {
+        if let Some(earlier) = self.recording_since.and_then(|since| since.checked_sub(by)) {
+            self.recording_since = Some(earlier);
+        }
+    }
+
     /// Markers requested since the console started.
     pub fn markers(&self) -> usize {
         self.markers

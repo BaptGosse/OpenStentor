@@ -35,7 +35,7 @@ fn connected() -> (AppWindow, Console) {
 }
 
 fn refresh(ui: &AppWindow, backend: &Console) {
-    while backend.borrow_mut().pump(Duration::from_millis(50)).expect("pump") {}
+    while backend.borrow_mut().pump(Duration::from_millis(5)).expect("pump") {}
     page::apply_in(ui, backend.borrow().tree().expect("tree"), &TimeZone::UTC);
 }
 
@@ -136,6 +136,11 @@ fn marker_is_disabled_while_idle() {
     assert!(backend.borrow_mut().transport_mut().received.is_empty());
 }
 
+/// The seconds of a time shown as `01:05` or `1:23:57`.
+fn seconds(shown: &str) -> i32 {
+    shown.split(':').fold(0, |sum, part| sum * 60 + part.parse::<i32>().expect("a number"))
+}
+
 #[test]
 fn the_record_button_drives_the_console() {
     let (ui, backend) = connected();
@@ -151,15 +156,15 @@ fn the_record_button_drives_the_console() {
     assert!(page.get_recording() && ui.get_recording());
     assert_eq!(page.get_state_text(), "Recording");
     assert!(enabled(&ui, "Marker"));
-    backend.borrow_mut().transport_mut().tick(std::time::Instant::now() + Duration::from_secs(65));
-    let deadline = std::time::Instant::now() + Duration::from_secs(3);
-    refresh(&ui, &backend);
-    while page.get_elapsed() != "01:05" && std::time::Instant::now() < deadline {
+    backend.borrow_mut().transport_mut().age_recording(Duration::from_secs(65));
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while page.get_elapsed_seconds() < 65 && std::time::Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
         refresh(&ui, &backend);
     }
-    assert_eq!(page.get_elapsed(), "01:05");
-    assert_eq!(page.get_elapsed_seconds(), 65, "the bars around the record key count these");
+    let shown = page.get_elapsed_seconds();
+    assert!((65..80).contains(&shown), "the bars around the record key count these: {shown}");
+    assert_eq!(seconds(&page.get_elapsed()), shown);
 
     control(&ui, "Marker").invoke_accessible_default_action();
     refresh(&ui, &backend);
@@ -169,8 +174,11 @@ fn the_record_button_drives_the_console() {
     refresh(&ui, &backend);
     assert!(!page.get_recording());
     assert_eq!(page.get_recordings().row_count(), 4);
-    assert_eq!(page.get_recordings().row_data(3).expect("new").duration, "01:05");
-    assert_eq!(page.get_totals(), "4 recordings, 1:23:57");
+    let kept = seconds(&page.get_recordings().row_data(3).expect("new").duration);
+    assert!((shown..80).contains(&kept), "the recording lasts as long as the page counted: {kept}");
+    let totals = page.get_totals();
+    let total = seconds(totals.strip_prefix("4 recordings, ").expect("four recordings"));
+    assert!((0..=1).contains(&(total - (3600 + 22 * 60 + 52) - kept)), "{totals}");
 }
 
 #[test]
