@@ -435,7 +435,7 @@ pub fn apply_state(ui: &AppWindow, states: &[String]) {
                     }
                 });
             }
-            _ if state == "desk-mix" => desk_mix(component(ui).as_weak(), 50),
+            _ if state == "desk-mix" => desk_mix(50),
             _ if state == "editor" => prefs.invoke_binding_new(),
             _ if state == "report" => prefs.invoke_report_requested(),
             _ => {}
@@ -443,19 +443,17 @@ pub fn apply_state(ui: &AppWindow, states: &[String]) {
     }
 }
 
-fn component(ui: &AppWindow) -> &Component {
-    ui
-}
-
-/// Adds a mix once the folder of the console is known, unless there is one already. It holds the window
-/// itself: the session it starts with is gone by the time the console is there.
-fn desk_mix(ui: slint::Weak<Component>, tries: u32) {
+/// Adds a mix once the folder of the console is known, unless there is one already. It looks for the
+/// window each time: the session of the first one is gone by the time the console is there.
+fn desk_mix(tries: u32) {
     slint::Timer::single_shot(Duration::from_millis(100), move || {
         let registry = crate::softmix::shared();
         if registry.folder().is_none() && tries > 0 {
-            return desk_mix(ui, tries - 1);
+            return desk_mix(tries - 1);
         }
-        if let Some(ui) = ui.upgrade()
+        let mut shown = None;
+        crate::desk::with(|desk| shown = desk.main_window());
+        if let Some(ui) = shown
             && registry.list().is_empty()
         {
             ui.global::<crate::BroadcastPage>().invoke_desk_pressed("mix.new".into());

@@ -152,8 +152,16 @@ pub fn shown(ui: &AppWindow) {
     pads::sounds::shown(ui);
     if let Some(home) = ui.session().home() {
         shows::refresh(ui, &home.shows);
-        crate::softmix::shared().use_folder(&home.config);
+        own_mixes(ui);
         virtual_channels::shown(ui);
+    }
+}
+
+/// The mixes of this computer become those of the console of this window, read from its folder and kept
+/// there. Nothing happens when they already are.
+pub fn own_mixes(ui: &AppWindow) {
+    if let Some(home) = ui.session().home() {
+        crate::softmix::shared().use_folder(&home.config);
     }
 }
 

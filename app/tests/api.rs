@@ -149,6 +149,17 @@ fn channels_are_muted_by_number_and_by_name() {
 }
 
 #[test]
+fn many_short_connections_in_a_row_are_all_answered() {
+    let rig = rig();
+    for n in 0..100 {
+        if let Err(e) = rig.client().call(&Command::State) {
+            panic!("connection {n}: {e:?}");
+        }
+    }
+    rig.finish();
+}
+
+#[test]
 fn only_virtual_faders_take_a_level() {
     let rig = rig();
     let mut client = rig.client();

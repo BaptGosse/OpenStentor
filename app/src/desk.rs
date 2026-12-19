@@ -480,6 +480,9 @@ impl Desk {
             self.settle(id);
             self.aim();
         }
+        if matches!(update, Update::State(_)) && self.shown() == Some(id) {
+            pages::own_mixes(&ui);
+        }
         let shows_dir = self.state.borrow().view(id).map(|v| v.home.shows.clone());
         bridge::apply(&ui, update, &shows_dir.unwrap_or_default());
         if !frequent {

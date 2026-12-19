@@ -22,10 +22,6 @@ use crate::api::socket::BindError;
 /// A protected access list with one entry: full access for the owner of the pipe.
 const OWNER_ONLY: &str = "D:P(A;;GA;;;OW)";
 
-/// `ERROR_PIPE_LISTENING`: nobody opened the other end yet.
-const NOBODY_YET: i32 = 536;
-const NOBODY_PAUSE: Duration = Duration::from_millis(5);
-
 pub type Listener = interprocess::local_socket::Listener;
 
 /// One end of a connection. Pipes have no timeouts: a read with one is served by a helper thread
@@ -44,21 +40,6 @@ struct Pipe {
 struct Inbox {
     chunks: Receiver<io::Result<Vec<u8>>>,
     spare: Vec<u8>,
-}
-
-/// Reads a pipe, waiting for its client when there is none yet. `interprocess` waits for a client
-/// without an `OVERLAPPED`, and Windows may then say that one came while the pipe still listens:
-/// ending the connection on that error would hang up on the client that takes this pipe next.
-fn read_once_taken(
-    mut read: impl FnMut(&mut [u8]) -> io::Result<usize>,
-    buffer: &mut [u8],
-) -> io::Result<usize> {
-    loop {
-        match read(buffer) {
-            Err(e) if e.raw_os_error() == Some(NOBODY_YET) => thread::sleep(NOBODY_PAUSE),
-            result => return result,
-        }
-    }
 }
 
 fn pipe_name(path: &Path) -> io::Result<Name<'_>> {
@@ -108,6 +89,12 @@ pub fn limit_writes(_stream: &Stream, _timeout: Duration) -> io::Result<()> {
 /// The connection ends when both sides dropped it.
 pub fn hang_up(_stream: &Stream) {}
 
+/// Asks the other side to end the connection. Dropping this end is not enough once a read had a timeout:
+/// the thread that serves it waits in the pipe and keeps it open, as long as the other side does.
+pub fn take_leave(stream: &Stream) {
+    let _ = (&stream.0.inner).write(crate::api::socket::LEAVE);
+}
+
 impl Stream {
     pub fn connect(path: &Path) -> io::Result<Stream> {
         interprocess::local_socket::Stream::connect(pipe_name(path)?).map(Stream::over)
@@ -132,7 +119,7 @@ impl Stream {
         thread::spawn(move || {
             loop {
                 let mut buffer = vec![0u8; 8192];
-                match read_once_taken(|b| (&pipe.inner).read(b), &mut buffer) {
+                match (&pipe.inner).read(&mut buffer) {
                     Ok(0) => {
                         let _ = send.send(Ok(Vec::new()));
                         break;
@@ -180,7 +167,7 @@ impl Read for Stream {
         let timeout = *self.0.read_timeout.lock().unwrap_or_else(PoisonError::into_inner);
         let started = self.0.inbox.lock().unwrap_or_else(PoisonError::into_inner).is_some();
         match timeout {
-            None if !started => read_once_taken(|b| (&self.0.inner).read(b), buffer),
+            None if !started => (&self.0.inner).read(buffer),
             _ => self.read_queued(buffer, timeout),
         }
     }
@@ -226,26 +213,7 @@ mod tests {
     }
 
     #[test]
-    fn a_pipe_nobody_opened_yet_is_read_again() {
-        let mut tries = 0;
-        let mut buffer = [0u8; 4];
-        let read = |b: &mut [u8]| {
-            tries += 1;
-            if tries < 3 {
-                return Err(io::Error::from_raw_os_error(NOBODY_YET));
-            }
-            b[0] = 7;
-            Ok(1)
-        };
-        assert_eq!(read_once_taken(read, &mut buffer).expect("read"), 1);
-        assert_eq!((tries, buffer[0]), (3, 7));
-        let gone = read_once_taken(|_| Err(io::Error::from_raw_os_error(5)), &mut buffer);
-        assert_eq!(gone.expect_err("another error").raw_os_error(), Some(5));
-    }
-
-    #[test]
     fn every_short_connection_gets_its_answer() {
-        const CALLS: usize = 300;
         let path = scratch("short");
         let listener = bind(&path).expect("bind");
         thread::spawn(move || {
@@ -258,13 +226,13 @@ mod tests {
                 });
             }
         });
-        for n in 0..CALLS {
+        for n in 0..300u32 {
             let mut client = Stream::connect(&path).expect("connect");
-            let word = (n as u32).to_le_bytes();
-            client.write_all(&word).expect("write");
+            client.set_read_timeout(Some(Duration::from_secs(20))).expect("timeout");
+            client.write_all(&n.to_le_bytes()).expect("write");
             let mut answer = [0u8; 4];
             client.read_exact(&mut answer).unwrap_or_else(|e| panic!("connection {n}: {e}"));
-            assert_eq!(answer, word);
+            assert_eq!(answer, n.to_le_bytes());
         }
     }
 

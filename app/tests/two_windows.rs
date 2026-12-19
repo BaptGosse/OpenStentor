@@ -142,6 +142,19 @@ fn one_console_looks_as_before() {
 }
 
 #[test]
+fn the_mixes_of_the_only_console_are_kept_in_its_folder_and_know_its_channels() {
+    let rig = Rig::new(&[Source::Demo]);
+    let home = rig.main().session().home().expect("the folders of the console");
+    let registry = openstentor_app::softmix::shared();
+    assert_eq!(registry.folder().as_deref(), Some(home.config.as_path()));
+    assert!(!registry.known_channels().is_empty(), "the console told what its channels are");
+    registry.create("Kept", &registry.known_channels()).expect("a mix");
+    let kept =
+        std::fs::read_to_string(home.config.join("software-mixes.json")).expect("the file of the mixes");
+    assert!(kept.contains("Kept"), "{kept}");
+}
+
+#[test]
 fn both_consoles_are_in_the_navigation_and_one_is_shown() {
     let rig = Rig::pro_and_duo();
     let tabs = rig.tabs();

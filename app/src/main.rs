@@ -13,8 +13,8 @@ use openstentor_app::api::midi;
 use openstentor_app::api::roster::named;
 use openstentor_app::api::socket::{Client, socket_path};
 use openstentor_app::api::types::{
-    ChannelInfo, ChannelRef, Command, ConsoleEntry, Event, ParamDoc, RecorderInfo, RecordingsInfo, ShowEntry,
-    StateInfo,
+    ChannelInfo, ChannelRef, Command, ConsoleEntry, Event, MixInfo, MixesInfo, ParamDoc, RecorderInfo,
+    RecordingsInfo, ShowEntry, StateInfo,
 };
 use openstentor_app::backend::Backend;
 use openstentor_app::channel_names::Names;
@@ -336,6 +336,19 @@ fn flags(parts: &[(bool, &str)]) -> String {
     parts.iter().filter(|(on, _)| *on).map(|(_, t)| *t).collect::<Vec<_>>().join(" ")
 }
 
+fn mix_line(mix: &MixInfo) -> String {
+    let heard: Vec<&str> =
+        mix.channels.iter().filter(|c| c.in_mix && !c.muted).map(|c| c.source.as_str()).collect();
+    let effects: Vec<&str> = mix.effects.iter().filter(|e| e.on).map(|e| e.effect.as_str()).collect();
+    let listed = |words: &[&str]| if words.is_empty() { "none".to_string() } else { words.join(", ") };
+    let offered = match (&mix.microphone, mix.offer) {
+        (Some(name), true) => format!("  microphone \"{name}\""),
+        (None, true) => "  offered".to_string(),
+        _ => String::new(),
+    };
+    format!("{}  {}  channels {}  effects {}{offered}\n", mix.id, mix.name, listed(&heard), listed(&effects))
+}
+
 fn recorder_line(r: &RecorderInfo) -> String {
     use openstentor_app::pages::recordings::{clock_text, remaining_text};
     let mut out = format!("{}  elapsed {}", r.state, clock_text(r.elapsed_ms));
@@ -505,6 +518,7 @@ fn format_result(command: &Command, value: &Json) -> Result<String, String> {
             out
         }
         Command::Sounds => format_sounds(value),
+        Command::Mixes => typed::<MixesInfo>(value)?.mixes.iter().map(mix_line).collect(),
         Command::Shows => {
             let mut out = String::new();
             for show in typed::<Vec<ShowEntry>>(value)? {
@@ -935,6 +949,28 @@ mod tests {
         let names = ["Studio".to_string(), "RØDECaster Duo".to_string()];
         let keys = ["0a1b2c3d4e5f6071".to_string(), "ffee000011112222".to_string()];
         Wanted { demo: &[], console, cannot_be_undone }.choose(&names, &keys, last)
+    }
+
+    #[test]
+    fn the_list_of_virtual_channels_says_what_each_one_is_made_of() {
+        let strip = |source: &str, on: bool| {
+            serde_json::json!({ "channel": 1, "source": source, "name": "", "in": on, "muted": false,
+                "level_db": 0.0, "pan": 0.0 })
+        };
+        let effect = |name: &str, on: bool| serde_json::json!({ "effect": name, "on": on, "settings": {} });
+        let value = serde_json::json!({ "mixes": [
+            { "id": 1, "name": "Voices", "stereo": true, "limiter": true, "offer": true,
+              "microphone": "RØDECaster: Voices",
+              "effects": [effect("low-cut", true), effect("gate", false)],
+              "channels": [strip("main", false), strip("fader-1", true), strip("fader-2", true)] },
+            { "id": 2, "name": "Empty", "stereo": true, "limiter": true, "offer": false, "channels": [] },
+        ] });
+        let text = format_result(&Command::Mixes, &value).expect("a list");
+        assert_eq!(
+            text,
+            "1  Voices  channels fader-1, fader-2  effects low-cut  microphone \"RØDECaster: Voices\"\n\
+             2  Empty  channels none  effects none\n"
+        );
     }
 
     #[test]
