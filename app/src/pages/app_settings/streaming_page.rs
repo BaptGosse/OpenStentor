@@ -9,7 +9,7 @@
 use std::cell::RefCell;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use openstentor_i18n::{tr, trn};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -18,8 +18,9 @@ use crate::api::types::{DestinationInfo, Pick, StreamingInfo};
 use crate::api::{ApiError, ErrorCode};
 use crate::capture::Demo;
 use crate::pages::recordings::set_rows;
+use crate::platform::now_playing::{self, Player, Watch};
 use crate::streaming::address::{self, Address};
-use crate::streaming::azuracast::{self, Station, Trouble};
+use crate::streaming::azuracast::{self, Origin, Station, Trouble};
 use crate::streaming::engine::{Input, Phase, Streamer};
 use crate::streaming::session::{self, Link};
 use crate::streaming::store::{self, Setup};
@@ -28,6 +29,10 @@ use crate::window::At;
 use crate::{AppWindow, Soundboard, StreamRow, StreamingPage, paths};
 
 const LOOK: Duration = Duration::from_millis(500);
+/// The title is the one typed in the page.
+const TYPED: &str = "=typed";
+/// How long the players are still looked at once nothing needs them.
+const LINGER: Duration = Duration::from_secs(5);
 
 /// What the fields of the page hold, apart from the passwords that are only ever typed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -68,7 +73,11 @@ impl Draft {
         let codec = Codec::ALL.iter().position(|c| *c == d.codec).unwrap_or(1);
         Draft {
             id: d.id.clone(),
-            place: if d.kind == Kind::Icecast { 1 } else { 2 },
+            place: match (&d.azuracast, d.kind) {
+                (Some(_), _) => 0,
+                (None, Kind::Icecast) => 1,
+                (None, _) => 2,
+            },
             host: d.host.clone(),
             port: d.port.to_string(),
             mount: d.mount.clone(),
@@ -157,6 +166,20 @@ impl Draft {
             description: self.description.trim().to_string(),
             genre: self.genre.trim().to_string(),
             url: self.url.trim().to_string(),
+            azuracast: None,
+        }
+    }
+
+    /// `made`, the server of an AzuraCast station, with the format and the bit rate of the fields: the
+    /// station knows the rest by itself.
+    fn over(&self, made: Destination) -> Destination {
+        let mine = self.destination();
+        let takes = output(made.kind).supports(mine.codec);
+        Destination {
+            id: mine.id,
+            codec: if takes { mine.codec } else { made.codec },
+            bitrate: if takes { mine.bitrate } else { made.bitrate },
+            ..made
         }
     }
 
@@ -212,6 +235,10 @@ struct Engine {
     recording_before: bool,
     started_by_recording: bool,
     message: String,
+    /// The title typed in the page, until it is changed or the application quits.
+    typed: String,
+    watch: Option<Watch>,
+    watch_until: Option<Instant>,
 }
 
 /// The clock of a window.
@@ -580,11 +607,13 @@ fn write_draft(ui: &AppWindow, d: &Draft) {
 
 /// Shows the destination at `index` in the fields, or an empty one.
 fn load_into(ui: &AppWindow, index: Option<usize>) {
-    let (draft, has_password) = with(|e| {
+    let (draft, has_password, origin) = with(|e| {
         e.editing = index;
         match index.and_then(|i| e.setup.destinations.get(i)) {
-            Some(d) => (Draft::from_destination(d), !store::secret(&d.id).password.is_empty()),
-            None => (Draft::fresh(), false),
+            Some(d) => {
+                (Draft::from_destination(d), !store::secret(&d.id).password.is_empty(), d.azuracast.clone())
+            }
+            None => (Draft::fresh(), false, None),
         }
     });
     write_draft(ui, &draft);
@@ -592,6 +621,52 @@ fn load_into(ui: &AppWindow, index: Option<usize>) {
     p.set_password_set(has_password);
     p.set_streamer_password("".into());
     p.set_test_result("".into());
+    if let Some(origin) = origin {
+        show_origin(ui, &origin);
+    }
+}
+
+/// Shows the station a server was made from, as it was chosen, without asking AzuraCast again.
+fn show_origin(ui: &AppWindow, origin: &Origin) {
+    let p = ui.global::<StreamingPage>();
+    p.set_azura_url(origin.panel.as_str().into());
+    p.set_azura_result("".into());
+    p.set_streamer(origin.user.as_str().into());
+    p.set_stations(strings([origin.station.name.clone()]));
+    with(|e| e.stations = vec![origin.station.clone()]);
+    choose_station(ui, Some(0));
+}
+
+/// The station chosen.
+fn chosen(ui: &AppWindow) -> Option<Station> {
+    let index = usize::try_from(ui.global::<StreamingPage>().get_station()).ok()?;
+    with(|e| e.stations.get(index).cloned())
+}
+
+/// Gives the stream the format that listeners of the station just chosen get first.
+fn fill_from_station(ui: &AppWindow) {
+    let Some(station) = chosen(ui) else { return };
+    let base: String = ui.global::<StreamingPage>().get_azura_url().into();
+    let Some((made, _)) = azuracast::destination(&base, &station, station.main_mount(), "", "") else {
+        return;
+    };
+    let from = Draft::from_destination(&made);
+    write_draft(ui, &Draft { codec: from.codec, bitrate: from.bitrate, ..read_draft(ui) });
+}
+
+/// The password of the DJ account kept for the server `id`. SHOUTcast keeps it after the name of the account.
+fn kept_dj_password(id: &str) -> String {
+    if id.is_empty() {
+        return String::new();
+    }
+    let kept = store::secret(id).password;
+    let kind = with(|e| e.setup.destinations.iter().find(|d| d.id == id).map(|d| d.kind));
+    match kind {
+        Some(Kind::Shoutcast1 | Kind::Shoutcast2) => {
+            kept.split_once(':').map(|(_, password)| password.to_string()).unwrap_or(kept)
+        }
+        _ => kept,
+    }
 }
 
 /// What the person typed, with the password kept when none was typed.
@@ -614,20 +689,19 @@ fn build(ui: &AppWindow) -> Result<(Destination, Secret), String> {
     if p.get_where() != 0 {
         return Ok((draft.destination(), secret_for(&draft)));
     }
-    let station = usize::try_from(p.get_station()).ok();
-    let found = with(|e| station.and_then(|i| e.stations.get(i).cloned()));
-    let Some(station) = found else { return Err(tr!("Find your stations and choose one first.")) };
+    let Some(station) = chosen(ui) else {
+        return Err(tr!("Find your stations and choose one first."));
+    };
     let user: String = p.get_streamer().into();
-    let password: String = p.get_streamer_password().into();
+    let typed: String = p.get_streamer_password().into();
+    let password = if typed.is_empty() { kept_dj_password(&draft.id) } else { typed };
     if user.trim().is_empty() || password.is_empty() {
         return Err(tr!("Type the name and the password of the DJ account."));
     }
-    let mount = usize::try_from(p.get_station_mount()).ok().and_then(|i| station.mounts.get(i).cloned());
     let base: String = p.get_azura_url().into();
-    let (mut destination, secret) = azuracast::destination(&base, &station, mount.as_ref(), &user, &password)
+    let (made, secret) = azuracast::destination(&base, &station, station.main_mount(), &user, &password)
         .ok_or_else(|| tr!("This station relays another stream: nobody can connect to it as a DJ."))?;
-    destination.id = draft.id;
-    Ok((destination, secret))
+    Ok((draft.over(made), secret))
 }
 
 /// Keeps the destination of the fields. The passwords typed are cleared from the fields.
@@ -685,14 +759,68 @@ fn rows(setup: &Setup, streamer: Option<&Streamer>) -> Vec<StreamRow> {
 }
 
 /// The text the servers get as what is playing: the sound that plays, else the show name.
-fn title(ui: &AppWindow, setup: &Setup) -> String {
+fn title(ui: &AppWindow, engine: &Engine) -> String {
+    let setup = &engine.setup;
     if setup.pad_names {
         let tiles = ui.global::<Soundboard>().get_tiles();
         if let Some(tile) = tiles.iter().find(|t| t.playing && !t.name.is_empty()) {
             return tile.name.to_string();
         }
     }
-    setup.show_name.clone()
+    let players = engine.watch.as_ref().map(Watch::players).unwrap_or_default();
+    song_or_show(setup, &engine.typed, &players)
+}
+
+/// The song of the application chosen or the title typed; the show name when there is none.
+fn song_or_show(setup: &Setup, typed: &str, players: &[Player]) -> String {
+    let song = match setup.song_from.as_str() {
+        "" => String::new(),
+        TYPED => typed.trim().to_string(),
+        id => players.iter().find(|p| p.id == id).map(Player::song).unwrap_or_default(),
+    };
+    if song.is_empty() { setup.show_name.clone() } else { song }
+}
+
+/// What can give the title: the show name alone, what is typed, then each application that can play.
+/// The one chosen stays in the list while it is closed.
+fn title_choices(engine: &Engine) -> Vec<(String, String)> {
+    let mut all =
+        vec![(String::new(), tr!("The show name only")), (TYPED.to_string(), tr!("What I type below"))];
+    let players = engine.watch.as_ref().map(Watch::players).unwrap_or_default();
+    all.extend(players.into_iter().map(|p| (p.id, p.name)));
+    let wanted = &engine.setup.song_from;
+    if !all.iter().any(|(id, _)| id == wanted) {
+        all.push((wanted.clone(), tr!("{application} (closed)", application = wanted)));
+    }
+    all
+}
+
+/// Looks at the players of this computer while the Radio tab is open or one of them gives the title.
+fn follow_players(ui: &AppWindow) {
+    if !now_playing::KNOWN {
+        return;
+    }
+    let on_tab = ui.get_page() == ui.global::<crate::Pages>().get_broadcast()
+        && ui.global::<crate::BroadcastPage>().get_tab() == 0;
+    with(|e| {
+        let chosen = !e.setup.song_from.is_empty() && e.setup.song_from != TYPED;
+        let now = Instant::now();
+        if on_tab || chosen {
+            e.watch_until = Some(now + LINGER);
+            e.watch.get_or_insert_with(Watch::start);
+        } else if e.watch_until.is_none_or(|until| now > until) {
+            e.watch = None;
+        }
+    });
+}
+
+fn show_title(ui: &AppWindow) {
+    let (all, wanted, now) = with(|e| (title_choices(e), e.setup.song_from.clone(), title(ui, e)));
+    let p = ui.global::<StreamingPage>();
+    let names: Vec<SharedString> = all.iter().map(|(_, name)| name.as_str().into()).collect();
+    set_rows(p.get_title_names(), names, |m| p.set_title_names(m));
+    p.set_title_index(all.iter().position(|(id, _)| *id == wanted).unwrap_or(0) as i32);
+    p.set_title_now(now.trim().into());
 }
 
 fn collect(ui: &AppWindow) {
@@ -740,10 +868,15 @@ fn collect(ui: &AppWindow) {
                 p.set_azura_result(
                     trn!("{n} station found.", "{n} stations found.", stations.len()).as_str().into(),
                 );
-                p.set_stations(strings(stations.iter().map(azuracast::summary)));
-                let first = (!stations.is_empty()).then_some(0);
+                p.set_stations(strings(stations.iter().map(|s| s.name.clone())));
+                let before = chosen(ui).map(|s| s.id);
+                let again = stations.iter().position(|s| Some(s.id) == before);
+                let index = again.or((!stations.is_empty()).then_some(0));
                 with(|e| e.stations = stations);
-                choose_station(ui, first);
+                choose_station(ui, index);
+                if again.is_none() {
+                    fill_from_station(ui);
+                }
             }
             Err(trouble) => {
                 p.set_azura_result(trouble.words().as_str().into());
@@ -759,37 +892,17 @@ fn choose_station(ui: &AppWindow, index: Option<usize>) {
     let p = ui.global::<StreamingPage>();
     let station = with(|e| index.and_then(|i| e.stations.get(i).cloned()));
     p.set_station(index.and_then(|i| i32::try_from(i).ok()).unwrap_or(-1));
-    match station {
-        Some(s) => {
-            let mounts: Vec<String> = s
-                .mounts
-                .iter()
-                .map(|m| match m.bitrate {
-                    Some(b) => format!("{} · {} {b}", m.path, m.format),
-                    None => m.path.clone(),
-                })
-                .collect();
-            let default = s.mounts.iter().position(|m| m.default).unwrap_or(0);
-            p.set_station_mounts(strings(mounts));
-            p.set_station_mount(if s.mounts.is_empty() { -1 } else { i32::try_from(default).unwrap_or(0) });
-            if s.frontend.kind().is_none() {
-                p.set_azura_result(
-                    tr!("This station relays another stream: nobody can connect to it as a DJ.")
-                        .as_str()
-                        .into(),
-                );
-            }
-        }
-        None => {
-            p.set_station_mounts(strings(Vec::new()));
-            p.set_station_mount(-1);
-        }
+    if station.is_some_and(|s| s.frontend.kind().is_none()) {
+        p.set_azura_result(
+            tr!("This station relays another stream: nobody can connect to it as a DJ.").as_str().into(),
+        );
     }
 }
 
 /// Brings the page up to date with the stream. Runs twice a second in each window.
 pub fn show(ui: &AppWindow) {
     collect(ui);
+    follow_players(ui);
     let recording = ui.get_recording();
     let (view, rows, flags, note) = with(|e| {
         e.retire();
@@ -802,7 +915,7 @@ pub fn show(ui: &AppWindow) {
             }
         }
         e.recording_before = recording;
-        let title = title(ui, &e.setup);
+        let title = title(ui, e);
         if let Some(s) = &e.streamer {
             s.set_title(&title);
         }
@@ -838,6 +951,7 @@ pub fn show(ui: &AppWindow) {
     p.set_pad_names(flags.1);
     set_rows(p.get_rows(), rows, |m| p.set_rows(m));
     show_sources(ui);
+    show_title(ui);
 }
 
 fn change_setup(ui: &AppWindow, edit: impl FnOnce(&mut Setup)) {
@@ -855,12 +969,12 @@ fn change_setup(ui: &AppWindow, edit: impl FnOnce(&mut Setup)) {
 pub fn wire(ui: &AppWindow) {
     with(Engine::load);
     let p = ui.global::<StreamingPage>();
+    p.set_azura_url(with(|e| e.setup.azuracast_url.clone()).as_str().into());
     let first = with(|e| e.editing);
     load_into(ui, first);
     let (show_name, key_set) = with(|e| (e.setup.show_name.clone(), store::azuracast_key_set()));
     p.set_show_name(show_name.as_str().into());
     p.set_azura_key_set(key_set);
-    p.set_azura_url(with(|e| e.setup.azuracast_url.clone()).as_str().into());
 
     let weak = ui.as_weak();
     p.on_where_selected(move |i| {
@@ -950,8 +1064,11 @@ pub fn wire(ui: &AppWindow) {
         let page = ui.global::<StreamingPage>();
         let azura = page.get_where() == 0;
         let have = with(|e| !e.setup.destinations.is_empty());
-        let typed =
-            if azura { !page.get_streamer_password().is_empty() } else { !page.get_host().is_empty() };
+        let typed = if azura {
+            page.get_editor_open() || !page.get_streamer_password().is_empty()
+        } else {
+            !page.get_host().is_empty()
+        };
         if typed || !have {
             if let Err(why) = commit(&ui) {
                 return tell(&ui, &why);
@@ -1018,6 +1135,21 @@ pub fn wire(ui: &AppWindow) {
     p.on_show_name_changed(move |text| {
         if let Some(ui) = weak.upgrade() {
             change_setup(&ui, |s| s.show_name = text.trim().to_string());
+        }
+    });
+    let weak = ui.as_weak();
+    p.on_title_selected(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let all = with(|e| title_choices(e));
+        let id = usize::try_from(i).ok().and_then(|i| all.get(i)).map(|(id, _)| id.clone());
+        change_setup(&ui, |s| s.song_from = id.unwrap_or_default());
+        show_title(&ui);
+    });
+    let weak = ui.as_weak();
+    p.on_title_typed(move |text| {
+        with(|e| e.typed = text.trim().to_string());
+        if let Some(ui) = weak.upgrade() {
+            show(&ui);
         }
     });
     let weak = ui.as_weak();
@@ -1094,12 +1226,7 @@ pub fn wire(ui: &AppWindow) {
     p.on_station_selected(move |i| {
         if let Some(ui) = weak.upgrade() {
             choose_station(&ui, usize::try_from(i).ok());
-        }
-    });
-    let weak = ui.as_weak();
-    p.on_station_mount_selected(move |i| {
-        if let Some(ui) = weak.upgrade() {
-            ui.global::<StreamingPage>().set_station_mount(i);
+            fill_from_station(&ui);
         }
     });
 
@@ -1193,6 +1320,71 @@ mod tests {
         assert_eq!(back.kind, Kind::Shoutcast2);
         assert_eq!((back.stream_id, back.codec, back.bitrate, back.port), (3, Codec::Aac, 96, 8100));
         assert_eq!((back.id.as_str(), back.name.as_str(), back.genre.as_str()), ("d4", "Main", "Talk"));
+    }
+
+    #[test]
+    fn an_azuracast_server_opens_again_as_one_and_keeps_what_was_set() {
+        let station = Station {
+            id: 1,
+            name: "Late show".into(),
+            shortcode: "late_show".into(),
+            description: "At night".into(),
+            frontend: azuracast::Frontend::Icecast,
+            mounts: Vec::new(),
+            streamers: None,
+        };
+        let (made, secret) =
+            azuracast::destination("http://azura.lan", &station, None, "dj", "pw").expect("destination");
+        assert_eq!(made.missing(&secret), None);
+        let mut draft = Draft::from_destination(&made);
+        assert_eq!(draft.place, 0, "AzuraCast, not Icecast");
+        draft.id = "d2".into();
+        draft.bitrate =
+            i32::try_from(Codec::Mp3.bitrates().iter().position(|b| *b == 320).expect("320")).expect("small");
+        draft.name = "Typed for another server".into();
+        let kept = draft.over(made.clone());
+        assert_eq!((kept.id.as_str(), kept.bitrate), ("d2", 320));
+        assert_eq!(
+            (kept.name.as_str(), kept.description.as_str()),
+            ("Late show", "At night"),
+            "the station's own"
+        );
+        assert_eq!((kept.port, kept.mount.as_str(), kept.username.as_str()), (8005, "/", "dj"));
+        let text = serde_json::to_string(&kept).expect("written");
+        assert_eq!(serde_json::from_str::<Destination>(&text).expect("read"), kept);
+        assert!(!text.contains("pw"));
+        let old: Destination =
+            serde_json::from_str(r#"{"id":"d1","host":"radio.example"}"#).expect("an old file");
+        assert_eq!(old.azuracast, None);
+    }
+
+    #[test]
+    fn the_title_is_the_song_chosen_then_the_show_name() {
+        let player = |id: &str, playing: bool, title: &str| Player {
+            id: id.into(),
+            name: id.into(),
+            playing,
+            artist: "Jean-Jacques Goldman".into(),
+            title: title.into(),
+        };
+        let mut setup = Setup { show_name: "Late show".into(), ..Setup::default() };
+        let playing = [player("chromium", true, "Envole-moi"), player("firefox", true, "Positif")];
+        assert_eq!(
+            song_or_show(&setup, "Typed", &playing),
+            "Late show",
+            "nothing is told unless it is chosen"
+        );
+        setup.song_from = "chromium".into();
+        assert_eq!(song_or_show(&setup, "", &playing), "Jean-Jacques Goldman - Envole-moi");
+        assert_eq!(
+            song_or_show(&setup, "", &[player("chromium", false, "Envole-moi")]),
+            "Late show",
+            "on pause"
+        );
+        assert_eq!(song_or_show(&setup, "", &playing[1..]), "Late show", "another application is not told");
+        setup.song_from = TYPED.into();
+        assert_eq!(song_or_show(&setup, " Positif ", &playing), "Positif");
+        assert_eq!(song_or_show(&setup, " ", &playing), "Late show");
     }
 
     fn setup_of(names: &[&str]) -> Setup {

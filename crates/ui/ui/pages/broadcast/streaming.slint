@@ -47,6 +47,14 @@ export global StreamingPage {
     in-out property <int> method;
     in-out property <string> show-name;
     in-out property <bool> follow-recording;
+    /// What gives the title: the show name alone, what is typed, then the applications that play.
+    in property <[string]> title-names;
+    in property <int> title-index;
+    /// The title that the servers get now.
+    in property <string> title-now;
+    in-out property <string> typed-title;
+    callback title-selected(int);
+    callback title-typed(string);
     /// What is streamed: the main mix of the console, then the mixes made on this computer.
     in property <[string]> source-names;
     in property <int> source-index;
@@ -61,8 +69,6 @@ export global StreamingPage {
     in-out property <string> streamer-password;
     in property <[string]> stations;
     in-out property <int> station: -1;
-    in property <[string]> station-mounts;
-    in-out property <int> station-mount: -1;
     in property <string> azura-result;
     in property <bool> azura-busy;
     /// The editor of a server is open; it also opens when there is none yet.
@@ -86,7 +92,6 @@ export global StreamingPage {
     callback azura-look();
     callback azura-forget-key();
     callback station-selected(int);
-    callback station-mount-selected(int);
 }
 
 component FieldRow inherits Row {
@@ -297,13 +302,64 @@ export component StreamingSection inherits VerticalLayout {
     FieldRow {
         key: "streaming-show";
         label: @tr("Show name");
-        tip: @tr("Sent to the server as what is playing.");
+        tip: @tr("Sent to the server as the title, when nothing below gives another one.");
         text <=> StreamingPage.show-name;
         accepted(t) => {
             StreamingPage.show-name-changed(t);
         }
         left(t) => {
             StreamingPage.show-name-changed(t);
+        }
+    }
+
+    Row {
+        key: "streaming-title";
+        label: @tr("What is playing");
+        tip: @tr("An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text.");
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("What is playing");
+                    label-beside: true;
+                    min-width: 260px;
+                    options: StreamingPage.title-names;
+                    current: StreamingPage.title-index;
+                    selected(i) => {
+                        StreamingPage.title-selected(i);
+                    }
+                }
+            }
+
+            if StreamingPage.title-index == 1: HorizontalLayout {
+                alignment: start;
+                spacing: Theme.s2;
+                TextField {
+                    preferred-width: 260px;
+                    max-width: 260px;
+                    label: @tr("Title to show");
+                    text <=> StreamingPage.typed-title;
+                    placeholder: @tr("Artist - Title");
+                    accepted(t) => {
+                        StreamingPage.title-typed(t);
+                    }
+                }
+
+                Button {
+                    text: @tr("Show it");
+                    clicked => {
+                        StreamingPage.title-typed(StreamingPage.typed-title);
+                    }
+                }
+            }
+            Legend {
+                text: StreamingPage.title-now != "" ? @tr("Listeners see: {}", StreamingPage.title-now) : @tr("Listeners see no title.");
+                wrap: word-wrap;
+            }
         }
     }
 
@@ -407,22 +463,6 @@ export component StreamingSection inherits VerticalLayout {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
-
-            Button {
-                text: @tr("Save");
-                clicked => {
-                    StreamingPage.save();
-                }
-            }
-
-            if StreamingPage.rows.length > 0: Button {
-                text: @tr("Cancel");
-                kind: ButtonKind.quiet;
-                clicked => {
-                    StreamingPage.editor-open = false;
-                    StreamingPage.edit(0);
-                }
-            }
         }
 
         Row {
@@ -438,7 +478,7 @@ export component StreamingSection inherits VerticalLayout {
             }
         }
 
-        FieldRow {
+        if StreamingPage.where != 0: FieldRow {
             key: "streaming-address";
             label: @tr("Paste the address you were given");
             tip: @tr("For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you.");
@@ -524,32 +564,14 @@ export component StreamingSection inherits VerticalLayout {
                 }
             }
 
-            if StreamingPage.station-mounts.length > 0: Row {
-                label: @tr("Format");
-                tip: @tr("The mount points of the station. The stream takes the format of the one you choose.");
-                VerticalLayout {
-                    alignment: center;
-                    Select {
-                        preferred-width: 360px;
-                        max-width: 360px;
-                        accessible-label: @tr("Format");
-                        options: StreamingPage.station-mounts;
-                        current: StreamingPage.station-mount;
-                        selected(i) => {
-                            StreamingPage.station-mount-selected(i);
-                        }
-                    }
-                }
-            }
-
-            FieldRow {
+            if StreamingPage.station >= 0: FieldRow {
                 label: @tr("DJ account");
                 tip: @tr("In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back.");
                 text <=> StreamingPage.streamer;
                 placeholder: @tr("Name of the DJ account");
             }
 
-            FieldRow {
+            if StreamingPage.station >= 0: FieldRow {
                 label: @tr("DJ password");
                 text <=> StreamingPage.streamer-password;
                 secret: true;
@@ -610,7 +632,7 @@ export component StreamingSection inherits VerticalLayout {
             }
         }
 
-        Row {
+        if StreamingPage.where != 0 || StreamingPage.station >= 0: Row {
             key: "streaming-test";
             label: @tr("Test the connection");
             tip: @tr("Opens the connection to the server and closes it at once. Nothing is broadcast.");
@@ -711,36 +733,60 @@ export component StreamingSection inherits VerticalLayout {
                 secret: true;
             }
 
-            FieldRow {
+            if StreamingPage.where != 0: FieldRow {
                 label: @tr("Name of the server");
                 text <=> StreamingPage.name;
             }
 
-            FieldRow {
+            if StreamingPage.where != 0: FieldRow {
                 label: @tr("Radio name");
                 text <=> StreamingPage.stream-name;
             }
 
-            FieldRow {
+            if StreamingPage.where != 0: FieldRow {
                 label: @tr("Description");
                 text <=> StreamingPage.description;
             }
 
-            FieldRow {
+            if StreamingPage.where != 0: FieldRow {
                 label: @tr("Genre");
                 text <=> StreamingPage.genre;
             }
 
-            FieldRow {
+            if StreamingPage.where != 0: FieldRow {
                 label: @tr("Website");
                 text <=> StreamingPage.url;
             }
 
-            ToggleRow {
+            if StreamingPage.where != 0: ToggleRow {
                 text: @tr("List in the public directory");
                 checked: StreamingPage.public;
                 toggled(on) => {
                     StreamingPage.public = on;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            padding-left: Theme.s3;
+            padding-top: Theme.s4;
+            spacing: Theme.s3;
+            alignment: start;
+            Button {
+                text: @tr("Save");
+                kind: ButtonKind.main;
+                enabled: StreamingPage.where != 0 || StreamingPage.station >= 0;
+                clicked => {
+                    StreamingPage.save();
+                }
+            }
+
+            if StreamingPage.rows.length > 0: Button {
+                text: @tr("Cancel");
+                kind: ButtonKind.quiet;
+                clicked => {
+                    StreamingPage.editor-open = false;
+                    StreamingPage.edit(0);
                 }
             }
         }

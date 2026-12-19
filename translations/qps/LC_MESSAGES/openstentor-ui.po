@@ -1040,8 +1040,38 @@ msgid "Show name"
 msgstr "[Šhöw ñámé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "[Šéñt tö thé šérvér áš whát íš pláýíñg. ñöñöé ñöÿñö ñö]"
+msgid "Sent to the server as the title, when nothing below gives another one."
+msgstr "[Šéñt tö thé šérvér áš thé títlé, whéñ ñöthíñg bélöw gívéš áñöthér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "What is playing"
+msgstr "[Whát íš pláýíñg ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text."
+msgstr "[Áñ ápplíçátíöñ öf thíš çömpütér (á bröwšér, á müšíç pláýér) gívéš thé ártíšt áñd thé títlé whílé ít pláýš, ör ýöü týpé thém. Thé šhöw ñámé çöméš báçk áftér. Évérý líštéñér šééš thíš téxt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Title to show"
+msgstr "[Títlé tö šhöw ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Artist - Title"
+msgstr "[Ártíšt - Títlé ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Show it"
+msgstr "[Šhöw ít ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see: {}"
+msgstr "[Líštéñérš šéé: {} ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see no title."
+msgstr "[Líštéñérš šéé ñö títlé. ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
@@ -1080,12 +1110,6 @@ msgstr "[Ádd áñöthér šérvér ñöñöé ñ]"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Server settings"
 msgstr "[Šérvér šéttíñgš ñöñöé ñ]"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Save"
-msgstr "[Šávé ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1160,14 +1184,6 @@ msgstr "[Fíñd mý štátíöñš ñöñöé ñ]"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Station"
 msgstr "[Štátíöñ ñöñöé ñ]"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Format"
-msgstr "[Förmát ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
-msgstr "[Thé möüñt pöíñtš öf thé štátíöñ. Thé štréám tákéš thé förmát öf thé öñé ýöü çhööšé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "DJ account"
@@ -1323,6 +1339,12 @@ msgstr "[Wébšíté ñöñöé ñ]"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "List in the public directory"
 msgstr "[Líšt íñ thé püblíç díréçtörý ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "[Šávé ñöñ]"
 
 #: crates/ui/ui/pages/broadcast.slint
 #: app/src/softmix/chips.rs
@@ -11446,6 +11468,21 @@ msgstr "[Thíš štátíöñ réláýš áñöthér štréám: ñöbödý çáñ
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "The show name only"
+msgstr "[Thé šhöw ñámé öñlý ñöñöé ñ]"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "What I type below"
+msgstr "[Whát Í týpé bélöw ñöñöé ñ]"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{application} (closed)"
+msgstr "[{application} (çlöšéd) ñöñöé ñö]"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "{n} station found."
 msgid_plural "{n} stations found."
 msgstr[0] "[{n} štátíöñ föüñd. ñöñöé]"
@@ -16501,6 +16538,11 @@ msgstr "[rádíö šérvér çhéçk ñöñöé ñ]"
 #, rust-format
 msgid "now playing title metadata radio"
 msgstr "[ñöw pláýíñg títlé métádátá rádíö ñöñöé ñöÿñö ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing song title artist metadata youtube spotify radio"
+msgstr "[ñöw pláýíñg šöñg títlé ártíšt métádátá ýöütübé špötífý rádíö ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

@@ -1,28 +1,30 @@
 //! The AzuraCast connector: lists the stations of an AzuraCast server and fills a destination.
 //!
-//! Only `GET /api/stations` is used, with the key in the `X-API-Key` header. A station comes with
+//! `GET /api/stations` is used, with the key in the `X-API-Key` header. A station comes with
 //! its frontend (`icecast` or `shoutcast2`) and its mount points, which tell the audio format the
-//! station broadcasts. What AzuraCast does not give with that call is the password of a streamer
-//! (a DJ account): the person creates it in AzuraCast and types it here. The port and the mount
-//! point a streamer connects to follow what AzuraCast documents for its default installation
-//! (the port of the broadcast plus 5, mount point `/`); the person can change them.
+//! station broadcasts. With a key, `GET /api/station/{id}/vue/streamers` tells the port and the mount
+//! point a streamer (a DJ account) connects to, which differ from one station to the next; without an
+//! answer they are those of the first station of a default installation (8005, `/`). What AzuraCast
+//! never gives is the password of a streamer: the person creates it in AzuraCast and types it here.
 
 use std::io::Read;
 use std::sync::Arc;
 use std::time::Duration;
 
 use openstentor_i18n::tr;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{Codec, Destination, Kind, Secret};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 const LIMIT: u64 = 4 << 20;
+/// How many stations are asked for the port of their streamers.
+const MOST_ASKED: usize = 24;
 /// The port a streamer of a default AzuraCast station connects to, for the Icecast frontend.
 pub const STREAMER_PORT: u16 = 8005;
 
 /// What runs the broadcast of a station.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Frontend {
     Icecast,
     Shoutcast,
@@ -49,7 +51,7 @@ impl Frontend {
 }
 
 /// A mount point of a station, as listeners see it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mount {
     pub path: String,
     pub format: String,
@@ -70,7 +72,7 @@ impl Mount {
 }
 
 /// A station of the server.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Station {
     pub id: u64,
     pub name: String,
@@ -78,6 +80,35 @@ pub struct Station {
     pub description: String,
     pub frontend: Frontend,
     pub mounts: Vec<Mount>,
+    /// Where its streamers connect, when the server said it.
+    #[serde(default)]
+    pub streamers: Option<Entrance>,
+}
+
+impl Station {
+    /// The mount point listeners get first.
+    pub fn main_mount(&self) -> Option<&Mount> {
+        self.mounts.iter().find(|m| m.default).or_else(|| self.mounts.first())
+    }
+}
+
+/// The port and the mount point the streamers of a station connect to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Entrance {
+    #[serde(alias = "connectionStreamPort")]
+    pub port: u16,
+    #[serde(alias = "connectionDjMountPoint", default)]
+    pub mount: String,
+}
+
+/// The AzuraCast station a destination was made from, to show it again as it was chosen.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Origin {
+    /// The address of the server.
+    pub panel: String,
+    pub station: Station,
+    /// The DJ account.
+    pub user: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -126,25 +157,9 @@ pub fn parse_stations(json: &str) -> Result<Vec<Station>, serde_json::Error> {
                     default: m.is_default,
                 })
                 .collect(),
+            streamers: None,
         })
         .collect())
-}
-
-/// What a station is called in a list, with its mount points.
-pub fn summary(station: &Station) -> String {
-    let mounts: Vec<String> = station
-        .mounts
-        .iter()
-        .map(|m| match m.bitrate {
-            Some(b) => format!("{} ({} {b})", m.path, m.format),
-            None => m.path.clone(),
-        })
-        .collect();
-    if mounts.is_empty() {
-        format!("{} · {}", station.name, station.frontend.label())
-    } else {
-        format!("{} · {} · {}", station.name, station.frontend.label(), mounts.join(", "))
-    }
 }
 
 /// Why the stations could not be read.
@@ -245,9 +260,28 @@ pub fn may_send_key(url: &str) -> bool {
 /// The key goes in a header, never over http to a server that is not local, and is in no error.
 pub fn fetch(base: &str, key: &str) -> Result<Vec<Station>, Trouble> {
     let url = stations_url(base).ok_or(Trouble::BadAddress)?;
-    let mut request = agent().get(url.as_str());
+    let mut stations = parse_stations(&read(&url, key)?).map_err(|_| Trouble::NotAzuraCast)?;
     if !key.trim().is_empty() {
-        if !may_send_key(&url) {
+        for station in stations.iter_mut().filter(|s| s.frontend.kind().is_some()).take(MOST_ASKED) {
+            match read(&entrance_url(&url, station.id), key) {
+                Ok(text) => station.streamers = serde_json::from_str(&text).ok(),
+                Err(Trouble::Unreachable) => break,
+                Err(_) => {}
+            }
+        }
+    }
+    Ok(stations)
+}
+
+/// Where a station tells how its streamers connect; `stations` is the address of the list.
+fn entrance_url(stations: &str, id: u64) -> String {
+    format!("{}/station/{id}/vue/streamers", stations.trim_end_matches("/stations"))
+}
+
+fn read(url: &str, key: &str) -> Result<String, Trouble> {
+    let mut request = agent().get(url);
+    if !key.trim().is_empty() {
+        if !may_send_key(url) {
             return Err(Trouble::Insecure);
         }
         request = request.header("X-API-Key", key.trim());
@@ -266,7 +300,7 @@ pub fn fetch(base: &str, key: &str) -> Result<Vec<Station>, Trouble> {
         .take(LIMIT)
         .read_to_string(&mut body)
         .map_err(|_| Trouble::Unreachable)?;
-    parse_stations(&body).map_err(|_| Trouble::NotAzuraCast)
+    Ok(body)
 }
 
 /// A destination for a streamer of `station`, on the server at `base`. `mount` is the mount point
@@ -284,18 +318,25 @@ pub fn destination(
         mount.and_then(Mount::codec).filter(|c| super::output(kind).supports(*c)).unwrap_or(Codec::Mp3);
     let bitrate = codec.nearest(mount.and_then(|m| m.bitrate).unwrap_or(codec.default_bitrate()));
     let streamer = user.trim();
+    let port = station.streamers.as_ref().map_or(STREAMER_PORT, |e| e.port);
+    let entrance = station.streamers.as_ref().map(|e| e.mount.trim()).filter(|m| !m.is_empty());
     let destination = Destination {
         name: station.name.clone(),
         kind,
         host: host_of(base)?,
-        port: if kind == Kind::Icecast { STREAMER_PORT } else { STREAMER_PORT - 1 },
-        mount: "/".into(),
+        port: if kind == Kind::Icecast { port } else { port.saturating_sub(1) },
+        mount: entrance.unwrap_or("/").into(),
         username: if kind == Kind::Icecast { streamer.to_string() } else { "source".into() },
         codec,
         bitrate,
         public: false,
         stream_name: station.name.clone(),
         description: station.description.clone(),
+        azuracast: Some(Origin {
+            panel: base.trim().to_string(),
+            station: station.clone(),
+            user: streamer.to_string(),
+        }),
         ..Destination::default()
     };
     let password = match kind {
@@ -388,8 +429,25 @@ mod tests {
     #[test]
     fn a_summary_lists_the_mounts() {
         let stations = parse_stations(SAMPLE).expect("parse");
-        assert_eq!(summary(&stations[0]), "Late Show · Icecast · /radio.mp3 (mp3 128), /radio.ogg (ogg 96)");
-        assert_eq!(summary(&stations[1]), "Jazz · SHOUTcast");
+    }
+
+    #[test]
+    fn the_second_station_of_a_server_has_its_own_port() {
+        assert_eq!(
+            entrance_url("http://azura.lan:8080/api/stations", 2),
+            "http://azura.lan:8080/api/station/2/vue/streamers"
+        );
+        let answer = r#"{"recordStreams":true,"connectionServerUrl":"127.0.0.1","connectionStreamPort":8015,
+            "connectionIp":"127.0.0.1","connectionDjMountPoint":"/"}"#;
+        let mut station = parse_stations(SAMPLE).expect("parse").remove(0);
+        station.streamers = serde_json::from_str(answer).ok();
+        assert_eq!(station.streamers, Some(Entrance { port: 8015, mount: "/".into() }));
+        let (d, s) = destination("https://radio.example", &station, None, "dj", "pw").expect("destination");
+        assert_eq!((d.port, d.mount.as_str()), (8015, "/"));
+        assert_eq!(d.missing(&s), None, "a streamer connects to the root");
+        let origin = d.azuracast.expect("where it comes from");
+        assert_eq!((origin.panel.as_str(), origin.user.as_str()), ("https://radio.example", "dj"));
+        assert_eq!(origin.station, station);
     }
 
     #[test]

@@ -89,8 +89,10 @@ export component TextField inherits Rectangle {
                 tint: Theme.legend-faint;
             }
         }
-        Rectangle {
+        view := Rectangle {
             horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
             clip: true;
             if root.text == "" && input.preedit-text == "": Text {
                 x: 0px;
@@ -103,10 +105,20 @@ export component TextField inherits Rectangle {
                 overflow: elide;
             }
             input := TextInput {
-                width: 100%;
+                /// How far a text longer than the field is moved, so that the cursor stays in sight.
+                property <length> shift;
+                x: min(0px, max(view.width - self.width, self.shift));
+                width: max(view.width, self.preferred-width + self.text-cursor-width);
                 height: 100%;
                 text <=> root.text;
                 enabled: root.enabled;
+                cursor-position-changed(at) => {
+                    if at.x + self.x < 0px {
+                        self.shift = -at.x;
+                    } else if at.x + self.text-cursor-width + self.x > view.width {
+                        self.shift = view.width - at.x - self.text-cursor-width;
+                    }
+                }
                 read-only: root.read-only;
                 input-type: root.input-type;
                 single-line: true;

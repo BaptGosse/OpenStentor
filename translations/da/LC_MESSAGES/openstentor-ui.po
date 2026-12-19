@@ -1040,8 +1040,38 @@ msgid "Show name"
 msgstr "Programnavn"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "Sendes til serveren som det, der afspilles nu."
+msgid "Sent to the server as the title, when nothing below gives another one."
+msgstr "Sendes til serveren som titel, når intet nedenfor giver en anden."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "What is playing"
+msgstr "Hvad der spiller"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text."
+msgstr "Et program på denne computer (en browser, en musikafspiller) giver kunstneren og titlen, mens det spiller, eller du skriver dem. Bagefter kommer programnavnet tilbage. Alle lyttere ser denne tekst."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Title to show"
+msgstr "Titel, der skal vises"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Artist - Title"
+msgstr "Kunstner - Titel"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Show it"
+msgstr "Vis"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see: {}"
+msgstr "Lytterne ser: {}"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see no title."
+msgstr "Lytterne ser ingen titel."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
@@ -1080,12 +1110,6 @@ msgstr "Tilføj endnu en server"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Server settings"
 msgstr "Serverindstillinger"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Save"
-msgstr "Gem"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1160,14 +1184,6 @@ msgstr "Find mine stationer"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Station"
 msgstr "Station"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Format"
-msgstr "Format"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
-msgstr "Stationens mountpoints. Streamen får formatet fra den, du vælger."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "DJ account"
@@ -1323,6 +1339,12 @@ msgstr "Websted"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "List in the public directory"
 msgstr "Vis i det offentlige register"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "Gem"
 
 #: crates/ui/ui/pages/broadcast.slint
 #: app/src/softmix/chips.rs
@@ -11446,6 +11468,21 @@ msgstr "Denne station videresender en anden stream: Ingen kan oprette forbindels
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "The show name only"
+msgstr "Kun programnavnet"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "What I type below"
+msgstr "Det, jeg skriver nedenfor"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{application} (closed)"
+msgstr "{application} (lukket)"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "{n} station found."
 msgid_plural "{n} stations found."
 msgstr[0] "{n} station fundet."
@@ -16501,6 +16538,11 @@ msgstr "radio server tjek forbindelse"
 #, rust-format
 msgid "now playing title metadata radio"
 msgstr "afspilles nu titel metadata radio program"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing song title artist metadata youtube spotify radio"
+msgstr "spiller nu sang titel kunstner metadata youtube spotify radio"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -21596,6 +21638,15 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Sent to the server as what is playing."
+#~ msgstr "Sendes til serveren som det, der afspilles nu."
+
+#~ msgid "Format"
+#~ msgstr "Format"
+
+#~ msgid "The mount points of the station. The stream takes the format of the one you choose."
+#~ msgstr "Stationens mountpoints. Streamen får formatet fra den, du vælger."
 
 #~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
 #~ msgstr "OBS skal være åben med WebSocket-serveren slået til. Adressen og adgangskoden står under Udsendelse, OBS."

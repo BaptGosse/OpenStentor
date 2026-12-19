@@ -381,6 +381,68 @@ fn the_radio_tab_lists_the_servers_and_opens_the_editor_on_demand() {
 }
 
 #[test]
+fn azuracast_asks_only_for_what_the_station_does_not_know() {
+    let ui = window();
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    ui.set_page(BROADCAST);
+    ui.global::<Ui>().invoke_set_advanced(true);
+    let page = ui.global::<StreamingPage>();
+    page.set_editor_open(true);
+    page.set_where(1);
+    assert!(shown(&ui, "Radio name") && shown(&ui, "Website"));
+    page.set_where(0);
+    page.set_station(-1);
+    assert!(shown(&ui, "AzuraCast address") && !shown(&ui, "DJ account"), "the station comes first");
+    page.set_station(0);
+    assert!(shown(&ui, "DJ account") && shown(&ui, "DJ password") && shown(&ui, "Bit rate"));
+    for known in ["Radio name", "Description", "Genre", "Website", "Paste the address you were given"] {
+        assert!(!shown(&ui, known), "{known}");
+    }
+}
+
+#[test]
+fn the_title_can_be_typed_while_on_air() {
+    let ui = window();
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    ui.set_page(BROADCAST);
+    let page = ui.global::<StreamingPage>();
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let seen = sent.clone();
+    page.on_title_typed(move |text| seen.borrow_mut().push(text.to_string()));
+    assert!(!shown(&ui, "Title to show"));
+    page.set_title_index(1);
+    assert!(shown(&ui, "Title to show"));
+    page.set_typed_title("Jean-Jacques Goldman - Envole-moi".into());
+    named(&ui, "Show it", AccessibleRole::Button).invoke_accessible_default_action();
+    assert_eq!(*sent.borrow(), ["Jean-Jacques Goldman - Envole-moi"]);
+    page.set_title_now("Jean-Jacques Goldman - Envole-moi".into());
+    assert!(shown(&ui, "Listeners see: Jean-Jacques Goldman - Envole-moi"));
+}
+
+#[test]
+fn a_long_key_stays_inside_its_field() {
+    let ui = window();
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    ui.set_page(BROADCAST);
+    let page = ui.global::<StreamingPage>();
+    page.set_where(0);
+    page.set_editor_open(true);
+    page.set_azura_key("0123456789abcdef".repeat(12).as_str().into());
+    let field = named(&ui, "AzuraCast API key", AccessibleRole::TextInput);
+    let (at, size) = (field.absolute_position(), field.size());
+    assert!(size.width <= 260.0, "{}", size.width);
+    let inside: Vec<f32> = ElementHandle::find_by_element_id(&*ui, "TextField::view")
+        .filter(|view| {
+            let y = view.absolute_position().y;
+            y >= at.y && y < at.y + size.height
+        })
+        .map(|view| view.absolute_position().x + view.size().width)
+        .collect();
+    assert!(!inside.is_empty());
+    assert!(inside.iter().all(|right| *right <= at.x + size.width), "{inside:?}");
+}
+
+#[test]
 fn a_composition_runs_from_its_line_and_its_editor_opens_on_demand() {
     let ui = window();
     ui.set_page(OBS);

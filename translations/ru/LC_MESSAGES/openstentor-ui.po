@@ -1040,8 +1040,38 @@ msgid "Show name"
 msgstr "Название передачи"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "Отправляется на сервер как то, что сейчас звучит."
+msgid "Sent to the server as the title, when nothing below gives another one."
+msgstr "Отправляется на сервер как название, если ниже не задано другое."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "What is playing"
+msgstr "Что играет"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text."
+msgstr "Приложение на этом компьютере (браузер, музыкальный плеер) сообщает исполнителя и название, пока играет, или вы вводите их сами. Затем возвращается название передачи. Этот текст видят все слушатели."
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Title to show"
+msgstr "Показываемое название"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Artist - Title"
+msgstr "Исполнитель - Название"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Show it"
+msgstr "Показать"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see: {}"
+msgstr "Слушатели видят: {}"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see no title."
+msgstr "Слушатели не видят названия."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
@@ -1080,12 +1110,6 @@ msgstr "Добавить ещё сервер"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Server settings"
 msgstr "Настройки сервера"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Save"
-msgstr "Сохранить"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1160,14 +1184,6 @@ msgstr "Найти мои станции"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Station"
 msgstr "Станция"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Format"
-msgstr "Формат"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
-msgstr "Точки монтирования станции. Поток примет формат выбранной точки."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "DJ account"
@@ -1323,6 +1339,12 @@ msgstr "Сайт"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "List in the public directory"
 msgstr "Показывать в публичном каталоге"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "Сохранить"
 
 #: crates/ui/ui/pages/broadcast.slint
 #: app/src/softmix/chips.rs
@@ -11471,6 +11493,21 @@ msgstr "Эта станция ретранслирует другой поток
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "The show name only"
+msgstr "Только название передачи"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "What I type below"
+msgstr "То, что я введу ниже"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{application} (closed)"
+msgstr "{application} (закрыто)"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "{n} station found."
 msgid_plural "{n} stations found."
 msgstr[0] "Найдена {n} станция."
@@ -16560,6 +16597,11 @@ msgstr "радио сервер проверка соединение"
 #, rust-format
 msgid "now playing title metadata radio"
 msgstr "сейчас играет название метаданные радио передача"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing song title artist metadata youtube spotify radio"
+msgstr "сейчас играет песня название исполнитель метаданные youtube spotify радио"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -21669,6 +21711,15 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Sent to the server as what is playing."
+#~ msgstr "Отправляется на сервер как то, что сейчас звучит."
+
+#~ msgid "Format"
+#~ msgstr "Формат"
+
+#~ msgid "The mount points of the station. The stream takes the format of the one you choose."
+#~ msgstr "Точки монтирования станции. Поток примет формат выбранной точки."
 
 #~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
 #~ msgstr "OBS должен быть открыт, а его сервер WebSocket включён. Адрес и пароль находятся в разделе «Вещание», OBS."

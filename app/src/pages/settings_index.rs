@@ -412,6 +412,12 @@ pub const ENTRIES: &[Entry] = &[
         Section::Streaming,
     ),
     entry(
+        "streaming-title",
+        tr_noop!("What is playing"),
+        tr_noop!("now playing song title artist metadata youtube spotify radio"),
+        Section::Streaming,
+    ),
+    entry(
         "streaming-codec",
         tr_noop!("Audio format"),
         tr_noop!("mp3 opus aac codec radio"),

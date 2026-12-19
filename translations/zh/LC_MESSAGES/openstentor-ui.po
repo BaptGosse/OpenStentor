@@ -1040,8 +1040,38 @@ msgid "Show name"
 msgstr "节目名称"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Sent to the server as what is playing."
-msgstr "作为正在播放的内容发送给服务器。"
+msgid "Sent to the server as the title, when nothing below gives another one."
+msgstr "当下面没有给出其他标题时，作为标题发送给服务器。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "What is playing"
+msgstr "正在播放"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text."
+msgstr "这台电脑上的某个应用（浏览器、音乐播放器）在播放时提供艺术家和标题，或者由您输入。之后会恢复显示节目名称。所有听众都能看到这段文字。"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Title to show"
+msgstr "要显示的标题"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Artist - Title"
+msgstr "艺术家 - 标题"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Show it"
+msgstr "显示"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see: {}"
+msgstr "听众看到：{}"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see no title."
+msgstr "听众看不到标题。"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
@@ -1080,12 +1110,6 @@ msgstr "添加另一台服务器"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Server settings"
 msgstr "服务器设置"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Save"
-msgstr "保存"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1160,14 +1184,6 @@ msgstr "查找我的电台"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Station"
 msgstr "电台"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Format"
-msgstr "格式"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
-msgstr "电台的挂载点。音频流会采用你所选挂载点的格式。"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "DJ account"
@@ -1323,6 +1339,12 @@ msgstr "网站"
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "List in the public directory"
 msgstr "列入公开目录"
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr "保存"
 
 #: crates/ui/ui/pages/broadcast.slint
 #: app/src/softmix/chips.rs
@@ -11421,6 +11443,21 @@ msgstr "此电台转播另一路流：无法以 DJ 身份连接。"
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "The show name only"
+msgstr "仅节目名称"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "What I type below"
+msgstr "我在下面输入的内容"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{application} (closed)"
+msgstr "{application}（已关闭）"
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "{n} station found."
 msgid_plural "{n} stations found."
 msgstr[0] "找到 {n} 个电台。"
@@ -16442,6 +16479,11 @@ msgstr "电台 服务器 检查 连接"
 #, rust-format
 msgid "now playing title metadata radio"
 msgstr "正在播放 标题 元数据 电台 节目"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing song title artist metadata youtube spotify radio"
+msgstr "正在播放 歌曲 标题 艺术家 元数据 youtube spotify 电台"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -21523,6 +21565,15 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Sent to the server as what is playing."
+#~ msgstr "作为正在播放的内容发送给服务器。"
+
+#~ msgid "Format"
+#~ msgstr "格式"
+
+#~ msgid "The mount points of the station. The stream takes the format of the one you choose."
+#~ msgstr "电台的挂载点。音频流会采用你所选挂载点的格式。"
 
 #~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
 #~ msgstr "OBS 必须已打开，并启用其 WebSocket 服务器。地址和密码在“广播”的 OBS 标签中。"

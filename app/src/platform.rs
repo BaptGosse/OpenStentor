@@ -41,6 +41,7 @@ mod system;
 #[cfg_attr(windows, path = "platform/pipe.rs")]
 #[cfg_attr(unix, path = "platform/socket.rs")]
 pub mod ipc;
+pub mod now_playing;
 
 #[cfg(all(unix, not(target_os = "macos")))]
 mod freedesktop;

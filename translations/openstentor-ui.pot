@@ -1039,7 +1039,37 @@ msgid "Show name"
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Sent to the server as what is playing."
+msgid "Sent to the server as the title, when nothing below gives another one."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "What is playing"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Title to show"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Artist - Title"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Show it"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see: {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see no title."
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
@@ -1078,12 +1108,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Server settings"
-msgstr ""
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-msgid "Save"
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
@@ -1158,14 +1182,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Station"
-msgstr ""
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "Format"
-msgstr ""
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-msgid "The mount points of the station. The stream takes the format of the one you choose."
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
@@ -1321,6 +1337,12 @@ msgstr ""
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "List in the public directory"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast.slint
@@ -11445,6 +11467,21 @@ msgstr ""
 
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
+msgid "The show name only"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "What I type below"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{application} (closed)"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "{n} station found."
 msgid_plural "{n} stations found."
 msgstr[0] ""
@@ -16496,6 +16533,11 @@ msgstr ""
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "now playing title metadata radio"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing song title artist metadata youtube spotify radio"
 msgstr ""
 
 #: app/src/pages/settings_index.rs

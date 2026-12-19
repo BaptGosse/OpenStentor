@@ -35,7 +35,9 @@ read). **Find my stations** calls `GET /api/stations` and lists each station wit
 Pick one, then the mount point whose format you want (the stream takes its format and bit rate).
 
 AzuraCast does not let anyone read the password of a streamer back, so make a DJ account (the station, Streamers/DJs,
-Add) and type its name and password here. The connection goes to the DJ port of the station.
+Add) and type its name and password here. The connection goes to the DJ port of the station, which
+AzuraCast gives (8005 for the first station, 8015 for the second): the name, the description and the website stay those of
+the station, so they are not asked.
 
 ## Several servers
 
@@ -56,7 +58,12 @@ top of the Broadcast page says what is on air and with which mix, and the meter 
 
 ## Now playing
 
-The **show name** is sent to every server that can take it. In advanced mode the name of the sound of the soundboard
+The **show name** is sent to every server that can take it. **What is playing** gives a better title while you are on
+air: choose an application of this computer (a browser on YouTube Music, a music player) and its artist and title are
+sent while it plays, or type them and press "Show it"; the show name comes back when the music stops. The line under it
+says what listeners see now. The applications tell it to the system for the media keys (MPRIS on Linux and BSD, the media
+controls of Windows); macOS does not let a program ask, so only the typed title is there. Nothing is sent until you choose
+an application. In advanced mode the name of the sound of the soundboard
 that plays can be sent while it plays, and the show name comes back after. An Opus stream in Ogg carries its title
 inside the stream: Icecast's metadata call does not apply to it, so no title is sent for Opus.
 

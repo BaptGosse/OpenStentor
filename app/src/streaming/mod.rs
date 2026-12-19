@@ -150,6 +150,9 @@ pub struct Destination {
     pub description: String,
     pub genre: String,
     pub url: String,
+    /// The AzuraCast station it was made from, when it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub azuracast: Option<azuracast::Origin>,
 }
 
 impl Default for Destination {
@@ -171,6 +174,7 @@ impl Default for Destination {
             description: String::new(),
             genre: String::new(),
             url: String::new(),
+            azuracast: None,
         }
     }
 }
@@ -204,7 +208,7 @@ impl Destination {
             Some(Missing::Host)
         } else if self.port == 0 {
             Some(Missing::Port)
-        } else if self.kind == Kind::Icecast && self.mount.trim().trim_matches('/').is_empty() {
+        } else if self.kind == Kind::Icecast && self.mount.trim().is_empty() {
             Some(Missing::Mount)
         } else if secret.password.is_empty() {
             Some(Missing::Password)
@@ -376,8 +380,14 @@ mod tests {
         d.host = "radio.example".into();
         assert_eq!(d.missing(&secret("")), Some(Missing::Password));
         assert_eq!(d.missing(&secret("x")), None);
-        d.mount = "/".into();
+        d.mount = " ".into();
         assert_eq!(d.missing(&secret("x")), Some(Missing::Mount));
+        d.mount = "/".into();
+        assert_eq!(
+            d.missing(&secret("x")),
+            None,
+            "the streamers of an AzuraCast station connect to the root"
+        );
         d.kind = Kind::Shoutcast1;
         d.codec = Codec::Opus;
         assert_eq!(d.missing(&secret("x")), Some(Missing::CodecForKind));
