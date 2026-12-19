@@ -7184,10 +7184,6 @@ msgid "Compare with now"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "What changed since"
-msgstr ""
-
-#: crates/ui/ui/pages/shows/library.slint
 msgid "Restore"
 msgstr ""
 

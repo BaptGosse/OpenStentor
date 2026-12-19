@@ -292,6 +292,31 @@ fn a_restore_regretted_later_is_undone_from_the_library() {
 }
 
 #[test]
+fn a_restore_that_ends_while_another_page_is_open_is_undone_from_its_message() {
+    use openstentor_app::Ui;
+    use slint::ComponentHandle;
+    let f = saved_and_changed();
+    click(&f.ui, "Restore…");
+    click(&f.ui, "Restore 1 change");
+    close(&f.ui);
+    assert!(!f.ui.global::<Ui>().get_toast_open());
+
+    f.ui.set_page(0);
+    let outcome = RestoreOutcome {
+        show: "Solo".into(),
+        written: 1,
+        checked: true,
+        can_undo: true,
+        ..RestoreOutcome::default()
+    };
+    f.apply(Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(Box::new(outcome)))));
+    assert!(f.ui.global::<Ui>().get_toast_open(), "another page does not print the result");
+    f.ui.global::<Ui>().invoke_toast_activated();
+    assert_eq!(f.ui.get_page(), 1, "the message leads to the question");
+    assert!(f.panel().get_ask_undo());
+}
+
+#[test]
 fn a_comparison_prepared_by_the_console_thread_opens_the_same_panel() {
     let f = saved_and_changed();
     let path = std::path::PathBuf::from(f.library().get_selected().path.as_str());

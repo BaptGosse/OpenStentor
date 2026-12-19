@@ -7185,10 +7185,6 @@ msgid "Compare with now"
 msgstr "Comparar con ahora"
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "What changed since"
-msgstr "Lo que ha cambiado desde entonces"
-
-#: crates/ui/ui/pages/shows/library.slint
 msgid "Restore"
 msgstr "Restaurar"
 
@@ -20879,6 +20875,9 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "What changed since"
+#~ msgstr "Lo que ha cambiado desde entonces"
 
 #~ msgid "Add them"
 #~ msgstr "Añadirlos"
