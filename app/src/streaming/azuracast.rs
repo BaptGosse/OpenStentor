@@ -427,8 +427,15 @@ mod tests {
     }
 
     #[test]
-    fn a_summary_lists_the_mounts() {
-        let stations = parse_stations(SAMPLE).expect("parse");
+    fn the_main_mount_is_the_default_one_then_the_first() {
+        let mut station = parse_stations(SAMPLE).expect("parse").remove(0);
+        assert_eq!(station.main_mount().map(|m| m.path.as_str()), Some("/radio.mp3"));
+        station.mounts.reverse();
+        assert_eq!(station.main_mount().map(|m| m.path.as_str()), Some("/radio.mp3"), "wherever it is");
+        station.mounts.retain(|m| !m.default);
+        assert_eq!(station.main_mount().map(|m| m.path.as_str()), Some("/radio.ogg"));
+        station.mounts.clear();
+        assert_eq!(station.main_mount(), None);
     }
 
     #[test]
