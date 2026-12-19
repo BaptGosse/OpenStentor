@@ -493,7 +493,10 @@ fn random_restore(picks: Vec<(usize, usize, f64)>) -> Result<(), TestCaseError> 
     let mut saved = live.clone();
     for (entry, nth, fraction) in picks {
         let (node, count, key, kind) = CATALOG[entry];
-        set(&mut saved, node, nth % count, key, value_for(kind, fraction));
+        let index = saved.children_named(node).nth(nth % count).map(|(i, _)| i).expect("node");
+        if saved.children[index].prop(key).is_some() {
+            saved.children[index].set(key, value_for(kind, fraction));
+        }
     }
     let show = show_of(&saved);
     let mut session = connect(SimulatedConsole::new("Sim", live.clone()));
