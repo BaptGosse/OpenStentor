@@ -8,6 +8,9 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- The RTSP stream no longer gives players a clock that moves with the size of the captured chunks: its reports every five
+  seconds could shift the sound by a few milliseconds, heard as a click in VLC. The first report now leaves as soon as
+  a player starts.
 - The mixing desk of Broadcast, Mixes no longer piles its strips on top of each other. Each channel is a strip of the
   Mixes page at the same width, scrolling sideways: its key in the colour and number of the bar above the pages, lit
   while the channel is in the mix and pressed to take it out, its name cut inside the strip with the whole name in a

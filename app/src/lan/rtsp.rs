@@ -308,6 +308,47 @@ pub fn sender_report(ssrc: u32, unix: Duration, rtp_time: u32, packets: u32, oct
     packet
 }
 
+/// The wall clock of the sound, for the sender reports. Reading the computer's clock at each report
+/// would move with the size of the captured chunks, and a player that follows the reports would
+/// shift its sound by a few milliseconds every time.
+struct SoundClock {
+    unix: Duration,
+    frames: u64,
+}
+
+impl SoundClock {
+    /// How far the sound may be from the computer's clock before it is set again: a pause of the
+    /// capture, not a drift.
+    const FAR: f64 = 0.25;
+    /// The most a report may move, in seconds.
+    const STEP: f64 = 0.001;
+
+    fn new(unix: Duration, frames: u64) -> SoundClock {
+        SoundClock { unix, frames }
+    }
+
+    /// The time of the frame number `frames`, which follows the computer's clock slowly.
+    fn at(&mut self, frames: u64, now: Duration) -> Duration {
+        let played = frames.saturating_sub(self.frames) as f64 / f64::from(RATE);
+        let sound = self.unix.as_secs_f64() + played;
+        let behind = now.as_secs_f64() - sound;
+        let unix = if behind.abs() > Self::FAR {
+            now
+        } else {
+            self.unix
+                + Duration::from_secs_f64(played)
+                + Duration::from_secs_f64(Self::STEP + (behind * 0.1).clamp(-Self::STEP, Self::STEP))
+                - Duration::from_secs_f64(Self::STEP)
+        };
+        *self = SoundClock { unix, frames };
+        unix
+    }
+}
+
+fn unix_now() -> Duration {
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default()
+}
+
 /// How a client receives.
 enum Route {
     Udp {
@@ -383,6 +424,7 @@ pub struct Hub {
     rtp_socket: UdpSocket,
     rtcp_socket: UdpSocket,
     position: AtomicU64,
+    report_soon: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -409,6 +451,7 @@ impl Hub {
             rtp_socket,
             rtcp_socket,
             position: AtomicU64::new(0),
+            report_soon: AtomicBool::new(false),
             state: Mutex::new(State::default()),
         }))
     }
@@ -467,11 +510,14 @@ impl Hub {
         let mut packetizer = Packetizer::with_bits(self.ssrc, width, self.ptime_ms, self.bits);
         let (mut packets, mut octets) = (0u32, 0u32);
         let mut reported = Instant::now();
+        let mut frames = 0u64;
+        let mut clock: Option<SoundClock> = None;
         while !stop.load(Ordering::Relaxed) {
             match sub.rx.recv_timeout(Duration::from_millis(200)) {
                 Ok(chunk) => {
                     for packet in packetizer.push(&chunk) {
                         self.send_all(&packet);
+                        frames += packetizer.frames() as u64;
                         packets = packets.wrapping_add(1);
                         octets = octets.wrapping_add((packet.len() - 12) as u32);
                     }
@@ -490,11 +536,14 @@ impl Hub {
                     return;
                 }
             }
-            if reported.elapsed() >= RTCP_EVERY {
+            if packets > 0
+                && (reported.elapsed() >= RTCP_EVERY || self.report_soon.swap(false, Ordering::Relaxed))
+            {
                 reported = Instant::now();
                 let (_, time) = packetizer.next_position();
-                let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-                self.report(&sender_report(self.ssrc, now, time, packets, octets));
+                let now = unix_now();
+                let unix = clock.get_or_insert_with(|| SoundClock::new(now, frames)).at(frames, now);
+                self.report(&sender_report(self.ssrc, unix, time, packets, octets));
             }
             let mut state = self.state();
             let limit = Duration::from_secs(SESSION_TIMEOUT) + GRACE;
@@ -601,6 +650,7 @@ impl Hub {
     fn play(&self, id: &str, peer: IpAddr) {
         if let Some(client) = self.state().clients.iter_mut().find(|c| c.id == id && c.peer == peer) {
             client.playing = true;
+            self.report_soon.store(true, Ordering::Relaxed);
         }
     }
 
@@ -1230,6 +1280,39 @@ mod tests {
         assert_eq!(packet_ms(2, 16, 20), 7);
         assert_eq!(packet_ms(2, 24, 20), 4);
         assert_eq!(packet_ms(64, 16, 20), 1);
+    }
+
+    #[test]
+    fn the_reports_keep_the_pace_of_the_sound_when_the_chunks_arrive_unevenly() {
+        let start = Duration::from_secs(1_000);
+        let mut clock = SoundClock::new(start, 0);
+        let mut last = (clock.at(0, start), 0u64);
+        for n in 1..200u64 {
+            let frames = n * 5 * u64::from(RATE);
+            let late = Duration::from_millis([0, 21, 4, 15][(n % 4) as usize]);
+            let unix = clock.at(frames, start + Duration::from_secs(n * 5) + late);
+            let played = (frames - last.1) as f64 / f64::from(RATE);
+            let moved = (unix.as_secs_f64() - last.0.as_secs_f64() - played).abs();
+            assert!(moved <= 0.001_01, "report {n} moved the sound by {moved} s");
+            last = (unix, frames);
+        }
+    }
+
+    #[test]
+    fn the_reports_follow_a_drifting_console_and_a_pause_of_the_capture() {
+        let start = Duration::from_secs(1_000);
+        let mut clock = SoundClock::new(start, 0);
+        let mut now = start;
+        let mut frames = 0u64;
+        for _ in 0..720 {
+            frames += 5 * u64::from(RATE);
+            now += Duration::from_micros(5_000_500);
+            let unix = clock.at(frames, now);
+            assert!((now.as_secs_f64() - unix.as_secs_f64()).abs() < 0.01);
+        }
+        frames += 5 * u64::from(RATE);
+        now += Duration::from_secs(9);
+        assert_eq!(clock.at(frames, now), now);
     }
 
     #[test]
