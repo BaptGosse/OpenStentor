@@ -59,6 +59,8 @@ export component TrimEditor inherits VerticalLayout {
     property <bool> pending: root.ready && root.sound-changed;
     property <length> bottom-full: root.type-bar-width + 3 * Theme.s2 + 72px + Theme.s2 + replace-probe.preferred-width + library-probe.preferred-width;
     property <bool> keys-iconic: root.bottom-full > root.room - (root.scrolls ? 14px : 0px);
+    property <length> knobs-width: 2 * ((Ui.compact ? 76px : 108px) + 34px);
+    property <bool> stack-switches: (Ui.compact ? 330px : 400px) + Theme.s4 + root.knobs-width > root.room - (root.scrolls ? 14px : 0px);
     property <length> type-bar-width: types.natural;
     property <float> speed-duration: root.duration * root.applied-speed / max(root.speed, 0.01);
     property <float> level-value: root.level-on ? root.level-target : 0;
@@ -327,14 +329,14 @@ export component TrimEditor inherits VerticalLayout {
             }
             HorizontalLayout {
                 alignment: start;
-                GridLayout {
+                if !root.stack-switches: GridLayout {
                     spacing-vertical: 4px;
                     spacing-horizontal: 0px;
                     Row {
                         Switch {
                             text: @tr("Loop");
                             checked: root.pad.looped;
-                            min-width: Ui.compact ? 140px : 188px;
+                            min-width: Ui.compact ? 160px : 200px;
                             tip: @tr("Plays again and again until it is stopped.");
                             toggled(v) => { PadsPage.set-loop(root.pad.index, v); }
                         }
@@ -349,7 +351,7 @@ export component TrimEditor inherits VerticalLayout {
                         Switch {
                             text: @tr("Keep pitch");
                             checked: root.keep-pitch;
-                            min-width: Ui.compact ? 140px : 188px;
+                            min-width: Ui.compact ? 160px : 200px;
                             enabled: root.ready;
                             tip: root.ready ? @tr("On: the pitch stays the same when the speed changes. Off: it follows the speed.") : @tr("Load the waveform first.");
                             toggled(v) => { root.keep-pitch = v; }
@@ -357,12 +359,42 @@ export component TrimEditor inherits VerticalLayout {
                         Switch {
                             text: @tr("Even loudness");
                             label: @tr("Normalise loudness");
-                            min-width: Ui.compact ? 170px : 188px;
+                            min-width: Ui.compact ? 170px : 200px;
                             checked: root.level-on;
                             enabled: root.ready;
                             tip: !root.ready ? @tr("Load the waveform first.") : root.level-on ? @tr("Evened out to {} LUFS", round(root.level-target)) : @tr("Makes the sound as loud as the others: the pad is made again from the original.");
                             toggled(v) => { root.level-on = v; }
                         }
+                    }
+                }
+                if root.stack-switches: VerticalLayout {
+                    spacing: 4px;
+                    Switch {
+                        text: @tr("Loop");
+                        checked: root.pad.looped;
+                        tip: @tr("Plays again and again until it is stopped.");
+                        toggled(v) => { PadsPage.set-loop(root.pad.index, v); }
+                    }
+                    Switch {
+                        text: @tr("Replay");
+                        checked: root.pad.replay;
+                        tip: @tr("On: each press starts from the beginning. Off: a press pauses, the next one resumes.");
+                        toggled(v) => { PadsPage.set-replay(root.pad.index, v); }
+                    }
+                    Switch {
+                        text: @tr("Keep pitch");
+                        checked: root.keep-pitch;
+                        enabled: root.ready;
+                        tip: root.ready ? @tr("On: the pitch stays the same when the speed changes. Off: it follows the speed.") : @tr("Load the waveform first.");
+                        toggled(v) => { root.keep-pitch = v; }
+                    }
+                    Switch {
+                        text: @tr("Even loudness");
+                        label: @tr("Normalise loudness");
+                        checked: root.level-on;
+                        enabled: root.ready;
+                        tip: !root.ready ? @tr("Load the waveform first.") : root.level-on ? @tr("Evened out to {} LUFS", round(root.level-target)) : @tr("Makes the sound as loud as the others: the pad is made again from the original.");
+                        toggled(v) => { root.level-on = v; }
                     }
                 }
             }

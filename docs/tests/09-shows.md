@@ -162,3 +162,4 @@ Speakers off, headphones down, and the show also saved on the console itself.
 | E09-93 | e2e | Read the open show's keys and sounds line | "Compare with now"; "Add the sounds to the show" | to run |
 | E09-94 | e2e | List, subtitle "was restored on …" and the Advanced "Saved" row | dates read "27 Oct 2026, 20:55" as on Recordings, never 2026-12-19 | to run |
 | E09-95 | e2e | Finish a restore on the Shows page, then on another page | on Shows no toast covers the keys; on another page the toast with "Undo…" still appears; the library banner offers the undo | to run |
+| E09-96 | e2e | `openstentor --demo --page shows --size 900x600` then `1280x800`, English and French, a show with a two-line note | no key under the show is cut (they are on two lines at 900x600); at 1280x800 the two-line note is whole, with a small gap above the printed line | to run |

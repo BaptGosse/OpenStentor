@@ -135,15 +135,15 @@ export component HardwareStrip inherits Rectangle {
 
         Text {
             x: 6 * root.u;
-            y: 74 * root.u;
+            y: 78 * root.u;
             width: parent.width - 12 * root.u;
-            height: 46 * root.u;
+            height: max(42 * root.u, 2.4 * self.font-size);
             text: root.strip.name;
             color: Hardware.print;
-            font-size: max(11px, 22 * root.u);
+            font-size: max(10px, 22 * root.u);
             font-weight: Theme.regular;
             horizontal-alignment: center;
-            vertical-alignment: center;
+            vertical-alignment: TextVerticalAlignment.top;
             wrap: word-wrap;
             overflow: elide;
             line-height-factor: 1.0;

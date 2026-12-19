@@ -30,6 +30,7 @@ All notable changes to this project are written here. The format follows
 
 - Channels, Advanced: the chain of processors (noise gate, compressor, equaliser and the others) shows again on the Voice
   stage.
+- Names and keys are no longer cut at 900x600 and in French: the pad name, the Speed knob, the Mixes banner and title, the Shows keys and note, the console strip names and gain dial gap, and the outputs on air.
 - Broadcast: a press or a text being typed is no longer lost when the state of an output, of a radio server or of OBS is
   refreshed: the lines are updated in place.
 ### Added

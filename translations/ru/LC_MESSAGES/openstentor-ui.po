@@ -4013,6 +4013,26 @@ msgid "How are the outputs set?"
 msgstr "Как настроены выходы?"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "By output"
+msgstr "По выходам"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "By source"
+msgstr "По источникам"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Missing sound"
+msgstr "Нет звука"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Output settings"
+msgstr "Настройки выходов"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Matrix"
+msgstr "Матрица"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Emergency mute is on: nothing is heard on any output. Release it with the emergency mute button on the console."
 msgstr "Включён экстренный мьют: ни на одном выходе ничего не слышно. Отключите его кнопкой экстренного мьюта на консоли."
 
@@ -4037,26 +4057,6 @@ msgstr "Понятно"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "Отменить: {}"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By output"
-msgstr "По выходам"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By source"
-msgstr "По источникам"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Missing sound"
-msgstr "Нет звука"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Output settings"
-msgstr "Настройки выходов"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Matrix"
-msgstr "Матрица"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Delete this profile?"
@@ -7548,14 +7548,6 @@ msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "Показывает, что изменится. Без вашего подтверждения ничего не записывается."
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "Изменить имя, заметки и теги"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Channels and first bank of pads of {}"
-msgstr "Каналы и первый банк пэдов: {}"
-
-#: crates/ui/ui/pages/shows/library.slint
 msgid "Keep"
 msgstr "Оставить"
 
@@ -7587,6 +7579,14 @@ msgstr "В корзину"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Move to trash…"
 msgstr "В корзину…"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "Изменить имя, заметки и теги"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Channels and first bank of pads of {}"
+msgstr "Каналы и первый банк пэдов: {}"
 
 #: crates/ui/ui/pages/shows/library.slint
 #: crates/ui/ui/pages/shows/restore.slint

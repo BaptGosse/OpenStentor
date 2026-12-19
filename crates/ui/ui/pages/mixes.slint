@@ -20,6 +20,7 @@ export component MixesView inherits Rectangle {
         : root.shown == 2 ? @tr("Why is a source silent on an output?")
         : root.shown == 3 ? @tr("How are the outputs set?")
         : @tr("Who hears what?");
+    property <[string]> tab-options: Ui.advanced ? [@tr("By output"), @tr("By source"), @tr("Missing sound"), @tr("Output settings"), @tr("Matrix")] : [@tr("By output"), @tr("By source"), @tr("Missing sound"), @tr("Output settings")];
     property <length> title-room;
     property <length> title-fit: probe-full.preferred-width <= root.title-room ? root.title-size
         : probe-mid.preferred-width <= root.title-room ? root.title-size * 0.8
@@ -113,16 +114,27 @@ export component MixesView inherits Rectangle {
                     MixesPage.undo();
                 }
             }
-            VerticalLayout {
+            if !Ui.compact: VerticalLayout {
                 alignment: end;
                 horizontal-stretch: 0;
                 Tabs {
-                    options: Ui.advanced ? [@tr("By output"), @tr("By source"), @tr("Missing sound"), @tr("Output settings"), @tr("Matrix")] : [@tr("By output"), @tr("By source"), @tr("Missing sound"), @tr("Output settings")];
+                    options: root.tab-options;
                     current: root.shown;
                     selected(i) => {
                         MixesPage.tab = i;
                         MixesPage.refresh();
                     }
+                }
+            }
+        }
+        if MixesPage.has-data && Ui.compact: HorizontalLayout {
+            alignment: start;
+            Tabs {
+                options: root.tab-options;
+                current: root.shown;
+                selected(i) => {
+                    MixesPage.tab = i;
+                    MixesPage.refresh();
                 }
             }
         }

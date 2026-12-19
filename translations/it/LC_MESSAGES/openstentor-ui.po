@@ -4007,6 +4007,26 @@ msgid "How are the outputs set?"
 msgstr "Come sono impostate le uscite?"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "By output"
+msgstr "Per uscita"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "By source"
+msgstr "Per sorgente"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Missing sound"
+msgstr "Suono assente"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Output settings"
+msgstr "Impostazioni delle uscite"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Matrix"
+msgstr "Matrice"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Emergency mute is on: nothing is heard on any output. Release it with the emergency mute button on the console."
 msgstr "Il mute di emergenza è attivo: non si sente nulla su nessuna uscita. Disattivalo con il tasto del mute di emergenza sulla console."
 
@@ -4031,26 +4051,6 @@ msgstr "Ho capito"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "Annulla {}"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By output"
-msgstr "Per uscita"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By source"
-msgstr "Per sorgente"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Missing sound"
-msgstr "Suono assente"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Output settings"
-msgstr "Impostazioni delle uscite"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Matrix"
-msgstr "Matrice"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Delete this profile?"
@@ -7537,14 +7537,6 @@ msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "Mostra cosa cambierebbe. Non viene scritto nulla prima della tua conferma."
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "Modifica nome, note e tag"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Channels and first bank of pads of {}"
-msgstr "Canali e primo banco di pad di {}"
-
-#: crates/ui/ui/pages/shows/library.slint
 msgid "Keep"
 msgstr "Conserva"
 
@@ -7576,6 +7568,14 @@ msgstr "Sposta nel cestino"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Move to trash…"
 msgstr "Sposta nel cestino…"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "Modifica nome, note e tag"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Channels and first bank of pads of {}"
+msgstr "Canali e primo banco di pad di {}"
 
 #: crates/ui/ui/pages/shows/library.slint
 #: crates/ui/ui/pages/shows/restore.slint

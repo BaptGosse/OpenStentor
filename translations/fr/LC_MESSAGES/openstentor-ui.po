@@ -4007,6 +4007,26 @@ msgid "How are the outputs set?"
 msgstr "Comment les sorties sont-elles réglées ?"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "By output"
+msgstr "Par sortie"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "By source"
+msgstr "Par source"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Missing sound"
+msgstr "Son absent"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Output settings"
+msgstr "Réglages des sorties"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Matrix"
+msgstr "Matrice"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Emergency mute is on: nothing is heard on any output. Release it with the emergency mute button on the console."
 msgstr "La coupure d’urgence est activée : rien ne s’entend sur aucune sortie. Désactivez-la avec le bouton de coupure d’urgence de la console."
 
@@ -4031,26 +4051,6 @@ msgstr "Compris"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "Annuler {}"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By output"
-msgstr "Par sortie"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By source"
-msgstr "Par source"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Missing sound"
-msgstr "Son absent"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Output settings"
-msgstr "Réglages des sorties"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Matrix"
-msgstr "Matrice"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Delete this profile?"
@@ -7537,14 +7537,6 @@ msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "Montre ce qui changerait. Rien n’est écrit avant votre confirmation."
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "Modifier le nom, les notes et les étiquettes"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Channels and first bank of pads of {}"
-msgstr "Voies et première banque de pads de {}"
-
-#: crates/ui/ui/pages/shows/library.slint
 msgid "Keep"
 msgstr "Garder"
 
@@ -7576,6 +7568,14 @@ msgstr "Mettre à la corbeille"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Move to trash…"
 msgstr "Mettre à la corbeille…"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "Modifier le nom, les notes et les étiquettes"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Channels and first bank of pads of {}"
+msgstr "Voies et première banque de pads de {}"
 
 #: crates/ui/ui/pages/shows/library.slint
 #: crates/ui/ui/pages/shows/restore.slint

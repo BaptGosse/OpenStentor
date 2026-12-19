@@ -4007,6 +4007,26 @@ msgid "How are the outputs set?"
 msgstr "Hvordan er udgangene indstillet?"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "By output"
+msgstr "Pr. udgang"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "By source"
+msgstr "Pr. kilde"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Missing sound"
+msgstr "Manglende lyd"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Output settings"
+msgstr "Udgangsindstillinger"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Matrix"
+msgstr "Matrix"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Emergency mute is on: nothing is heard on any output. Release it with the emergency mute button on the console."
 msgstr "Nødmute er slået til: intet høres på nogen udgang. Slip den med nødmute-knappen på konsollen."
 
@@ -4031,26 +4051,6 @@ msgstr "Forstået"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "Fortryd {}"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By output"
-msgstr "Pr. udgang"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "By source"
-msgstr "Pr. kilde"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Missing sound"
-msgstr "Manglende lyd"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Output settings"
-msgstr "Udgangsindstillinger"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Matrix"
-msgstr "Matrix"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Delete this profile?"
@@ -7537,14 +7537,6 @@ msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "Viser, hvad der ville ændres. Intet bliver skrevet, før du bekræfter."
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "Redigér navn, noter og tags"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Channels and first bank of pads of {}"
-msgstr "Kanaler og første padbank for {}"
-
-#: crates/ui/ui/pages/shows/library.slint
 msgid "Keep"
 msgstr "Behold"
 
@@ -7576,6 +7568,14 @@ msgstr "Flyt til papirkurven"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Move to trash…"
 msgstr "Flyt til papirkurven…"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "Redigér navn, noter og tags"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Channels and first bank of pads of {}"
+msgstr "Kanaler og første padbank for {}"
 
 #: crates/ui/ui/pages/shows/library.slint
 #: crates/ui/ui/pages/shows/restore.slint

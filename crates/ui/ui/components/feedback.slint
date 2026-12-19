@@ -325,6 +325,7 @@ export component Banner inherits Rectangle {
     in property <ToastKind> kind;
     in property <string> text;
     min-height: 40px;
+    preferred-height: max(40px, body.preferred-height);
     vertical-stretch: 0;
     background: root.kind == ToastKind.error ? Theme.error-ground : root.kind == ToastKind.warning ? Theme.warning-ground : root.kind == ToastKind.success ? Theme.success-ground : Theme.notice;
     accessible-role: AccessibleRole.text;
@@ -336,7 +337,7 @@ export component Banner inherits Rectangle {
         background: Theme.seam;
     }
 
-    HorizontalLayout {
+    body := HorizontalLayout {
         padding-left: Theme.s6;
         padding-right: Theme.s3;
         padding-top: 6px;
