@@ -722,6 +722,7 @@ fn e04_77_record_on_the_screen_records() {
 #[test]
 fn e04_78_the_time_on_the_screen_opens_the_recordings() {
     let rig = Rig::new();
+    let elapsed = rig.ui.global::<RecordingsPage>().get_elapsed();
     assert_eq!(rig.find("Screen recording time").accessible_description().as_deref(), Some(elapsed.as_str()));
     rig.press("Screen recording time");
     assert_eq!(rig.page(), 7);
