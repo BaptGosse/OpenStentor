@@ -283,7 +283,7 @@ pub fn radio_meter() -> i32 {
 }
 
 /// Moves the meter of the mix on air in a window.
-pub fn show_meter(ui: &AppWindow) {
+pub fn show_meter(ui: &openstentor_ui::AppWindow) {
     ui.global::<StreamingPage>().set_mix_meter(radio_meter());
 }
 
