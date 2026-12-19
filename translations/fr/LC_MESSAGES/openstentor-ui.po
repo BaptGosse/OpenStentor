@@ -2098,6 +2098,7 @@ msgid "Volume of {}"
 msgstr "Volume de {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/strip.slint
 msgid "Unmute {}"
 msgstr "Réactiver le son de {}"
 
@@ -2828,6 +2829,10 @@ msgstr "Changer de couleur…"
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Listen {}"
 msgstr "Écouter {}"
+
+#: crates/ui/ui/pages/console/strip.slint
+msgid "Listen to {} in the headphones"
+msgstr "Écouter {} au casque"
 
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Heard at {}, fader at {}: set apart by software"

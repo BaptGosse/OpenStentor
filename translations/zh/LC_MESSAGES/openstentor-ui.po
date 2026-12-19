@@ -2098,6 +2098,7 @@ msgid "Volume of {}"
 msgstr "{} 的音量"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/strip.slint
 msgid "Unmute {}"
 msgstr "取消 {} 的静音"
 
@@ -2828,6 +2829,10 @@ msgstr "更换颜色…"
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Listen {}"
 msgstr "监听 {}"
+
+#: crates/ui/ui/pages/console/strip.slint
+msgid "Listen to {} in the headphones"
+msgstr "在耳机中监听 {}"
 
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Heard at {}, fader at {}: set apart by software"

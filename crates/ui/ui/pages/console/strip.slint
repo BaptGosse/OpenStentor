@@ -278,6 +278,7 @@ export component HardwareStrip inherits Rectangle {
             icon: Icons.listen;
             label: @tr("Listen {}", root.strip.label);
             accessible-description: root.strip.name;
+            tip: root.listening ? @tr("Stop listening") : @tr("Listen to {} in the headphones", root.strip.label);
             clicked => {
                 root.listen-toggled();
             }
@@ -296,6 +297,7 @@ export component HardwareStrip inherits Rectangle {
             icon: Icons.muted;
             label: @tr("Mute {}", root.strip.label);
             accessible-description: root.strip.name;
+            tip: root.strip.muted ? @tr("Unmute {}", root.strip.label) : @tr("Mute {}", root.strip.label);
             clicked => {
                 root.mute-toggled();
             }

@@ -285,6 +285,7 @@ export component TrimEditor inherits VerticalLayout {
             icon: root.hearing-original ? Icons.stop : Icons.play;
             small: true;
             enabled: root.ready || root.hearing-original;
+            tip: root.ready ? "" : @tr("Load the waveform first.");
             clicked => {
                 root.heard = 1;
                 PadsPage.preview(root.index, 0, 0, 1, 1, 1, true, 0);
@@ -296,6 +297,7 @@ export component TrimEditor inherits VerticalLayout {
             icon: root.hearing-result ? Icons.stop : Icons.play;
             small: true;
             enabled: root.ready || root.hearing-result;
+            tip: root.ready ? "" : @tr("Load the waveform first.");
             clicked => {
                 root.heard = 2;
                 PadsPage.preview(root.index, root.s, root.fi, root.fo, root.e, root.speed, root.keep-pitch, root.level-value);

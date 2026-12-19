@@ -2098,6 +2098,7 @@ msgid "Volume of {}"
 msgstr "[Völümé öf {} ñöñöé ñ]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/strip.slint
 msgid "Unmute {}"
 msgstr "[Üñmüté {} ñöñöé]"
 
@@ -2828,6 +2829,10 @@ msgstr "[Çháñgé çölöür… ñöñöé]"
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Listen {}"
 msgstr "[Líštéñ {} ñöñöé]"
+
+#: crates/ui/ui/pages/console/strip.slint
+msgid "Listen to {} in the headphones"
+msgstr "[Líštéñ tö {} íñ thé héádphöñéš ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Heard at {}, fader at {}: set apart by software"

@@ -2097,6 +2097,7 @@ msgid "Volume of {}"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/strip.slint
 msgid "Unmute {}"
 msgstr ""
 
@@ -2826,6 +2827,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Listen {}"
+msgstr ""
+
+#: crates/ui/ui/pages/console/strip.slint
+msgid "Listen to {} in the headphones"
 msgstr ""
 
 #: crates/ui/ui/pages/console/strip.slint
