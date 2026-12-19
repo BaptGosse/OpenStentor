@@ -21,6 +21,10 @@ All notable changes to this project are written here. The format follows
 
 ## [0.7.0] - 2026-12-19
 
+### Fixed
+
+- Recordings, "On the card": the pause key of a recording that plays on the console now works. The rows were rebuilt at each position update of the console (every 50 ms), so a press on the key never reached its release; the rows are now updated in place. The player panel shows its keys first (back 10 s, pause, stop, forward 10 s), so they are no longer cut off, with the position bar below. The panel says where the sound goes (the console's headphones and speakers, not this computer) and offers a headphones key to listen on this computer, on the panel and on each recording: from the copy at once, from the same position, or after "Copy and listen here"; when the card cannot be lent, a line says why.
+
 ### Added
 
 - The low-latency RTP stream can be opened in VLC, which cannot open `rtp://` for this stream ("SDP required"): the RTP card has "Save a file for VLC" (writes `OpenStentor.sdp` into Downloads, then Media, Open File) and, with the HTTP sharing on, an "Open in VLC" address (`/rtp.sdp`, protected like the stream) to copy. Untested with VLC.

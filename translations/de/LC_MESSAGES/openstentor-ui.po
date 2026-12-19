@@ -5396,21 +5396,12 @@ msgid "Play on the console"
 msgstr "Auf der Konsole abspielen"
 
 #: crates/ui/ui/pages/recordings/console.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Position in the recording"
-msgstr "Position in der Aufnahme"
+msgid "Listen to {} on this computer"
+msgstr "{} auf diesem Computer anhören"
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
-msgstr "Wiedergabe auf der Konsole: Hören Sie mit Kopfhörern, die an der Konsole stecken, oder über ihre Lautsprecher."
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Listen on this computer"
-msgstr "Auf diesem Computer anhören"
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Copy and listen here"
-msgstr "Kopieren und hier anhören"
+msgid "Copy {} and listen here"
+msgstr "{} kopieren und hier anhören"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "-10 s"
@@ -5441,6 +5432,23 @@ msgstr "+10 s"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Forward 10 seconds"
 msgstr "10 Sekunden vor"
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Position in the recording"
+msgstr "Position in der Aufnahme"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "This sound comes out of the console, in its headphones and speakers, not on this computer."
+msgstr "Dieser Ton kommt aus der Konsole, über ihren Kopfhörer und ihre Lautsprecher, nicht aus diesem Computer."
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen on this computer"
+msgstr "Auf diesem Computer anhören"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy and listen here"
+msgstr "Kopieren und hier anhören"
 
 #: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
@@ -12795,6 +12803,11 @@ msgstr "Es läuft ein Kopiervorgang. Warten Sie, bis er endet, und werfen Sie di
 #, rust-format
 msgid "A copy could not be noted: {value}"
 msgstr "Ein Kopiervorgang konnte nicht vermerkt werden: {value}"
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "A copy is already running: wait for it to end."
+msgstr "Es läuft bereits ein Kopiervorgang: warten Sie, bis er endet."
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -20771,6 +20784,9 @@ msgstr "Dez"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
+#~ msgstr "Wiedergabe auf der Konsole: Hören Sie mit Kopfhörern, die an der Konsole stecken, oder über ihre Lautsprecher."
 
 #~ msgid "What is streamed"
 #~ msgstr "Was gestreamt wird"

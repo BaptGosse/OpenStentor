@@ -5396,21 +5396,12 @@ msgid "Play on the console"
 msgstr "Op de console afspelen"
 
 #: crates/ui/ui/pages/recordings/console.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Position in the recording"
-msgstr "Positie in de opname"
+msgid "Listen to {} on this computer"
+msgstr "{} beluisteren op deze computer"
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
-msgstr "Speelt af op de console: luister met een koptelefoon die op de console is aangesloten, of via de luidsprekers."
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Listen on this computer"
-msgstr "Op deze computer beluisteren"
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Copy and listen here"
-msgstr "Kopiëren en hier beluisteren"
+msgid "Copy {} and listen here"
+msgstr "{} kopiëren en hier beluisteren"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "-10 s"
@@ -5441,6 +5432,23 @@ msgstr "+10 s"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Forward 10 seconds"
 msgstr "10 seconden vooruit"
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Position in the recording"
+msgstr "Positie in de opname"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "This sound comes out of the console, in its headphones and speakers, not on this computer."
+msgstr "Dit geluid komt uit de console, in de hoofdtelefoon en de luidsprekers, niet op deze computer."
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen on this computer"
+msgstr "Op deze computer beluisteren"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy and listen here"
+msgstr "Kopiëren en hier beluisteren"
 
 #: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
@@ -12795,6 +12803,11 @@ msgstr "Er loopt een kopie. Wacht tot ze klaar is en werp de kaart dan uit."
 #, rust-format
 msgid "A copy could not be noted: {value}"
 msgstr "Een kopie kon niet worden genoteerd: {value}"
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "A copy is already running: wait for it to end."
+msgstr "Er loopt al een kopie: wacht tot die klaar is."
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -20771,6 +20784,9 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
+#~ msgstr "Speelt af op de console: luister met een koptelefoon die op de console is aangesloten, of via de luidsprekers."
 
 #~ msgid "What is streamed"
 #~ msgstr "Wat wordt gestreamd"

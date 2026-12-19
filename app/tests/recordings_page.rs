@@ -246,6 +246,14 @@ fn recordings_play_pause_resume_and_stop_on_the_console() {
     refresh(&ui, &backend);
     assert!(page.get_recordings().row_data(0).expect("row").playing);
 
+    assert!(page.get_player_loaded());
+    assert!(shows_text(
+        &ui,
+        "This sound comes out of the console, in its headphones and speakers, not on this computer."
+    ));
+    assert!(enabled(&ui, "Back 10 seconds") && enabled(&ui, "Stop playing"));
+    assert!(enabled(&ui, "Pause the recording"));
+    assert!(enabled(&ui, &format!("Copy {} and listen here", first.name)));
     control(&ui, "Pause the recording").invoke_accessible_default_action();
     refresh(&ui, &backend);
     assert!(page.get_recordings().row_data(0).expect("row").paused);

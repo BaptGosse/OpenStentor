@@ -1246,6 +1246,22 @@ mod tests {
     }
 
     #[test]
+    fn pause_and_resume_put_the_same_bytes_on_the_wire_as_the_capture_of_18_december() {
+        let wire = |changes: Vec<Change>| -> Vec<u8> {
+            assert_eq!(changes.len(), 1);
+            openstentor_protocol::encode(&changes[0])
+        };
+        let tail = |bytes: &[u8]| bytes[bytes.len() - 5..].to_vec();
+        let name = b"playerState";
+        let pause = wire(pause_writes(&player_tree(2, FILE, 8.0)));
+        let resume = wire(resume_writes(&player_tree(1, FILE, 8.0)));
+        assert!(pause.windows(name.len()).any(|w| w == name));
+        assert_eq!(tail(&pause), [0x01, 1, 0, 0, 0], "an Int of 1");
+        assert_eq!(tail(&resume), [0x01, 2, 0, 0, 0], "an Int of 2");
+        assert_eq!(pause[..pause.len() - 5], resume[..resume.len() - 5]);
+    }
+
+    #[test]
     fn a_seek_counts_samples_at_48_khz_and_stays_inside_the_recording() {
         assert_eq!(sample_at(10.0, Some(100.0)), Some(480_000));
         assert_eq!(sample_at(-5.0, Some(100.0)), Some(0));

@@ -5395,20 +5395,11 @@ msgid "Play on the console"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Position in the recording"
+msgid "Listen to {} on this computer"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
-msgstr ""
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Listen on this computer"
-msgstr ""
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Copy and listen here"
+msgid "Copy {} and listen here"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
@@ -5439,6 +5430,23 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Forward 10 seconds"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Position in the recording"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "This sound comes out of the console, in its headphones and speakers, not on this computer."
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen on this computer"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy and listen here"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
@@ -12793,6 +12801,11 @@ msgstr ""
 #: app/src/pages/files.rs
 #, rust-format
 msgid "A copy could not be noted: {value}"
+msgstr ""
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "A copy is already running: wait for it to end."
 msgstr ""
 
 #: app/src/pages/files.rs

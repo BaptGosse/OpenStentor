@@ -99,6 +99,18 @@ component FileRow inherits Rectangle {
         VerticalLayout {
             alignment: center;
             IconButton {
+                icon: Icons.headphones;
+                small: true;
+                label: root.entry.copied != "" ? @tr("Listen to {} on this computer", root.entry.name) : @tr("Copy {} and listen here", root.entry.name);
+                clicked => {
+                    RecordingsPage.listen-row(root.entry.path);
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            IconButton {
                 icon: Icons.trash;
                 small: true;
                 label: @tr("Delete {}", root.entry.name);
@@ -145,6 +157,59 @@ component PlayerStrip inherits VerticalLayout {
         }
     }
 
+    HorizontalLayout {
+        spacing: Theme.s2;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            Text {
+                text: RecordingsPage.player-time;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                overflow: elide;
+            }
+        }
+
+        Button {
+            small: true;
+            text: @tr("-10 s");
+            label: @tr("Back 10 seconds");
+            enabled: root.can-seek;
+            clicked => {
+                RecordingsPage.player-skip(-10);
+            }
+        }
+
+        IconButton {
+            icon: RecordingsPage.player-playing ? Icons.pause : Icons.play;
+            small: true;
+            label: RecordingsPage.player-playing ? @tr("Pause the recording") : @tr("Resume the recording");
+            clicked => {
+                RecordingsPage.player-toggled();
+            }
+        }
+
+        IconButton {
+            icon: Icons.stop;
+            small: true;
+            label: @tr("Stop playing");
+            clicked => {
+                RecordingsPage.play-stopped();
+            }
+        }
+
+        Button {
+            small: true;
+            text: @tr("+10 s");
+            label: @tr("Forward 10 seconds");
+            enabled: root.can-seek;
+            clicked => {
+                RecordingsPage.player-skip(10);
+            }
+        }
+    }
+
     bar := Rectangle {
         height: 28px;
         accessible-role: progress-indicator;
@@ -184,16 +249,17 @@ component PlayerStrip inherits VerticalLayout {
     }
 
     Text {
-        text: @tr("Plays on the console: listen with headphones plugged into the console or its speakers.");
+        text: @tr("This sound comes out of the console, in its headphones and speakers, not on this computer.");
         color: Theme.legend-soft;
         font-size: Theme.text-body;
         wrap: word-wrap;
     }
 
-    if RecordingsPage.player-listen > 0: HorizontalLayout {
+    HorizontalLayout {
         alignment: start;
         Button {
             small: true;
+            icon: Icons.headphones;
             text: RecordingsPage.player-listen == 1 ? @tr("Listen on this computer") : @tr("Copy and listen here");
             clicked => {
                 RecordingsPage.listen-here();
@@ -201,55 +267,9 @@ component PlayerStrip inherits VerticalLayout {
         }
     }
 
-    HorizontalLayout {
-        spacing: Theme.s3;
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            Text {
-                text: RecordingsPage.player-time;
-                color: Theme.legend-soft;
-                font-size: Theme.text-body;
-                overflow: elide;
-            }
-        }
-
-        Button {
-            small: true;
-            text: @tr("-10 s");
-            label: @tr("Back 10 seconds");
-            enabled: root.can-seek;
-            clicked => {
-                RecordingsPage.player-skip(-10);
-            }
-        }
-        IconButton {
-            icon: RecordingsPage.player-playing ? Icons.pause : Icons.play;
-            small: true;
-            label: RecordingsPage.player-playing ? @tr("Pause the recording") : @tr("Resume the recording");
-            clicked => {
-                RecordingsPage.player-toggled();
-            }
-        }
-
-        IconButton {
-            icon: Icons.stop;
-            small: true;
-            label: @tr("Stop playing");
-            clicked => {
-                RecordingsPage.play-stopped();
-            }
-        }
-
-        Button {
-            small: true;
-            text: @tr("+10 s");
-            label: @tr("Forward 10 seconds");
-            enabled: root.can-seek;
-            clicked => {
-                RecordingsPage.player-skip(10);
-            }
-        }
+    if RecordingsPage.listen-note != "": Notice {
+        kind: 1;
+        text: RecordingsPage.listen-note;
     }
 }
 
@@ -358,6 +378,7 @@ component Card inherits VerticalLayout {
         message: @tr("Start a recording from here.");
     }
     if RecordingsPage.recordings.length > 0: ScrollArea {
+        min-height: 90px;
         space-right: 14px;
         space-below: 0px;
         for file[i] in RecordingsPage.recordings: FileRow {

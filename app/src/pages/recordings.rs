@@ -128,16 +128,25 @@ pub fn totals_text(totals: Totals, list: &[Recording]) -> String {
     )
 }
 
+/// Puts `rows` in the model. Rows that changed are updated where they stand, so that the keys of
+/// a list that moves every 50 ms (the position of the player) are not rebuilt under the pointer:
+/// a press on them would never be completed.
 pub(crate) fn set_rows<T: Clone + PartialEq + 'static>(
     current: ModelRc<T>,
     rows: Vec<T>,
     set: impl FnOnce(ModelRc<T>),
 ) {
-    let same = current.row_count() == rows.len()
-        && rows.iter().enumerate().all(|(i, r)| current.row_data(i).as_ref() == Some(r));
-    if !same {
-        set(ModelRc::new(VecModel::from(rows)));
+    if current.row_count() == rows.len()
+        && let Some(model) = current.as_any().downcast_ref::<VecModel<T>>()
+    {
+        for (i, row) in rows.into_iter().enumerate() {
+            if model.row_data(i).as_ref() != Some(&row) {
+                model.set_row_data(i, row);
+            }
+        }
+        return;
     }
+    set(ModelRc::new(VecModel::from(rows)));
 }
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
@@ -444,9 +453,18 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     page.on_play_stopped(move || send(Box::new(recordings::player_stop_writes)));
     let (weak, send) = (ui.as_weak(), edit.clone());
     page.on_listen_here(move || {
-        if let Some(ui) = weak.upgrade() {
+        if let Some(ui) = weak.upgrade()
+            && crate::pages::files::listen_here(&ui)
+        {
             send(Box::new(recordings::player_stop_writes));
-            crate::pages::files::listen_here(&ui);
+        }
+    });
+    let (weak, send) = (ui.as_weak(), edit.clone());
+    page.on_listen_row(move |file| {
+        if let Some(ui) = weak.upgrade()
+            && crate::pages::files::listen_to(&ui, file.as_str())
+        {
+            send(Box::new(recordings::player_stop_writes));
         }
     });
     let send = edit.clone();
@@ -492,6 +510,17 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_changed_row_is_updated_in_place_and_the_model_is_kept() {
+        let model = std::rc::Rc::new(VecModel::from(vec![1, 2, 3]));
+        let current = ModelRc::from(model.clone());
+        set_rows(current.clone(), vec![1, 5, 3], |_| panic!("the model must be kept"));
+        assert_eq!(model.iter().collect::<Vec<_>>(), [1, 5, 3]);
+        let mut replaced = false;
+        set_rows(current, vec![1, 2], |_| replaced = true);
+        assert!(replaced, "another length builds a new model");
+    }
 
     #[test]
     fn times_read_well() {

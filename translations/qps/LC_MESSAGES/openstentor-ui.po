@@ -5396,21 +5396,12 @@ msgid "Play on the console"
 msgstr "[Pláý öñ thé çöñšölé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/recordings/console.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Position in the recording"
-msgstr "[Pöšítíöñ íñ thé réçördíñg ñöñöé ñöÿñ]"
+msgid "Listen to {} on this computer"
+msgstr "[Líštéñ tö {} öñ thíš çömpütér ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
-msgstr "[Pláýš öñ thé çöñšölé: líštéñ wíth héádphöñéš plüggéd íñtö thé çöñšölé ör ítš špéákérš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Listen on this computer"
-msgstr "[Líštéñ öñ thíš çömpütér ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/recordings/console.slint
-msgid "Copy and listen here"
-msgstr "[Çöpý áñd líštéñ héré ñöñöé ñö]"
+msgid "Copy {} and listen here"
+msgstr "[Çöpý {} áñd líštéñ héré ñöñöé ñö]"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "-10 s"
@@ -5441,6 +5432,23 @@ msgstr "[+10 š ñö]"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Forward 10 seconds"
 msgstr "[Förwárd 10 šéçöñdš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Position in the recording"
+msgstr "[Pöšítíöñ íñ thé réçördíñg ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "This sound comes out of the console, in its headphones and speakers, not on this computer."
+msgstr "[Thíš šöüñd çöméš öüt öf thé çöñšölé, íñ ítš héádphöñéš áñd špéákérš, ñöt öñ thíš çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen on this computer"
+msgstr "[Líštéñ öñ thíš çömpütér ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy and listen here"
+msgstr "[Çöpý áñd líštéñ héré ñöñöé ñö]"
 
 #: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
@@ -12795,6 +12803,11 @@ msgstr "[Á çöpý íš rüññíñg. Wáít för ít tö éñd, théñ éjéç
 #, rust-format
 msgid "A copy could not be noted: {value}"
 msgstr "[Á çöpý çöüld ñöt bé ñötéd: {value} ñöñöé ñöÿñö]"
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "A copy is already running: wait for it to end."
+msgstr "[Á çöpý íš álréádý rüññíñg: wáít för ít tö éñd. ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/files.rs
 #, rust-format

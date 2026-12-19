@@ -1119,7 +1119,7 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
     });
     if let Some(uuid) = listen {
         close_copy(ui);
-        listen_local(ui, &uuid);
+        listen_local(ui, &uuid, 0.0);
     }
     true
 }
@@ -1135,19 +1135,42 @@ pub fn copy_state(ui: &AppWindow, uuid: &str) -> (bool, bool) {
 }
 
 /// Plays on this computer the recording the console plays: from its copy, or once it is copied.
-pub fn listen_here(ui: &AppWindow) {
+pub fn listen_here(ui: &AppWindow) -> bool {
+    let path = with_state(ui, |shared| shared.borrow().view.player.path.clone()).flatten();
+    path.is_some_and(|path| listen_to(ui, &path))
+}
+
+/// Plays on this computer the recording of the console at `path`, from the place where the console
+/// stands in it: from its copy at once, or once it is copied. Says why when that cannot start.
+/// Returns whether the sound now comes from this computer, or will once the copy is done.
+pub fn listen_to(ui: &AppWindow, path: &str) -> bool {
+    let page = ui.global::<RecordingsPage>();
+    page.set_listen_note(SharedString::new());
     let found = with_state(ui, |shared| {
         let st = shared.borrow();
-        let path = st.view.player.path.as_ref()?;
-        let recording = st.view.recordings.iter().find(|r| r.path.as_ref() == Some(path))?;
+        let recording = st.view.recordings.iter().find(|r| r.path.as_deref() == Some(path))?;
         let uuid = recording.uuid.clone()?;
-        Some((uuid, key_of(recording)))
+        let from = if st.view.player.path.as_deref() == Some(path) {
+            openstentor_device::recordings::position_of(&st.view.player, recording.duration_s)
+        } else {
+            0.0
+        };
+        Some((uuid, key_of(recording), from))
     })
     .flatten();
-    let Some((uuid, key)) = found else { return };
+    let Some((uuid, key, from)) = found else { return false };
     if copy_state(ui, &uuid).0 {
-        listen_local(ui, &uuid);
-        return;
+        listen_local(ui, &uuid, from);
+        return true;
+    }
+    let blocker = with_state(ui, |shared| {
+        let st = shared.borrow();
+        if st.copy_runs() { tr!("A copy is already running: wait for it to end.") } else { st.copy_blocker() }
+    })
+    .unwrap_or_default();
+    if !blocker.is_empty() {
+        page.set_listen_note(blocker.into());
+        return false;
     }
     with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
@@ -1161,10 +1184,11 @@ pub fn listen_here(ui: &AppWindow) {
         let mut st = shared.borrow_mut();
         st.listen_after = st.copy_runs().then_some(uuid);
     });
+    true
 }
 
-/// Opens the copy of a recording of the console on this computer and plays its sound.
-fn listen_local(ui: &AppWindow, uuid: &str) {
+/// Opens the copy of a recording of the console on this computer and plays its sound from `from_s`.
+fn listen_local(ui: &AppWindow, uuid: &str, from_s: f64) {
     let found = with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let dir = st.copied.get(uuid)?.clone();
@@ -1174,14 +1198,18 @@ fn listen_local(ui: &AppWindow, uuid: &str) {
         let index = st.locals.iter().position(|l| l.dir == dir)?;
         let local = &st.locals[index];
         let main = local.main_tracks().into_iter().next()?;
-        let track = local.tracks.iter().position(|t| t.relative == main.relative)?;
-        Some((index as i32, track as i32))
+        Some((index as i32, local.dir.join(&main.relative)))
     })
     .flatten();
-    let Some((index, track)) = found else { return };
+    let Some((index, path)) = found else { return };
     ui.global::<RecordingsPage>().set_tab(1);
     select_local(ui, index);
-    play_track(ui, track);
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        play_from(ui, &mut st, path, from_s.max(0.0));
+        push_local(ui, &st);
+        push_position(ui, &st);
+    });
 }
 
 fn start_copy(ui: &AppWindow) {
