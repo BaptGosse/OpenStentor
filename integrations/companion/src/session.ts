@@ -4,6 +4,7 @@ import type {
 	ApiEvent,
 	ConsoleEntry,
 	LanInfo,
+	CompositionsInfo,
 	MixesInfo,
 	ObsInfo,
 	PadListEntry,
@@ -74,7 +75,7 @@ export class Session extends EventEmitter<SessionEvents> {
 
 	/** Reads everything again: state, pads of every bank, consoles, recordings, OBS, going on air, sharing and mixes. */
 	async refresh(): Promise<void> {
-		const [state, pads, consoles, recordings, obs, streaming, lan, mixes] = await Promise.allSettled([
+		const [state, pads, consoles, recordings, obs, streaming, lan, mixes, compositions] = await Promise.allSettled([
 			this.client.call('state.get'),
 			this.client.call('pads.list'),
 			this.client.call('consoles.list'),
@@ -83,6 +84,7 @@ export class Session extends EventEmitter<SessionEvents> {
 			this.client.call('streaming.state'),
 			this.client.call('lan.state'),
 			this.client.call('mixes.list'),
+			this.client.call('compositions.list'),
 		])
 		if (this.stopped) return
 		if (state.status === 'fulfilled') this.model.applyState(state.value as StateInfo)
@@ -97,6 +99,9 @@ export class Session extends EventEmitter<SessionEvents> {
 		if (streaming.status === 'fulfilled') this.model.streaming = streaming.value as StreamingInfo
 		if (lan.status === 'fulfilled') this.model.lan = lan.value as LanInfo
 		if (mixes.status === 'fulfilled') this.model.mixes = asArray((mixes.value as MixesInfo | null)?.mixes)
+		if (compositions.status === 'fulfilled') {
+			this.model.compositions = asArray((compositions.value as CompositionsInfo | null)?.compositions)
+		}
 		this.emit(
 			'changed',
 			new Set<SessionChange>([

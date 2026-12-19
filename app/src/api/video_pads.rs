@@ -35,6 +35,9 @@ pub struct VideoSetup {
     pub overlays: Vec<String>,
     /// The scene "Fade to black" goes to.
     pub black: String,
+    /// The composition a video pad runs instead of what it does in OBS: the `padRCVSyncPadType` of the
+    /// pad, then the number of the composition.
+    pub compositions: BTreeMap<i32, u32>,
 }
 
 fn chosen(list: &[String], at: usize) -> Option<&str> {
@@ -64,10 +67,15 @@ pub enum Step {
     Auto,
     /// The preview is taken with a cut.
     Cut,
+    /// A composition runs instead of the usual meaning.
+    Composition(u32),
 }
 
 /// What the video pad with `padRCVSyncPadType` `raw` does, given the scenes of OBS in their order.
 pub fn step_for(setup: &VideoSetup, obs_scenes: &[String], raw: i32) -> Option<Step> {
+    if let Some(id) = setup.compositions.get(&raw) {
+        return Some(Step::Composition(*id));
+    }
     let scene = |n: u8| {
         let at = usize::from(n.max(1)) - 1;
         chosen(&setup.scenes, at).or_else(|| obs_scenes.get(at).map(String::as_str).filter(|s| !s.is_empty()))
@@ -93,12 +101,41 @@ pub fn step_for(setup: &VideoSetup, obs_scenes: &[String], raw: i32) -> Option<S
     }
 }
 
+/// Every choice of a video pad, with its `padRCVSyncPadType` and its name: the cameras, then Scene,
+/// Media and Overlay A to G, then the controls.
+pub fn choices() -> Vec<(i32, String)> {
+    const LETTERS_NAMES: [&str; LETTERS] = ["A", "B", "C", "D", "E", "F", "G"];
+    let mut all = Vec::new();
+    for n in 1..=CAMERAS {
+        all.push((SyncAction::Input(n as u8).raw(), tr!("Camera {number}", number = n)));
+    }
+    for (n, letter) in LETTERS_NAMES.iter().enumerate() {
+        all.push((SyncAction::Scene(n as u8 + 1).raw(), tr!("Scene {letter}", letter = letter)));
+    }
+    for (n, letter) in LETTERS_NAMES.iter().enumerate() {
+        all.push((SyncAction::Media(n as u8 + 1).raw(), tr!("Media {letter}", letter = letter)));
+    }
+    for (n, letter) in LETTERS_NAMES.iter().enumerate() {
+        all.push((SyncAction::Overlay(n as u8 + 1).raw(), tr!("Overlay {letter}", letter = letter)));
+    }
+    all.push((SyncAction::FadeToBlack.raw(), tr!("Fade to black")));
+    all.push((SyncAction::AutoTransition.raw(), tr!("Auto")));
+    all.push((SyncAction::Cut.raw(), tr!("video action" => "Cut")));
+    all
+}
+
 /// What the person reads next to a choice of the pad editor: "Interview", or that nothing is chosen.
 pub fn meaning(setup: &VideoSetup, obs_scenes: &[String], raw: i32) -> String {
     match step_for(setup, obs_scenes, raw) {
         Some(Step::Scene(name) | Step::Media(name) | Step::Overlay(name) | Step::FadeToBlack(name)) => name,
         Some(Step::Auto) => tr!("Takes the preview"),
         Some(Step::Cut) => tr!("Takes the preview with a cut"),
+        Some(Step::Composition(id)) => {
+            match crate::compositions::find(&crate::compositions::Reference::Id(id)) {
+                Some(c) => tr!("Runs the composition {name}", name = c.name),
+                None => tr!("Runs a composition that no longer exists"),
+            }
+        }
         None => tr!("Nothing chosen in OBS"),
     }
 }
@@ -130,6 +167,7 @@ impl Runner {
             }
             Step::Auto => Do::Take,
             Step::Cut => Do::Cut,
+            Step::Composition(_) => return None,
         })
     }
 }
@@ -205,7 +243,7 @@ pub fn name_writes(tree: &Node, setup: &VideoSetup, obs_scenes: &[String]) -> Ve
         .filter_map(|p| {
             let wanted = match step_for(setup, obs_scenes, p.rcv_sync_pad_type)? {
                 Step::Scene(n) | Step::Media(n) | Step::Overlay(n) | Step::FadeToBlack(n) => n,
-                Step::Auto | Step::Cut => return None,
+                Step::Auto | Step::Cut | Step::Composition(_) => return None,
             };
             (p.name != wanted && renamable(&p.name, setup, obs_scenes))
                 .then(|| pads::rename_write(&p, &wanted))
@@ -247,6 +285,33 @@ pub fn published() -> Option<VideoSetup> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_composition_replaces_what_a_video_pad_does_in_obs() {
+        let s = scenes();
+        let mut setup = setup();
+        let scene_a = SyncAction::Scene(1).raw();
+        assert!(matches!(step_for(&setup, &s, scene_a), Some(Step::Scene(_))));
+        setup.compositions.insert(scene_a, 7);
+        assert_eq!(step_for(&setup, &s, scene_a), Some(Step::Composition(7)));
+        assert_eq!(Runner::default().act(&Step::Composition(7), &State::default()), None);
+        assert!(tally(&setup, &s, &State::default(), &[(0, scene_a)]).is_empty());
+        let other = SyncAction::Scene(2).raw();
+        assert!(matches!(step_for(&setup, &s, other), Some(Step::Scene(_))));
+    }
+
+    #[test]
+    fn every_choice_of_a_video_pad_is_listed_once() {
+        let all = choices();
+        assert_eq!(all.len(), CAMERAS + 3 * LETTERS + 3);
+        let mut raws: Vec<i32> = all.iter().map(|(raw, _)| *raw).collect();
+        raws.sort_unstable();
+        raws.dedup();
+        assert_eq!(raws.len(), all.len());
+        for (raw, _) in &all {
+            assert!(!matches!(SyncAction::from_raw(*raw), SyncAction::Other(_)), "{raw}");
+        }
+    }
 
     fn scenes() -> Vec<String> {
         ["Intro", "Interview", "Wide", "Slides", "Guest", "Outro", "Credits"].map(String::from).to_vec()

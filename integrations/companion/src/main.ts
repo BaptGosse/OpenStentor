@@ -91,7 +91,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		const env = this.env()
 		if (!env) return
 		const model = env.session.model
-		const applicationSignature = `${model.obsSignature()}|${model.mixSignature()}|${model.destinationSignature()}`
+		const applicationSignature = `${model.obsSignature()}|${model.mixSignature()}|${model.destinationSignature()}|${model.compositionSignature()}`
 		const choices = `${model.channelSignature()}|${model.recordings.map((r) => `${r.uid}:${r.name}`).join(',')}|${env.label}|${applicationSignature}`
 		if (force || choices !== this.choicesSignature) {
 			this.choicesSignature = choices

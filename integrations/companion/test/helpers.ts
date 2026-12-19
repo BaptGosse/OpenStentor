@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import type { SocketLike } from '../src/client.js'
-import type { LanInfo, MixesInfo, ObsInfo, StateInfo, StreamingInfo } from '../src/protocol.js'
+import type { CompositionsInfo, LanInfo, MixesInfo, ObsInfo, StateInfo, StreamingInfo } from '../src/protocol.js'
 
 export class FakeSocket extends EventEmitter implements SocketLike {
 	sent: string[] = []
@@ -143,6 +143,15 @@ export function sampleMixes(): MixesInfo {
 					{ channel: 3, source: 'fader-2', name: 'Bob', in: true, muted: false, level_db: 0, pan: 0 },
 				],
 			},
+		],
+	}
+}
+
+export function sampleCompositions(): CompositionsInfo {
+	return {
+		compositions: [
+			{ id: 1, name: 'Interview', colour: 3, steps: 5, running: false },
+			{ id: 2, name: 'Be right back', colour: 7, steps: 3, running: false },
 		],
 	}
 }

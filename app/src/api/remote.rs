@@ -61,11 +61,16 @@ pub const ALLOWED: &[&str] = &[
     "streaming.state",
     "streaming.start",
     "streaming.stop",
+    "compositions.list",
+    "composition.run",
+    "composition.stop",
+    "composition.answer",
     "events.subscribe",
     "events.unsubscribe",
 ];
 
-/// The topics of events a paired device may ask for: those of the console and the radio stream. What
+/// The topics of events a paired device may ask for: those of the console, the radio stream and the
+/// compositions. What
 /// OBS, the sharing on the network and the software mixes tell is for the other interfaces.
 pub const TOPICS: &[Topic] = &[
     Topic::Connection,
@@ -75,6 +80,7 @@ pub const TOPICS: &[Topic] = &[
     Topic::Recorder,
     Topic::Meters,
     Topic::Streaming,
+    Topic::Compositions,
 ];
 
 const PAGE: &str = include_str!("remote_page.html");
@@ -459,6 +465,9 @@ pub fn strings() -> Json {
         "stop": tr!("Stop"),
         "marker": tr!("Marker"),
         "onAir": tr!("On air"),
+        "compositions": tr!("Compositions"),
+        "compYes": tr!("Go on"),
+        "compNo": tr!("Stop here"),
         "confirmAir": tr!("Tap again to go on air"),
         "idle": tr!("Ready"),
         "recording": tr!("Recording"),
@@ -970,6 +979,9 @@ mod tests {
             "stop",
             "marker",
             "onAir",
+            "compositions",
+            "compYes",
+            "compNo",
             "confirmAir",
             "mute",
             "listen",
@@ -990,6 +1002,17 @@ mod tests {
             assert!(!ALLOWED.contains(&method), "{method}");
         }
         assert!(PAGE.contains(r#""streaming"]"#) && PAGE.contains(r#"id="airBtn""#));
+    }
+
+    #[test]
+    fn the_page_has_a_card_for_the_compositions_inside_the_scope() {
+        for method in ["compositions.list", "composition.run", "composition.stop", "composition.answer"] {
+            assert!(ALLOWED.contains(&method), "{method}");
+            assert!(PAGE.contains(method), "{method}");
+        }
+        assert!(PAGE.contains(r#""compositions"]"#) && PAGE.contains(r#"id="comps""#));
+        assert!(TOPICS.contains(&Topic::Compositions));
+        assert!(PAGE.contains("b.textContent=c.name"), "a name is shown as text, never as markup");
     }
 
     #[test]

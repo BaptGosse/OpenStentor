@@ -55,6 +55,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--action)}
 .pad{min-height:84px;border:0;border-radius:28%;font-weight:700;font-size:.95rem;padding:8px;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 0 0 3px transparent}
 .pad.on{box-shadow:inset 0 0 0 4px var(--ink)}
 .pad.empty{background:var(--card);border:1px dashed var(--line);color:var(--soft);font-weight:400}
+.comps{grid-template-columns:repeat(2,1fr)}
+.comps .pad{min-height:64px;border-radius:18px}
+#compState{color:var(--soft);min-height:1.4em;margin:8px 0}
 .banks{display:flex;align-items:center;gap:10px;margin-top:10px}
 .banks span{flex:1;text-align:center;font-weight:600}
 footer{margin-top:24px;text-align:center}
@@ -97,6 +100,13 @@ footer button{background:none;border:0;color:var(--soft);text-decoration:underli
 <button id="airBtn" aria-pressed="false"></button>
 </div>
 </div>
+<div id="compBox" hidden>
+<h2 id="compTitle"></h2>
+<div class="pads comps" id="comps"></div>
+<p id="compState" role="status"></p>
+<div class="keys" id="compAsk" hidden><button class="primary" id="compYes"></button><button id="compNo"></button></div>
+<div class="keys" id="compStopBox" hidden><button id="compStop"></button></div>
+</div>
 <h2 id="chTitle"></h2>
 <div class="faders" id="faders"></div>
 <h2 id="padTitle"></h2>
@@ -118,6 +128,7 @@ const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const KEY="openstentor-remote-token";
 let token=null;try{token=localStorage.getItem(KEY)}catch(e){}
 let ws=null,open=false,nextId=1,pending=new Map(),retry=0,everOpen=false,failures=0;
+let comps=[],compRun=null,compNote="";
 let state=null,channels=[],recorder=null,air=null,recAt=0,refreshTimer=0,liveTimer=0,airArmed=false,airTimer=0;
 const dragging=new Set(),held=new Map();
 
@@ -131,6 +142,7 @@ function text(){
   $("bankPrev").textContent="‹";$("bankPrev").setAttribute("aria-label",S.previous);
   $("bankNext").textContent="›";$("bankNext").setAttribute("aria-label",S.next);
   $("unpair").textContent=S.unpair;
+  $("compTitle").textContent=S.compositions;$("compYes").textContent=S.compYes;$("compNo").textContent=S.compNo;$("compStop").textContent=S.stop;
   if(S.listenPort){const a=$("listenLink");a.textContent=S.mixListen;a.href=location.protocol+"//"+location.hostname+":"+S.listenPort+"/";a.hidden=false}
 }
 function say(msg){
@@ -176,7 +188,7 @@ function connect(){
   ws=new WebSocket(proto+location.host+"/remote/ws?token="+encodeURIComponent(token));
   ws.onopen=()=>{
     open=true;everOpen=true;retry=0;failures=0;setStatus();
-    call("events.subscribe",{topics:["connection","channel","pad","bank","recorder","streaming"]}).catch(()=>{});
+    call("events.subscribe",{topics:["connection","channel","pad","bank","recorder","streaming","compositions"]}).catch(()=>{});
     refresh();
   };
   ws.onmessage=ev=>{
@@ -205,6 +217,7 @@ function refresh(){
   refreshTimer=setTimeout(()=>{
     call("state.get").then(s=>{state=s;channels=s.channels||[];setRecorder(s.recorder);draw()}).catch(()=>{});
     call("streaming.state").then(a=>{air=a;drawAir()}).catch(()=>{air=null;drawAir()});
+    call("compositions.list").then(l=>{comps=l.compositions||[];compRun=l.running||null;drawComps()}).catch(()=>{comps=[];drawComps()});
   },60);
 }
 function onEvent(e){
@@ -215,6 +228,7 @@ function onEvent(e){
       break}
     case"recorder":setRecorder(e);drawRecorder();break;
     case"streaming":air=e;drawAir();break;
+    case"composition":compEvent(e);break;
     default:refresh();
   }
 }
@@ -253,6 +267,31 @@ function drawAir(){
   $("airState").textContent=air.state||"";
   $("airBtn").textContent=on?S.stop:airArmed?S.confirmAir:S.start;
   $("airBtn").setAttribute("aria-pressed",on?"true":"false");
+}
+function drawComps(){
+  $("compBox").hidden=!comps.length;
+  if(!comps.length)return;
+  const box=$("comps"),els=[];
+  comps.forEach(c=>{
+    const b=document.createElement("button");b.type="button";b.className="pad";
+    const hex=S.palette[c.colour];
+    if(hex){b.style.background=hex;b.style.color=pick(hex)}
+    b.textContent=c.name;
+    b.disabled=!!compRun&&compRun.state!=="done";
+    b.onclick=()=>act("composition.run",{id:c.id});
+    els.push(b);
+  });
+  box.replaceChildren(...els);
+  const live=compRun&&["started","step","waiting"].includes(compRun.state);
+  $("compAsk").hidden=!(compRun&&compRun.state==="waiting");
+  $("compStopBox").hidden=!live;
+  $("compState").textContent=compRun?(compRun.text||""):compNote;
+}
+function compEvent(e){
+  const live=["started","step","waiting"].includes(e.state);
+  compRun=live?e:null;
+  compNote=live?"":(e.text||"");
+  drawComps();
 }
 function disarmAir(){airArmed=false;clearTimeout(airTimer);drawAir()}
 function airPressed(){
@@ -383,6 +422,9 @@ $("recStart").onclick=()=>act("recorder.start");
 $("recStop").onclick=()=>act("recorder.stop");
 $("recMark").onclick=()=>act("recorder.marker");
 $("airBtn").onclick=airPressed;
+$("compYes").onclick=()=>act("composition.answer",{yes:true});
+$("compNo").onclick=()=>act("composition.answer",{yes:false});
+$("compStop").onclick=()=>act("composition.stop");
 $("bankPrev").onclick=()=>act("bank.step",{step:-1});
 $("bankNext").onclick=()=>act("bank.step",{step:1});
 text();start();

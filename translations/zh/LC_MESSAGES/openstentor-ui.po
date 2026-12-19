@@ -148,8 +148,8 @@ msgid "Colour {}"
 msgstr "颜色 {}"
 
 #: crates/ui/ui/components/fields.slint
+#: crates/ui/ui/pages/broadcast/compositions.slint
 #: crates/ui/ui/pages/console/pads.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "颜色"
@@ -257,6 +257,184 @@ msgstr "设置向导"
 msgid "Report a problem"
 msgstr "报告问题"
 
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step up"
+msgstr "上移步骤"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step down"
+msgstr "下移步骤"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Remove the step"
+msgstr "删除步骤"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pick one"
+msgstr "从列表选择"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
+msgstr "组合是一串步骤，按一下即可依次执行：切换 OBS 场景、取消某个通道的静音、调整混音、开始录音。可以在“音效垫”中把它分配给某个音效垫，在下方分配给视频音效垫，在设置中分配给键盘快捷键，也可以从手机、Companion 或 API 运行。"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Waiting for you"
+msgstr "等待您的回答"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Go on"
+msgstr "继续"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Stop here"
+msgstr "在此停止"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr "组合"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No composition yet."
+msgstr "还没有组合。"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "New composition"
+msgstr "新建组合"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This composition"
+msgstr "此组合"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads/record.slint
+#, rust-format
+msgid "Name"
+msgstr "名称"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Run now"
+msgstr "立即运行"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "Stop"
+msgstr "停止"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Duplicate"
+msgstr "创建副本"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition up"
+msgstr "上移组合"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition down"
+msgstr "下移组合"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads/board.slint
+#: crates/ui/ui/pages/recordings.slint
+msgid "Delete"
+msgstr "删除"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete {}? Pads and shortcuts that run it will do nothing."
+msgstr "删除“{}”？运行它的音效垫和快捷键将不再起作用。"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete it"
+msgstr "删除"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep it"
+msgstr "保留"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Go on after a step that fails"
+msgstr "某一步失败后继续"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Steps"
+msgstr "步骤"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No step yet. Add the first one."
+msgstr "还没有步骤。请添加第一个。"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a step"
+msgstr "添加步骤"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step"
+msgstr "此步骤"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Family"
+msgstr "类别"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Action"
+msgstr "操作"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step was written in a file. It is kept as it is; replace it by choosing an action."
+msgstr "此步骤是在文件中写入的，将保持原样；选择一个操作即可替换它。"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Where it runs"
+msgstr "从哪里运行"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pads of the console run it from Pads, Computer, Run a composition."
+msgstr "控制台的音效垫在“音效垫”、“电脑”、“运行组合”中设置。"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No pad runs it yet."
+msgstr "还没有音效垫运行它。"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr "视频打击垫"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Remove"
+msgstr "移除"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Stop running it from {}"
+msgstr "不再从 {} 运行"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a video pad"
+msgstr "添加视频音效垫"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Choose a video pad"
+msgstr "选择视频音效垫"
+
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Level of {}"
 msgstr "{} 的电平"
@@ -268,6 +446,7 @@ msgid "Mute {}"
 msgstr "静音 {}"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "In the mix"
@@ -297,7 +476,7 @@ msgstr "右 {}"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Mix"
 msgstr "混音"
@@ -309,23 +488,10 @@ msgid "Add a mix"
 msgstr "添加混音"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Duplicate"
-msgstr "创建副本"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Delete this mix"
 msgstr "删除此混音"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads/record.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
-#, rust-format
-msgid "Name"
-msgstr "名称"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Listen here"
@@ -370,6 +536,7 @@ msgid "Channel effects"
 msgstr "通道效果"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Channel"
@@ -486,13 +653,6 @@ msgstr "正在播放声音"
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Not playing now"
 msgstr "当前没有播放"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/console/display.slint
-#, rust-format
-msgid "Stop"
-msgstr "停止"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Use for the call"
@@ -748,10 +908,6 @@ msgstr "视频打击垫控制 OBS"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
 msgstr "控制台的视频打击垫（摄像机、场景、媒体、叠加层、控制）可在 OBS 中切换场景、播放媒体、显示叠加层并触发转场，就像 RØDECaster Video 一样。请在“打击垫”中设置。"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-msgid "Video pads"
-msgstr "视频打击垫"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
@@ -1072,11 +1228,6 @@ msgid "Edit"
 msgstr "编辑"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/computer/capture.slint
-msgid "Remove"
-msgstr "移除"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Go on air when the console starts recording"
@@ -1113,6 +1264,10 @@ msgid "Who is on the call?"
 msgstr "谁在通话中？"
 
 #: crates/ui/ui/pages/broadcast.slint
+msgid "What does one press do?"
+msgstr "一次按下会做什么？"
+
+#: crates/ui/ui/pages/broadcast.slint
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "Radio"
@@ -1131,7 +1286,7 @@ msgstr "混音"
 
 #: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "OBS"
 msgstr "OBS"
@@ -2236,7 +2391,7 @@ msgstr "静音"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/pages/settings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Muted"
 msgstr "已静音"
@@ -2330,6 +2485,7 @@ msgstr "打开通道 {}"
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
 #: crates/ui/ui/pages/pads/computer.slint
+#, rust-format
 msgid "Unmute"
 msgstr "取消静音"
 
@@ -2419,7 +2575,7 @@ msgstr "暂停"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
-#: app/src/pages/midi_bindings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Drop a marker"
 msgstr "放一个标记"
@@ -2906,6 +3062,7 @@ msgstr "把音效放到音效垫上并播放。"
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/pages/shows/library.slint
+#, rust-format
 msgid "Console"
 msgstr "调音台"
 
@@ -3269,8 +3426,8 @@ msgid "Bluetooth"
 msgstr "Bluetooth"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/channels/render.rs
-#: app/src/pages/shows.rs
 #, rust-format
 msgid "Level"
 msgstr "电平"
@@ -3556,11 +3713,6 @@ msgid "Unused files on the console"
 msgstr "调音台上未使用的文件"
 
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/recordings.slint
-msgid "Delete"
-msgstr "删除"
-
-#: crates/ui/ui/pages/pads/board.slint
 msgid "Delete {} files"
 msgstr "删除 {} 个文件"
 
@@ -3670,6 +3822,7 @@ msgstr "这个声音来自电脑，而不是调音台。要让它进入直播，
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
+#, rust-format
 msgid "Volume"
 msgstr "音量"
 
@@ -3761,13 +3914,6 @@ msgstr "不经 shell 启动。带空格的参数请放在英文双引号 (\") �
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Action"
-msgstr "操作"
-
-#: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "A custom command written in the preferences file. It is kept as it is."
 msgstr "写在偏好设置文件里的自定义命令。它会原样保留。"
 
@@ -3776,6 +3922,8 @@ msgid "Scene name"
 msgstr "场景名称"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "The name of the scene, as OBS shows it"
 msgstr "场景的名称，与 OBS 中显示的一致"
 
@@ -3800,15 +3948,21 @@ msgid "Audio source name"
 msgstr "音频来源名称"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "The name, as OBS shows it"
 msgstr "名称，与 OBS 中显示的一致"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "What it does"
 msgstr "执行的操作"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "Hide"
 msgstr "隐藏"
 
@@ -3819,6 +3973,24 @@ msgstr "OBS 必须已打开，并启用其 WebSocket 服务器。地址和密码
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
 msgstr "打开 OBS 设置"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Composition"
+msgstr "组合"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Choose a composition"
+msgstr "选择组合"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "No composition yet. Make one in Broadcast, Compositions."
+msgstr "还没有组合。请在“广播”、“组合”中创建。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the compositions"
+msgstr "打开组合"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "This only works while OpenStentor is running."
@@ -5027,10 +5199,6 @@ msgid "Throw this recording away now"
 msgstr "立即丢弃这段录音"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Keep it"
-msgstr "保留"
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Throw these recordings away?"
 msgstr "丢弃这些录音？"
 
@@ -5386,12 +5554,14 @@ msgid "Elapsed time"
 msgstr "已用时间"
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Resume recording"
 msgstr "继续录音"
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Pause recording"
@@ -6239,6 +6409,7 @@ msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "State"
@@ -7586,6 +7757,11 @@ msgstr "重命名调音台"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "还没有在真实的调音台上验证过。请在“设置”的“测试中”里打开它。"
 
+#: app/src/api/midi.rs
+#, rust-format
+msgid "A composition cannot start another composition."
+msgstr "一个组合不能启动另一个组合。"
+
 #: app/src/api/obs.rs
 #, rust-format
 msgid "OBS is not answering at {address}. In OBS, Tools, WebSocket Server Settings, turn the server on."
@@ -7779,6 +7955,56 @@ msgstr "无法启动 {program}：{error}"
 
 #: app/src/api/video_pads.rs
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr "摄像机 {number}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr "场景 {letter}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr "媒体 {letter}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr "叠加层 {letter}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "渐隐到黑"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Auto"
+msgstr "自动"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "切换"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Takes the preview"
 msgstr "切入预览"
@@ -7788,6 +8014,16 @@ msgstr "切入预览"
 #, rust-format
 msgid "Takes the preview with a cut"
 msgstr "以硬切切入预览"
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs the composition {name}"
+msgstr "运行组合 {name}"
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs a composition that no longer exists"
+msgstr "运行一个已不存在的组合"
 
 #: app/src/api/video_pads.rs
 #: app/src/pages/app_settings/obs_page.rs
@@ -8055,8 +8291,8 @@ msgid "there is nothing to record"
 msgstr "没有可录制的内容"
 
 #: app/src/channel_names.rs
+#: app/src/compositions/mod.rs
 #: app/src/consoles.rs
-#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "无法读取 {file}，已保持原样"
@@ -8232,6 +8468,596 @@ msgstr "Shift"
 msgctxt "key"
 msgid "Super"
 msgstr "Super"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Radio and network"
+msgstr "广播与网络"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/files.rs
+#, rust-format
+msgid "This computer"
+msgstr "这台电脑"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Sequence"
+msgstr "序列"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute a channel"
+msgstr "静音一个通道"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute a channel"
+msgstr "取消静音一个通道"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set a virtual fader"
+msgstr "设置虚拟推子"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press a pad"
+msgstr "按下一个音效垫"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select a pad bank"
+msgstr "选择音效垫组"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Switch OBS to a scene"
+msgstr "将 OBS 切换到某个场景"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to a scene"
+msgstr "让 OBS 渐变到某个场景"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take the preview on air in OBS"
+msgstr "在 OBS 中将预览切到播出"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Cut to the preview in OBS"
+msgstr "在 OBS 中硬切到预览"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide a source in OBS"
+msgstr "在 OBS 中显示或隐藏来源"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute a source in OBS"
+msgstr "在 OBS 中静音或取消静音某个来源"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the volume of a source in OBS"
+msgstr "设置 OBS 中某个来源的音量"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart a media in OBS"
+msgstr "重新播放 OBS 中的媒体"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on or off in OBS"
+msgstr "开启或关闭 OBS 的工作室模式"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop recording in OBS"
+msgstr "在 OBS 中开始或停止录制"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop streaming in OBS"
+msgstr "在 OBS 中开始或停止直播"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Save the replay buffer of OBS"
+msgstr "保存 OBS 的回放缓存"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take a screenshot in OBS"
+msgstr "在 OBS 中截图"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop the virtual camera of OBS"
+msgstr "启动或停止 OBS 的虚拟摄像头"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream"
+msgstr "开始广播流"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream"
+msgstr "停止广播流"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn an output of the local network on or off"
+msgstr "开启或关闭一个本地网络输出"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the level of a channel in a mix"
+msgstr "设置混音中某个通道的电平"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute a channel in a mix"
+msgstr "将混音中的某个通道静音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put a channel in or out of a mix"
+msgstr "将通道加入或移出混音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Play a sound of the soundboard"
+msgstr "播放音效板中的一个声音"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Stop all sounds of this computer"
+msgstr "停止这台电脑上的所有声音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait"
+msgstr "等待"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask before going on"
+msgstr "继续前先询问"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Another action"
+msgstr "其他操作"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "未静音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Out of the mix"
+msgstr "不在混音中"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "HTTP stream"
+msgstr "HTTP 流"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTP stream"
+msgstr "RTP 流"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTSP stream"
+msgstr "RTSP 流"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "NDI audio"
+msgstr "NDI 音频"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, send"
+msgstr "VBAN 对讲，发送"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, receive"
+msgstr "VBAN 对讲，接收"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene"
+msgstr "场景"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel of the mix"
+msgstr "混音中的通道"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Its position, its source or its name"
+msgstr "它的位置、来源或名称"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Virtual fader"
+msgstr "虚拟推子"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Bank"
+msgstr "组"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Pad"
+msgstr "音效垫"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Audio source"
+msgstr "音频来源"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Media source"
+msgstr "媒体来源"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Studio mode"
+msgstr "工作室模式"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Destination"
+msgstr "目的地"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Empty for every destination"
+msgstr "留空表示所有目的地"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Time"
+msgstr "时间"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Question"
+msgstr "问题"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "What to ask, for instance: On air?"
+msgstr "要问什么，例如：开始直播了吗？"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Virtual fader {number}"
+msgstr "虚拟推子 {number}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel {number}"
+msgstr "通道 {number}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS scene"
+msgstr "请输入 OBS 场景的名称"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS source"
+msgstr "请输入 OBS 来源的名称"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Choose a mix"
+msgstr "选择混音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Name the channel of the mix"
+msgstr "填写混音中的通道"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the sound to play."
+msgstr "请选择要播放的声音。"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel}"
+msgstr "将 {channel} 静音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel}"
+msgstr "取消 {channel} 静音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} to {level}%"
+msgstr "将 {channel} 设为 {level}%"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press pad {pad} of bank {bank}"
+msgstr "按下第 {bank} 组的音效垫 {pad}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select bank {bank}"
+msgstr "选择第 {bank} 组"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Switch OBS to {scene}"
+msgstr "将 OBS 切换到 {scene}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to {scene}"
+msgstr "让 OBS 渐变到 {scene}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show {source} in OBS"
+msgstr "在 OBS 中显示 {source}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Hide {source} in OBS"
+msgstr "在 OBS 中隐藏 {source}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide {source} in OBS"
+msgstr "在 OBS 中显示或隐藏 {source}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute {source} in OBS"
+msgstr "在 OBS 中将 {source} 静音"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute {source} in OBS"
+msgstr "在 OBS 中取消 {source} 静音"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute {source} in OBS"
+msgstr "在 OBS 中将 {source} 静音或取消静音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {source} to {db} dB in OBS"
+msgstr "将 OBS 中的 {source} 设为 {db} dB"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart {source} in OBS"
+msgstr "重新播放 OBS 中的 {source}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on in OBS"
+msgstr "开启 OBS 的工作室模式"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode off in OBS"
+msgstr "关闭 OBS 的工作室模式"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream to {destination}"
+msgstr "开始向 {destination} 的广播流"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream to {destination}"
+msgstr "停止向 {destination} 的广播流"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} on"
+msgstr "开启 {output}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} off"
+msgstr "关闭 {output}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} of {mix} to {db} dB"
+msgstr "将 {mix} 中的 {channel} 设为 {db} dB"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel} in {mix}"
+msgstr "将 {mix} 中的 {channel} 静音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel} in {mix}"
+msgstr "取消 {mix} 中 {channel} 的静音"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put {channel} in {mix}"
+msgstr "将 {channel} 加入 {mix}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Take {channel} out of {mix}"
+msgstr "将 {channel} 移出 {mix}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Play {sound}"
+msgstr "播放 {sound}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {seconds} s"
+msgstr "等待 {seconds} 秒"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {ms} ms"
+msgstr "等待 {ms} 毫秒"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask: {question}"
+msgstr "询问：{question}"
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Give the composition a name."
+msgstr "请为组合起个名字。"
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "A composition is already called {name}."
+msgstr "已有名为 {name} 的组合。"
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "There are too many compositions."
+msgstr "组合太多了。"
+
+#: app/src/compositions/mod.rs
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "This composition no longer exists."
+msgstr "此组合已不存在。"
+
+#: app/src/compositions/mod.rs
+#: app/src/soundboard.rs
+#, rust-format
+msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgstr "{file} 由更新版本的 OpenStentor 保存，因此保持原样"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done."
+msgstr "{name} 已完成。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done, but {n} step failed."
+msgid_plural "{name} is done, but {n} steps failed."
+msgstr[0] "{name} 已完成，但有 {n} 步失败。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} stopped at step {at}: {why}"
+msgstr "{name} 在第 {at} 步停止：{why}"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}."
+msgstr "{name} 已在第 {at} 步停止。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}: the answer was no."
+msgstr "{name} 在第 {at} 步停止：回答为“否”。"
+
+#: app/src/compositions/run.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "OpenStentor is not ready yet."
+msgstr "OpenStentor 尚未就绪。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "No composition is called {name}."
+msgstr "没有名为 {name} 的组合。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} has no step yet."
+msgstr "{name} 还没有步骤。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Step {n} of {name} is not finished: {why}"
+msgstr "{name} 的第 {n} 步尚未完成：{why}"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is still running."
+msgstr "{name} 仍在运行。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "The composition could not start."
+msgstr "组合无法启动。"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Go on?"
+msgstr "继续吗？"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} asks: {question} Answer in Broadcast, Compositions."
+msgstr "{name} 询问：{question} 请在“广播”、“组合”中回答。"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9055,12 +9881,6 @@ msgstr "在此电脑上新建一个以此输出命名的混音，并发送到这
 #: app/src/lan/rows.rs
 #: app/src/softmix/chips.rs
 #, rust-format
-msgid "HTTP stream"
-msgstr "HTTP 流"
-
-#: app/src/lan/rows.rs
-#: app/src/softmix/chips.rs
-#, rust-format
 msgid "RTP"
 msgstr "RTP"
 
@@ -9791,50 +10611,6 @@ msgid "there are too many files named {stem} in {file}"
 msgstr "{file} 里有太多名为 {stem} 的文件"
 
 #: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Camera {number}"
-msgstr "摄像机 {number}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Scene {letter}"
-msgstr "场景 {letter}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Media {letter}"
-msgstr "媒体 {letter}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Overlay {letter}"
-msgstr "叠加层 {letter}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade to black"
-msgstr "渐隐到黑"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Auto"
-msgstr "自动"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
-msgstr "切换"
-
-#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
 msgstr "此组中有些 pad 播放声音或执行其他操作。pad 必须是 MIDI 触发 pad 才能切换场景：请在“Pad”页面更改其类型。此处不会改动已有内容的 pad。"
@@ -9864,11 +10640,6 @@ msgstr "无 Take pad"
 #, rust-format
 msgid "Nothing"
 msgstr "无"
-
-#: app/src/pages/app_settings/obs_page.rs
-#, rust-format
-msgid "Virtual fader {number}"
-msgstr "虚拟推子 {number}"
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -9913,6 +10684,7 @@ msgid "The video pads now carry their OBS names, except the ones you named yours
 msgstr "视频打击垫现在带有其 OBS 名称，您自己命名的除外。可在“打击垫”中撤销。"
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "The settings are not ready yet."
 msgstr "设置尚未就绪。"
@@ -11343,6 +12115,32 @@ msgstr "助手对通道 {channel} 增益的调整"
 msgid "Gain set to {target} dB"
 msgstr "增益已设为 {target} dB"
 
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{n} step"
+msgid_plural "{n} steps"
+msgstr[0] "{n} 步"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "Keyboard shortcut: {keys}"
+msgstr "键盘快捷键：{keys}"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "No keyboard shortcut. Set one in Settings, Shortcuts."
+msgstr "没有键盘快捷键。请在“设置”、“键盘快捷键”中设置。"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{name}: step {at} of {total}, {text}"
+msgstr "{name}：第 {at} 步，共 {total} 步，{text}"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "This composition has too many steps."
+msgstr "此组合的步骤太多。"
+
 #: app/src/pages/computer.rs
 #, rust-format
 msgid "Not in this mode"
@@ -11805,11 +12603,6 @@ msgstr "来自调音台"
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "This computer"
-msgstr "这台电脑"
-
-#: app/src/pages/files.rs
-#, rust-format
 msgid "{n} track"
 msgid_plural "{n} tracks"
 msgstr[0] "{n} 条音轨"
@@ -11955,26 +12748,6 @@ msgstr "录音已保存为 {name}。"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Mute a channel"
-msgstr "静音一个通道"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Unmute a channel"
-msgstr "取消静音一个通道"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Press a pad"
-msgstr "按下一个音效垫"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select a pad bank"
-msgstr "选择音效垫组"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Next pad bank"
 msgstr "下一组音效垫"
 
@@ -11999,12 +12772,6 @@ msgid "Run a program"
 msgstr "运行程序"
 
 #: app/src/pages/midi_bindings.rs
-#: app/src/shortcuts.rs
-#, rust-format
-msgid "Stop all sounds of this computer"
-msgstr "停止这台电脑上的所有声音"
-
-#: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Play a sound"
@@ -12023,63 +12790,20 @@ msgstr "切换 OBS 场景"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Start or stop recording in OBS"
-msgstr "在 OBS 中开始或停止录制"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Start or stop streaming in OBS"
-msgstr "在 OBS 中开始或停止直播"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Pad of the OBS scene switcher"
 msgstr "OBS 场景切换台的 pad"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#: app/src/shortcuts.rs
 #, rust-format
-msgid "Take the preview on air in OBS"
-msgstr "在 OBS 中将预览切到播出"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Show or hide a source in OBS"
-msgstr "在 OBS 中显示或隐藏来源"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute or unmute a source in OBS"
-msgstr "在 OBS 中静音或取消静音某个来源"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Save the replay buffer of OBS"
-msgstr "保存 OBS 的回放缓存"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Take a screenshot in OBS"
-msgstr "在 OBS 中截图"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Start or stop the virtual camera of OBS"
-msgstr "启动或停止 OBS 的虚拟摄像头"
+msgid "Run a composition"
+msgstr "运行组合"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Custom command"
 msgstr "自定义命令"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Bank"
-msgstr "组"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Pad"
-msgstr "音效垫"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12140,23 +12864,8 @@ msgstr "取消静音通道 {number}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Press pad {pad} of bank {bank}"
-msgstr "按下第 {bank} 组的音效垫 {pad}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select bank {bank}"
-msgstr "选择第 {bank} 组"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Run {program}"
 msgstr "运行 {program}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Play {sound}"
-msgstr "播放 {sound}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12165,43 +12874,18 @@ msgstr "按下 {keys}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Switch OBS to {scene}"
-msgstr "将 OBS 切换到 {scene}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "OBS switcher: {scene}"
 msgstr "OBS 切换台：{scene}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Show {source} in OBS"
-msgstr "在 OBS 中显示 {source}"
+msgid "Run {composition}"
+msgstr "运行 {composition}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Hide {source} in OBS"
-msgstr "在 OBS 中隐藏 {source}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Show or hide {source} in OBS"
-msgstr "在 OBS 中显示或隐藏 {source}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute {source} in OBS"
-msgstr "在 OBS 中将 {source} 静音"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Unmute {source} in OBS"
-msgstr "在 OBS 中取消 {source} 静音"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute or unmute {source} in OBS"
-msgstr "在 OBS 中将 {source} 静音或取消静音"
+msgid "Run a composition that no longer exists"
+msgstr "运行一个已不存在的组合"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12257,12 +12941,6 @@ msgstr "组"
 #, rust-format
 msgid "The pad"
 msgstr "音效垫"
-
-#: app/src/pages/midi_bindings.rs
-#: app/src/pages/pad_actions.rs
-#, rust-format
-msgid "Enter the name of the OBS scene"
-msgstr "请输入 OBS 场景的名称"
 
 #: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
@@ -12700,11 +13378,6 @@ msgstr "执行 OpenStentor 的一项操作"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Choose the sound to play."
-msgstr "请选择要播放的声音。"
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
 msgid "Press the keys to use."
 msgstr "请按下要使用的按键。"
 
@@ -12715,8 +13388,8 @@ msgstr "{keys} 不是键盘快捷键"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Enter the name of the OBS source"
-msgstr "请输入 OBS 来源的名称"
+msgid "Choose the composition to run."
+msgstr "请选择要运行的组合。"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -13307,11 +13980,6 @@ msgstr "使用"
 #, rust-format
 msgid "Contribution"
 msgstr "输入"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Scene"
-msgstr "场景"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -14492,11 +15160,6 @@ msgstr "电池"
 #, rust-format
 msgid "Battery, wireless {number}"
 msgstr "电池，无线 {number}"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Not muted"
-msgstr "未静音"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -15941,8 +16604,8 @@ msgstr "播放音效板上的一个音效键"
 
 #: app/src/shortcuts.rs
 #, rust-format
-msgid "OpenStentor is not ready yet."
-msgstr "OpenStentor 尚未就绪。"
+msgid "Run the composition {name}"
+msgstr "运行组合 {name}"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -16176,11 +16839,6 @@ msgstr "请输入 {low} 到 +{high} 之间的电平(dB),或输入 off"
 #, rust-format
 msgid "This mix does not exist any more"
 msgstr "此混音已不存在"
-
-#: app/src/soundboard.rs
-#, rust-format
-msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
-msgstr "{file} 由更新版本的 OpenStentor 保存，因此保持原样"
 
 #: app/src/soundboard.rs
 #, rust-format

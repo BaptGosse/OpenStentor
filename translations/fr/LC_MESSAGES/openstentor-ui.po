@@ -148,8 +148,8 @@ msgid "Colour {}"
 msgstr "Couleur {}"
 
 #: crates/ui/ui/components/fields.slint
+#: crates/ui/ui/pages/broadcast/compositions.slint
 #: crates/ui/ui/pages/console/pads.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "Couleur"
@@ -257,6 +257,184 @@ msgstr "Guide de configuration"
 msgid "Report a problem"
 msgstr "Signaler un problème"
 
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step up"
+msgstr "Monter l’étape"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step down"
+msgstr "Descendre l’étape"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Remove the step"
+msgstr "Retirer l’étape"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pick one"
+msgstr "Choisir dans la liste"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
+msgstr "Une composition est une liste d’étapes qu’un seul appui lance : changer la scène d’OBS, rétablir le son d’une voie, régler un mixage, démarrer l’enregistrement. Associez-la à un pad dans Pads, à un pad vidéo plus bas, à un raccourci clavier dans les réglages, ou lancez-la depuis le téléphone, Companion ou l’API."
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Waiting for you"
+msgstr "En attente de votre réponse"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Go on"
+msgstr "Continuer"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Stop here"
+msgstr "Arrêter ici"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr "Compositions"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No composition yet."
+msgstr "Aucune composition pour l’instant."
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "New composition"
+msgstr "Nouvelle composition"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This composition"
+msgstr "Cette composition"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads/record.slint
+#, rust-format
+msgid "Name"
+msgstr "Nom"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Run now"
+msgstr "Lancer maintenant"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "Stop"
+msgstr "Stop"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Duplicate"
+msgstr "Dupliquer"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition up"
+msgstr "Monter la composition"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition down"
+msgstr "Descendre la composition"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads/board.slint
+#: crates/ui/ui/pages/recordings.slint
+msgid "Delete"
+msgstr "Supprimer"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete {}? Pads and shortcuts that run it will do nothing."
+msgstr "Supprimer {} ? Les pads et les raccourcis qui la lancent ne feront plus rien."
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete it"
+msgstr "La supprimer"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep it"
+msgstr "Le garder"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Go on after a step that fails"
+msgstr "Continuer après une étape en échec"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Steps"
+msgstr "Étapes"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No step yet. Add the first one."
+msgstr "Aucune étape pour l’instant. Ajoutez la première."
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a step"
+msgstr "Ajouter une étape"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step"
+msgstr "Cette étape"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Family"
+msgstr "Famille"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Action"
+msgstr "Action"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step was written in a file. It is kept as it is; replace it by choosing an action."
+msgstr "Cette étape a été écrite dans un fichier. Elle est conservée telle quelle ; remplacez-la en choisissant une action."
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Where it runs"
+msgstr "D’où elle se lance"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pads of the console run it from Pads, Computer, Run a composition."
+msgstr "Les pads de la console la lancent depuis Pads, Ordinateur, Lancer une composition."
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No pad runs it yet."
+msgstr "Aucun pad ne la lance pour l’instant."
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr "Pads vidéo"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Remove"
+msgstr "Retirer"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Stop running it from {}"
+msgstr "Ne plus la lancer depuis {}"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a video pad"
+msgstr "Ajouter un pad vidéo"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Choose a video pad"
+msgstr "Choisir un pad vidéo"
+
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Level of {}"
 msgstr "Niveau de {}"
@@ -268,6 +446,7 @@ msgid "Mute {}"
 msgstr "Couper le son de {}"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "In the mix"
@@ -297,7 +476,7 @@ msgstr "D {}"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Mix"
 msgstr "Mixage"
@@ -309,23 +488,10 @@ msgid "Add a mix"
 msgstr "Ajouter un mixage"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Duplicate"
-msgstr "Dupliquer"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Delete this mix"
 msgstr "Supprimer ce mixage"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads/record.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
-#, rust-format
-msgid "Name"
-msgstr "Nom"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Listen here"
@@ -370,6 +536,7 @@ msgid "Channel effects"
 msgstr "Effets de la voie"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Channel"
@@ -486,13 +653,6 @@ msgstr "Joue du son en ce moment"
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Not playing now"
 msgstr "Ne joue rien en ce moment"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/console/display.slint
-#, rust-format
-msgid "Stop"
-msgstr "Stop"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Use for the call"
@@ -748,10 +908,6 @@ msgstr "Les pads vidéo pilotent OBS"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
 msgstr "Les pads vidéo de la console (Caméra, Scène, Média, Incrustation, Contrôle) changent de scène, lancent un média, affichent des incrustations et déclenchent des transitions dans OBS, comme le ferait un RØDECaster Video. Réglez-les dans Pads."
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-msgid "Video pads"
-msgstr "Pads vidéo"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
@@ -1072,11 +1228,6 @@ msgid "Edit"
 msgstr "Modifier"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/computer/capture.slint
-msgid "Remove"
-msgstr "Retirer"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Go on air when the console starts recording"
@@ -1113,6 +1264,10 @@ msgid "Who is on the call?"
 msgstr "Qui est dans l’appel ?"
 
 #: crates/ui/ui/pages/broadcast.slint
+msgid "What does one press do?"
+msgstr "Que fait un seul appui ?"
+
+#: crates/ui/ui/pages/broadcast.slint
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "Radio"
@@ -1131,7 +1286,7 @@ msgstr "Mixages"
 
 #: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "OBS"
 msgstr "OBS"
@@ -2236,7 +2391,7 @@ msgstr "Muet"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/pages/settings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Muted"
 msgstr "Muet"
@@ -2330,6 +2485,7 @@ msgstr "Ouvrir la voie {}"
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
 #: crates/ui/ui/pages/pads/computer.slint
+#, rust-format
 msgid "Unmute"
 msgstr "Réactiver"
 
@@ -2419,7 +2575,7 @@ msgstr "Pause"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
-#: app/src/pages/midi_bindings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Drop a marker"
 msgstr "Poser un marqueur"
@@ -2909,6 +3065,7 @@ msgstr "Placez des sons sur les pads et jouez-les."
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/pages/shows/library.slint
+#, rust-format
 msgid "Console"
 msgstr "Console"
 
@@ -3272,8 +3429,8 @@ msgid "Bluetooth"
 msgstr "Bluetooth"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/channels/render.rs
-#: app/src/pages/shows.rs
 #, rust-format
 msgid "Level"
 msgstr "Niveau"
@@ -3561,11 +3718,6 @@ msgid "Unused files on the console"
 msgstr "Fichiers inutilisés sur la console"
 
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/recordings.slint
-msgid "Delete"
-msgstr "Supprimer"
-
-#: crates/ui/ui/pages/pads/board.slint
 msgid "Delete {} files"
 msgstr "Supprimer ({})"
 
@@ -3675,6 +3827,7 @@ msgstr "Ce son sort de l’ordinateur, pas de la console. Pour l’amener dans l
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
+#, rust-format
 msgid "Volume"
 msgstr "Volume"
 
@@ -3766,13 +3919,6 @@ msgstr "Lancé sans shell. Mettez entre guillemets droits (\") un argument qui c
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Action"
-msgstr "Action"
-
-#: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "A custom command written in the preferences file. It is kept as it is."
 msgstr "Une commande personnalisée écrite dans le fichier de préférences. Elle est conservée telle quelle."
 
@@ -3781,6 +3927,8 @@ msgid "Scene name"
 msgstr "Nom de la scène"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "The name of the scene, as OBS shows it"
 msgstr "Le nom de la scène, comme OBS l’affiche"
 
@@ -3805,15 +3953,21 @@ msgid "Audio source name"
 msgstr "Nom de la source audio"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "The name, as OBS shows it"
 msgstr "Le nom, tel qu’OBS l’affiche"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "What it does"
 msgstr "Ce qu’il fait"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "Hide"
 msgstr "Masquer"
 
@@ -3824,6 +3978,24 @@ msgstr "OBS doit être ouvert, avec son serveur WebSocket activé. L’adresse e
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
 msgstr "Ouvrir les réglages d’OBS"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Composition"
+msgstr "Composition"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Choose a composition"
+msgstr "Choisir une composition"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "No composition yet. Make one in Broadcast, Compositions."
+msgstr "Aucune composition pour l’instant. Créez-en une dans Diffusion, Compositions."
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the compositions"
+msgstr "Ouvrir les compositions"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "This only works while OpenStentor is running."
@@ -5032,10 +5204,6 @@ msgid "Throw this recording away now"
 msgstr "Jeter cet enregistrement maintenant"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Keep it"
-msgstr "Le garder"
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Throw these recordings away?"
 msgstr "Jeter ces enregistrements ?"
 
@@ -5393,12 +5561,14 @@ msgid "Elapsed time"
 msgstr "Temps écoulé"
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Resume recording"
 msgstr "Reprendre l’enregistrement"
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Pause recording"
@@ -6248,6 +6418,7 @@ msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "State"
@@ -7600,6 +7771,11 @@ msgstr "Renommer la console"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "Pas encore éprouvé sur une vraie console. Activez-le dans Réglages, En test."
 
+#: app/src/api/midi.rs
+#, rust-format
+msgid "A composition cannot start another composition."
+msgstr "Une composition ne peut pas en lancer une autre."
+
 #: app/src/api/obs.rs
 #, rust-format
 msgid "OBS is not answering at {address}. In OBS, Tools, WebSocket Server Settings, turn the server on."
@@ -7793,6 +7969,56 @@ msgstr "Impossible de lancer {program} : {error}"
 
 #: app/src/api/video_pads.rs
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr "Caméra {number}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr "Scène {letter}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr "Média {letter}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr "Incrustation {letter}"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "Fondu au noir"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Auto"
+msgstr "Auto"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "Coupure"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Takes the preview"
 msgstr "Prend la prévisualisation"
@@ -7802,6 +8028,16 @@ msgstr "Prend la prévisualisation"
 #, rust-format
 msgid "Takes the preview with a cut"
 msgstr "Prend la prévisualisation avec une coupe"
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs the composition {name}"
+msgstr "Lance la composition {name}"
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs a composition that no longer exists"
+msgstr "Lance une composition qui n’existe plus"
 
 #: app/src/api/video_pads.rs
 #: app/src/pages/app_settings/obs_page.rs
@@ -8071,8 +8307,8 @@ msgid "there is nothing to record"
 msgstr "il n’y a rien à enregistrer"
 
 #: app/src/channel_names.rs
+#: app/src/compositions/mod.rs
 #: app/src/consoles.rs
-#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "{file} est illisible : il a été laissé tel quel"
@@ -8248,6 +8484,597 @@ msgstr "Maj"
 msgctxt "key"
 msgid "Super"
 msgstr "Super"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Radio and network"
+msgstr "Radio et réseau"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/files.rs
+#, rust-format
+msgid "This computer"
+msgstr "Cet ordinateur"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Sequence"
+msgstr "Séquence"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute a channel"
+msgstr "Couper le son d’une voie"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute a channel"
+msgstr "Réactiver le son d’une voie"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set a virtual fader"
+msgstr "Régler un fader virtuel"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press a pad"
+msgstr "Appuyer sur un pad"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select a pad bank"
+msgstr "Choisir une banque de pads"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Switch OBS to a scene"
+msgstr "Passer OBS sur une scène"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to a scene"
+msgstr "Fondu d’OBS vers une scène"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take the preview on air in OBS"
+msgstr "Envoyer l’aperçu à l’antenne dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Cut to the preview in OBS"
+msgstr "Couper vers la prévisualisation dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide a source in OBS"
+msgstr "Afficher ou masquer une source dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute a source in OBS"
+msgstr "Couper ou rétablir le son d’une source dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the volume of a source in OBS"
+msgstr "Régler le volume d’une source dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart a media in OBS"
+msgstr "Relancer un média dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on or off in OBS"
+msgstr "Activer ou désactiver le mode studio dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop recording in OBS"
+msgstr "Démarrer ou arrêter l’enregistrement dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop streaming in OBS"
+msgstr "Démarrer ou arrêter la diffusion dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Save the replay buffer of OBS"
+msgstr "Enregistrer le tampon de replay d’OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take a screenshot in OBS"
+msgstr "Prendre une capture d’écran dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop the virtual camera of OBS"
+msgstr "Démarrer ou arrêter la caméra virtuelle d’OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream"
+msgstr "Démarrer le flux radio"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream"
+msgstr "Arrêter le flux radio"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn an output of the local network on or off"
+msgstr "Activer ou désactiver une sortie du réseau local"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the level of a channel in a mix"
+msgstr "Régler le niveau d’une voie dans un mixage"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute a channel in a mix"
+msgstr "Couper une voie dans un mixage"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put a channel in or out of a mix"
+msgstr "Mettre une voie dans un mixage ou l’en retirer"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Play a sound of the soundboard"
+msgstr "Jouer un son du soundboard"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Stop all sounds of this computer"
+msgstr "Arrêter tous les sons de cet ordinateur"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait"
+msgstr "Attendre"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask before going on"
+msgstr "Demander avant de continuer"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Another action"
+msgstr "Autre action"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "Pas muet"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Out of the mix"
+msgstr "Hors du mixage"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "HTTP stream"
+msgstr "Flux HTTP"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTP stream"
+msgstr "Flux RTP"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTSP stream"
+msgstr "Flux RTSP"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "NDI audio"
+msgstr "Audio NDI"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, send"
+msgstr "Interphone VBAN, envoi"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, receive"
+msgstr "Interphone VBAN, réception"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene"
+msgstr "Scène"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel of the mix"
+msgstr "Voie du mixage"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Its position, its source or its name"
+msgstr "Sa position, sa source ou son nom"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Virtual fader"
+msgstr "Fader virtuel"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Bank"
+msgstr "Banque"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Pad"
+msgstr "Pad"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Audio source"
+msgstr "Source audio"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Media source"
+msgstr "Source média"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Studio mode"
+msgstr "Mode studio"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Destination"
+msgstr "Destination"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Empty for every destination"
+msgstr "Vide pour toutes les destinations"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Time"
+msgstr "Durée"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Question"
+msgstr "Question"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "What to ask, for instance: On air?"
+msgstr "Quoi demander, par exemple : à l’antenne ?"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Virtual fader {number}"
+msgstr "Fader virtuel {number}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel {number}"
+msgstr "Voie {number}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS scene"
+msgstr "Saisissez le nom de la scène d’OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS source"
+msgstr "Saisissez le nom de la source OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Choose a mix"
+msgstr "Choisir un mixage"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Name the channel of the mix"
+msgstr "Nommer la voie du mixage"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the sound to play."
+msgstr "Choisissez le son à jouer."
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel}"
+msgstr "Couper {channel}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel}"
+msgstr "Rétablir {channel}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} to {level}%"
+msgstr "Régler {channel} à {level}%"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press pad {pad} of bank {bank}"
+msgstr "Appuyer sur le pad {pad} de la banque {bank}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select bank {bank}"
+msgstr "Choisir la banque {bank}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Switch OBS to {scene}"
+msgstr "Passer OBS sur {scene}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to {scene}"
+msgstr "Fondu d’OBS vers {scene}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show {source} in OBS"
+msgstr "Afficher {source} dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Hide {source} in OBS"
+msgstr "Masquer {source} dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide {source} in OBS"
+msgstr "Afficher ou masquer {source} dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute {source} in OBS"
+msgstr "Couper le son de {source} dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute {source} in OBS"
+msgstr "Rétablir le son de {source} dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute {source} in OBS"
+msgstr "Couper ou rétablir le son de {source} dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {source} to {db} dB in OBS"
+msgstr "Régler {source} à {db} dB dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart {source} in OBS"
+msgstr "Relancer {source} dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on in OBS"
+msgstr "Activer le mode studio dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode off in OBS"
+msgstr "Désactiver le mode studio dans OBS"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream to {destination}"
+msgstr "Démarrer le flux radio vers {destination}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream to {destination}"
+msgstr "Arrêter le flux radio vers {destination}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} on"
+msgstr "Activer {output}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} off"
+msgstr "Désactiver {output}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} of {mix} to {db} dB"
+msgstr "Régler {channel} de {mix} à {db} dB"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel} in {mix}"
+msgstr "Couper {channel} dans {mix}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel} in {mix}"
+msgstr "Rétablir {channel} dans {mix}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put {channel} in {mix}"
+msgstr "Mettre {channel} dans {mix}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Take {channel} out of {mix}"
+msgstr "Retirer {channel} de {mix}"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Play {sound}"
+msgstr "Jouer {sound}"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {seconds} s"
+msgstr "Attendre {seconds} s"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {ms} ms"
+msgstr "Attendre {ms} ms"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask: {question}"
+msgstr "Demander : {question}"
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Give the composition a name."
+msgstr "Donnez un nom à la composition."
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "A composition is already called {name}."
+msgstr "Une composition s’appelle déjà {name}."
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "There are too many compositions."
+msgstr "Il y a trop de compositions."
+
+#: app/src/compositions/mod.rs
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "This composition no longer exists."
+msgstr "Cette composition n’existe plus."
+
+#: app/src/compositions/mod.rs
+#: app/src/soundboard.rs
+#, rust-format
+msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgstr "{file} a été enregistré par une version plus récente d’OpenStentor : il n’a pas été modifié"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done."
+msgstr "{name} est terminée."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done, but {n} step failed."
+msgid_plural "{name} is done, but {n} steps failed."
+msgstr[0] "{name} est terminée, mais {n} étape a échoué."
+msgstr[1] "{name} est terminée, mais {n} étapes ont échoué."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} stopped at step {at}: {why}"
+msgstr "{name} s’est arrêtée à l’étape {at} : {why}"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}."
+msgstr "{name} a été arrêtée à l’étape {at}."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}: the answer was no."
+msgstr "{name} a été arrêtée à l’étape {at} : la réponse était non."
+
+#: app/src/compositions/run.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "OpenStentor is not ready yet."
+msgstr "OpenStentor n’est pas encore prêt."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "No composition is called {name}."
+msgstr "Aucune composition ne s’appelle {name}."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} has no step yet."
+msgstr "{name} n’a pas encore d’étape."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Step {n} of {name} is not finished: {why}"
+msgstr "L’étape {n} de {name} n’est pas terminée : {why}"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is still running."
+msgstr "{name} est encore en cours."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "The composition could not start."
+msgstr "La composition n’a pas pu démarrer."
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Go on?"
+msgstr "Continuer ?"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} asks: {question} Answer in Broadcast, Compositions."
+msgstr "{name} demande : {question} Répondez dans Diffusion, Compositions."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9072,12 +9899,6 @@ msgstr "Crée un nouveau mixage sur cet ordinateur, au nom de cette sortie, et l
 #: app/src/lan/rows.rs
 #: app/src/softmix/chips.rs
 #, rust-format
-msgid "HTTP stream"
-msgstr "Flux HTTP"
-
-#: app/src/lan/rows.rs
-#: app/src/softmix/chips.rs
-#, rust-format
 msgid "RTP"
 msgstr "RTP"
 
@@ -9811,50 +10632,6 @@ msgid "there are too many files named {stem} in {file}"
 msgstr "il y a trop de fichiers nommés {stem} dans {file}"
 
 #: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Camera {number}"
-msgstr "Caméra {number}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Scene {letter}"
-msgstr "Scène {letter}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Media {letter}"
-msgstr "Média {letter}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Overlay {letter}"
-msgstr "Incrustation {letter}"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade to black"
-msgstr "Fondu au noir"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Auto"
-msgstr "Auto"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
-msgstr "Coupure"
-
-#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
 msgstr "Certains pads de cette banque jouent un son ou font autre chose. Un pad doit être un pad de déclenchement MIDI pour changer de scène : changez son type dans Pads. Rien ici ne modifie un pad qui a du contenu."
@@ -9884,11 +10661,6 @@ msgstr "Aucun pad Take"
 #, rust-format
 msgid "Nothing"
 msgstr "Rien"
-
-#: app/src/pages/app_settings/obs_page.rs
-#, rust-format
-msgid "Virtual fader {number}"
-msgstr "Fader virtuel {number}"
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -9933,6 +10705,7 @@ msgid "The video pads now carry their OBS names, except the ones you named yours
 msgstr "Les pads vidéo portent maintenant leurs noms OBS, sauf ceux que vous avez nommés vous-même. Annuler se fait dans Pads."
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "The settings are not ready yet."
 msgstr "Les réglages ne sont pas encore prêts."
@@ -11370,6 +12143,33 @@ msgstr "gain de la voie {channel} par l’assistant"
 msgid "Gain set to {target} dB"
 msgstr "Gain réglé à {target} dB"
 
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{n} step"
+msgid_plural "{n} steps"
+msgstr[0] "{n} étape"
+msgstr[1] "{n} étapes"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "Keyboard shortcut: {keys}"
+msgstr "Raccourci clavier : {keys}"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "No keyboard shortcut. Set one in Settings, Shortcuts."
+msgstr "Aucun raccourci clavier. Définissez-en un dans Réglages, Raccourcis."
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{name}: step {at} of {total}, {text}"
+msgstr "{name} : étape {at} sur {total}, {text}"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "This composition has too many steps."
+msgstr "Cette composition a trop d’étapes."
+
 #: app/src/pages/computer.rs
 #, rust-format
 msgid "Not in this mode"
@@ -11839,11 +12639,6 @@ msgstr "Depuis la console"
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "This computer"
-msgstr "Cet ordinateur"
-
-#: app/src/pages/files.rs
-#, rust-format
 msgid "{n} track"
 msgid_plural "{n} tracks"
 msgstr[0] "{n} piste"
@@ -11991,26 +12786,6 @@ msgstr "Enregistrement sauvegardé sous le nom {name}."
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Mute a channel"
-msgstr "Couper le son d’une voie"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Unmute a channel"
-msgstr "Réactiver le son d’une voie"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Press a pad"
-msgstr "Appuyer sur un pad"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select a pad bank"
-msgstr "Choisir une banque de pads"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Next pad bank"
 msgstr "Banque de pads suivante"
 
@@ -12035,12 +12810,6 @@ msgid "Run a program"
 msgstr "Lancer un programme"
 
 #: app/src/pages/midi_bindings.rs
-#: app/src/shortcuts.rs
-#, rust-format
-msgid "Stop all sounds of this computer"
-msgstr "Arrêter tous les sons de cet ordinateur"
-
-#: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Play a sound"
@@ -12059,63 +12828,20 @@ msgstr "Changer de scène dans OBS"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Start or stop recording in OBS"
-msgstr "Démarrer ou arrêter l’enregistrement dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Start or stop streaming in OBS"
-msgstr "Démarrer ou arrêter la diffusion dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Pad of the OBS scene switcher"
 msgstr "Pad du sélecteur de scènes d’OBS"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#: app/src/shortcuts.rs
 #, rust-format
-msgid "Take the preview on air in OBS"
-msgstr "Envoyer l’aperçu à l’antenne dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Show or hide a source in OBS"
-msgstr "Afficher ou masquer une source dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute or unmute a source in OBS"
-msgstr "Couper ou rétablir le son d’une source dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Save the replay buffer of OBS"
-msgstr "Enregistrer le tampon de replay d’OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Take a screenshot in OBS"
-msgstr "Prendre une capture d’écran dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Start or stop the virtual camera of OBS"
-msgstr "Démarrer ou arrêter la caméra virtuelle d’OBS"
+msgid "Run a composition"
+msgstr "Lancer une composition"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Custom command"
 msgstr "Commande personnalisée"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Bank"
-msgstr "Banque"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Pad"
-msgstr "Pad"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12176,23 +12902,8 @@ msgstr "Réactiver le son de la voie {number}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Press pad {pad} of bank {bank}"
-msgstr "Appuyer sur le pad {pad} de la banque {bank}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select bank {bank}"
-msgstr "Choisir la banque {bank}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Run {program}"
 msgstr "Lancer {program}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Play {sound}"
-msgstr "Jouer {sound}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12201,43 +12912,18 @@ msgstr "Appuyer sur {keys}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Switch OBS to {scene}"
-msgstr "Passer OBS sur {scene}"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "OBS switcher: {scene}"
 msgstr "Sélecteur OBS : {scene}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Show {source} in OBS"
-msgstr "Afficher {source} dans OBS"
+msgid "Run {composition}"
+msgstr "Lancer {composition}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Hide {source} in OBS"
-msgstr "Masquer {source} dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Show or hide {source} in OBS"
-msgstr "Afficher ou masquer {source} dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute {source} in OBS"
-msgstr "Couper le son de {source} dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Unmute {source} in OBS"
-msgstr "Rétablir le son de {source} dans OBS"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute or unmute {source} in OBS"
-msgstr "Couper ou rétablir le son de {source} dans OBS"
+msgid "Run a composition that no longer exists"
+msgstr "Lancer une composition qui n’existe plus"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12293,12 +12979,6 @@ msgstr "La banque"
 #, rust-format
 msgid "The pad"
 msgstr "Le pad"
-
-#: app/src/pages/midi_bindings.rs
-#: app/src/pages/pad_actions.rs
-#, rust-format
-msgid "Enter the name of the OBS scene"
-msgstr "Saisissez le nom de la scène d’OBS"
 
 #: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
@@ -12740,11 +13420,6 @@ msgstr "Faire une action d’OpenStentor"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Choose the sound to play."
-msgstr "Choisissez le son à jouer."
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
 msgid "Press the keys to use."
 msgstr "Appuyez sur les touches à utiliser."
 
@@ -12755,8 +13430,8 @@ msgstr "{keys} n’est pas un raccourci clavier"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Enter the name of the OBS source"
-msgstr "Saisissez le nom de la source OBS"
+msgid "Choose the composition to run."
+msgstr "Choisissez la composition à lancer."
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -13353,11 +14028,6 @@ msgstr "Utilise"
 #, rust-format
 msgid "Contribution"
 msgstr "Contribution"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Scene"
-msgstr "Scène"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -14546,11 +15216,6 @@ msgstr "Batterie"
 #, rust-format
 msgid "Battery, wireless {number}"
 msgstr "Batterie, sans fil {number}"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Not muted"
-msgstr "Pas muet"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -16006,8 +16671,8 @@ msgstr "Jouer une touche de la table de sons"
 
 #: app/src/shortcuts.rs
 #, rust-format
-msgid "OpenStentor is not ready yet."
-msgstr "OpenStentor n’est pas encore prêt."
+msgid "Run the composition {name}"
+msgstr "Lancer la composition {name}"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -16243,11 +16908,6 @@ msgstr "Saisissez un niveau en dB de {low} à +{high}, ou off"
 #, rust-format
 msgid "This mix does not exist any more"
 msgstr "Ce mixage n’existe plus"
-
-#: app/src/soundboard.rs
-#, rust-format
-msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
-msgstr "{file} a été enregistré par une version plus récente d’OpenStentor : il n’a pas été modifié"
 
 #: app/src/soundboard.rs
 #, rust-format

@@ -16,6 +16,7 @@ pub mod channel_names;
 pub mod channel_sources;
 pub mod chord;
 pub mod cli;
+pub mod compositions;
 pub mod computer;
 pub mod connection;
 pub mod consoles;

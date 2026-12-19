@@ -45,6 +45,22 @@ use crate::{
     ToastKind, Ui, UnderTest, paths, portable, theme, zoom,
 };
 pub use obs_page::wire as wire_obs;
+
+/// Reads the preferences from another page.
+pub fn read_prefs<R>(read: impl FnOnce(&Preferences) -> R) -> Option<R> {
+    let mut shared = None;
+    crate::desk::with(|desk| shared = desk.settings());
+    shared.map(|s| read(&s.prefs.borrow()))
+}
+
+/// Changes the preferences from another page, keeps them and applies them. The error says why they
+/// could not be kept.
+pub fn change_prefs(edit: impl FnOnce(&mut Preferences)) -> Result<(), String> {
+    let mut shared = None;
+    crate::desk::with(|desk| shared = desk.settings());
+    let Some(shared) = shared else { return Err(tr!("The settings are not ready yet.")) };
+    shared.change(edit).map_err(|e| tr!("The settings could not be saved: {error}", error = e))
+}
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 pub use streaming_page::{
     api_report as streaming_report, api_start as streaming_start, api_stop as streaming_stop, radio_uses,

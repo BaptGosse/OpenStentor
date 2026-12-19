@@ -13,6 +13,7 @@ use crate::{AppWindow, RecordingsPage, ToastKind, Ui};
 
 pub mod app_settings;
 pub mod channels;
+pub mod compositions;
 pub mod computer;
 pub mod computer_sources;
 pub mod files;
@@ -201,6 +202,7 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
     settings::wire(ui, edit.clone());
     app_settings::wire_obs(ui, edit.clone());
     app_settings::wire_streaming(ui);
+    compositions::wire(ui);
     recordings::wire(ui, edit.clone());
     guide::wire(ui);
 }

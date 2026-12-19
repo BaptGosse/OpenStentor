@@ -45,6 +45,12 @@ impl<T: Transport> Local<T> {
                 "the sounds of the soundboard play from the application, and it is not running: open OpenStentor first",
             ));
         }
+        if super::compositions::is_composition_command(command) {
+            return Err(ApiError::new(
+                ErrorCode::NotRunning,
+                "the compositions run from the application, and it is not running: open OpenStentor first",
+            ));
+        }
         if super::broadcast::is_broadcast_command(command) {
             return Err(ApiError::new(
                 ErrorCode::NotRunning,

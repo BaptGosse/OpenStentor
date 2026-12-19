@@ -42,6 +42,8 @@ export type ActionsSchema = {
 	mix_strip_mute: { options: { mix: number; channel: number; mode: Switch } }
 	mix_strip_in: { options: { mix: number; channel: number; mode: Switch } }
 	mix_strip_level: { options: { mix: number; channel: number; level: number } }
+	composition_run: { options: { composition: string } }
+	composition_stop: { options: Record<string, never> }
 }
 
 export function channelChoices(model: ConsoleModel, only?: 'physical' | 'virtual'): DropdownChoice[] {
@@ -328,6 +330,26 @@ export function buildActions(env: Env): CompanionActionDefinitions<ActionsSchema
 				},
 			],
 			callback: async ({ options }) => send('obs.scene', { scene: String(options.scene) }),
+		},
+		composition_run: {
+			name: 'Composition: run it',
+			description: 'Runs the steps of a composition made in OpenStentor, in Broadcast, Compositions.',
+			options: [
+				{
+					id: 'composition',
+					type: 'dropdown',
+					label: 'Composition',
+					choices: model.compositions.map((c) => ({ id: c.name, label: c.name })),
+					default: model.compositions[0]?.name ?? '',
+					allowCustom: true,
+				},
+			],
+			callback: async ({ options }) => send('composition.run', { name: String(options.composition) }),
+		},
+		composition_stop: {
+			name: 'Composition: stop the one that runs',
+			options: [],
+			callback: async () => send('composition.stop'),
 		},
 		obs_take: {
 			name: 'OBS: take the preview on air (studio mode)',

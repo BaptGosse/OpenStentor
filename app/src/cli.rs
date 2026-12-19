@@ -23,6 +23,7 @@ Examples:
   openstentor pad save 1 4 --cut       Save the sound of pad 4 of bank 1, cut at its limits
   openstentor sound play Airhorn       Play the tile Airhorn of the soundboard of this computer
   openstentor sound stop               Stop every sound of this computer
+  openstentor composition run Pause    Run the composition Pause
   openstentor record start             Start recording
   openstentor record toggle            Start recording, or stop it when one runs
   openstentor recording play 2         Play recording 2 of the console (numbers: openstentor recordings)
@@ -210,6 +211,8 @@ pub enum Cmd {
     Pad(PadArgs),
     /// The soundboard of this computer: play, stop or list its tiles
     Sound(SoundArgs),
+    /// The compositions of this computer: list them, run one or stop the one that runs
+    Composition(CompositionArgs),
     /// Choose the pad bank shown on the console
     Bank(BankArgs),
     /// Control the recorder
@@ -368,6 +371,26 @@ pub enum SoundAction {
     },
     /// List the tiles page by page
     List,
+}
+
+#[derive(Args, Debug)]
+pub struct CompositionArgs {
+    #[command(subcommand)]
+    pub action: CompositionAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum CompositionAction {
+    /// List the compositions, and say which one runs
+    List,
+    /// Run a composition by its name, whatever the case
+    Run {
+        /// The name of the composition; several words are one name
+        #[arg(required = true, num_args = 1..)]
+        name: Vec<String>,
+    },
+    /// Stop the composition that runs, after its current step
+    Stop,
 }
 
 #[derive(Args, Debug)]
@@ -732,6 +755,13 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             }
             SoundAction::List => Command::Sounds,
         }),
+        Cmd::Composition(CompositionArgs { action }) => call(match action {
+            CompositionAction::List => Command::Compositions,
+            CompositionAction::Run { name } => {
+                Command::CompositionRun { id: None, name: Some(name.join(" ")) }
+            }
+            CompositionAction::Stop => Command::CompositionStop,
+        }),
         Cmd::Bank(BankArgs { action }) => call(match action {
             BankAction::Select { bank } => Command::BankSelect { bank },
             BankAction::Next => Command::BankStep { step: 1 },
@@ -1094,6 +1124,13 @@ mod tests {
             Task::Call(Command::SoundStop { name: Some("Airhorn".into()) })
         );
         assert_eq!(run(&["sound", "list"]).task, Task::Call(Command::Sounds));
+        assert_eq!(
+            run(&["composition", "run", "Be", "right", "back"]).task,
+            Task::Call(Command::CompositionRun { id: None, name: Some("Be right back".into()) })
+        );
+        assert_eq!(run(&["composition", "list"]).task, Task::Call(Command::Compositions));
+        assert_eq!(run(&["composition", "stop"]).task, Task::Call(Command::CompositionStop));
+        assert!(parse(&["composition", "run"]).is_err());
         assert!(parse(&["sound", "play"]).is_err());
     }
 

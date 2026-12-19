@@ -484,6 +484,9 @@ pub fn show(shared: &Shared, ui: &AppWindow) {
         Toggle::Off => 1,
         Toggle::Flip => 2,
     });
+    let list = crate::compositions::snapshot().list;
+    page.set_compositions(strings(list.iter().map(|c| c.name.clone())));
+    page.set_composition(list.iter().position(|c| c.id == fields.composition).map_or(-1, |i| i as i32));
     page.set_p1_max(if matches!(fields.action, Some(ActionKind::Mute | ActionKind::Unmute)) { 9 } else { 8 });
     let built = pad_actions::build(&fields, original.as_ref());
     let missing = match &built {
@@ -537,6 +540,10 @@ fn read_fields(ui: &AppWindow) -> Fields {
             .ok()
             .and_then(|i| pad_actions::OBS_CHOICES.get(i).copied())
             .unwrap_or(ActionKind::ObsScene),
+        composition: usize::try_from(page.get_composition())
+            .ok()
+            .and_then(|i| crate::compositions::snapshot().list.get(i).map(|c| c.id))
+            .unwrap_or(0),
         scene: page.get_scene().to_string(),
         source: page.get_obs_source().to_string(),
         toggle: match page.get_obs_toggle() {

@@ -148,8 +148,8 @@ msgid "Colour {}"
 msgstr "[Çölöür {} ñöñöé]"
 
 #: crates/ui/ui/components/fields.slint
+#: crates/ui/ui/pages/broadcast/compositions.slint
 #: crates/ui/ui/pages/console/pads.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "[Çölöür ñöñöé]"
@@ -257,6 +257,184 @@ msgstr "[Šétüp güídé ñöñöé ñöÿ]"
 msgid "Report a problem"
 msgstr "[Répört á pröblém ñöñöé ñ]"
 
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step up"
+msgstr "[Mövé thé štép üp ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step down"
+msgstr "[Mövé thé štép döwñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Remove the step"
+msgstr "[Rémövé thé štép ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pick one"
+msgstr "[Píçk öñé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
+msgstr "[Á çömpöšítíöñ íš á líšt öf štépš thát öñé préšš rüñš: šwítçh thé ÖBŠ šçéñé, üñmüté á çháññél, šét á míx, štárt thé réçördíñg. Áššígñ ít tö á pád íñ Pádš, tö á vídéö pád bélöw, tö á kéýböárd šhörtçüt íñ Šéttíñgš, ör rüñ ít fröm thé phöñé, Çömpáñíöñ ör thé ÁPÍ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Waiting for you"
+msgstr "[Wáítíñg för ýöü ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Go on"
+msgstr "[Gö öñ ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Stop here"
+msgstr "[Štöp héré ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr "[Çömpöšítíöñš ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No composition yet."
+msgstr "[Ñö çömpöšítíöñ ýét. ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "New composition"
+msgstr "[Ñéw çömpöšítíöñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This composition"
+msgstr "[Thíš çömpöšítíöñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads/record.slint
+#, rust-format
+msgid "Name"
+msgstr "[Ñámé ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Run now"
+msgstr "[Rüñ ñöw ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "Stop"
+msgstr "[Štöp ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Duplicate"
+msgstr "[Düplíçáté ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition up"
+msgstr "[Mövé thé çömpöšítíöñ üp ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition down"
+msgstr "[Mövé thé çömpöšítíöñ döwñ ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads/board.slint
+#: crates/ui/ui/pages/recordings.slint
+msgid "Delete"
+msgstr "[Délété ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete {}? Pads and shortcuts that run it will do nothing."
+msgstr "[Délété {}? Pádš áñd šhörtçütš thát rüñ ít wíll dö ñöthíñg. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete it"
+msgstr "[Délété ít ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep it"
+msgstr "[Kéép ít ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Go on after a step that fails"
+msgstr "[Gö öñ áftér á štép thát fáílš ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Steps"
+msgstr "[Štépš ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No step yet. Add the first one."
+msgstr "[Ñö štép ýét. Ádd thé fíršt öñé. ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a step"
+msgstr "[Ádd á štép ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step"
+msgstr "[Thíš štép ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Family"
+msgstr "[Fámílý ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Action"
+msgstr "[Áçtíöñ ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step was written in a file. It is kept as it is; replace it by choosing an action."
+msgstr "[Thíš štép wáš wríttéñ íñ á fílé. Ít íš képt áš ít íš; répláçé ít bý çhööšíñg áñ áçtíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Where it runs"
+msgstr "[Whéré ít rüñš ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pads of the console run it from Pads, Computer, Run a composition."
+msgstr "[Pádš öf thé çöñšölé rüñ ít fröm Pádš, Çömpütér, Rüñ á çömpöšítíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No pad runs it yet."
+msgstr "[Ñö pád rüñš ít ýét. ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr "[Vídéö pádš ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Remove"
+msgstr "[Rémövé ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Stop running it from {}"
+msgstr "[Štöp rüññíñg ít fröm {} ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a video pad"
+msgstr "[Ádd á vídéö pád ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Choose a video pad"
+msgstr "[Çhööšé á vídéö pád ñöñöé ñ]"
+
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Level of {}"
 msgstr "[Lévél öf {} ñöñöé ñ]"
@@ -268,6 +446,7 @@ msgid "Mute {}"
 msgstr "[Müté {} ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "In the mix"
@@ -297,7 +476,7 @@ msgstr "[R {} ñö]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Mix"
 msgstr "[Míx ñö]"
@@ -309,23 +488,10 @@ msgid "Add a mix"
 msgstr "[Ádd á míx ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Duplicate"
-msgstr "[Düplíçáté ñöñöé ñö]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Delete this mix"
 msgstr "[Délété thíš míx ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/pads/record.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
-#, rust-format
-msgid "Name"
-msgstr "[Ñámé ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Listen here"
@@ -370,6 +536,7 @@ msgid "Channel effects"
 msgstr "[Çháññél éfféçtš ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Channel"
@@ -486,13 +653,6 @@ msgstr "[Pláýš šöüñd ñöw ñöñöé]"
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Not playing now"
 msgstr "[Ñöt pláýíñg ñöw ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast/guests.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/console/display.slint
-#, rust-format
-msgid "Stop"
-msgstr "[Štöp ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "Use for the call"
@@ -748,10 +908,6 @@ msgstr "[Vídéö pádš drívé ÖBŠ ñöñöé ñö]"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
 msgstr "[Thé vídéö pádš öf thé çöñšölé (Çámérá, Šçéñé, Médíá, Övérláý, Çöñtröl) šwítçh šçéñéš, pláý médíá, šhöw övérláýš áñd táké tráñšítíöñš íñ ÖBŠ, áš á RØDÉÇáštér Vídéö wöüld. Šét thém íñ Pádš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñö]"
-
-#: crates/ui/ui/pages/broadcast/obs.slint
-msgid "Video pads"
-msgstr "[Vídéö pádš ñöñöé ñö]"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
@@ -1072,11 +1228,6 @@ msgid "Edit"
 msgstr "[Édít ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
-#: crates/ui/ui/pages/computer/capture.slint
-msgid "Remove"
-msgstr "[Rémövé ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Go on air when the console starts recording"
@@ -1113,6 +1264,10 @@ msgid "Who is on the call?"
 msgstr "[Whö íš öñ thé çáll? ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast.slint
+msgid "What does one press do?"
+msgstr "[Whát döéš öñé préšš dö? ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast.slint
 #: app/src/pages/app_settings/streaming_page.rs
 #, rust-format
 msgid "Radio"
@@ -1131,7 +1286,7 @@ msgstr "[Míxéš ñöñö]"
 
 #: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "OBS"
 msgstr "[ÖBŠ ñö]"
@@ -2236,7 +2391,7 @@ msgstr "[Müté ñöñ]"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/pages/settings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Muted"
 msgstr "[Mütéd ñöñö]"
@@ -2330,6 +2485,7 @@ msgstr "[Öpéñ çháññél {} ñöñö]"
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
 #: crates/ui/ui/pages/pads/computer.slint
+#, rust-format
 msgid "Unmute"
 msgstr "[Üñmüté ñöñöé]"
 
@@ -2419,7 +2575,7 @@ msgstr "[Páüšé ñöñö]"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
-#: app/src/pages/midi_bindings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Drop a marker"
 msgstr "[Dröp á márkér ñöñö]"
@@ -2909,6 +3065,7 @@ msgstr "[Püt šöüñdš öñ thé pádš áñd pláý thém. ñöñöé ñöÿ
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/pages/shows/library.slint
+#, rust-format
 msgid "Console"
 msgstr "[Çöñšölé ñöñöé ñ]"
 
@@ -3272,8 +3429,8 @@ msgid "Bluetooth"
 msgstr "[Blüétööth ñöñöé ñö]"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/channels/render.rs
-#: app/src/pages/shows.rs
 #, rust-format
 msgid "Level"
 msgstr "[Lévél ñöñö]"
@@ -3561,11 +3718,6 @@ msgid "Unused files on the console"
 msgstr "[Üñüšéd fíléš öñ thé çöñšölé ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/recordings.slint
-msgid "Delete"
-msgstr "[Délété ñöñöé]"
-
-#: crates/ui/ui/pages/pads/board.slint
 msgid "Delete {} files"
 msgstr "[Délété {} fíléš ñöñö]"
 
@@ -3675,6 +3827,7 @@ msgstr "[Thíš šöüñd pláýš fröm thé çömpütér, ñöt fröm thé ç�
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
+#, rust-format
 msgid "Volume"
 msgstr "[Völümé ñöñöé]"
 
@@ -3766,13 +3919,6 @@ msgstr "[Štártéd wíthöüt á šhéll. Püt áñ árgüméñt thát háš š
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Action"
-msgstr "[Áçtíöñ ñöñöé]"
-
-#: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "A custom command written in the preferences file. It is kept as it is."
 msgstr "[Á çüštöm çömmáñd wríttéñ íñ thé préféréñçéš fílé. Ít íš képt áš ít íš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
@@ -3781,6 +3927,8 @@ msgid "Scene name"
 msgstr "[Šçéñé ñámé ñöñöé ñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "The name of the scene, as OBS shows it"
 msgstr "[Thé ñámé öf thé šçéñé, áš ÖBŠ šhöwš ít ñöñöé ñöÿñö ñö]"
 
@@ -3805,15 +3953,21 @@ msgid "Audio source name"
 msgstr "[Áüdíö šöürçé ñámé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "The name, as OBS shows it"
 msgstr "[Thé ñámé, áš ÖBŠ šhöwš ít ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "What it does"
 msgstr "[Whát ít döéš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
 msgid "Hide"
 msgstr "[Hídé ñöñ]"
 
@@ -3824,6 +3978,24 @@ msgstr "[ÖBŠ háš tö bé öpéñ, wíth ítš WébŠöçkét šérvér öñ.
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
 msgstr "[Öpéñ thé ÖBŠ šéttíñgš ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Composition"
+msgstr "[Çömpöšítíöñ ñöñö]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Choose a composition"
+msgstr "[Çhööšé á çömpöšítíöñ ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "No composition yet. Make one in Broadcast, Compositions."
+msgstr "[Ñö çömpöšítíöñ ýét. Máké öñé íñ Bröádçášt, Çömpöšítíöñš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the compositions"
+msgstr "[Öpéñ thé çömpöšítíöñš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "This only works while OpenStentor is running."
@@ -5032,10 +5204,6 @@ msgid "Throw this recording away now"
 msgstr "[Thröw thíš réçördíñg áwáý ñöw ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Keep it"
-msgstr "[Kéép ít ñöñöé]"
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Throw these recordings away?"
 msgstr "[Thröw théšé réçördíñgš áwáý? ñöñöé ñöÿñö]"
 
@@ -5393,12 +5561,14 @@ msgid "Elapsed time"
 msgstr "[Élápšéd tímé ñöñö]"
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Resume recording"
 msgstr "[Réšümé réçördíñg ñöñöé ñ]"
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Pause recording"
@@ -6248,6 +6418,7 @@ msgid "Keyboard shortcuts"
 msgstr "[Kéýböárd šhörtçütš ñöñöé ñö]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "State"
@@ -7600,6 +7771,11 @@ msgstr "[Réñámé thé çöñšölé ñöñöé ñ]"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "[Ñöt prövéñ öñ á réál çöñšölé ýét. Türñ ít öñ íñ Šéttíñgš, Üñdér téšt. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
+#: app/src/api/midi.rs
+#, rust-format
+msgid "A composition cannot start another composition."
+msgstr "[Á çömpöšítíöñ çáññöt štárt áñöthér çömpöšítíöñ. ñöñöé ñöÿñö ñöéñö ÿ]"
+
 #: app/src/api/obs.rs
 #, rust-format
 msgid "OBS is not answering at {address}. In OBS, Tools, WebSocket Server Settings, turn the server on."
@@ -7793,6 +7969,56 @@ msgstr "[Çáññöt štárt {program}: {error} ñöñöé ñöÿñ]"
 
 #: app/src/api/video_pads.rs
 #: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr "[Çámérá {number} ñöñöé]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr "[Šçéñé {letter} ñöñö]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr "[Médíá {letter} ñöñö]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr "[Övérláý {letter} ñöñöé]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "[Fádé tö bláçk ñöñö]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Auto"
+msgstr "[Áütö ñöñ]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "[Çüt ñö]"
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Takes the preview"
 msgstr "[Tákéš thé prévíéw ñöñöé ñ]"
@@ -7802,6 +8028,16 @@ msgstr "[Tákéš thé prévíéw ñöñöé ñ]"
 #, rust-format
 msgid "Takes the preview with a cut"
 msgstr "[Tákéš thé prévíéw wíth á çüt ñöñöé ñöÿñ]"
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs the composition {name}"
+msgstr "[Rüñš thé çömpöšítíöñ {name} ñöñöé ñöÿñ]"
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs a composition that no longer exists"
+msgstr "[Rüñš á çömpöšítíöñ thát ñö löñgér éxíštš ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/api/video_pads.rs
 #: app/src/pages/app_settings/obs_page.rs
@@ -8071,8 +8307,8 @@ msgid "there is nothing to record"
 msgstr "[théré íš ñöthíñg tö réçörd ñöñöé ñöÿñ]"
 
 #: app/src/channel_names.rs
+#: app/src/compositions/mod.rs
 #: app/src/consoles.rs
-#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "[{file} çáññöt bé réád, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöé]"
@@ -8248,6 +8484,597 @@ msgstr "[Šhíft ñöñö]"
 msgctxt "key"
 msgid "Super"
 msgstr "[Šüpér ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Radio and network"
+msgstr "[Rádíö áñd ñétwörk ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/files.rs
+#, rust-format
+msgid "This computer"
+msgstr "[Thíš çömpütér ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Sequence"
+msgstr "[Šéqüéñçé ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute a channel"
+msgstr "[Müté á çháññél ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute a channel"
+msgstr "[Üñmüté á çháññél ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set a virtual fader"
+msgstr "[Šét á vírtüál fádér ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press a pad"
+msgstr "[Préšš á pád ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select a pad bank"
+msgstr "[Šéléçt á pád báñk ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Switch OBS to a scene"
+msgstr "[Šwítçh ÖBŠ tö á šçéñé ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to a scene"
+msgstr "[Fádé ÖBŠ tö á šçéñé ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take the preview on air in OBS"
+msgstr "[Táké thé prévíéw öñ áír íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Cut to the preview in OBS"
+msgstr "[Çüt tö thé prévíéw íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide a source in OBS"
+msgstr "[Šhöw ör hídé á šöürçé íñ ÖBŠ ñöñöé ñöÿñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute a source in OBS"
+msgstr "[Müté ör üñmüté á šöürçé íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the volume of a source in OBS"
+msgstr "[Šét thé völümé öf á šöürçé íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart a media in OBS"
+msgstr "[Réštárt á médíá íñ ÖBŠ ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on or off in OBS"
+msgstr "[Türñ štüdíö mödé öñ ör öff íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop recording in OBS"
+msgstr "[Štárt ör štöp réçördíñg íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop streaming in OBS"
+msgstr "[Štárt ör štöp štréámíñg íñ ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Save the replay buffer of OBS"
+msgstr "[Šávé thé répláý büffér öf ÖBŠ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take a screenshot in OBS"
+msgstr "[Táké á šçrééñšhöt íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop the virtual camera of OBS"
+msgstr "[Štárt ör štöp thé vírtüál çámérá öf ÖBŠ ñöñöé ñöÿñö ñöé]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream"
+msgstr "[Štárt thé rádíö štréám ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream"
+msgstr "[Štöp thé rádíö štréám ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn an output of the local network on or off"
+msgstr "[Türñ áñ öütpüt öf thé löçál ñétwörk öñ ör öff ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the level of a channel in a mix"
+msgstr "[Šét thé lévél öf á çháññél íñ á míx ñöñöé ñöÿñö ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute a channel in a mix"
+msgstr "[Müté á çháññél íñ á míx ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put a channel in or out of a mix"
+msgstr "[Püt á çháññél íñ ör öüt öf á míx ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Play a sound of the soundboard"
+msgstr "[Pláý á šöüñd öf thé šöüñdböárd ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Stop all sounds of this computer"
+msgstr "[Štöp áll šöüñdš öf thíš çömpütér ñöñöé ñöÿñö ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait"
+msgstr "[Wáít ñöñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask before going on"
+msgstr "[Ášk béföré göíñg öñ ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Another action"
+msgstr "[Áñöthér áçtíöñ ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "[Ñöt mütéd ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Out of the mix"
+msgstr "[Öüt öf thé míx ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "HTTP stream"
+msgstr "[HTTP štréám ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTP stream"
+msgstr "[RTP štréám ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTSP stream"
+msgstr "[RTŠP štréám ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "NDI audio"
+msgstr "[ÑDÍ áüdíö ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, send"
+msgstr "[VBÁÑ íñtérçöm, šéñd ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, receive"
+msgstr "[VBÁÑ íñtérçöm, réçéívé ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene"
+msgstr "[Šçéñé ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel of the mix"
+msgstr "[Çháññél öf thé míx ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Its position, its source or its name"
+msgstr "[Ítš pöšítíöñ, ítš šöürçé ör ítš ñámé ñöñöé ñöÿñö ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Virtual fader"
+msgstr "[Vírtüál fádér ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Bank"
+msgstr "[Báñk ñöñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Pad"
+msgstr "[Pád ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Audio source"
+msgstr "[Áüdíö šöürçé ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Media source"
+msgstr "[Médíá šöürçé ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Studio mode"
+msgstr "[Štüdíö mödé ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Destination"
+msgstr "[Déštíñátíöñ ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Empty for every destination"
+msgstr "[Émptý för évérý déštíñátíöñ ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Time"
+msgstr "[Tímé ñöñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Question"
+msgstr "[Qüéštíöñ ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "What to ask, for instance: On air?"
+msgstr "[Whát tö ášk, för íñštáñçé: Öñ áír? ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Virtual fader {number}"
+msgstr "[Vírtüál fádér {number} ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel {number}"
+msgstr "[Çháññél {number} ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS scene"
+msgstr "[Éñtér thé ñámé öf thé ÖBŠ šçéñé ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS source"
+msgstr "[Éñtér thé ñámé öf thé ÖBŠ šöürçé ñöñöé ñöÿñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Choose a mix"
+msgstr "[Çhööšé á míx ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Name the channel of the mix"
+msgstr "[Ñámé thé çháññél öf thé míx ñöñöé ñöÿñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the sound to play."
+msgstr "[Çhööšé thé šöüñd tö pláý. ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel}"
+msgstr "[Müté {channel} ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel}"
+msgstr "[Üñmüté {channel} ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} to {level}%"
+msgstr "[Šét {channel} tö {level}% ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press pad {pad} of bank {bank}"
+msgstr "[Préšš pád {pad} öf báñk {bank} ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select bank {bank}"
+msgstr "[Šéléçt báñk {bank} ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Switch OBS to {scene}"
+msgstr "[Šwítçh ÖBŠ tö {scene} ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to {scene}"
+msgstr "[Fádé ÖBŠ tö {scene} ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show {source} in OBS"
+msgstr "[Šhöw {source} íñ ÖBŠ ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Hide {source} in OBS"
+msgstr "[Hídé {source} íñ ÖBŠ ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide {source} in OBS"
+msgstr "[Šhöw ör hídé {source} íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute {source} in OBS"
+msgstr "[Müté {source} íñ ÖBŠ ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute {source} in OBS"
+msgstr "[Üñmüté {source} íñ ÖBŠ ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute {source} in OBS"
+msgstr "[Müté ör üñmüté {source} íñ ÖBŠ ñöñöé ñöÿñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {source} to {db} dB in OBS"
+msgstr "[Šét {source} tö {db} dB íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart {source} in OBS"
+msgstr "[Réštárt {source} íñ ÖBŠ ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on in OBS"
+msgstr "[Türñ štüdíö mödé öñ íñ ÖBŠ ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode off in OBS"
+msgstr "[Türñ štüdíö mödé öff íñ ÖBŠ ñöñöé ñöÿñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream to {destination}"
+msgstr "[Štárt thé rádíö štréám tö {destination} ñöñöé ñöÿñö ñöé]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream to {destination}"
+msgstr "[Štöp thé rádíö štréám tö {destination} ñöñöé ñöÿñö ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} on"
+msgstr "[Türñ {output} öñ ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} off"
+msgstr "[Türñ {output} öff ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} of {mix} to {db} dB"
+msgstr "[Šét {channel} öf {mix} tö {db} dB ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel} in {mix}"
+msgstr "[Müté {channel} íñ {mix} ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel} in {mix}"
+msgstr "[Üñmüté {channel} íñ {mix} ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put {channel} in {mix}"
+msgstr "[Püt {channel} íñ {mix} ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Take {channel} out of {mix}"
+msgstr "[Táké {channel} öüt öf {mix} ñöñöé ñöÿ]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Play {sound}"
+msgstr "[Pláý {sound} ñöñöé ñö]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {seconds} s"
+msgstr "[Wáít {seconds} š ñöñöé]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {ms} ms"
+msgstr "[Wáít {ms} mš ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask: {question}"
+msgstr "[Ášk: {question} ñöñö]"
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Give the composition a name."
+msgstr "[Gívé thé çömpöšítíöñ á ñámé. ñöñöé ñöÿñ]"
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "A composition is already called {name}."
+msgstr "[Á çömpöšítíöñ íš álréádý çálléd {name}. ñöñöé ñöÿñö ñö]"
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "There are too many compositions."
+msgstr "[Théré áré töö máñý çömpöšítíöñš. ñöñöé ñöÿñö ñ]"
+
+#: app/src/compositions/mod.rs
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "This composition no longer exists."
+msgstr "[Thíš çömpöšítíöñ ñö löñgér éxíštš. ñöñöé ñöÿñö ñö]"
+
+#: app/src/compositions/mod.rs
+#: app/src/soundboard.rs
+#, rust-format
+msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgstr "[{file} wáš šávéd bý á ñéwér véršíöñ öf ÖpéñŠtéñtör, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done."
+msgstr "[{name} íš döñé. ñöñöé ñöÿ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done, but {n} step failed."
+msgid_plural "{name} is done, but {n} steps failed."
+msgstr[0] "[{name} íš döñé, büt {n} štép fáíléd. ñöñöé ñöÿñö]"
+msgstr[1] "[{name} íš döñé, büt {n} štépš fáíléd. ñöñöé ñöÿñö]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} stopped at step {at}: {why}"
+msgstr "[{name} štöppéd át štép {at}: {why} ñöñöé ñöÿñ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}."
+msgstr "[{name} wáš štöppéd át štép {at}. ñöñöé ñöÿñ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}: the answer was no."
+msgstr "[{name} wáš štöppéd át štép {at}: thé áñšwér wáš ñö. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/compositions/run.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "OpenStentor is not ready yet."
+msgstr "[ÖpéñŠtéñtör íš ñöt réádý ýét. ñöñöé ñöÿñö]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "No composition is called {name}."
+msgstr "[Ñö çömpöšítíöñ íš çálléd {name}. ñöñöé ñöÿñö]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} has no step yet."
+msgstr "[{name} háš ñö štép ýét. ñöñöé ñ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Step {n} of {name} is not finished: {why}"
+msgstr "[Štép {n} öf {name} íš ñöt fíñíšhéd: {why} ñöñöé ñöÿñö ñ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is still running."
+msgstr "[{name} íš štíll rüññíñg. ñöñöé ñö]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "The composition could not start."
+msgstr "[Thé çömpöšítíöñ çöüld ñöt štárt. ñöñöé ñöÿñö ñ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Go on?"
+msgstr "[Gö öñ? ñöñ]"
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} asks: {question} Answer in Broadcast, Compositions."
+msgstr "[{name} áškš: {question} Áñšwér íñ Bröádçášt, Çömpöšítíöñš. ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -9072,12 +9899,6 @@ msgstr "[Mákéš á ñéw míx öñ thíš çömpütér, ñáméd áftér thí�
 #: app/src/lan/rows.rs
 #: app/src/softmix/chips.rs
 #, rust-format
-msgid "HTTP stream"
-msgstr "[HTTP štréám ñöñöé ñöÿ]"
-
-#: app/src/lan/rows.rs
-#: app/src/softmix/chips.rs
-#, rust-format
 msgid "RTP"
 msgstr "[RTP ñö]"
 
@@ -9811,50 +10632,6 @@ msgid "there are too many files named {stem} in {file}"
 msgstr "[théré áré töö máñý fíléš ñáméd {stem} íñ {file} ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Camera {number}"
-msgstr "[Çámérá {number} ñöñöé]"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Scene {letter}"
-msgstr "[Šçéñé {letter} ñöñö]"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Media {letter}"
-msgstr "[Médíá {letter} ñöñö]"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Overlay {letter}"
-msgstr "[Övérláý {letter} ñöñöé]"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade to black"
-msgstr "[Fádé tö bláçk ñöñö]"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Auto"
-msgstr "[Áütö ñöñ]"
-
-#: app/src/pages/app_settings/obs_page.rs
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
-msgstr "[Çüt ñö]"
-
-#: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
 msgstr "[Šömé pádš öf thíš báñk pláý á šöüñd ör dö šöméthíñg élšé. Á pád müšt bé á MÍDÍ tríggér pád tö šwítçh á šçéñé: çháñgé ítš týpé íñ Pádš. Ñöthíñg héré çháñgéš á pád thát háš çöñtéñt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿ]"
@@ -9884,11 +10661,6 @@ msgstr "[Ñö táké pád ñöñöé ñö]"
 #, rust-format
 msgid "Nothing"
 msgstr "[Ñöthíñg ñöñöé ñ]"
-
-#: app/src/pages/app_settings/obs_page.rs
-#, rust-format
-msgid "Virtual fader {number}"
-msgstr "[Vírtüál fádér {number} ñöñöé ñö]"
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -9933,6 +10705,7 @@ msgid "The video pads now carry their OBS names, except the ones you named yours
 msgstr "[Thé vídéö pádš ñöw çárrý théír ÖBŠ ñáméš, éxçépt thé öñéš ýöü ñáméd ýöüršélf. Üñdö íš íñ Pádš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "The settings are not ready yet."
 msgstr "[Thé šéttíñgš áré ñöt réádý ýét. ñöñöé ñöÿñö]"
@@ -11370,6 +12143,33 @@ msgstr "[gáíñ öf çháññél {channel} bý thé áššíštáñt ñöñöé
 msgid "Gain set to {target} dB"
 msgstr "[Gáíñ šét tö {target} dB ñöñöé ñö]"
 
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{n} step"
+msgid_plural "{n} steps"
+msgstr[0] "[{n} štép ñöñö]"
+msgstr[1] "[{n} štépš ñöñöé]"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "Keyboard shortcut: {keys}"
+msgstr "[Kéýböárd šhörtçüt: {keys} ñöñöé ñöÿ]"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "No keyboard shortcut. Set one in Settings, Shortcuts."
+msgstr "[Ñö kéýböárd šhörtçüt. Šét öñé íñ Šéttíñgš, Šhörtçütš. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{name}: step {at} of {total}, {text}"
+msgstr "[{name}: štép {at} öf {total}, {text} ñöñöé ñöÿ]"
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "This composition has too many steps."
+msgstr "[Thíš çömpöšítíöñ háš töö máñý štépš. ñöñöé ñöÿñö ñö]"
+
 #: app/src/pages/computer.rs
 #, rust-format
 msgid "Not in this mode"
@@ -11839,11 +12639,6 @@ msgstr "[Fröm thé çöñšölé ñöñöé ñ]"
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "This computer"
-msgstr "[Thíš çömpütér ñöñöé]"
-
-#: app/src/pages/files.rs
-#, rust-format
 msgid "{n} track"
 msgid_plural "{n} tracks"
 msgstr[0] "[{n} tráçk ñöñöé]"
@@ -11991,26 +12786,6 @@ msgstr "[Réçördíñg šávéd áš {name}. ñöñöé ñöÿ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Mute a channel"
-msgstr "[Müté á çháññél ñöñöé]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Unmute a channel"
-msgstr "[Üñmüté á çháññél ñöñöé ñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Press a pad"
-msgstr "[Préšš á pád ñöñöé ñö]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select a pad bank"
-msgstr "[Šéléçt á pád báñk ñöñöé ñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Next pad bank"
 msgstr "[Ñéxt pád báñk ñöñö]"
 
@@ -12035,12 +12810,6 @@ msgid "Run a program"
 msgstr "[Rüñ á prögrám ñöñö]"
 
 #: app/src/pages/midi_bindings.rs
-#: app/src/shortcuts.rs
-#, rust-format
-msgid "Stop all sounds of this computer"
-msgstr "[Štöp áll šöüñdš öf thíš çömpütér ñöñöé ñöÿñö ñ]"
-
-#: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Play a sound"
@@ -12059,63 +12828,20 @@ msgstr "[Šwítçh thé ÖBŠ šçéñé ñöñöé ñö]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Start or stop recording in OBS"
-msgstr "[Štárt ör štöp réçördíñg íñ ÖBŠ ñöñöé ñöÿñö]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Start or stop streaming in OBS"
-msgstr "[Štárt ör štöp štréámíñg íñ ÖBŠ ñöñöé ñöÿñö]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Pad of the OBS scene switcher"
 msgstr "[Pád öf thé ÖBŠ šçéñé šwítçhér ñöñöé ñöÿñö]"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#: app/src/shortcuts.rs
 #, rust-format
-msgid "Take the preview on air in OBS"
-msgstr "[Táké thé prévíéw öñ áír íñ ÖBŠ ñöñöé ñöÿñö]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Show or hide a source in OBS"
-msgstr "[Šhöw ör hídé á šöürçé íñ ÖBŠ ñöñöé ñöÿñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute or unmute a source in OBS"
-msgstr "[Müté ör üñmüté á šöürçé íñ ÖBŠ ñöñöé ñöÿñö]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Save the replay buffer of OBS"
-msgstr "[Šávé thé répláý büffér öf ÖBŠ ñöñöé ñöÿñö]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Take a screenshot in OBS"
-msgstr "[Táké á šçrééñšhöt íñ ÖBŠ ñöñöé ñöÿ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Start or stop the virtual camera of OBS"
-msgstr "[Štárt ör štöp thé vírtüál çámérá öf ÖBŠ ñöñöé ñöÿñö ñöé]"
+msgid "Run a composition"
+msgstr "[Rüñ á çömpöšítíöñ ñöñöé ñ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Custom command"
 msgstr "[Çüštöm çömmáñd ñöñöé]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Bank"
-msgstr "[Báñk ñöñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Pad"
-msgstr "[Pád ñö]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12176,23 +12902,8 @@ msgstr "[Üñmüté çháññél {number} ñöñöé ñöÿ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Press pad {pad} of bank {bank}"
-msgstr "[Préšš pád {pad} öf báñk {bank} ñöñöé ñöÿ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select bank {bank}"
-msgstr "[Šéléçt báñk {bank} ñöñöé ñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Run {program}"
 msgstr "[Rüñ {program} ñöñöé ñöÿ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Play {sound}"
-msgstr "[Pláý {sound} ñöñöé ñö]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12201,43 +12912,18 @@ msgstr "[Préšš {keys} ñöñöé ñö]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Switch OBS to {scene}"
-msgstr "[Šwítçh ÖBŠ tö {scene} ñöñöé ñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "OBS switcher: {scene}"
 msgstr "[ÖBŠ šwítçhér: {scene} ñöñöé ñ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Show {source} in OBS"
-msgstr "[Šhöw {source} íñ ÖBŠ ñöñöé ñ]"
+msgid "Run {composition}"
+msgstr "[Rüñ {composition} ñöñöé ñ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Hide {source} in OBS"
-msgstr "[Hídé {source} íñ ÖBŠ ñöñöé ñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Show or hide {source} in OBS"
-msgstr "[Šhöw ör hídé {source} íñ ÖBŠ ñöñöé ñöÿ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute {source} in OBS"
-msgstr "[Müté {source} íñ ÖBŠ ñöñöé ñ]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Unmute {source} in OBS"
-msgstr "[Üñmüté {source} íñ ÖBŠ ñöñöé ñö]"
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Mute or unmute {source} in OBS"
-msgstr "[Müté ör üñmüté {source} íñ ÖBŠ ñöñöé ñöÿñ]"
+msgid "Run a composition that no longer exists"
+msgstr "[Rüñ á çömpöšítíöñ thát ñö löñgér éxíštš ñöñöé ñöÿñö ñöé]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -12293,12 +12979,6 @@ msgstr "[Thé báñk ñöñöé ñ]"
 #, rust-format
 msgid "The pad"
 msgstr "[Thé pád ñöñöé]"
-
-#: app/src/pages/midi_bindings.rs
-#: app/src/pages/pad_actions.rs
-#, rust-format
-msgid "Enter the name of the OBS scene"
-msgstr "[Éñtér thé ñámé öf thé ÖBŠ šçéñé ñöñöé ñöÿñö]"
 
 #: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
@@ -12740,11 +13420,6 @@ msgstr "[Dö áñ áçtíöñ öf ÖpéñŠtéñtör ñöñöé ñöÿñ]"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Choose the sound to play."
-msgstr "[Çhööšé thé šöüñd tö pláý. ñöñöé ñöÿ]"
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
 msgid "Press the keys to use."
 msgstr "[Préšš thé kéýš tö üšé. ñöñöé ñö]"
 
@@ -12755,8 +13430,8 @@ msgstr "[{keys} íš ñöt á kéýböárd šhörtçüt ñöñöé ñöÿñö]"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Enter the name of the OBS source"
-msgstr "[Éñtér thé ñámé öf thé ÖBŠ šöürçé ñöñöé ñöÿñö]"
+msgid "Choose the composition to run."
+msgstr "[Çhööšé thé çömpöšítíöñ tö rüñ. ñöñöé ñöÿñö]"
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
@@ -13353,11 +14028,6 @@ msgstr "[Üšéš ñöñ]"
 #, rust-format
 msgid "Contribution"
 msgstr "[Çöñtríbütíöñ ñöñöé]"
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Scene"
-msgstr "[Šçéñé ñöñö]"
 
 #: app/src/pages/pads/options.rs
 #, rust-format
@@ -14546,11 +15216,6 @@ msgstr "[Báttérý ñöñöé ñ]"
 #, rust-format
 msgid "Battery, wireless {number}"
 msgstr "[Báttérý, wíréléšš {number} ñöñöé ñöÿ]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Not muted"
-msgstr "[Ñöt mütéd ñöñöé ñ]"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -16006,8 +16671,8 @@ msgstr "[Pláý á tílé öf thé šöüñdböárd ñöñöé ñöÿñö]"
 
 #: app/src/shortcuts.rs
 #, rust-format
-msgid "OpenStentor is not ready yet."
-msgstr "[ÖpéñŠtéñtör íš ñöt réádý ýét. ñöñöé ñöÿñö]"
+msgid "Run the composition {name}"
+msgstr "[Rüñ thé çömpöšítíöñ {name} ñöñöé ñöÿ]"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -16243,11 +16908,6 @@ msgstr "[Týpé á lévél íñ dB fröm {low} tö +{high}, ör öff ñöñöé 
 #, rust-format
 msgid "This mix does not exist any more"
 msgstr "[Thíš míx döéš ñöt éxíšt áñý möré ñöñöé ñöÿñö]"
-
-#: app/src/soundboard.rs
-#, rust-format
-msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
-msgstr "[{file} wáš šávéd bý á ñéwér véršíöñ öf ÖpéñŠtéñtör, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/soundboard.rs
 #, rust-format

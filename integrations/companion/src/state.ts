@@ -5,6 +5,7 @@ import type {
 	LanInfo,
 	LanOutputInfo,
 	MeterInfo,
+	CompositionEntry,
 	MixInfo,
 	ObsInfo,
 	PadListEntry,
@@ -104,6 +105,7 @@ export class ConsoleModel {
 	streaming: StreamingInfo = noStreaming()
 	lan: LanInfo = { sharing: false, outputs: [] }
 	mixes: MixInfo[] = []
+	compositions: CompositionEntry[] = []
 
 	get consoleConnected(): boolean {
 		return this.link === 'ok' && (this.connectionState === 'connected' || this.connectionState === 'demo')
@@ -131,6 +133,7 @@ export class ConsoleModel {
 		this.streaming = noStreaming()
 		this.lan = { sharing: false, outputs: [] }
 		this.mixes = []
+		this.compositions = []
 	}
 
 	private static key(bank: number, pad: number): string {
@@ -285,6 +288,10 @@ export class ConsoleModel {
 		return this.mixes
 			.map((m) => `${m.id}|${m.name}|${m.channels.map((c) => `${c.channel}:${c.name}`).join(',')}`)
 			.join(';')
+	}
+
+	compositionSignature(): string {
+		return this.compositions.map((c) => `${c.id}|${c.name}|${c.colour}`).join(';')
 	}
 
 	destinationSignature(): string {

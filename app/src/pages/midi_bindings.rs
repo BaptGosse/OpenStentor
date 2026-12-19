@@ -44,6 +44,8 @@ pub enum ActionKind {
     ObsReplay,
     ObsScreenshot,
     ObsVirtualCam,
+    /// A composition to run; set from the pad.
+    Composition,
     Custom,
 }
 
@@ -89,6 +91,7 @@ impl ActionKind {
                 | ActionKind::ObsReplay
                 | ActionKind::ObsScreenshot
                 | ActionKind::ObsVirtualCam
+                | ActionKind::Composition
         )
     }
 
@@ -121,6 +124,7 @@ impl ActionKind {
             ActionKind::ObsReplay => tr_noop!("Save the replay buffer of OBS"),
             ActionKind::ObsScreenshot => tr_noop!("Take a screenshot in OBS"),
             ActionKind::ObsVirtualCam => tr_noop!("Start or stop the virtual camera of OBS"),
+            ActionKind::Composition => tr_noop!("Run a composition"),
             ActionKind::Custom => tr_noop!("Custom command"),
         }
     }
@@ -198,6 +202,7 @@ pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
         Action::ObsReplay => (ActionKind::ObsReplay, [0, 0]),
         Action::ObsScreenshot => (ActionKind::ObsScreenshot, [0, 0]),
         Action::ObsVirtualCam => (ActionKind::ObsVirtualCam, [0, 0]),
+        Action::Composition { .. } => (ActionKind::Composition, [0, 0]),
         Action::Api { command } => match command {
             Command::ChannelMute { channel, muted } => match number(channel) {
                 Some(n) => (if *muted { ActionKind::Mute } else { ActionKind::Unmute }, [i32::from(n), 0]),
@@ -260,6 +265,12 @@ pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<Strin
             Toggle::Off => tr!("Unmute {source} in OBS", source = input),
             Toggle::Flip => tr!("Mute or unmute {source} in OBS", source = input),
         },
+        (ActionKind::Composition, Action::Composition { id }) => {
+            match crate::compositions::find(&crate::compositions::Reference::Id(*id)) {
+                Some(c) => tr!("Run {composition}", composition = c.name),
+                None => tr!("Run a composition that no longer exists"),
+            }
+        }
         (ActionKind::Custom, Action::Api { command }) => {
             let text = serde_json::to_value(command).ok();
             let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));
@@ -480,7 +491,8 @@ impl Draft {
             | ActionKind::ObsMute
             | ActionKind::ObsReplay
             | ActionKind::ObsScreenshot
-            | ActionKind::ObsVirtualCam => {
+            | ActionKind::ObsVirtualCam
+            | ActionKind::Composition => {
                 let action = original
                     .map(|b| b.action.clone())
                     .ok_or_else(|| tr!("This action cannot be created here"))?;

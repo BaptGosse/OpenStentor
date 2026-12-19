@@ -125,6 +125,7 @@ impl Service {
         let socket = socket.map(|(listener, path)| SocketServer::start(listener, path, api.clone()));
         let show = Show::new(api.clone());
         let watch = Watch::start(api.roster().feed().clone());
+        crate::compositions::run::runner().bind(api.clone(), api.roster().feed().clone());
         let mut service = Service {
             api,
             socket,
@@ -290,6 +291,7 @@ impl Service {
         }
         self.show.stop();
         self.watch.stop();
+        crate::compositions::run::runner().unbind();
         super::sounds::board().stop_all();
     }
 }

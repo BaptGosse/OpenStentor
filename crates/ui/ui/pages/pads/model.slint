@@ -466,6 +466,10 @@ export global PadsComputer {
     in property <string> obs-note;
     in property <bool> obs-busy;
 
+    /// The compositions that can be run, and the one this pad runs (-1 for none).
+    in property <[string]> compositions;
+    in-out property <int> composition: -1;
+
     /// The editor opens or the pad's message changed: fill everything again.
     callback refresh(int);
     /// The person chose what the pad does.

@@ -21,11 +21,19 @@ pub enum What {
     Command,
     Openstentor,
     Obs,
+    Composition,
 }
 
 impl What {
-    pub const ALL: [What; 6] =
-        [What::Nothing, What::Sound, What::Keys, What::Command, What::Openstentor, What::Obs];
+    pub const ALL: [What; 7] = [
+        What::Nothing,
+        What::Sound,
+        What::Keys,
+        What::Command,
+        What::Openstentor,
+        What::Obs,
+        What::Composition,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -35,6 +43,7 @@ impl What {
             What::Command => tr_noop!("Run a command"),
             What::Openstentor => tr_noop!("Do an action of OpenStentor"),
             What::Obs => tr_noop!("Control OBS"),
+            What::Composition => tr_noop!("Run a composition"),
         }
     }
 
@@ -63,6 +72,7 @@ impl What {
             | Action::ObsReplay
             | Action::ObsScreenshot
             | Action::ObsVirtualCam => What::Obs,
+            Action::Composition { .. } => What::Composition,
         }
     }
 }
@@ -313,6 +323,8 @@ pub struct Fields {
     /// The source of a scene, or the audio source to mute.
     pub source: String,
     pub toggle: Toggle,
+    /// The composition to run, by its number; 0 when none is chosen.
+    pub composition: u32,
 }
 
 /// What OBS can be asked, in the order of the list of the editor; the first three keep their place.
@@ -346,6 +358,7 @@ impl Default for Fields {
             scene: String::new(),
             source: String::new(),
             toggle: Toggle::Flip,
+            composition: 0,
         }
     }
 }
@@ -391,6 +404,7 @@ impl Fields {
             Action::ObsReplay => fields.obs = ActionKind::ObsReplay,
             Action::ObsScreenshot => fields.obs = ActionKind::ObsScreenshot,
             Action::ObsVirtualCam => fields.obs = ActionKind::ObsVirtualCam,
+            Action::Composition { id } => fields.composition = *id,
             Action::Api { .. } | Action::StopSounds => {
                 let (kind, params) = classify(action);
                 fields.action = (kind != ActionKind::Custom).then_some(kind);
@@ -469,6 +483,11 @@ pub fn build(fields: &Fields, original: Option<&Action>) -> Result<Built, String
                 _ => Built::Set(Action::ObsScene { scene }),
             })
         }
+        What::Composition => Ok(if fields.composition == 0 {
+            Built::Incomplete(tr!("Choose the composition to run."))
+        } else {
+            Built::Set(Action::Composition { id: fields.composition })
+        }),
         What::Openstentor => match fields.action {
             Some(kind) => {
                 let draft = Draft { action: kind, params: fields.params, ..Draft::default() };
@@ -1083,5 +1102,36 @@ mod tests {
             assert_eq!(What::from_index(i as i32), *what);
         }
         assert_eq!(What::from_index(-1), What::Nothing);
+    }
+
+    #[test]
+    fn a_pad_runs_a_composition() {
+        let action = Action::Composition { id: 4 };
+        let fields = Fields::of(&action);
+        assert_eq!((fields.what, fields.composition), (What::Composition, 4));
+        assert_eq!(build(&fields, None), Ok(Built::Set(action.clone())));
+        let none = Fields { what: What::Composition, ..Fields::default() };
+        assert!(matches!(build(&none, None), Ok(Built::Incomplete(_))));
+        assert_eq!(classify(&action).0, ActionKind::Composition);
+        assert!(ActionKind::Composition.from_pad());
+        let mut bindings = Vec::new();
+        let pad = PadTrigger {
+            index: 3,
+            console: None,
+            alone: true,
+            custom: false,
+            note: false,
+            control: 0,
+            channel: 1,
+            on: 127,
+            off: 0,
+            send: Sends::Press,
+        };
+        assert_eq!(apply(&mut bindings, &pad, Built::Set(action.clone())), Applied::Changed);
+        assert_eq!(bindings[0].action, action);
+        let text = serde_json::to_string(&bindings[0]).expect("written");
+        assert!(text.contains(r#""type":"composition""#));
+        let back: Binding = serde_json::from_str(&text).expect("read");
+        assert_eq!(back.action, action);
     }
 }

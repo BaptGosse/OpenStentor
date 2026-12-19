@@ -279,6 +279,24 @@ pub enum Command {
         #[serde(default, rename = "in", skip_serializing_if = "Option::is_none")]
         in_mix: Option<bool>,
     },
+    /// The compositions kept on this computer, and the one that runs.
+    #[serde(rename = "compositions.list")]
+    Compositions,
+    /// Runs a composition by its `id` or its `name`, whatever the case. It runs away from the
+    /// request, which answers when it has started; its progress is the `compositions` topic.
+    #[serde(rename = "composition.run")]
+    CompositionRun {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        id: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+    },
+    /// Stops the composition that runs, after the step it is on.
+    #[serde(rename = "composition.stop")]
+    CompositionStop,
+    /// Answers the question a composition asks before it goes on.
+    #[serde(rename = "composition.answer")]
+    CompositionAnswer { yes: bool },
     #[serde(rename = "events.subscribe")]
     Subscribe(SubscribeParams),
     #[serde(rename = "events.unsubscribe")]
@@ -303,6 +321,7 @@ impl Command {
                 | Command::StreamingState
                 | Command::LanState
                 | Command::Mixes
+                | Command::Compositions
                 | Command::ParamList
                 | Command::ParamGet { .. }
                 | Command::RawGet { .. }
@@ -371,10 +390,11 @@ pub enum Topic {
     Streaming,
     Lan,
     Mixes,
+    Compositions,
 }
 
 impl Topic {
-    pub const ALL: [Topic; 10] = [
+    pub const ALL: [Topic; 11] = [
         Topic::Connection,
         Topic::Channel,
         Topic::Pad,
@@ -385,12 +405,13 @@ impl Topic {
         Topic::Streaming,
         Topic::Lan,
         Topic::Mixes,
+        Topic::Compositions,
     ];
 
     /// True for the topics about the application and not about a console: they must be asked for,
     /// and are never part of "everything".
     pub fn is_application(self) -> bool {
-        matches!(self, Topic::Obs | Topic::Streaming | Topic::Lan | Topic::Mixes)
+        matches!(self, Topic::Obs | Topic::Streaming | Topic::Lan | Topic::Mixes | Topic::Compositions)
     }
 
     /// The topics about a console, meters included.
@@ -415,6 +436,7 @@ impl Topic {
             Topic::Streaming => "streaming",
             Topic::Lan => "lan",
             Topic::Mixes => "mixes",
+            Topic::Compositions => "compositions",
         }
     }
 
@@ -690,6 +712,8 @@ pub enum Event {
     Streaming(StreamingInfo),
     Lan(LanInfo),
     Mixes(MixesInfo),
+    /// A composition starts, goes through a step, waits for an answer, fails or ends.
+    Composition(CompositionInfo),
 }
 
 impl Event {
@@ -705,6 +729,7 @@ impl Event {
             Event::Streaming(_) => Topic::Streaming,
             Event::Lan(_) => Topic::Lan,
             Event::Mixes(_) => Topic::Mixes,
+            Event::Composition(_) => Topic::Compositions,
         }
     }
 
@@ -715,6 +740,39 @@ impl Event {
             _ => None,
         }
     }
+}
+
+/// How far a composition has come.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CompositionInfo {
+    pub id: u32,
+    pub name: String,
+    /// `started`, `step`, `waiting`, `failed`, `done`, `stopped` or `declined`.
+    pub state: String,
+    /// The step it is on, from 1; 0 before the first.
+    pub step: u32,
+    pub steps: u32,
+    /// What the step does, or what went wrong, in words.
+    pub text: String,
+}
+
+/// One composition of `compositions.list`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CompositionEntry {
+    pub id: u32,
+    pub name: String,
+    /// Index in the 12-colour pad palette, from 0.
+    pub colour: u8,
+    pub steps: u32,
+    pub running: bool,
+}
+
+/// The answer to `compositions.list`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CompositionsInfo {
+    pub compositions: Vec<CompositionEntry>,
+    /// What the running one is doing, when one runs.
+    pub running: Option<CompositionInfo>,
 }
 
 /// A documented named parameter, as listed by `param.list`.

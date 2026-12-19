@@ -582,6 +582,44 @@ export component ComputerActions inherits VerticalLayout {
             }
         }
     }
+    if PadsComputer.kind == 6: VerticalLayout {
+        spacing: Theme.s2;
+        Field {
+            label: @tr("Composition");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Composition");
+                    label-beside: true;
+                    min-width: 260px;
+                    options: PadsComputer.compositions;
+                    current: PadsComputer.composition;
+                    placeholder: @tr("Choose a composition");
+                    selected(i) => {
+                        PadsComputer.composition = i;
+                        PadsComputer.changed();
+                    }
+                }
+            }
+        }
+
+        if PadsComputer.compositions.length == 0: Legend {
+            text: @tr("No composition yet. Make one in Broadcast, Compositions.");
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                small: true;
+                kind: ButtonKind.quiet;
+                text: @tr("Open the compositions");
+                clicked => {
+                    BroadcastPage.tab = 5;
+                    Ui.page = Pages.broadcast;
+                }
+            }
+        }
+    }
     if PadsComputer.missing != "": Legend {
         text: PadsComputer.missing;
         wrap: word-wrap;

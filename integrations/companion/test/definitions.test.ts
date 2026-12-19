@@ -7,7 +7,7 @@ import { buildPresets } from '../src/presets.js'
 import type { Session } from '../src/session.js'
 import { ConsoleModel } from '../src/state.js'
 import { variableDefinitions } from '../src/variables.js'
-import { sampleLan, sampleMixes, sampleObs, sampleState, sampleStreaming } from './helpers.js'
+import { sampleCompositions, sampleLan, sampleMixes, sampleObs, sampleState, sampleStreaming } from './helpers.js'
 
 function envWith(call = vi.fn().mockResolvedValue({ ok: true })): { env: Env; call: typeof call; model: ConsoleModel } {
 	const model = new ConsoleModel()
@@ -17,6 +17,7 @@ function envWith(call = vi.fn().mockResolvedValue({ ok: true })): { env: Env; ca
 	model.applyEvent({ topic: 'streaming', ...sampleStreaming() })
 	model.applyEvent({ topic: 'lan', ...sampleLan() })
 	model.applyEvent({ topic: 'mixes', ...sampleMixes() })
+	model.compositions = sampleCompositions().compositions
 	const session = { model, call } as unknown as Session
 	return { env: { session, label: 'rode' }, call, model }
 }
@@ -272,6 +273,60 @@ describe('OBS, going on air, sharing and mixes', () => {
 	})
 })
 
+describe('compositions', () => {
+	it('runs a composition by its name and stops the one that runs', async () => {
+		const { env, call } = envWith()
+		const actions = buildActions(env)
+		await run(actions, 'composition_run', { composition: 'Be right back' })
+		await run(actions, 'composition_stop', {})
+		expect(call).toHaveBeenCalledWith('composition.run', { name: 'Be right back' })
+		expect(call).toHaveBeenCalledWith('composition.stop', undefined)
+	})
+
+	it('offers the compositions in a dropdown that accepts a typed name', () => {
+		const { env } = envWith()
+		const field = (
+			buildActions(env).composition_run as { options: { choices: { id: string }[]; allowCustom: boolean }[] }
+		).options[0]
+		expect(field.choices.map((c) => c.id)).toEqual(['Interview', 'Be right back'])
+		expect(field.allowCustom).toBe(true)
+	})
+
+	it('makes a key for each composition and one to stop', () => {
+		const { env, model } = envWith()
+		const { presets, structure } = buildPresets(env)
+		const key = presets.composition_2 as {
+			style: { text: string }
+			steps: { down: { actionId: string; options: { composition: string } }[] }[]
+		}
+		expect(key.style.text).toBe('Be right back')
+		expect(key.steps[0].down[0]).toMatchObject({
+			actionId: 'composition_run',
+			options: { composition: 'Be right back' },
+		})
+		expect(Object.keys(presets)).toContain('composition_stop')
+		expect(structure.map((s) => s.name)).toContain('Compositions')
+		model.compositions = []
+		const without = buildPresets(env)
+		expect(Object.keys(without.presets).some((id) => id.startsWith('composition'))).toBe(false)
+		expect(without.structure.map((s) => s.name)).not.toContain('Compositions')
+	})
+
+	it('does not let a composition name become a variable', () => {
+		const { env, model } = envWith()
+		model.compositions = [{ id: 1, name: '$(rode:console_name)', colour: 0, steps: 1, running: false }]
+		const key = buildPresets(env).presets.composition_1 as { style: { text: string } }
+		expect(key.style.text).not.toContain('$(')
+	})
+
+	it('has a signature that moves with the names', () => {
+		const { model } = envWith()
+		const before = model.compositionSignature()
+		model.compositions = model.compositions.slice(0, 1)
+		expect(model.compositionSignature()).not.toBe(before)
+	})
+})
+
 describe('feedbacks', () => {
 	it('answers from the model', () => {
 		const { env, model } = envWith()
@@ -329,6 +384,7 @@ describe('presets and variables', () => {
 			'Recorder',
 			'Banks',
 			'OBS',
+			'Compositions',
 			'On air',
 			'Network',
 			'Mixes',

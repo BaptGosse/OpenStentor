@@ -235,6 +235,9 @@ impl Api {
         if let Some(answer) = super::broadcast::answer(&command, access) {
             return answer;
         }
+        if let Some(answer) = super::compositions::answer(&command, access) {
+            return answer;
+        }
         let every = console == Some(EVERY_CONSOLE) && matches!(command, Command::Subscribe(_));
         let console = console.filter(|_| !every);
         let entry = self.roster.target(&command, console)?;
@@ -254,6 +257,9 @@ impl Api {
             return answer;
         }
         if let Some(answer) = super::broadcast::answer(&command, access) {
+            return answer;
+        }
+        if let Some(answer) = super::compositions::answer(&command, access) {
             return answer;
         }
         self.roster.refuse_unnamed(&command)?;

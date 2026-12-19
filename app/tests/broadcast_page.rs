@@ -50,7 +50,7 @@ fn the_radio_tab_holds_the_stream_and_the_others_do_not() {
 fn the_tabs_are_named_for_the_screen_reader() {
     let ui = window();
     ui.set_page(BROADCAST);
-    for name in ["Radio", "Local network", "Mixes", "OBS", "Guests"] {
+    for name in ["Radio", "Local network", "Mixes", "OBS", "Guests", "Compositions"] {
         assert!(shown(&ui, name), "{name}");
     }
 }

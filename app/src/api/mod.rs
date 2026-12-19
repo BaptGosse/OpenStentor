@@ -6,6 +6,7 @@
 //! commands on a console it opens itself when the application is not running.
 
 pub mod broadcast;
+pub mod compositions;
 pub mod dispatch;
 pub mod error;
 pub mod exec;

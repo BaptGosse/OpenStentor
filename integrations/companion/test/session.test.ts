@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Session, type SessionChange } from '../src/session.js'
-import { FakeSocket, sampleLan, sampleMixes, sampleObs, sampleState, sampleStreaming } from './helpers.js'
+import {
+	FakeSocket,
+	sampleCompositions,
+	sampleLan,
+	sampleMixes,
+	sampleObs,
+	sampleState,
+	sampleStreaming,
+} from './helpers.js'
 
 let sockets: FakeSocket[]
 
@@ -30,6 +38,7 @@ async function answerAll(socket: FakeSocket, from: number): Promise<void> {
 			'streaming.state': sampleStreaming(),
 			'lan.state': sampleLan(),
 			'mixes.list': sampleMixes(),
+			'compositions.list': sampleCompositions(),
 		}
 		socket.answer(request.id, results[request.method])
 	}

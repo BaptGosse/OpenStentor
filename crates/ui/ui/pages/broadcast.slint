@@ -4,10 +4,11 @@ import { BroadcastPage } from "broadcast/state.slint";
 import { StreamingSection } from "broadcast/streaming.slint";
 import { ObsSection } from "broadcast/obs.slint";
 import { GuestsTab } from "broadcast/guests.slint";
+import { CompositionsTab, CompositionsPage } from "broadcast/compositions.slint";
 import { LanLine } from "broadcast/lanline.slint";
 import { DeskTab } from "broadcast/desk.slint";
 
-export { BroadcastPage }
+export { BroadcastPage, CompositionsPage }
 
 /// What leaves the computer: the radio stream, the local network, the software mixes, OBS and the guests.
 export component BroadcastView inherits Rectangle {
@@ -31,7 +32,7 @@ export component BroadcastView inherits Rectangle {
             height: Ui.compact ? 40px : 52px;
             vertical-stretch: 0;
             Text {
-                text: BroadcastPage.tab == 0 ? @tr("Where does the sound go on the radio?") : BroadcastPage.tab == 1 ? @tr("What does the network see?") : BroadcastPage.tab == 2 ? @tr("Which mixes does this computer make?") : BroadcastPage.tab == 3 ? @tr("What does OBS follow?") : @tr("Who is on the call?");
+                text: BroadcastPage.tab == 0 ? @tr("Where does the sound go on the radio?") : BroadcastPage.tab == 1 ? @tr("What does the network see?") : BroadcastPage.tab == 2 ? @tr("Which mixes does this computer make?") : BroadcastPage.tab == 3 ? @tr("What does OBS follow?") : BroadcastPage.tab == 4 ? @tr("Who is on the call?") : @tr("What does one press do?");
                 color: Theme.legend;
                 font-size: root.title-size;
                 font-weight: Theme.heavy;
@@ -46,7 +47,7 @@ export component BroadcastView inherits Rectangle {
                 alignment: end;
                 horizontal-stretch: 0;
                 Tabs {
-                    options: [@tr("Radio"), @tr("Local network"), @tr("Mixes"), @tr("OBS"), @tr("Guests")];
+                    options: [@tr("Radio"), @tr("Local network"), @tr("Mixes"), @tr("OBS"), @tr("Guests"), @tr("Compositions")];
                     current: BroadcastPage.tab;
                     selected(i) => {
                         BroadcastPage.tab = i;
@@ -94,6 +95,11 @@ export component BroadcastView inherits Rectangle {
             limit: Theme.content-width;
             space-below: Theme.s8;
             GuestsTab { }
+        }
+        if BroadcastPage.tab == 5: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            CompositionsTab { }
         }
     }
 }

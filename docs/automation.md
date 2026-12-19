@@ -187,6 +187,27 @@ consoles connected, and the command line answers `not_running` when the applicat
 <- {"jsonrpc":"2.0","id":2,"result":{"ok":true,"mix":1,"strip":{"channel":3,"source":"fader-2","name":"Combo 2","in":true,"muted":true,"level_db":0.0,"pan":0.0}}}
 ```
 
+### Compositions
+
+A composition is a named list of steps that one press runs (see [compositions.md](compositions.md)). The methods take no
+`console` and are answered like the ones above; the paired phone may call them and subscribe to the topic.
+
+- `compositions.list` gives `{"compositions":[{"id":1,"name":"Interview","colour":3,"steps":5,"running":false}],"running":null}`.
+- `composition.run` takes `id` or `name` (whatever the case) and answers once the composition has started: `{"ok":true,"id":1,"name":"Interview","steps":5}`.
+  It refuses with `wrong_state` when another composition runs, when it has no step, or when a step is not finished.
+- `composition.stop` ends the one that runs after the step it is on. `composition.answer` with `{"yes":true}` or `{"yes":false}`
+  answers the question of an "Ask before going on" step.
+- The topic `compositions` sends `{"topic":"composition","id":1,"name":"Interview","state":"step","step":2,"steps":5,"text":"Switch OBS to Interview"}`,
+  where `state` is `started`, `step`, `waiting`, `failed`, `done`, `stopped` or `declined`. A step that failed while the
+  composition goes on is `failed` too; the end of one that stopped there is `failed` with the reason in `text`.
+- Command line: `openstentor composition list`, `composition run Pause`, `composition stop`. A composition is also a
+  global shortcut (Settings, Keyboard shortcuts) and an action of a pad (Pads, Computer, Run a composition).
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"composition.run","params":{"name":"Be right back"}}
+<- {"jsonrpc":"2.0","id":1,"result":{"ok":true,"id":2,"name":"Be right back","steps":3}}
+```
+
 ### Several consoles
 
 Every method that concerns a console takes `console`, besides its own parameters: the name shown by
@@ -235,8 +256,9 @@ notifications `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
 | `streaming` | as `streaming.state` | a destination or the stream changes state; the time "live for" is not an event |
 | `lan` | as `lan.state`, without the private link | an output is turned on or off, starts, fails, or its listeners change |
 | `mixes` | as `mixes.list` | a mix or one of its channels changes, from the application or from `mix.strip` |
+| `compositions` | `{"topic":"composition","id","name","state","step","steps","text"}` | a composition starts, goes to a step, waits for an answer, fails or ends; no event at subscription |
 
-`obs`, `streaming`, `lan` and `mixes` are about the application, not about a console: they are never part of "everything", a
+`obs`, `streaming`, `lan`, `mixes` and `compositions` are about the application, not about a console: they are never part of "everything", a
 subscription gets them only when it names them, they carry no `console` and ignore `channels`. The first event of
 `streaming`, `lan` and `mixes` comes within a second of subscribing, then one for each change. `watch` prints them too
 (`openstentor watch --topic streaming`).

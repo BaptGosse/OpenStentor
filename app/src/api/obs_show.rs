@@ -392,7 +392,7 @@ fn work(inbox: std::sync::mpsc::Receiver<Wake>, api: Arc<Api>, live: Arc<Live>, 
         let current = setup.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let state = live.state();
         tally.refresh(&current, &state);
-        if current.video.enabled && state.link == Link::Connected {
+        if current.video.enabled {
             for (bank, slot) in presses {
                 let now = Instant::now();
                 if last_press
@@ -403,6 +403,13 @@ fn work(inbox: std::sync::mpsc::Receiver<Wake>, api: Arc<Api>, live: Arc<Live>, 
                 last_press = Some((bank, slot, now));
                 let Some(raw) = video_pad(&video_api, bank, slot) else { continue };
                 let Some(step) = video_pads::step_for(&current.video, &state.scenes, raw) else { continue };
+                if let video_pads::Step::Composition(id) = step {
+                    crate::compositions::run::start_from_pad(id);
+                    continue;
+                }
+                if state.link != Link::Connected {
+                    continue;
+                }
                 if let Some(request) = runner.act(&step, &state) {
                     obs::global().run(request, desktop::say);
                 }

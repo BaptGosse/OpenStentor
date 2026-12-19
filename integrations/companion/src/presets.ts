@@ -22,6 +22,7 @@ const GREEN = combineRgb(0, 140, 60)
 const ORANGE = combineRgb(255, 122, 0)
 
 const MOST_SCENES = 32
+const MOST_COMPOSITIONS = 32
 const MOST_DESTINATIONS = 8
 const MOST_MIXES = 4
 const MOST_STRIPS = 12
@@ -293,6 +294,30 @@ export function buildPresets(env: Env): { structure: Section[]; presets: Presets
 			],
 		}
 	})
+	const compositions: string[] = []
+	model.compositions.slice(0, MOST_COMPOSITIONS).forEach((composition, i) => {
+		const id = `composition_${i + 1}`
+		compositions.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `Composition: ${plain(composition.name)}`,
+			keywords: ['composition', 'scene', 'macro'],
+			style: style(plain(composition.name), DARK, WHITE, '14'),
+			steps: [{ down: [{ actionId: 'composition_run', options: { composition: composition.name } }], up: [] }],
+			feedbacks: [],
+		}
+	})
+	if (compositions.length > 0) {
+		presets.composition_stop = {
+			type: 'simple',
+			name: 'Composition: stop the one that runs',
+			keywords: ['composition', 'stop'],
+			style: style('Stop\\ncomposition', DARK, WHITE, '14'),
+			steps: [{ down: [{ actionId: 'composition_stop', options: {} }], up: [] }],
+			feedbacks: [],
+		}
+		compositions.push('composition_stop')
+	}
 	presets.obs_take = {
 		type: 'simple',
 		name: 'OBS: take the preview on air',
@@ -466,6 +491,15 @@ export function buildPresets(env: Env): { structure: Section[]; presets: Presets
 				group('obs_controls', 'Studio mode', obs),
 			],
 		},
+		...(compositions.length > 0
+			? [
+					{
+						id: 'compositions',
+						name: 'Compositions',
+						definitions: [group('compositions', 'Run a composition', compositions)],
+					},
+				]
+			: []),
 		{
 			id: 'onair',
 			name: 'On air',

@@ -149,6 +149,18 @@ export interface MixInfo {
 	channels: MixStripInfo[]
 }
 
+export interface CompositionEntry {
+	id: number
+	name: string
+	colour: number
+	steps: number
+	running: boolean
+}
+
+export interface CompositionsInfo {
+	compositions: CompositionEntry[]
+}
+
 export interface MixesInfo {
 	mixes: MixInfo[]
 }

@@ -1,0 +1,542 @@
+import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Legend, Note, Section, Field, ListRow, Select, NumberField, TextField, Switch, Palette, SoundColours, Lamp, Heading } from "../../components.slint";
+
+/// A composition of the list.
+export struct CompositionRow {
+    name: string,
+    summary: string,
+    colour: int,
+    running: bool,
+}
+
+/// A step of the composition that is open.
+export struct StepRow {
+    text: string,
+    /// What is missing before the step can run; empty when it is complete.
+    problem: string,
+}
+
+/// One parameter of the step that is open. `mode`: 1 a choice, 2 a number, 3 a text.
+export struct StepParam {
+    label: string,
+    mode: int,
+    options: [string],
+    choice: int,
+    text: string,
+    placeholder: string,
+    suggestions: [string],
+    number: float,
+    minimum: float,
+    maximum: float,
+    step: float,
+    decimals: int,
+    unit: string,
+}
+
+/// What the Compositions tab shows and asks.
+export global CompositionsPage {
+    in property <[CompositionRow]> rows;
+    in property <int> current: -1;
+    in property <string> name;
+    in property <int> colour;
+    in property <bool> keep-going;
+    in property <bool> can-move-up;
+    in property <bool> can-move-down;
+    in property <[StepRow]> steps;
+    in property <int> step: -1;
+    in property <[string]> groups;
+    in property <int> group;
+    in property <[string]> kinds;
+    in property <int> kind;
+    in property <[StepParam]> params;
+    in property <bool> editable;
+    /// What the running composition is doing, the question it asks, and how the last one ended.
+    in property <string> progress;
+    in property <string> asking;
+    in property <string> result;
+    in property <bool> running;
+    in property <bool> mine-runs;
+    /// Where the composition runs from: pads, video pads and the shortcut.
+    in property <[string]> pads;
+    in property <[string]> videos;
+    in property <[string]> video-choices;
+    in property <string> shortcut;
+    in property <bool> confirm-delete;
+    callback selected(int);
+    callback make();
+    callback duplicate();
+    callback delete-asked();
+    callback delete-confirmed();
+    callback delete-cancelled();
+    callback moved(int);
+    callback name-committed(string);
+    callback colour-picked(int);
+    callback keep-going-toggled(bool);
+    callback run();
+    callback stop();
+    callback answer(bool);
+    callback step-selected(int);
+    callback step-added();
+    callback step-removed(int);
+    callback step-moved(int, int);
+    callback group-picked(int);
+    callback kind-picked(int);
+    callback param-choice(int, int);
+    callback param-number(int, float);
+    callback param-text(int, string);
+    callback video-added(int);
+    callback video-removed(int);
+}
+
+component StepLine inherits HorizontalLayout {
+    in property <int> index;
+    in property <StepRow> item;
+    in property <bool> selected;
+    in property <bool> first;
+    in property <bool> last;
+    spacing: Theme.s1;
+    ListRow {
+        text: root.index + 1 + ". " + root.item.text;
+        detail: root.item.problem;
+        selected: root.selected;
+        clicked => {
+            CompositionsPage.step-selected(root.index);
+        }
+    }
+
+    IconButton {
+        icon: Icons.up;
+        small: true;
+        label: @tr("Move the step up");
+        enabled: !root.first;
+        clicked => {
+            CompositionsPage.step-moved(root.index, -1);
+        }
+    }
+
+    IconButton {
+        icon: Icons.down;
+        small: true;
+        label: @tr("Move the step down");
+        enabled: !root.last;
+        clicked => {
+            CompositionsPage.step-moved(root.index, 1);
+        }
+    }
+
+    IconButton {
+        icon: Icons.trash;
+        small: true;
+        label: @tr("Remove the step");
+        clicked => {
+            CompositionsPage.step-removed(root.index);
+        }
+    }
+}
+
+component ParamLine inherits VerticalLayout {
+    in property <int> index;
+    in property <StepParam> item;
+    spacing: Theme.s1;
+    if root.item.mode == 1: Field {
+        label: root.item.label;
+        HorizontalLayout {
+            alignment: start;
+            Select {
+                label: root.item.label;
+                label-beside: true;
+                min-width: 260px;
+                options: root.item.options;
+                current: root.item.choice;
+                selected(i) => {
+                    CompositionsPage.param-choice(root.index, i);
+                }
+            }
+        }
+    }
+    if root.item.mode == 2: Field {
+        label: root.item.label;
+        HorizontalLayout {
+            alignment: start;
+            NumberField {
+                label: root.item.label;
+                value: root.item.number;
+                minimum: root.item.minimum;
+                maximum: root.item.maximum;
+                step: root.item.step;
+                decimals: root.item.decimals;
+                unit: root.item.unit;
+                committed(v) => {
+                    CompositionsPage.param-number(root.index, v);
+                }
+            }
+        }
+    }
+    if root.item.mode == 3: VerticalLayout {
+        spacing: Theme.s1;
+        TextField {
+            label: root.item.label;
+            text: root.item.text;
+            placeholder: root.item.placeholder;
+            edited(text) => {
+                CompositionsPage.param-text(root.index, text);
+            }
+        }
+
+        if root.item.suggestions.length > 0: Field {
+            label: @tr("Pick one");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Pick one");
+                    label-beside: true;
+                    min-width: 260px;
+                    list-height: 220px;
+                    options: root.item.suggestions;
+                    current: -1;
+                    selected(i) => {
+                        CompositionsPage.param-choice(root.index, i);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Named sequences of actions that one press runs.
+export component CompositionsTab inherits VerticalLayout {
+    spacing: Theme.s6;
+    Note {
+        text: @tr("A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API.");
+    }
+
+    if CompositionsPage.asking != "": Section {
+        title: @tr("Waiting for you");
+        ruled: false;
+        content-spacing: Theme.s2;
+        Text {
+            text: CompositionsPage.asking;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: start;
+            Button {
+                text: @tr("Go on");
+                kind: ButtonKind.main;
+                clicked => {
+                    CompositionsPage.answer(true);
+                }
+            }
+
+            Button {
+                text: @tr("Stop here");
+                clicked => {
+                    CompositionsPage.answer(false);
+                }
+            }
+        }
+    }
+    if CompositionsPage.progress != "": Legend {
+        text: CompositionsPage.progress;
+        wrap: word-wrap;
+    }
+    if CompositionsPage.progress == "" && CompositionsPage.result != "": Legend {
+        text: CompositionsPage.result;
+        wrap: word-wrap;
+    }
+
+    Section {
+        title: @tr("Compositions");
+        ruled: false;
+        content-spacing: Theme.s2;
+        if CompositionsPage.rows.length == 0: Legend {
+            text: @tr("No composition yet.");
+        }
+        for row[i] in CompositionsPage.rows: ListRow {
+            text: row.name;
+            detail: row.summary;
+            selected: i == CompositionsPage.current;
+            has-mark: true;
+            mark: SoundColours.pads[row.colour];
+            clicked => {
+                CompositionsPage.selected(i);
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("New composition");
+                icon: Icons.plus;
+                kind: ButtonKind.main;
+                clicked => {
+                    CompositionsPage.make();
+                }
+            }
+        }
+    }
+
+    if CompositionsPage.current >= 0: Section {
+        title: @tr("This composition");
+        content-spacing: Theme.s3;
+        name-field := TextField {
+            label: @tr("Name");
+            text: CompositionsPage.name;
+            accepted(text) => {
+                CompositionsPage.name-committed(text);
+            }
+            changed focused => {
+                if !self.focused {
+                    CompositionsPage.name-committed(self.text);
+                }
+            }
+        }
+
+        Field {
+            label: @tr("Colour");
+            HorizontalLayout {
+                alignment: start;
+                Palette {
+                    colours: SoundColours.pads;
+                    columns: 12;
+                    current: CompositionsPage.colour;
+                    selected(i) => {
+                        CompositionsPage.colour-picked(i);
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: start;
+            Button {
+                text: @tr("Run now");
+                icon: Icons.play;
+                kind: ButtonKind.main;
+                enabled: !CompositionsPage.running && CompositionsPage.steps.length > 0;
+                clicked => {
+                    CompositionsPage.run();
+                }
+            }
+
+            Button {
+                text: @tr("Stop");
+                enabled: CompositionsPage.running;
+                clicked => {
+                    CompositionsPage.stop();
+                }
+            }
+
+            Button {
+                text: @tr("Duplicate");
+                clicked => {
+                    CompositionsPage.duplicate();
+                }
+            }
+
+            IconButton {
+                icon: Icons.up;
+                label: @tr("Move the composition up");
+                enabled: CompositionsPage.can-move-up;
+                clicked => {
+                    CompositionsPage.moved(-1);
+                }
+            }
+
+            IconButton {
+                icon: Icons.down;
+                label: @tr("Move the composition down");
+                enabled: CompositionsPage.can-move-down;
+                clicked => {
+                    CompositionsPage.moved(1);
+                }
+            }
+
+            Button {
+                text: @tr("Delete");
+                kind: ButtonKind.danger;
+                icon: Icons.trash;
+                clicked => {
+                    CompositionsPage.delete-asked();
+                }
+            }
+        }
+
+        if CompositionsPage.confirm-delete: HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: start;
+            Text {
+                text: @tr("Delete {}? Pads and shortcuts that run it will do nothing.", CompositionsPage.name);
+                color: Theme.red-text;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+            }
+
+            Button {
+                text: @tr("Delete it");
+                kind: ButtonKind.danger;
+                clicked => {
+                    CompositionsPage.delete-confirmed();
+                }
+            }
+
+            Button {
+                text: @tr("Keep it");
+                clicked => {
+                    CompositionsPage.delete-cancelled();
+                }
+            }
+        }
+        if Ui.advanced: Switch {
+            text: @tr("Go on after a step that fails");
+            checked: CompositionsPage.keep-going;
+            toggled(on) => {
+                CompositionsPage.keep-going-toggled(on);
+            }
+        }
+    }
+
+    if CompositionsPage.current >= 0: Section {
+        title: @tr("Steps");
+        content-spacing: Theme.s2;
+        if CompositionsPage.steps.length == 0: Legend {
+            text: @tr("No step yet. Add the first one.");
+        }
+        for item[i] in CompositionsPage.steps: StepLine {
+            index: i;
+            item: item;
+            selected: i == CompositionsPage.step;
+            first: i == 0;
+            last: i == CompositionsPage.steps.length - 1;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Add a step");
+                icon: Icons.plus;
+                clicked => {
+                    CompositionsPage.step-added();
+                }
+            }
+        }
+    }
+
+    if CompositionsPage.current >= 0 && CompositionsPage.step >= 0: Section {
+        title: @tr("This step");
+        content-spacing: Theme.s3;
+        if CompositionsPage.editable: Field {
+            label: @tr("Family");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Family");
+                    label-beside: true;
+                    min-width: 260px;
+                    options: CompositionsPage.groups;
+                    current: CompositionsPage.group;
+                    selected(i) => {
+                        CompositionsPage.group-picked(i);
+                    }
+                }
+            }
+        }
+        if CompositionsPage.editable: Field {
+            label: @tr("Action");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Action");
+                    label-beside: true;
+                    min-width: 260px;
+                    list-height: 300px;
+                    options: CompositionsPage.kinds;
+                    current: CompositionsPage.kind;
+                    selected(i) => {
+                        CompositionsPage.kind-picked(i);
+                    }
+                }
+            }
+        }
+        if !CompositionsPage.editable: Legend {
+            text: @tr("This step was written in a file. It is kept as it is; replace it by choosing an action.");
+            wrap: word-wrap;
+        }
+        if !CompositionsPage.editable: Field {
+            label: @tr("Family");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Family");
+                    label-beside: true;
+                    min-width: 260px;
+                    options: CompositionsPage.groups;
+                    current: -1;
+                    selected(i) => {
+                        CompositionsPage.group-picked(i);
+                    }
+                }
+            }
+        }
+        for item[i] in CompositionsPage.params: ParamLine {
+            index: i;
+            item: item;
+        }
+    }
+
+    if CompositionsPage.current >= 0: Section {
+        title: @tr("Where it runs");
+        content-spacing: Theme.s2;
+        Note {
+            text: @tr("Pads of the console run it from Pads, Computer, Run a composition.");
+        }
+        for line in CompositionsPage.pads: Legend {
+            text: line;
+        }
+        if CompositionsPage.pads.length == 0: Legend {
+            text: @tr("No pad runs it yet.");
+        }
+        Legend {
+            text: CompositionsPage.shortcut;
+        }
+        Heading {
+            text: @tr("Video pads");
+        }
+        for line[i] in CompositionsPage.videos: HorizontalLayout {
+            spacing: Theme.s2;
+            Legend {
+                text: line;
+                horizontal-stretch: 1;
+            }
+
+            Button {
+                text: @tr("Remove");
+                small: true;
+                label: @tr("Stop running it from {}", line);
+                clicked => {
+                    CompositionsPage.video-removed(i);
+                }
+            }
+        }
+        Field {
+            label: @tr("Add a video pad");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Add a video pad");
+                    label-beside: true;
+                    min-width: 260px;
+                    list-height: 260px;
+                    options: CompositionsPage.video-choices;
+                    current: -1;
+                    placeholder: @tr("Choose a video pad");
+                    selected(i) => {
+                        CompositionsPage.video-added(i);
+                    }
+                }
+            }
+        }
+    }
+}

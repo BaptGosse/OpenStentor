@@ -218,6 +218,8 @@ pub enum Action {
     ObsScreenshot,
     /// Starts or stops the virtual camera.
     ObsVirtualCam,
+    /// Runs a composition, which is kept by its number.
+    Composition { id: u32 },
 }
 
 impl Action {
@@ -445,6 +447,10 @@ fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, run
         obs::global().run(what, desktop::say);
         return;
     }
+    if let Action::Composition { id } = &binding.action {
+        crate::compositions::run::start_from_pad(*id);
+        return;
+    }
     match &binding.action {
         Action::Api { command } => {
             let _ = api.execute_on(console.as_deref(), command.clone(), None, Access::Local);
@@ -487,6 +493,44 @@ fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, run
             }
         }
         _ => {}
+    }
+}
+
+/// Does `action` now and says in words why it could not. For what runs one step after another:
+/// OBS is asked and answers, a program is started and not waited for.
+pub fn execute(action: &Action, console: Option<&str>, api: &Api) -> Result<(), String> {
+    if let Some(what) = action.for_obs() {
+        return obs::global().perform(&what).map_err(|failure| failure.text());
+    }
+    match action {
+        Action::Api { command } => {
+            api.execute_on(console, command.clone(), None, Access::Local).map(|_| ()).map_err(|e| e.message)
+        }
+        Action::Sound(play) => sounds::board().press(play),
+        Action::StopSounds => {
+            sounds::board().stop_all();
+            Ok(())
+        }
+        Action::Keys { keys } => {
+            let chord = Chord::parse(keys).map_err(|_| keys.clone())?;
+            platform::keys::press(&chord.sequence())
+        }
+        Action::Shell { program, args } => std::process::Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map(|mut child| {
+                thread::spawn(move || {
+                    let _ = child.wait();
+                });
+            })
+            .map_err(|e| e.to_string()),
+        Action::Composition { .. } => {
+            Err(openstentor_i18n::tr!("A composition cannot start another composition."))
+        }
+        _ => Ok(()),
     }
 }
 

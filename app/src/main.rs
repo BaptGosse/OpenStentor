@@ -758,6 +758,9 @@ fn format_event(event: &Event) -> String {
         Event::Mixes(m) => {
             format!("mixes {}\n", m.mixes.iter().map(|x| x.name.as_str()).collect::<Vec<_>>().join(", "))
         }
+        Event::Composition(c) => {
+            format!("composition {} {} {}/{} {}\n", c.name, c.state, c.step, c.steps, c.text)
+        }
     }
 }
 
