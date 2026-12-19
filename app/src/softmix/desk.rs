@@ -29,7 +29,7 @@ pub fn unique_name(taken: &[String], base: &str) -> String {
     let base = super::model::clean_name(base);
     let base = if base.is_empty() { tr!("Mix") } else { base };
     let fits = |text: String| text.chars().take(LONGEST_NAME).collect::<String>();
-    if !taken.iter().any(|t| *t == base) {
+    if !taken.contains(&base) {
         return base;
     }
     (2..)

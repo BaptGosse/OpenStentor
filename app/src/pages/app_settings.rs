@@ -621,7 +621,7 @@ impl Shared {
             self.refresh_mix();
         }
         self.follow_listener(on_desk);
-        self.everywhere(|ui| show_radio_meter(ui));
+        self.everywhere(show_radio_meter);
         if on_desk {
             self.show_desk();
         }
