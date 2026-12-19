@@ -35,7 +35,7 @@ export const TESTS: TestsCopy = {
 		'49': 'Streamen naar een radio',
 		'50': 'Lokaal netwerk, luisteren en intercom',
 		'51': 'Companion-module voor Stream Deck',
-		'52': 'De pagina Uitzenden',
+		'52': 'De pagina’s Uitzenden en OBS',
 		'53': 'Composities'
 	},
 	area: 'Onderdeel',

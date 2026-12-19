@@ -47,7 +47,7 @@ export const TOUR: TourCopy = {
 		},
 		broadcast: {
 			title: 'Udsendelse',
-			text: 'Alt det, der forlader programmet, i fire faner: Radio, Lokalt netværk, Mix og Gæster. Den øverste linje siger, hvad der er i luften, med en tast, der stopper det. Radio åbner med tasten til at gå i luften, så serverne som linjer.',
+			text: 'Alt det, der forlader programmet, i fire faner: Radio, Lokalt netværk, Mix og Gæster. Den øverste linje siger, hvad der er i luften, med en tast, der stopper det. Radio åbner med tasten til at gå i luften, så serverne som linjer. Lige efter skifter siden OBS scener fra padsene og kører kompositioner.',
 			alt: 'Siden Udsendelse, fanen Radio: tasten til at gå i luften, programnavnet og listen over radioservere.'
 		},
 		settings: {

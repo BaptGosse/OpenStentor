@@ -35,7 +35,7 @@ export const TESTS: TestsCopy = {
 		'49': '推流到电台',
 		'50': '本地网络：收听和对讲',
 		'51': 'Stream Deck 的 Companion 模块',
-		'52': '“广播”页',
+		'52': '“广播”页和“OBS”页',
 		'53': '组合'
 	},
 	area: '领域',

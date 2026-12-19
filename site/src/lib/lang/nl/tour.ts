@@ -47,7 +47,7 @@ export const TOUR: TourCopy = {
 		},
 		broadcast: {
 			title: 'Uitzenden',
-			text: 'Alles wat de applicatie verlaat, in vier tabbladen: Radio, Lokaal netwerk, Mixes en Gasten. De bovenste regel zegt wat er in de lucht is, met een toets die het stopt. Radio opent met de toets om uit te zenden, daarna de servers als regels.',
+			text: 'Alles wat de applicatie verlaat, in vier tabbladen: Radio, Lokaal netwerk, Mixes en Gasten. De bovenste regel zegt wat er in de lucht is, met een toets die het stopt. Radio opent met de toets om uit te zenden, daarna de servers als regels. Direct daarna wisselt de pagina OBS scènes met de pads en start ze composities.',
 			alt: 'De pagina Uitzenden, tabblad Radio: de toets om uit te zenden, de naam van de uitzending en de lijst met radioservers.'
 		},
 		settings: {
