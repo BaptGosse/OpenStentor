@@ -89,6 +89,7 @@ pub struct Http {
     announcement: Option<((String, u16, String), Announcement)>,
     note: Option<String>,
     address: String,
+    sdp_url: String,
     who: String,
 }
 
@@ -102,6 +103,7 @@ impl Http {
         self.engine = None;
         self.note = None;
         self.address.clear();
+        self.sdp_url.clear();
         LISTEN_PORT.store(0, Ordering::Relaxed);
     }
 }
@@ -174,7 +176,7 @@ impl Output for Http {
             Some((_, server)) => server.set_config(config),
             None => {
                 let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), p.http_port);
-                match Server::start(addr, hub, config, ctx.failures.clone()) {
+                match Server::start(addr, hub, config, ctx.failures.clone(), ctx.sdp.clone()) {
                     Ok(server) => self.server = Some((p.http_port, server)),
                     Err(_) => {
                         self.shut();
@@ -189,6 +191,16 @@ impl Output for Http {
         self.who = access.who();
         let host = ctx.ip.map_or_else(|| ctx.host.clone(), |ip| ip.to_string());
         self.address = http::stream_url(&format!("{host}:{}", p.http_port), &path, access.key.as_deref());
+        self.sdp_url = if p.rtp_on {
+            format!(
+                "http://{host}:{}{}{}",
+                p.http_port,
+                http::SDP_PATH,
+                http::key_suffix(access.key.as_deref())
+            )
+        } else {
+            String::new()
+        };
         LISTEN_PORT.store(
             if access.key.is_some() || access.login.is_some() || !access.allow.is_empty() {
                 0
@@ -227,6 +239,7 @@ impl Output for Http {
             running: self.server.is_some(),
             text: hub.and_then(|h| h.problem()).or_else(|| self.note.clone()).unwrap_or_default(),
             address: self.address.clone(),
+            sdp_url: self.sdp_url.clone(),
             who: self.who.clone(),
             count: hub.map_or(0, |h| h.listeners() as u64),
             level: None,
@@ -242,8 +255,18 @@ impl Output for Http {
 #[derive(Default)]
 pub struct Rtp {
     sending: Option<(String, rtp::Sending)>,
+    published: Option<rtp::Published>,
     address: String,
     who: String,
+}
+
+impl Rtp {
+    fn publish(&self) {
+        if let Some(slot) = &self.published {
+            *slot.lock().unwrap_or_else(|e| e.into_inner()) =
+                self.sending.as_ref().map(|(_, s)| s.sdp.clone());
+        }
+    }
 }
 
 impl Output for Rtp {
@@ -252,8 +275,10 @@ impl Output for Rtp {
     }
 
     fn apply(&mut self, p: &LanPrefs, ctx: &Context) -> Result<(), String> {
+        self.published = Some(ctx.sdp.clone());
         if !p.rtp_on {
             self.sending = None;
+            self.publish();
             return Ok(());
         }
         let origin = ctx.ip.ok_or_else(|| tr!("No network address was found for this computer"))?;
@@ -306,6 +331,7 @@ impl Output for Rtp {
             let sending = rtp::start(&ctx.buses.bus(&set), plan, u64::from_le_bytes(id))?;
             self.sending = Some((key, sending));
         }
+        self.publish();
         self.address = format!("{destination}:{}", p.rtp_port);
         self.who = if unicast {
             tr!("Only {address}", address = destination)
@@ -327,6 +353,7 @@ impl Output for Rtp {
 
     fn stop(&mut self) {
         self.sending = None;
+        self.publish();
     }
 }
 
@@ -742,6 +769,7 @@ mod tests {
             host: "desk".into(),
             ip: None,
             failures: Arc::default(),
+            sdp: Arc::default(),
         };
         let p = LanPrefs { ndi_on: true, ..LanPrefs::default() };
         let started = std::time::Instant::now();

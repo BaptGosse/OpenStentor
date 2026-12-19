@@ -9940,6 +9940,31 @@ msgstr "Интерком"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Open in VLC"
+msgstr "Открыть в VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr "Сохранить файл для VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Writes OpenStentor.sdp in your Downloads folder."
+msgstr "Записывает OpenStentor.sdp в вашу папку «Загрузки»."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr "В VLC: Медиа, Открыть файл, выберите OpenStentor.sdp"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr "или Плейлист, Локальная сеть, Сетевые потоки (SAP)"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Listen on the local network"
 msgstr "Слушать в локальной сети"
 
@@ -10002,6 +10027,11 @@ msgstr "Создать новую приватную ссылку"
 #, rust-format
 msgid "The old address stops working."
 msgstr "Старый адрес перестанет работать."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "Поток с малой задержкой (RTP и SAP)"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10114,11 +10144,6 @@ msgstr "Имя пользователя"
 #, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
 msgstr "Адреса или диапазоны через запятую, например 192.168.1.0/24. Пусто — пускать всю сеть."
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Low-latency stream (RTP and SAP)"
-msgstr "Поток с малой задержкой (RTP и SAP)"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10411,6 +10436,11 @@ msgstr "Буфер"
 #, rust-format
 msgid "Not a setting"
 msgstr "Такой настройки нет"
+
+#: app/src/lan/rtp.rs
+#, rust-format
+msgid "The file could not be saved in {folder}: {error}"
+msgstr "Не удалось сохранить файл в {folder}: {error}"
 
 #: app/src/lan/vban_receive.rs
 #, rust-format
@@ -11160,6 +11190,21 @@ msgstr "Порт MIDI консоли не найден. Она подключе�
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "Ничего не получено. Настройте пэд консоли на отправку ноты MIDI и повторите."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The low-latency stream is not running"
+msgstr "Поток с низкой задержкой не запущен"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The Downloads folder was not found"
+msgstr "Папка «Загрузки» не найдена"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Saved as {file}"
+msgstr "Сохранено как {file}"
 
 #: app/src/pages/app_settings.rs
 #: app/src/platform/hotkeys.rs

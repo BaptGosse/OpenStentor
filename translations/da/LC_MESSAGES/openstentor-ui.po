@@ -9922,6 +9922,31 @@ msgstr "Samtaleanlæg"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Open in VLC"
+msgstr "Åbn i VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr "Gem en fil til VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Writes OpenStentor.sdp in your Downloads folder."
+msgstr "Skriver OpenStentor.sdp i din mappe Overførsler."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr "I VLC: Medie, Åbn fil, vælg OpenStentor.sdp"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr "eller Afspilningsliste, Lokalt netværk, Netværksstreams (SAP)"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Listen on the local network"
 msgstr "Lyt på det lokale netværk"
 
@@ -9984,6 +10009,11 @@ msgstr "Lav et nyt privat link"
 #, rust-format
 msgid "The old address stops working."
 msgstr "Den gamle adresse virker ikke længere."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "Stream med lav latenstid (RTP og SAP)"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10096,11 +10126,6 @@ msgstr "Brugernavn"
 #, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
 msgstr "Adresser eller områder adskilt af kommaer, som 192.168.1.0/24. Tomt lukker hele netværket ind."
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Low-latency stream (RTP and SAP)"
-msgstr "Stream med lav latenstid (RTP og SAP)"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10393,6 +10418,11 @@ msgstr "Bufferen"
 #, rust-format
 msgid "Not a setting"
 msgstr "Denne indstilling findes ikke"
+
+#: app/src/lan/rtp.rs
+#, rust-format
+msgid "The file could not be saved in {folder}: {error}"
+msgstr "Filen kunne ikke gemmes i {folder}: {error}"
 
 #: app/src/lan/vban_receive.rs
 #, rust-format
@@ -11136,6 +11166,21 @@ msgstr "Konsollens MIDI-port blev ikke fundet. Er den sat i?"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "Der blev intet modtaget. Indstil en pad på konsollen til at sende en MIDI-node, og prøv igen."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The low-latency stream is not running"
+msgstr "Streamen med lav latenstid kører ikke"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The Downloads folder was not found"
+msgstr "Mappen Overførsler blev ikke fundet"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Saved as {file}"
+msgstr "Gemt som {file}"
 
 #: app/src/pages/app_settings.rs
 #: app/src/platform/hotkeys.rs

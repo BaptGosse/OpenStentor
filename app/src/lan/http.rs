@@ -19,6 +19,7 @@ use openstentor_i18n::tr;
 use super::access::{Access, Failures, Verdict};
 use super::bus::Bus;
 use super::ffmpeg::{Codec, Format, Pipeline};
+use super::rtp::Published;
 use crate::api::remote::{Request, host_is_local};
 use crate::api::ws;
 
@@ -324,6 +325,9 @@ pub struct Config {
     pub access: Access,
 }
 
+/// Where the description of the RTP stream is served.
+pub const SDP_PATH: &str = "/rtp.sdp";
+
 /// What a request gets.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Route {
@@ -331,6 +335,7 @@ pub enum Route {
     Stream,
     M3u,
     Pls,
+    Sdp,
     Refuse { status: u16, reason: &'static str, www_authenticate: bool },
 }
 
@@ -368,7 +373,8 @@ pub fn route(request: &Request, peer: IpAddr, config: &Config) -> Route {
     let known = request.path == "/"
         || request.path == stream
         || request.path == format!("{stream}.m3u")
-        || request.path == format!("{stream}.pls");
+        || request.path == format!("{stream}.pls")
+        || request.path == SDP_PATH;
     if !known {
         return refuse(404, "Not Found");
     }
@@ -377,6 +383,8 @@ pub fn route(request: &Request, peer: IpAddr, config: &Config) -> Route {
     }
     if request.path == "/" {
         Route::Page
+    } else if request.path == SDP_PATH {
+        Route::Sdp
     } else if request.path == stream {
         Route::Stream
     } else if request.path.ends_with(".m3u") {
@@ -482,6 +490,7 @@ struct Shared {
     hub: Arc<Hub>,
     config: Arc<RwLock<Config>>,
     failures: Arc<Failures>,
+    sdp: Published,
 }
 
 fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
@@ -528,6 +537,13 @@ fn serve(stream: TcpStream, shared: &Shared) -> io::Result<()> {
             &page(&config, &host, key.as_deref()),
             head_only,
         ),
+        Route::Sdp => {
+            let sdp = shared.sdp.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            match sdp {
+                Some(text) => answer(&mut raw, 200, "OK", "application/sdp", &text, head_only),
+                None => raw.write_all(head(404, "Not Found", "text/plain; charset=utf-8", 0, "").as_bytes()),
+            }
+        }
         Route::M3u => answer(&mut raw, 200, "OK", "audio/x-mpegurl", &m3u(&config.name, &url()), head_only),
         Route::Pls => answer(&mut raw, 200, "OK", "audio/x-scpls", &pls(&config.name, &url()), head_only),
         Route::Stream if head_only => {
@@ -562,13 +578,14 @@ impl Server {
         hub: Arc<Hub>,
         config: Config,
         failures: Arc<Failures>,
+        sdp: Published,
     ) -> io::Result<Server> {
         let listener = TcpListener::bind(addr)?;
         let addr = listener.local_addr()?;
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let config = Arc::new(RwLock::new(config));
-        let shared = Arc::new(Shared { hub: hub.clone(), config: config.clone(), failures });
+        let shared = Arc::new(Shared { hub: hub.clone(), config: config.clone(), failures, sdp });
         let clients = Arc::new(AtomicUsize::new(0));
         let thread = thread::spawn(move || {
             for stream in listener.incoming() {
@@ -693,6 +710,8 @@ mod tests {
         assert_eq!(route(&request("GET", "/listen"), peer(), &c), Route::Stream);
         assert_eq!(route(&request("GET", "/listen.m3u"), peer(), &c), Route::M3u);
         assert_eq!(route(&request("GET", "/listen.pls"), peer(), &c), Route::Pls);
+        assert_eq!(route(&request("GET", "/rtp.sdp"), peer(), &c), Route::Sdp);
+        assert_eq!(route(&request("POST", "/rtp.sdp"), peer(), &c), refuse(405, "Method Not Allowed"));
         assert_eq!(route(&request("GET", "/other"), peer(), &c), refuse(404, "Not Found"));
         assert_eq!(route(&request("POST", "/listen"), peer(), &c), refuse(405, "Method Not Allowed"));
         let strange = Request::parse("GET / HTTP/1.1\r\nHost: studio.example.org\r\n\r\n").expect("request");
@@ -841,7 +860,8 @@ mod tests {
         let (engine, ..) = fake(Codec::Mp3);
         let hub = Hub::new(engine, 1);
         let addr: SocketAddr = "127.0.0.1:0".parse().expect("address");
-        let server = Server::start(addr, hub.clone(), config(), Arc::default()).expect("server");
+        let server =
+            Server::start(addr, hub.clone(), config(), Arc::default(), Arc::default()).expect("server");
         let port = server.addr().port();
         let ask = |path: &str| {
             let mut s = TcpStream::connect(("127.0.0.1", port)).expect("connect");
@@ -876,7 +896,8 @@ mod tests {
     fn started(config: Config, failures: Arc<Failures>) -> (Server, u16) {
         let (engine, ..) = fake(Codec::Mp3);
         let addr: SocketAddr = "127.0.0.1:0".parse().expect("address");
-        let server = Server::start(addr, Hub::new(engine, 4), config, failures).expect("server");
+        let server =
+            Server::start(addr, Hub::new(engine, 4), config, failures, Arc::default()).expect("server");
         let port = server.addr().port();
         (server, port)
     }
@@ -888,6 +909,29 @@ mod tests {
         let mut out = String::new();
         let _ = s.read_to_string(&mut out);
         out
+    }
+
+    #[test]
+    fn the_description_is_served_as_sdp_and_refused_like_the_other_routes() {
+        let sdp = "v=0\r\ns=Studio\r\n";
+        let slot: Published = Arc::default();
+        let (engine, ..) = fake(Codec::Mp3);
+        let addr: SocketAddr = "127.0.0.1:0".parse().expect("address");
+        let key = "0123456789abcdef0123456789abcdef".to_string();
+        let protected = Config { access: Access { key: Some(key.clone()), ..Access::default() }, ..config() };
+        let server = Server::start(addr, Hub::new(engine, 4), protected, Arc::default(), slot.clone())
+            .expect("server");
+        let port = server.addr().port();
+        let get =
+            |target: &str| raw(port, &format!("GET {target} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"));
+        assert!(get(&format!("/rtp.sdp?key={key}")).starts_with("HTTP/1.1 404"));
+        *slot.lock().expect("slot") = Some(sdp.to_string());
+        let ok = get(&format!("/rtp.sdp?key={key}"));
+        assert!(ok.starts_with("HTTP/1.1 200 OK"), "{ok}");
+        assert!(ok.contains("Content-Type: application/sdp"));
+        assert!(ok.ends_with(sdp));
+        assert!(get("/rtp.sdp").starts_with("HTTP/1.1 403"));
+        server.stop();
     }
 
     #[test]

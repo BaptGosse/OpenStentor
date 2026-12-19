@@ -157,6 +157,30 @@ pub fn notices() -> Option<PathBuf> {
         .find(|file| file.is_file())
 }
 
+/// The folder in `text`, the content of `user-dirs.dirs`, that is named `XDG_DOWNLOAD_DIR`.
+fn download_line(text: &str, home: &Path) -> Option<PathBuf> {
+    let value = text.lines().find_map(|l| l.trim().strip_prefix("XDG_DOWNLOAD_DIR="))?;
+    let value = value.trim().trim_matches('"');
+    match value.strip_prefix("$HOME") {
+        Some(rest) => Some(home.join(rest.trim_start_matches('/'))),
+        None => Some(PathBuf::from(value)).filter(|p| p.is_absolute()),
+    }
+}
+
+/// The Downloads folder of the person: the one the desktop names on Linux, else `Downloads` in
+/// the home folder.
+pub fn downloads_dir() -> Option<PathBuf> {
+    let home = env::var_os("HOME").or_else(|| env::var_os("USERPROFILE")).map(PathBuf::from)?;
+    let config = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home.join(".config"));
+    std::fs::read_to_string(config.join("user-dirs.dirs"))
+        .ok()
+        .and_then(|text| download_line(&text, &home))
+        .or_else(|| Some(home.join("Downloads")))
+}
+
 /// Opens a folder in the file manager, creating it first if needed.
 pub fn open_folder(dir: &Path) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
@@ -166,6 +190,16 @@ pub fn open_folder(dir: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_downloads_folder_is_read_from_the_desktop_settings() {
+        let home = Path::new("/home/ana");
+        let dirs = "XDG_DESKTOP_DIR=\"$HOME/Desktop\"\nXDG_DOWNLOAD_DIR=\"$HOME/Téléchargements\"\n";
+        assert_eq!(download_line(dirs, home), Some(PathBuf::from("/home/ana/Téléchargements")));
+        assert_eq!(download_line("XDG_DOWNLOAD_DIR=\"/data/dl\"\n", home), Some(PathBuf::from("/data/dl")));
+        assert_eq!(download_line("XDG_DOWNLOAD_DIR=\"dl\"\n", home), None);
+        assert_eq!(download_line("", home), None);
+    }
 
     #[test]
     fn demo_folders_are_apart_from_the_real_ones() {

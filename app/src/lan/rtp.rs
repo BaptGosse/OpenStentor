@@ -4,11 +4,14 @@
 //! sends to one computer only and announces nothing.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
+
+use openstentor_i18n::tr;
 
 use super::bus::{Bus, RATE};
 
@@ -159,10 +162,29 @@ pub struct Counters {
     pub packets: AtomicU64,
 }
 
+/// The description of the stream running now, which the HTTP server hands out; empty while none runs.
+pub type Published = Arc<Mutex<Option<String>>>;
+
+/// Name of the file made for players that need the description.
+pub const SDP_FILE: &str = "OpenStentor.sdp";
+
+/// Writes the description into `dir`, creating it if needed, and tells where it went.
+pub fn save_sdp(dir: &Path, sdp: &str) -> Result<PathBuf, String> {
+    let fail = |e: std::io::Error| {
+        tr!("The file could not be saved in {folder}: {error}", folder = dir.display(), error = e)
+    };
+    std::fs::create_dir_all(dir).map_err(fail)?;
+    let file = dir.join(SDP_FILE);
+    std::fs::write(&file, sdp).map_err(fail)?;
+    Ok(file)
+}
+
 /// The running stream; it stops when dropped.
 pub struct Sending {
     stop: Arc<AtomicBool>,
     pub counters: Arc<Counters>,
+    /// The description receivers read.
+    pub sdp: String,
 }
 
 impl Drop for Sending {
@@ -204,20 +226,23 @@ pub fn start(bus: &Arc<Bus>, plan: Plan, id: u64) -> Result<Sending, String> {
     let (flag, count) = (stop.clone(), counters.clone());
     let target = SocketAddr::new(IpAddr::V4(plan.destination), plan.port);
     let sap = SocketAddr::new(IpAddr::V4(SAP_GROUP), SAP_PORT);
+    let packetizer = Packetizer::new((id & 0xFFFF_FFFF) as u32, channels, plan.ptime_ms);
+    let session = Session {
+        name: &plan.name,
+        origin: plan.origin,
+        destination: plan.destination,
+        port: plan.port,
+        ttl: plan.ttl,
+        channels,
+        ptime_ms: packetizer.ptime_ms(),
+        id,
+        channel_names: &plan.channel_names,
+    };
+    let sdp = session.sdp();
+    let text = sdp.clone();
     thread::spawn(move || {
-        let mut packetizer = Packetizer::new((id & 0xFFFF_FFFF) as u32, channels, plan.ptime_ms);
-        let session = Session {
-            name: &plan.name,
-            origin: plan.origin,
-            destination: plan.destination,
-            port: plan.port,
-            ttl: plan.ttl,
-            channels,
-            ptime_ms: packetizer.ptime_ms(),
-            id,
-            channel_names: &plan.channel_names,
-        };
-        let sdp = session.sdp();
+        let mut packetizer = packetizer;
+        let sdp = text;
         let mut last = Instant::now().checked_sub(ANNOUNCE_EVERY).unwrap_or_else(Instant::now);
         while !flag.load(Ordering::Relaxed) {
             if plan.announced() && last.elapsed() >= ANNOUNCE_EVERY {
@@ -240,7 +265,7 @@ pub fn start(bus: &Arc<Bus>, plan: Plan, id: u64) -> Result<Sending, String> {
             let _ = socket.send_to(&sap_packet(plan.origin, id, &sdp, true), sap);
         }
     });
-    Ok(Sending { stop, counters })
+    Ok(Sending { stop, counters, sdp })
 }
 
 #[cfg(test)]
@@ -330,6 +355,18 @@ mod tests {
         assert_eq!(&packet[8..24], b"application/sdp\0");
         assert!(packet.ends_with(b"v=0\r\n"));
         assert_eq!(sap_packet(Ipv4Addr::LOCALHOST, 5, "", true)[0], 0x24);
+    }
+
+    #[test]
+    fn the_description_is_saved_in_a_file_named_after_the_application() {
+        let dir = tempfile::tempdir().expect("dir");
+        let folder = dir.path().join("Downloads");
+        let file = save_sdp(&folder, "v=0\r\n").expect("saved");
+        assert_eq!(file, folder.join("OpenStentor.sdp"));
+        assert_eq!(std::fs::read_to_string(&file).expect("read"), "v=0\r\n");
+        let blocked = dir.path().join("plain");
+        std::fs::write(&blocked, "x").expect("file");
+        assert!(save_sdp(&blocked.join("inside"), "v=0\r\n").is_err());
     }
 
     #[test]

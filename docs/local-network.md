@@ -73,6 +73,15 @@ default, 16 at most. Channels: the set chosen, 8 at most for AES67-style receive
 names of the channels are in the `i=` line of the description). **A multicast stream cannot be protected**: the page says
 so; "One computer only" sends to a single address instead, announces nothing, and is the private option.
 
+**Opening it in VLC.** The stream is payload 96, which VLC cannot open from an `rtp://` address: it needs the
+description (SDP). Three ways, shown in the RTP card in both modes while it runs: VLC's own list (Playlist, Local
+network, Network streams (SAP)); "Save a file for VLC", which writes `OpenStentor.sdp` into the Downloads folder (the one
+the desktop names on Linux) for Media, Open File; and, when the HTTP sharing is on, the line "Open in VLC", an address
+`http://<ip>:<port>/rtp.sdp` (with the private key when there is one) to paste in Open Network Stream. The route answers
+`application/sdp` with the description of the stream running, follows the same rules as the other HTTP routes (list of
+addresses, private key, user name and password), and answers 404 while the RTP stream is off. Nothing new is started: with
+the HTTP sharing off only the file is offered.
+
 ## RTSP stream, Advanced
 
 `rtsp://<computer>:8554/mix`: the port (8554) and the path (`mix`) can be changed. Pure Rust (`rtsp.rs`, `std::net`), the same

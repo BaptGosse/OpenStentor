@@ -192,6 +192,34 @@ fn playback_choices() -> Vec<String> {
 }
 
 /// The rows of the page. `advanced` adds every value; `state` gives what each output is doing.
+/// How to open the RTP stream in VLC: it needs the description, which a link or a file gives it.
+fn vlc_rows(rtp: &State, http: &State, advanced: bool) -> Vec<Row> {
+    let mark = |row: Row| if advanced { row.adv() } else { row };
+    let mut out = Vec::new();
+    if !http.sdp_url.is_empty() {
+        let mut link = Row::new("rtp.vlc", Kind::Copy, tr!("Open in VLC"));
+        link.text = http.sdp_url.clone();
+        out.push(mark(link));
+    }
+    if rtp.running {
+        out.push(mark(
+            Row::new("rtp.sdp.save", Kind::Action, tr!("Save a file for VLC"))
+                .tip(tr!("Writes OpenStentor.sdp in your Downloads folder.")),
+        ));
+    }
+    out.push(mark(Row::new(
+        "rtp.vlc.file",
+        Kind::Note,
+        tr!("In VLC: Media, Open File, choose OpenStentor.sdp"),
+    )));
+    out.push(mark(Row::new(
+        "rtp.vlc.sap",
+        Kind::Note,
+        tr!("or Playlist, Local network, Network streams (SAP)"),
+    )));
+    out
+}
+
 pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str) -> State) -> Vec<Row> {
     let http = state("http");
     let mut out = vec![
@@ -234,6 +262,10 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
         }
     }
     if !advanced {
+        if p.rtp_on {
+            out.push(Row::new("rtp.heading", Kind::Heading, tr!("Low-latency stream (RTP and SAP)")));
+            out.extend(vlc_rows(&state("rtp"), &state("http"), false));
+        }
         return out;
     }
     let codec = Codec::from_slug(&p.http_codec);
@@ -328,6 +360,7 @@ pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str
         if !rtp.who.is_empty() {
             out.push(Row::new("rtp.who", Kind::Note, tr!("Who can listen: {who}", who = rtp.who)).adv());
         }
+        out.extend(vlc_rows(&rtp, &http, true));
     }
     out.push(Row::field("rtp.group", tr!("Multicast group"), &p.rtp_group).adv());
     out.push(Row::field("rtp.dest", tr!("One computer only (private)"), &p.rtp_dest).adv());
@@ -749,6 +782,28 @@ mod tests {
         assert!(names.contains(&"http.quality") && names.contains(&"http.private"));
         assert!(!names.iter().any(|k| k.starts_with("rtp") || k.starts_with("vban") || *k == "http.kbps"));
         assert!(shown.iter().all(|r| !r.advanced));
+    }
+
+    #[test]
+    fn the_rtp_card_says_how_to_open_it_in_vlc_in_both_modes() {
+        let on = LanPrefs { rtp_on: true, http_on: true, ..LanPrefs::default() };
+        let state = |id: &str| match id {
+            "rtp" => State { running: true, ..State::default() },
+            "http" => State { sdp_url: "http://192.168.1.20:9174/rtp.sdp".into(), ..State::default() },
+            _ => State::default(),
+        };
+        for advanced in [false, true] {
+            let shown = rows(&on, &Secrets::default(), advanced, &state);
+            let link = shown.iter().find(|r| r.key == "rtp.vlc").expect("link");
+            assert_eq!((link.kind, link.text.as_str()), (Kind::Copy, "http://192.168.1.20:9174/rtp.sdp"));
+            for key in ["rtp.sdp.save", "rtp.vlc.file", "rtp.vlc.sap"] {
+                assert!(keys(&shown).contains(&key), "{key}");
+            }
+        }
+        let without = rows(&on, &Secrets::default(), false, &|id: &str| {
+            if id == "rtp" { State { running: true, ..State::default() } } else { State::default() }
+        });
+        assert!(!keys(&without).contains(&"rtp.vlc") && keys(&without).contains(&"rtp.sdp.save"));
     }
 
     #[test]

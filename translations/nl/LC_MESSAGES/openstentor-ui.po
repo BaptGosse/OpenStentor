@@ -9922,6 +9922,31 @@ msgstr "Intercom"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Open in VLC"
+msgstr "Openen in VLC"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr "Een bestand voor VLC opslaan"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Writes OpenStentor.sdp in your Downloads folder."
+msgstr "Schrijft OpenStentor.sdp in uw map Downloads."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr "In VLC: Media, Bestand openen, kies OpenStentor.sdp"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr "of Afspeellijst, Lokaal netwerk, Netwerkstreams (SAP)"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Listen on the local network"
 msgstr "Luisteren op het lokale netwerk"
 
@@ -9984,6 +10009,11 @@ msgstr "Een nieuwe privélink maken"
 #, rust-format
 msgid "The old address stops working."
 msgstr "Het oude adres werkt niet meer."
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "Stream met lage latentie (RTP en SAP)"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10096,11 +10126,6 @@ msgstr "Gebruikersnaam"
 #, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
 msgstr "Adressen of bereiken gescheiden door komma’s, zoals 192.168.1.0/24. Leeg laat het hele netwerk toe."
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Low-latency stream (RTP and SAP)"
-msgstr "Stream met lage latentie (RTP en SAP)"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10393,6 +10418,11 @@ msgstr "De buffer"
 #, rust-format
 msgid "Not a setting"
 msgstr "Deze instelling bestaat niet"
+
+#: app/src/lan/rtp.rs
+#, rust-format
+msgid "The file could not be saved in {folder}: {error}"
+msgstr "Het bestand kon niet worden opgeslagen in {folder}: {error}"
 
 #: app/src/lan/vban_receive.rs
 #, rust-format
@@ -11136,6 +11166,21 @@ msgstr "De MIDI-poort van de console is niet gevonden. Is hij aangesloten?"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "Er is niets ontvangen. Stel een pad van de console in om een MIDI-noot te sturen en probeer het opnieuw."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The low-latency stream is not running"
+msgstr "De stream met lage latentie loopt niet"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The Downloads folder was not found"
+msgstr "De map Downloads is niet gevonden"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Saved as {file}"
+msgstr "Opgeslagen als {file}"
 
 #: app/src/pages/app_settings.rs
 #: app/src/platform/hotkeys.rs

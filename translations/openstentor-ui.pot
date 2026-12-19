@@ -9921,6 +9921,31 @@ msgstr ""
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Open in VLC"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Writes OpenStentor.sdp in your Downloads folder."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Listen on the local network"
 msgstr ""
 
@@ -9982,6 +10007,11 @@ msgstr ""
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "The old address stops working."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
 msgstr ""
 
 #: app/src/lan/rows.rs
@@ -10094,11 +10124,6 @@ msgstr ""
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
-msgstr ""
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Low-latency stream (RTP and SAP)"
 msgstr ""
 
 #: app/src/lan/rows.rs
@@ -10391,6 +10416,11 @@ msgstr ""
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Not a setting"
+msgstr ""
+
+#: app/src/lan/rtp.rs
+#, rust-format
+msgid "The file could not be saved in {folder}: {error}"
 msgstr ""
 
 #: app/src/lan/vban_receive.rs
@@ -11134,6 +11164,21 @@ msgstr ""
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The low-latency stream is not running"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The Downloads folder was not found"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Saved as {file}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs

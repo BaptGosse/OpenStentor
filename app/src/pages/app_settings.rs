@@ -1173,6 +1173,9 @@ impl Panel {
         if key.starts_with("mix.") || key.starts_with("desk.") || key.starts_with("preset.") {
             return self.mix_change(key, change);
         }
+        if key == "rtp.sdp.save" {
+            return self.save_sdp();
+        }
         let mut prefs = self.prefs.borrow().clone();
         let path = crate::lan::access::secrets_path();
         let mut secrets = crate::lan::access::Secrets::load(&path);
@@ -1191,6 +1194,24 @@ impl Panel {
                 *self.lan_error.borrow_mut() = (key.to_string(), why);
                 self.show();
             }
+        }
+    }
+
+    /// Writes the description of the RTP stream into the Downloads folder, for players that cannot
+    /// read it from the network, and says where it went.
+    fn save_sdp(&self) {
+        let sdp = self.service.borrow().as_ref().and_then(|s| s.lan().sdp());
+        let result = match (sdp, crate::paths::downloads_dir()) {
+            (None, _) => Err(tr!("The low-latency stream is not running")),
+            (_, None) => Err(tr!("The Downloads folder was not found")),
+            (Some(sdp), Some(dir)) => crate::lan::rtp::save_sdp(&dir, &sdp),
+        };
+        match result {
+            Ok(file) => {
+                let text = tr!("Saved as {file}", file = file.display());
+                self.with_ui(|ui| notify(ui, ToastKind::Success, text.clone()));
+            }
+            Err(why) => self.bad_input(&why),
         }
     }
 

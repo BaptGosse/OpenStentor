@@ -9904,6 +9904,31 @@ msgstr "对讲"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Open in VLC"
+msgstr "在 VLC 中打开"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr "保存供 VLC 使用的文件"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Writes OpenStentor.sdp in your Downloads folder."
+msgstr "将 OpenStentor.sdp 写入您的“下载”文件夹。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr "在 VLC 中：媒体，打开文件，选择 OpenStentor.sdp"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr "或者：播放列表，本地网络，网络流 (SAP)"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Listen on the local network"
 msgstr "在局域网中收听"
 
@@ -9966,6 +9991,11 @@ msgstr "生成新的私密链接"
 #, rust-format
 msgid "The old address stops working."
 msgstr "旧地址将失效。"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "低延迟流（RTP 和 SAP）"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10078,11 +10108,6 @@ msgstr "用户名"
 #, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
 msgstr "以逗号分隔的地址或范围，例如 192.168.1.0/24。留空则允许整个网络。"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Low-latency stream (RTP and SAP)"
-msgstr "低延迟流（RTP 和 SAP）"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10375,6 +10400,11 @@ msgstr "缓冲"
 #, rust-format
 msgid "Not a setting"
 msgstr "没有这个设置"
+
+#: app/src/lan/rtp.rs
+#, rust-format
+msgid "The file could not be saved in {folder}: {error}"
+msgstr "无法将文件保存到 {folder}：{error}"
 
 #: app/src/lan/vban_receive.rs
 #, rust-format
@@ -11112,6 +11142,21 @@ msgstr "没有找到调音台的 MIDI 端口。它插好了吗？"
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "没有收到任何信号。请把调音台的一个音效垫设为发送 MIDI 音符，然后再试一次。"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The low-latency stream is not running"
+msgstr "低延迟流未在运行"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The Downloads folder was not found"
+msgstr "找不到“下载”文件夹"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Saved as {file}"
+msgstr "已保存为 {file}"
 
 #: app/src/pages/app_settings.rs
 #: app/src/platform/hotkeys.rs

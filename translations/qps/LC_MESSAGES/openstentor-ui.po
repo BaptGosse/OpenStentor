@@ -9922,6 +9922,31 @@ msgstr "[Íñtérçöm ñöñöé ñ]"
 
 #: app/src/lan/rows.rs
 #, rust-format
+msgid "Open in VLC"
+msgstr "[Öpéñ íñ VLÇ ñöñöé ñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr "[Šávé á fílé för VLÇ ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Writes OpenStentor.sdp in your Downloads folder."
+msgstr "[Wrítéš ÖpéñŠtéñtör.šdp íñ ýöür Döwñlöádš földér. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr "[Íñ VLÇ: Médíá, Öpéñ Fílé, çhööšé ÖpéñŠtéñtör.šdp ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr "[ör Pláýlíšt, Löçál ñétwörk, Ñétwörk štréámš (ŠÁP) ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
 msgid "Listen on the local network"
 msgstr "[Líštéñ öñ thé löçál ñétwörk ñöñöé ñöÿñ]"
 
@@ -9984,6 +10009,11 @@ msgstr "[Máké á ñéw príváté líñk ñöñöé ñöÿ]"
 #, rust-format
 msgid "The old address stops working."
 msgstr "[Thé öld áddréšš štöpš wörkíñg. ñöñöé ñöÿñö]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low-latency stream (RTP and SAP)"
+msgstr "[Löw-látéñçý štréám (RTP áñd ŠÁP) ñöñöé ñöÿñö]"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10096,11 +10126,6 @@ msgstr "[Üšér ñámé ñöñöé ñ]"
 #, rust-format
 msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
 msgstr "[Áddréššéš ör ráñgéš šépárátéd bý çömmáš, šüçh áš 192.168.1.0/24. Émptý létš thé whölé ñétwörk íñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Low-latency stream (RTP and SAP)"
-msgstr "[Löw-látéñçý štréám (RTP áñd ŠÁP) ñöñöé ñöÿñö]"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10393,6 +10418,11 @@ msgstr "[Thé büffér ñöñöé ñö]"
 #, rust-format
 msgid "Not a setting"
 msgstr "[Ñöt á šéttíñg ñöñö]"
+
+#: app/src/lan/rtp.rs
+#, rust-format
+msgid "The file could not be saved in {folder}: {error}"
+msgstr "[Thé fílé çöüld ñöt bé šávéd íñ {folder}: {error} ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/lan/vban_receive.rs
 #, rust-format
@@ -11136,6 +11166,21 @@ msgstr "[Thé çöñšölé'š MÍDÍ pört wáš ñöt föüñd. Íš ít plüg
 #, rust-format
 msgid "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
 msgstr "[Ñöthíñg wáš réçéívéd. Šét á pád öf thé çöñšölé tö šéñd á MÍDÍ ñöté, théñ trý ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The low-latency stream is not running"
+msgstr "[Thé löw-látéñçý štréám íš ñöt rüññíñg ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The Downloads folder was not found"
+msgstr "[Thé Döwñlöádš földér wáš ñöt föüñd ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Saved as {file}"
+msgstr "[Šávéd áš {file} ñöñö]"
 
 #: app/src/pages/app_settings.rs
 #: app/src/platform/hotkeys.rs

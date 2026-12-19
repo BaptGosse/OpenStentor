@@ -172,6 +172,8 @@ pub struct State {
     pub address: String,
     /// Who can listen with the current settings, in words.
     pub who: String,
+    /// Where a player opens the description of the RTP stream, when the HTTP server can hand it out.
+    pub sdp_url: String,
     /// Listeners or packets, according to the output.
     pub count: u64,
     /// The level of what is received, in dB.
@@ -187,6 +189,8 @@ pub struct Context {
     pub ip: Option<Ipv4Addr>,
     /// The failed tries of each address, shared by the servers that ask for a login.
     pub failures: Arc<Failures>,
+    /// The description of the RTP stream, which the HTTP server hands out.
+    pub sdp: rtp::Published,
 }
 
 /// One way of sharing the sound. [`Output::apply`] starts, restarts or stops it so that it matches
@@ -216,6 +220,7 @@ pub struct Lan {
     errors: HashMap<&'static str, String>,
     secrets_path: PathBuf,
     failures: Arc<Failures>,
+    sdp: rtp::Published,
 }
 
 impl Lan {
@@ -237,6 +242,7 @@ impl Lan {
             errors: HashMap::new(),
             secrets_path,
             failures: Arc::default(),
+            sdp: Arc::default(),
         }
     }
 
@@ -260,6 +266,7 @@ impl Lan {
             host: host_name(),
             ip: access::lan_ip(),
             failures: self.failures.clone(),
+            sdp: self.sdp.clone(),
         };
         self.errors.clear();
         for output in &mut self.outputs {
@@ -267,6 +274,11 @@ impl Lan {
                 self.errors.insert(output.id(), why);
             }
         }
+    }
+
+    /// The description of the RTP stream running now.
+    pub fn sdp(&self) -> Option<String> {
+        self.sdp.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// The state of the output called `id`, with its mistake when it could not start.
