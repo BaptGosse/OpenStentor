@@ -2,8 +2,9 @@
 muting, listening, the virtual faders, the pads, sending and recording sounds on pads, cutting and exporting recordings,
 and now moving around in a recording the console plays (seek) and deleting recordings from the console, the video pads
 pressed on the console, a channel offered to other software, radio streaming to a real Icecast server, a demo AzuraCast
-server, and the header of the VBAN intercom checked against the specification. Not tried yet: SHOUTcast, NDI, RTSP with
-real players, and Windows and macOS runs with a console. The files for the other Linux distributions and for the BSDs
+server, the RTP and RTSP streams heard in VLC on the same computer, a mix of some channels sent to one output, and the
+header of the VBAN intercom checked against the specification. Not tried yet on a console: virtual channels and their
+effects, SHOUTcast, NDI, and anything on Windows or macOS. The files for the other Linux distributions and for the BSDs
 were tried in containers or virtual machines, and the Windows and macOS files on test machines, all without a console.
 The Windows and macOS files are not signed. Do not use it for the first time during a live show, and save your setup
 first (Shows page, "Save the console as it is now").
@@ -24,6 +25,11 @@ independent project, not made by RØDE. Details: [README](https://github.com/Bap
   - **OBS**: scenes, studio mode and tally, and the video pads of the console driving OBS.
   - **Guests**: with VDO.Ninja.
   - **Compositions**: a named list of steps that one press runs, from a pad, a shortcut, the phone, Companion, the command line or the API.
+- **Virtual channels** (Computer, Virtual channels): a microphone made of the channels you choose, with eight effects in
+  the order you like, noise reduction among them, for Discord, OBS or a call. On Windows and macOS it needs a virtual
+  cable (VB-CABLE, BlackHole).
+- **Pages that say what they do**: each output of the Mixes page says who hears it, the applications of the computer are
+  compact lines with the ones that play first, the Microphones tab explains itself, and the settings read at one size.
 - **Each channel offered to other software** through PipeWire, on Linux.
 - **The console player**: play, pause, seek and delete recordings from the console. The console plays only on its own
   outputs, so "Listen on this computer" plays a copy here.
@@ -39,8 +45,8 @@ independent project, not made by RØDE. Details: [README](https://github.com/Bap
 - **Firmware advice per system**: Settings, Firmware says to update on the console itself, and links to RØDE Central only
   on Windows and macOS.
 
-Not tried on a real console: SHOUTcast, NDI, RTSP with real players, compositions, and anything on Windows or macOS with
-a console. Tell us what does not work. The full list is in
+Not tried on a real console: virtual channels, SHOUTcast, NDI, compositions, and anything on Windows or macOS with a
+console. Tell us what does not work. The full list is in
 [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md).
 
 ## Which file
@@ -99,9 +105,10 @@ problems are reported in private: see SECURITY.md.
 main : couper le son, écouter, les faders virtuels, les pads, envoyer et enregistrer des sons sur les pads, couper et
 exporter des enregistrements, et maintenant se déplacer dans un enregistrement lu par la console (seek) et supprimer des
 enregistrements de la console, les pads vidéo pressés sur la console, une voie offerte aux autres logiciels, la diffusion
-radio vers un vrai serveur Icecast, un serveur de démonstration AzuraCast, et l’en-tête de l’interphone VBAN vérifié
-contre la spécification. Pas encore essayés : SHOUTcast, NDI, RTSP avec de vrais lecteurs, et Windows et macOS avec une
-console. Les fichiers des autres distributions Linux et des BSD ont été essayés dans des conteneurs ou des machines
+radio vers un vrai serveur Icecast, un serveur de démonstration AzuraCast, les flux RTP et RTSP écoutés dans VLC
+sur le même ordinateur, un mix de quelques voies envoyé à une seule sortie, et l’en-tête de l’interphone VBAN vérifié
+contre la spécification. Pas encore essayés sur une console : les canaux virtuels et leurs effets, SHOUTcast, NDI, et
+tout ce qui touche Windows ou macOS. Les fichiers des autres distributions Linux et des BSD ont été essayés dans des conteneurs ou des machines
 virtuelles, et ceux de Windows et macOS sur des machines d’essai, tous sans console. Les fichiers Windows et macOS ne
 sont pas signés (Windows et macOS les refusent d’abord : « Informations complémentaires » puis « Exécuter quand même »,
 ou Réglages Système, Confidentialité et sécurité, « Ouvrir quand même »). Ne l’utilisez pas pour la première fois
@@ -115,6 +122,12 @@ Ce qui change (la 0.6.0 n’est jamais sortie seule : tout est dans la 0.7.0) :
   SHOUTcast, AzuraCast), le partage sur le réseau local (HTTP, RTP annoncé par SAP, RTSP, NDI, interphone VBAN, avec
   protection), une table de mixage avec plusieurs mixes, un par sortie, OBS (scènes, mode studio, tally, pads vidéo de
   la console qui pilotent OBS), les invités avec VDO.Ninja, et des compositions, listes d’étapes qu’une pression lance ;
+- **des canaux virtuels** (Ordinateur, Canaux virtuels) : un micro fait des voies que vous choisissez, avec huit effets
+  dans l’ordre que vous voulez, dont la réduction de bruit, pour Discord, OBS ou un appel. Sous Windows et macOS, il
+  faut un câble virtuel (VB-CABLE, BlackHole) ;
+- **des pages qui disent ce qu’elles font** : chaque sortie de la page Mixages dit qui l’entend, les applications de
+  l’ordinateur sont des lignes compactes, celles qui jouent en premier, l’onglet Micros s’explique, et les réglages se
+  lisent à une seule taille ;
 - **chaque voie offerte aux autres logiciels** par PipeWire, sous Linux ;
 - **le lecteur de la console** : lecture, pause, déplacement et suppression des enregistrements de la console. La console
   ne joue que sur ses propres sorties : « Écouter sur cet ordinateur » joue donc une copie ici ;
@@ -129,8 +142,8 @@ Ce qui change (la 0.6.0 n’est jamais sortie seule : tout est dans la 0.7.0) :
 - **un conseil de firmware selon le système** : Réglages, Firmware dit de mettre à jour sur la console elle-même, et ne
   renvoie vers RØDE Central que sous Windows et macOS.
 
-Pas encore essayés sur une vraie console : SHOUTcast, NDI, RTSP avec de vrais lecteurs, les compositions, et tout ce qui
-touche Windows ou macOS avec une console. Dites-nous ce qui ne marche pas.
+Pas encore essayés sur une vraie console : les canaux virtuels, SHOUTcast, NDI, les compositions, et tout ce qui touche
+Windows ou macOS avec une console. Dites-nous ce qui ne marche pas.
 
 Prenez le fichier de votre système dans le tableau ci-dessus, en commençant par les dépôts, qui mettent OpenStentor à
 jour avec le système ; vérifiez-le avec `sha256sum -c SHA256SUMS --ignore-missing`. Les dépôts rpm, deb et Arch sont
