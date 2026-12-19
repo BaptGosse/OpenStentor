@@ -48,3 +48,6 @@ results:
   - id: E45-33
     result: passed
     note: "19 Dec 2026, firmware 1.7.7, no RØDECaster Video: presses of the video pads of bank 8 come as padButtonPressed true then false on PADBUTTON 35 to 42; nothing else changes. Editing a video pad on the console writes padRCVSyncPadType, padName (\"Overlay D\", \"Cut\") and padColourIndex (7 for an overlay, -1 for a control)."
+  - id: E50-79
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build, RTP on (239.255.74.1:5004, L16 48 kHz stereo, main mix): VLC played it from an SDP file with the stream's description. rtp://@239.255.74.1:5004 alone does not work in VLC (dynamic payload 96 needs the SDP)."
