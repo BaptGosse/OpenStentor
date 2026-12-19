@@ -325,6 +325,7 @@ mod tests {
             media: vec!["Jingle".into()],
             overlays: vec!["Logo".into()],
             black: "Black".into(),
+            compositions: BTreeMap::new(),
         }
     }
 
