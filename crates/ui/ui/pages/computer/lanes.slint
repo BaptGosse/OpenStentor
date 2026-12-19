@@ -58,7 +58,7 @@ component AppKey inherits Rectangle {
         enabled: !root.floating;
         focus-on-click: false;
         key-pressed(event) => {
-            if event.text == " " || event.text == Key.Return {
+            if (event.text == " " || event.text == Key.Return || event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift)) && !event.repeat {
                 root.menu-asked();
                 return accept;
             }
@@ -259,7 +259,7 @@ component AppCell inherits Rectangle {
                         root.cursor = max(0, root.cursor - 1);
                         return accept;
                     }
-                    if event.text == Key.Return || event.text == " " {
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
                         root.choose(root.cursor);
                         return accept;
                     }

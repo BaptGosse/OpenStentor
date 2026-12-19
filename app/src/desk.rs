@@ -37,7 +37,7 @@ use crate::worker::{Command, Link, Update};
 use crate::{
     AppWindow, BoardStep, ChannelsPage, ComputerPage, Connection, ConsoleAlarm, ConsoleTab, Consoles,
     MixesPage, PadConfirm, PadsPage, RecordingsPage, ShowRestore, ShowsPage, StorageQuestion, Theme,
-    ToastKind, Ui, bridge, cli, gui, language, meters, platform, theme,
+    ToastKind, Ui, bridge, cli, gui, language, meters, platform, theme, zoom,
 };
 
 #[allow(clippy::all)]
@@ -204,6 +204,11 @@ pub struct Desk {
     /// The desktop asks for less motion.
     still: Cell<bool>,
     theme: Cell<theme::Choice>,
+    /// Size of the interface in percent.
+    size: Cell<u32>,
+    contrast: Cell<theme::Contrast>,
+    /// The desktop asks for more contrast.
+    firm: Cell<bool>,
 }
 
 impl Desk {
@@ -218,6 +223,9 @@ impl Desk {
             changing: Cell::new(false),
             still: Cell::new(false),
             theme: Cell::default(),
+            size: Cell::new(zoom::DEFAULT),
+            contrast: Cell::default(),
+            firm: Cell::new(false),
         });
         DESK.set(Rc::downgrade(&desk));
         desk.add_pane()?;
@@ -229,6 +237,9 @@ impl Desk {
         gui::dress(&window);
         window.global::<Theme>().set_reduced_motion(self.still.get());
         theme::apply(&window, self.theme.get());
+        zoom::dress(&window, self.size.get());
+        theme::apply_contrast(&window, self.contrast.get());
+        window.global::<Theme>().set_system_contrast(self.firm.get());
         language::dress(&window);
         theme::keep_frame(&window);
         gui::wire_preferences(&window, self.setup.preferences.clone(), self.setup.advanced);
@@ -336,6 +347,29 @@ impl Desk {
     pub fn set_theme(&self, choice: theme::Choice) {
         self.theme.set(choice);
         self.each_window(|window| theme::apply(window, choice));
+    }
+
+    /// More contrast, always, never or as the desktop says, in every window to come as well.
+    pub fn set_contrast(&self, choice: theme::Contrast) {
+        self.contrast.set(choice);
+        self.each_window(|window| theme::apply_contrast(window, choice));
+    }
+
+    /// What the desktop says about contrast.
+    pub fn set_system_contrast(&self, firm: bool) {
+        self.firm.set(firm);
+        self.each_window(|window| window.global::<Theme>().set_system_contrast(firm));
+    }
+
+    /// The size of the interface, in every window to come as well.
+    pub fn set_size(&self, percent: u32) {
+        let percent = zoom::nearest(percent);
+        self.size.set(percent);
+        self.each_window(|window| zoom::dress(window, percent));
+    }
+
+    pub fn size(&self) -> u32 {
+        self.size.get()
     }
 
     // ---- What happens to the sessions

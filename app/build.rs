@@ -12,7 +12,7 @@ use std::{env, fs};
 const UI: &str = "../crates/ui/ui";
 
 /// Globals that belong to the window or to the application, whatever the console.
-const COMMON: &[&str] = &["Theme", "Hardware", "SoundColours", "Pages", "Consoles", "UnderTest"];
+const COMMON: &[&str] = &["Theme", "Hardware", "SoundColours", "Pages", "Consoles", "UnderTest", "Keyboard"];
 
 /// Parts of the other globals that belong to the window.
 const COMMON_PARTS: &[(&str, &[&str])] = &[
@@ -256,7 +256,9 @@ fn describe_executables() {
 /// The window system of Windows builds the whole interface on the main thread, whose stack is 1 MiB by
 /// default: the program ended with a stack overflow before showing anything.
 fn enlarge_stack() {
-    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows") && env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "msvc") {
+    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows")
+        && env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "msvc")
+    {
         println!("cargo::rustc-link-arg-bins=/STACK:16777216");
     }
 }

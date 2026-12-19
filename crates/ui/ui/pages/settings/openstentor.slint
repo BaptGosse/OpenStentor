@@ -1,7 +1,8 @@
-import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
-import { PrefsPage, BindingRow, FolderRow } from "state.slint";
+import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
+import { PrefsPage, UpdatePage, BindingRow, FolderRow } from "state.slint";
+import { UpdateLook } from "update.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
-import { UnderTest } from "../../state.slint";
+import { UnderTest, Keyboard } from "../../state.slint";
 import { GuidePage } from "../guide/state.slint";
 
 /// How OpenStentor looks and speaks. Both follow the computer until something else is chosen here.
@@ -21,6 +22,34 @@ export component AppearanceSection inherits VerticalLayout {
             current: PrefsPage.theme;
             selected(i) => {
                 PrefsPage.theme-selected(i);
+            }
+        }
+    }
+
+    Row {
+        key: "app-contrast";
+        label: @tr("More contrast");
+        tip: @tr("Firmer text, edges and focus mark. System follows the setting of this computer.");
+        Segmented {
+            label: @tr("More contrast");
+            options: PrefsPage.contrast-choices;
+            current: PrefsPage.contrast;
+            selected(i) => {
+                PrefsPage.contrast-selected(i);
+            }
+        }
+    }
+
+    Row {
+        key: "app-size";
+        label: @tr("Size of the interface");
+        tip: @tr("Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere.");
+        Segmented {
+            label: @tr("Size of the interface");
+            options: PrefsPage.size-choices;
+            current: PrefsPage.size;
+            selected(i) => {
+                PrefsPage.size-selected(i);
             }
         }
     }
@@ -658,6 +687,12 @@ component BindingLine inherits HorizontalLayout {
     height: 64px;
     padding-left: Theme.s3;
     padding-right: Theme.s2;
+    init => {
+        if PrefsPage.binding-focus == root.index {
+            PrefsPage.binding-focus = -1;
+            edit.focus-now();
+        }
+    }
     VerticalLayout {
         alignment: center;
         horizontal-stretch: 1;
@@ -679,7 +714,7 @@ component BindingLine inherits HorizontalLayout {
 
     VerticalLayout {
         alignment: center;
-        IconButton {
+        edit := IconButton {
             icon: Icons.edit;
             label: @tr("Edit {}", root.binding.name != "" ? root.binding.name : root.binding.action);
             clicked => {
@@ -694,6 +729,10 @@ component BindingLine inherits HorizontalLayout {
             icon: Icons.trash;
             label: @tr("Delete {}", root.binding.name != "" ? root.binding.name : root.binding.action);
             clicked => {
+                if Keyboard.opener != 0 {
+                    let left = PrefsPage.bindings.length - 1;
+                    PrefsPage.binding-focus = left <= 0 ? -2 : root.index < left ? root.index : left - 1;
+                }
                 PrefsPage.binding-deleted(root.index);
             }
         }
@@ -702,6 +741,24 @@ component BindingLine inherits HorizontalLayout {
 
 export component MidiSection inherits VerticalLayout {
     spacing: 0px;
+    property <int> pending: PrefsPage.binding-focus;
+    changed pending => {
+        if root.pending != -1 {
+            settle.running = true;
+        }
+    }
+    settle := Timer {
+        interval: 150ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if PrefsPage.binding-focus == -2 {
+                add.focus-now();
+            }
+            PrefsPage.binding-focus = -1;
+        }
+    }
+
     SectionTitle {
         text: @tr("MIDI bindings");
     }
@@ -741,7 +798,7 @@ export component MidiSection inherits VerticalLayout {
         padding-top: Theme.s2;
         spacing: Theme.s3;
         alignment: start;
-        Button {
+        add := Button {
             text: @tr("New binding");
             icon: Icons.plus;
             tip: @tr("Set a pad of the console to send a MIDI note, then press Learn in the editor and press that pad. The port can be used by one program at a time.");
@@ -788,10 +845,10 @@ export component BindingEditor inherits SideSheet {
 
         HorizontalLayout {
             spacing: Theme.s2;
-            Button {
+            ToggleButton {
                 text: PrefsPage.learning ? @tr("Press a pad on the console") : @tr("Learn");
                 icon: Icons.pads;
-                on: PrefsPage.learning;
+                checked: PrefsPage.learning;
                 clicked => {
                     if PrefsPage.learning {
                         PrefsPage.learn-cancelled();
@@ -802,6 +859,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("Kind of message");
                 options: PrefsPage.kind-choices;
                 current: PrefsPage.e-kind;
                 selected(i) => {
@@ -824,6 +882,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("MIDI channel");
                 options: PrefsPage.channel-choices;
                 current: PrefsPage.e-channel;
                 selected(i) => {
@@ -858,6 +917,7 @@ export component BindingEditor inherits SideSheet {
         }
 
         Select {
+            accessible-label: @tr("Action to run");
             options: PrefsPage.action-choices;
             current: PrefsPage.e-action;
             enabled: !PrefsPage.e-custom;
@@ -934,6 +994,7 @@ export component BindingEditor inherits SideSheet {
             color: Theme.red-text;
             font-size: Theme.text-body;
             wrap: word-wrap;
+            accessible-live-region: AccessibleLiveness.assertive;
         }
         HorizontalLayout {
             spacing: Theme.s2;
@@ -1222,6 +1283,30 @@ export component AboutSection inherits VerticalLayout {
             color: Theme.legend;
             font-size: Theme.text-value;
             vertical-alignment: center;
+        }
+    }
+
+    Row {
+        key: "update-look";
+        label: @tr("Updates");
+        UpdateLook { }
+    }
+
+    ToggleRow {
+        key: "update-daily";
+        text: @tr("Look once a day");
+        checked: UpdatePage.daily && UpdatePage.can-look;
+        enabled: UpdatePage.can-look;
+        toggled(on) => {
+            UpdatePage.daily-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            text: UpdatePage.daily-note;
         }
     }
 

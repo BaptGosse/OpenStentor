@@ -1,4 +1,4 @@
-import { Theme, Ui, Pages, Button, ButtonKind, Icons, Select, Segmented, Slider, TextField, NumberField, Legend, Note, Heading, Field } from "../../components.slint";
+import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, Icons, Select, Segmented, Slider, TextField, NumberField, Legend, Note, Heading, Field } from "../../components.slint";
 import { PadInfo, PadsPage, PadsComputer } from "model.slint";
 import { SettingsPage } from "../settings/state.slint";
 
@@ -22,6 +22,9 @@ component KeyRecorder inherits FocusScope {
             PadsComputer.recording = false;
             return accept;
         }
+        if event.repeat {
+            return accept;
+        }
         PadsComputer.keys-recorded(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
         return accept;
     }
@@ -33,10 +36,11 @@ component KeyRecorder inherits FocusScope {
     HorizontalLayout {
         spacing: Theme.s2;
         alignment: start;
-        Button {
+        ToggleButton {
             text: PadsComputer.recording ? @tr("Press the keys…") : PadsComputer.keys == "" ? @tr("Record the keys") : PadsComputer.keys-shown;
             label: @tr("Keyboard shortcut");
-            on: PadsComputer.recording;
+            checked: PadsComputer.recording;
+            tip: PadsComputer.recording ? @tr("Press the keys, or Escape to stop.") : "";
             min-width: 190px;
             enabled: PadsComputer.keys-allowed && !PadsComputer.demo;
             clicked => {

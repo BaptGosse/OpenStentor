@@ -3,9 +3,9 @@
 
 Standard library only; runs on Linux, macOS and Windows.
 
-    make.py --version 0.4.1 --files DIR [--out DIR]
-    make.py --version 0.4.1 --files DIR --download          fetch the MSI of the GitHub release first
-    make.py --version 0.4.1 --files DIR --base-url URL      installers served from URL (tests only)
+    make.py --version 0.5.0 --files DIR [--out DIR]
+    make.py --version 0.5.0 --files DIR --download          fetch the MSI of the GitHub release first
+    make.py --version 0.5.0 --files DIR --base-url URL      installers served from URL (tests only)
 
 The product code, the upgrade code and the product version are read from each MSI, because the product
 code changes with every build. The texts come from the files that already hold them: the descriptions

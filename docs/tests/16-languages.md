@@ -49,3 +49,37 @@ accents and longer words, between square brackets.
 | E16-30 | unit | `cargo test -p openstentor --test names_shown the_name_under_an_output_key_is_short_in_french` | "Enreg." under the recording output in French, "Recording" in English | to run |
 | E16-31 | unit | `python3 -B tools/translations.py check` | no text of `app/src/pages` goes to `label`, `hint`, `tip`, `heading`, `note`, `choice` or `Row::new` as a plain English literal; a test in `tools/test_translations.py` proves that the check sees one | to run |
 | E16-32 | e2e | every page, simple and `--advanced`, and the sections of Settings, with `--language qps` | no plain English word is left apart from brands, model names, file formats, names of the simulated shows and sounds and names the console gives | to run |
+
+## Accessibility
+
+Keyboard, screen reader, more contrast and size of the interface (issue #16). Code: `app/src/zoom.rs`, `app/src/theme.rs`, `crates/ui/ui/theme.slint`, `crates/ui/ui/components/`.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E16-33 | e2e | `openstentor --demo --page settings --state section=8 --state size=130 --size 1280x800 --screenshot s.png` | "Size of the interface" shows 130 % chosen; every text of the page is larger, none is cut | to run |
+| E16-34 | e2e | each page at 90, 100, 115, 130, 150 and 175 % (`--state size=N`), at 1280x800 and at the smallest window the size allows | nothing overlaps or is cut; the compact layout comes in when the window is under 1100 logical pixels | to run |
+| E16-35 | manual | Ctrl and plus, Ctrl and minus, then Ctrl and 0, on every page and with a window of the application on each screen | the size goes one step up, one step down, then back to 100 %, in every window at once, and is kept after a restart | to run |
+| E16-36 | manual | move the window to a screen of another scale factor, then resize it | the size chosen is still applied on top of the factor of the new screen | to run |
+| E16-37 | e2e | `openstentor --demo --page console --state contrast --screenshot c.png`, then with `--theme dark` | firmer text, edges and a 3 px focus ring in both themes; the look is the one of the design, no grey is soft | to run |
+| E16-38 | unit | `cargo test -p openstentor --test theme more_contrast` | text is at 7 to 1 and edges, signs and focus at 4.5 to 1 on every pair of tokens, light and dark; System, On and Off choose as the desktop says | to run |
+| E16-39 | manual | Settings, Appearance and language, "More contrast": System, On, Off; then change the setting of the desktop | On and Off win over the desktop; System follows it when the window takes the focus again | to run |
+| E16-40 | manual | with the keyboard alone (no mouse), go through every page in simple then advanced mode: Tab, Shift+Tab, arrows, Space, Enter, Escape | every control is reached in reading order, has a visible ring, and works; a list is one stop, then arrows | to run |
+| E16-41 | manual | on each page, press the Menu key or Shift+F10 on a pad, a channel key, a console tab, a sound, an application | its context menu opens and is driven with the arrows, Enter and Escape | to run |
+| E16-42 | manual | focus a button that has a tooltip with Tab | the tooltip shows beside it, and is gone when the focus leaves | to run |
+| E16-43 | manual | open each dialog with Space or Enter, press Tab many times, then Escape | the focus starts in the dialog, stays in it, Escape cancels and the focus is back on the key that opened it | to run |
+| E16-44 | manual | hold Space on a mute key, a pad that toggles, the record key and a fader; hold Home, End and Page Up on a fader | nothing toggles twice, no recording starts by repetition, no fader jumps | to run |
+| E16-45 | manual | drag-only actions without the mouse: move a pad (Alt+arrows), copy to a bank, arrange faders (Alt+Up, Alt+Down), move an application to a lane, reorder soundboard tiles | each has a keyboard route that does the same | to run |
+| E16-46 | manual | with a screen reader (Orca, NVDA, VoiceOver): fader, mute, listen, pads, sliders, switches, lists, dialogs | each says its role, a name that makes sense alone, its value with the unit and its state; the level meters are silent | to run |
+| E16-47 | manual | with a screen reader: cause a toast, a banner, an error and a dialog | each is announced when it appears, errors at once | to run |
+| E16-48 | manual | Channels, the key at the top that arranges the channels, with Space: press Tab and Shift and Tab many times, then Escape | the focus starts in the arrangement, stays in it (a fader row, the keys at the foot, the close key), Escape closes it and the focus is back on that key | to run |
+| E16-49 | manual | in the arrangement, pick a fader with Space, then Alt and Up, Alt and Down on a row | the two faders swap and the focus stays on the fader that moved, not on the row it left | to run |
+| E16-50 | manual | Pads, the colour of a pad opened with Space, then arrows, Home, End, Enter; then open it again and press Escape | the focus starts on the chosen colour, one stop for all colours, the colour name is read, Escape closes and the focus is back on the colour key | to run |
+| E16-51 | manual | Settings, type a word, Down, Enter on a result | the line opens, scrolls into view and has the focus (ring); Tab goes to its first control | to run |
+| E16-52 | manual | Settings, MIDI bindings, delete a binding with Space or Enter, in the middle, then the last, then the only one | the focus is on the Edit key of the next binding, then of the previous one, then on "New binding" | to run |
+| E16-53 | manual | Mixes, tabs Outputs and Sources, then Channels, Effects | the bar of outputs, the bar of sources and the list of effects are one stop each (one stop in each row for its keys); arrows, Home and End move inside | to run |
+| E16-54 | manual | take the focus on the key of a message (Tab) and wait for it to close | the focus goes back to the control that had it, else to the page; nothing is lost | to run |
+| E16-55 | manual | on a page whose content scrolls (Settings section, Computer, About at 900x600 and at 175 %): Tab to the area, then Page Down, Page Up, End, Home and the arrows; then Tab to a control below the fold | the page scrolls by a screen, to the end and back; the arrows scroll only while the area itself has the focus; a control that takes the focus is brought into view; holding Home on a fader does not scroll | to run |
+| E16-56 | manual | with a screen reader: Phantom power, Phase, Listen, Mute (detail panel), a mix preset, the tag keys of the library | each is announced as a checkable key with its state | to run |
+| E16-57 | manual | focus a text field, a slider, a fader, a number and a note area in turn, cause a toast with a key, Tab to its key and let it close | the focus goes back to the field, slider, fader or number that had it, not to the page | to run |
+| E16-58 | manual | Channels, open the arrangement with the mouse, then press Shift and Tab, and Tab, many times | Shift and Tab goes to the last key (Apply, else Cancel), Tab goes round to the close key; the focus never reaches the page behind | to run |
+| E16-59 | manual | in the arrangement, open "Saved arrangements", then press Tab and Shift and Tab many times | the focus stays in the sheet and goes round from its last control to the close key; Escape closes it and the focus is back on "Saved arrangements" | to run |

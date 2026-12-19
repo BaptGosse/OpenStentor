@@ -1,5 +1,5 @@
 import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Note, Dialog, ContextMenu, MenuEntry, Palette, Plate, Segmented } from "../components.slint";
-import { UnderTest } from "../state.slint";
+import { UnderTest, Keyboard } from "../state.slint";
 import { PadsPage, PadsComputer, PadInfo, PadConfirm, BoardStep, Soundboard, SoundTile } from "pads/model.slint";
 import { PadBoard } from "pads/tiles.slint";
 import { PadTitle, PadActions, OtherEditor, EmptyEditor, FitHeading } from "pads/editor.slint";
@@ -45,6 +45,15 @@ export component PadsView inherits Rectangle {
     property <bool> iconic-actions: Ui.compact || root.actions-full + root.title-need + Theme.s4 > root.column-width;
     property <bool> sound-copied: PadsPage.wave-pad == root.selected-index && PadsPage.wave-state == 2;
     changed selected-index => { root.colour-open = false; }
+    property <int> colour-origin;
+    changed colour-open => {
+        if root.colour-open {
+            root.colour-origin = Keyboard.opener;
+        } else {
+            Keyboard.opener = root.colour-origin;
+            Keyboard.close-question();
+        }
+    }
     property <bool> library-shown: PadsPage.library-open;
     changed library-shown => {
         if !root.library-shown {
@@ -103,8 +112,24 @@ export component PadsView inherits Rectangle {
                 return accept;
             }
             if event.modifiers.control && event.text == "z" {
-                PadsPage.undo();
+                if !event.repeat {
+                    PadsPage.undo();
+                }
                 return accept;
+            }
+            if event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta && slot >= 0 && root.selected-pad.present {
+                let to = event.text == Key.UpArrow && mod(slot, root.column-height) > 0 ? slot - 1
+                    : event.text == Key.DownArrow && mod(slot, root.column-height) < root.column-height - 1 ? slot + 1
+                    : event.text == Key.LeftArrow && slot >= root.column-height ? slot - root.column-height
+                    : event.text == Key.RightArrow && slot < root.column-height ? slot + root.column-height
+                    : -1;
+                if to >= 0 {
+                    if !event.repeat {
+                        PadsPage.drop-on-pad(PadsPage.make-drag("pad:" + root.selected-index), root.slot-index(to), false);
+                        root.select(to);
+                    }
+                    return accept;
+                }
             }
             if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
                 return reject;
@@ -114,7 +139,9 @@ export component PadsView inherits Rectangle {
                 return accept;
             }
             if event.text == Key.Return && slot >= 0 {
-                PadsPage.press(root.slot-index(slot));
+                if !event.repeat {
+                    PadsPage.press(root.slot-index(slot));
+                }
                 return accept;
             }
             if event.text == Key.UpArrow && slot >= 0 && mod(slot, root.column-height) > 0 {
@@ -133,7 +160,7 @@ export component PadsView inherits Rectangle {
                 root.select(slot + root.column-height);
                 return accept;
             }
-            if event.text == Key.Delete && slot >= 0 && root.selected-pad.present {
+            if event.text == Key.Delete && slot >= 0 && root.selected-pad.present && !event.repeat {
                 PadsPage.confirm-index = root.selected-index;
                 PadsPage.confirm = PadConfirm.clear;
                 return accept;
@@ -316,7 +343,10 @@ export component PadsView inherits Rectangle {
                         font-weight: Theme.bold;
                     }
                     if root.colour-open && root.selected-pad.present: TouchArea {
-                        clicked => { root.colour-open = false; }
+                        clicked => {
+                            root.colour-origin = 0;
+                            root.colour-open = false;
+                        }
                     }
                     if root.colour-open && root.selected-pad.present: Rectangle {
                         x: 0px;
@@ -340,6 +370,7 @@ export component PadsView inherits Rectangle {
                                 names: PadsPage.palette-names;
                                 columns: 6;
                                 cell: 36px;
+                                grab: Keyboard.opener != 0;
                                 current: root.selected-pad.colour-index;
                                 selected(i) => {
                                     PadsPage.set-colour(root.selected-pad.index, i);
@@ -451,6 +482,23 @@ export component PadsView inherits Rectangle {
                     clicked => {
                         pad-menu.close();
                         PadsPage.move-to-bank(root.menu-pad, b, false);
+                    }
+                }
+            }
+            Legend {
+                text: @tr("Copy to bank");
+            }
+            HorizontalLayout {
+                spacing: 3px;
+                for b in 8: Button {
+                    small: true;
+                    text: b + 1;
+                    label: @tr("Copy to bank {}", b + 1);
+                    enabled: b != floor(root.menu-pad / PadsPage.pads-per-bank);
+                    min-width: 22px;
+                    clicked => {
+                        pad-menu.close();
+                        PadsPage.drop-on-bank(PadsPage.make-drag("pad:" + root.menu-pad), b, true);
                     }
                 }
             }

@@ -1,6 +1,6 @@
 # Installing OpenStentor
 
-**This is a beta (0.4.1).** The packages are out, but little of the application has been confirmed on a real console, and the Windows, macOS and BSD files have only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first. The shortest way is the rpm, deb or Arch repository described below: OpenStentor is then updated with the system. Every file is also on the [releases page](https://github.com/BaptGosse/OpenStentor/releases).
+**This is a beta (0.5.0).** The packages are out, but little of the application has been confirmed on a real console, and the Windows, macOS and BSD files have only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first. The shortest way is the rpm, deb or Arch repository described below: OpenStentor is then updated with the system. Every file is also on the [releases page](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD and DragonFly](#openbsd-netbsd-and-dragonfly), or Linux below. What works on each system is in
 [platforms.md](platforms.md).
@@ -554,6 +554,14 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # option
 The release profile uses fat LTO, one codegen unit, and stripped symbols: the link
 takes from a few minutes to half an hour and needs about 7 GB of free memory. For quick local builds use
 `cargo build -p openstentor`.
+
+## Updating
+
+A package from one of our repositories updates with the system. With Nix, update the flake (`nix flake update`), then rebuild. A file you installed by hand (rpm, deb, Flatpak, AppImage, archive, Windows or macOS installer) does not: install the next version over it. Your shows and settings stay.
+
+OpenStentor can tell you that a new version is out. In Settings, About, **Look for a new version** asks once and says the result in one sentence: you have the latest version, a version is out, or why it could not look. **Look once a day** is off until you turn it on. A look is one ordinary request to `openstentor.baptgosse.eu`, for a file of a few bytes that names the latest release (`https://openstentor.baptgosse.eu/version.json`). It carries the name `OpenStentor` and nothing else: no version, no system, no identifier. Nothing is downloaded or installed.
+
+With the switch on, the application looks once a day at most, a minute or more after it starts, never while a recording runs, and says something only when there is a new version: one quiet line, once for each version, which "Not now" hides. If OpenStentor came from one of our repositories (dnf, zypper, apt or pacman), the line says that the package manager will bring the new version; otherwise, Nix included, it opens the download page. Without a window, `openstentor check-update` (or `openstentor --check-update`) prints the result and exits with 0 whether or not there is something new, and with an error only when it could not look. The Flatpak has no access to the network, so it cannot look: the latest version is on the download page.
 
 ## Uninstalling
 

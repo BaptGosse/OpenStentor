@@ -4,6 +4,42 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.5.0] - 2026-12-18
+
+### Added
+
+- Accessibility (issue #16). Settings, Appearance and language has "Size of the interface" (90, 100, 115, 130, 150 and 175 %;
+  Ctrl and plus, Ctrl and minus and Ctrl and 0 work from anywhere), applied to each window as a whole, and "More contrast"
+  (System, On, Off): text at 7 to 1, edges and signs at 4.5 to 1, a 3 px focus ring. The system wish is read from the
+  appearance portal on Linux, the high contrast mode on Windows and "Increase contrast" on macOS.
+- The application is made to be used with the keyboard alone (not yet tried that way by a person): one Tab stop for each list and choice, then the arrows; a context
+  menu opens with the Menu key or Shift and F10; a tooltip shows on focus; dialogs and sheets keep the focus, close with Escape
+  and give it back; a drag has a keyboard route (Alt and the arrows for pads and faders, a menu for applications). A key
+  held down never unmutes, toggles twice, moves a fader by a jump or starts a recording.
+  The arrangement of the faders keeps the focus like a dialog and gives it back; the colour popups take the focus and
+  the colours are one stop with arrows; a search result in Settings moves the focus to its line; deleting a MIDI binding
+  leaves the focus on the next one; the faders of the arrangement keep the focus when swapped; the output, source and
+  effect lists are one stop each; a message that closes gives the focus back; a page that scrolls takes Page Up, Page
+  Down, Home and End, and keys that stay down are announced as checked.
+- Names, values and states for screen readers on the controls, messages and questions announced when they appear, level
+  meters left out. Nothing has been tried with a screen reader yet.
+
+- A notice that a newer version exists (issue #14). In About, and in Settings under About, "Look for a new version" asks the
+  site once and says the result in one sentence, with a button to the download page; "Look once a day" is off until it is
+  turned on, looks once a day at most, a minute or more after the application starts and never while a recording runs, and
+  shows one quiet line, once for each version, only when there is something new. When a package manager will bring
+  the new version (a repository of OpenStentor for dnf, zypper, apt or pacman), the sentence says so
+  instead of offering a download. The Flatpak has no access to the network: it says so and opens the download page. `openstentor check-update` (also `--check-update`) prints the
+  result and fails only when it could not look.
+- A look is one ordinary HTTPS request to `openstentor.baptgosse.eu` for `version.json`, a file the site writes at each
+  build from the latest published release. It carries the user agent `OpenStentor` and nothing else, is refused over 4 KB
+  or if the version is not plain numbers, and downloads or runs nothing. The privacy page of the site and the "Updating"
+  section of the installation guide say so, in the nine languages.
+- New dependencies: `ureq` 3 with `rustls` (the `ring` provider, no `aws-lc-rs`, so no cmake or nasm) and the roots of
+  `webpki-roots`, whose licence, CDLA-Permissive-2.0, `deny.toml` now allows.
+
 ## [0.4.1] - 2026-12-18
 
 The application is the one of 0.4.0. This version adds the systems whose trial had not passed in time for it.

@@ -5,9 +5,9 @@ Standard library only; runs on Linux, macOS and Windows. The package holds a nus
 the MSI are downloaded from the GitHub release at install time and checked against the SHA-256 written here,
 nothing is embedded. Chocolatey removes an MSI by itself (automatic uninstaller), so there is no uninstall script.
 
-    make.py --version 0.4.1 --files DIR [--out DIR]
-    make.py --version 0.4.1 --files DIR --download          fetch the MSI of the GitHub release first
-    make.py --version 0.4.1 --files DIR --base-url URL      installers served from URL (tests only)
+    make.py --version 0.5.0 --files DIR [--out DIR]
+    make.py --version 0.5.0 --files DIR --download          fetch the MSI of the GitHub release first
+    make.py --version 0.5.0 --files DIR --base-url URL      installers served from URL (tests only)
 
 The texts, the checks of the MSI and the download come from the winget generator beside it, so that the two
 packages cannot disagree.

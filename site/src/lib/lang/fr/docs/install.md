@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**C’est une version bêta (0.4.1).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows, macOS et BSD n’ont été ouverts que sur des machines d’essai, sans console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Le plus court est le dépôt rpm, deb ou Arch décrit plus bas : OpenStentor se met alors à jour avec le système. Tous les fichiers sont aussi sur la [page des versions](https://github.com/BaptGosse/OpenStentor/releases).
+**C’est une version bêta (0.5.0).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows, macOS et BSD n’ont été ouverts que sur des machines d’essai, sans console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Le plus court est le dépôt rpm, deb ou Arch décrit plus bas : OpenStentor se met alors à jour avec le système. Tous les fichiers sont aussi sur la [page des versions](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD et DragonFly](#openbsd-netbsd-and-dragonfly), ou Linux plus bas. Ce qui fonctionne sur chaque système est dans
 [platforms.md](platforms.md).
@@ -534,6 +534,14 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # facult
 Le profil de publication utilise la LTO complète, une seule unité de génération de code et des symboles retirés : l’édition de liens
 prend de quelques minutes à une demi-heure et demande environ 7 Go de mémoire libre. Pour des compilations locales rapides, utilisez
 `cargo build -p openstentor`.
+
+## Mettre à jour
+
+Un paquet venu d’un de nos dépôts se met à jour avec le système. Avec Nix, mettez à jour le flake (`nix flake update`), puis reconstruisez. Un fichier installé à la main (rpm, deb, Flatpak, AppImage, archive, installeur Windows ou macOS) ne le fait pas : installez la version suivante par-dessus. Vos shows et vos réglages restent.
+
+OpenStentor peut vous dire qu’une nouvelle version est sortie. Dans Réglages, À propos, **Chercher une nouvelle version** demande une fois et donne le résultat en une phrase : vous avez la dernière version, une version est disponible, ou pourquoi la recherche n’a pas pu se faire. **Chercher une fois par jour** est désactivé tant que vous ne l’activez pas. Une recherche est une requête ordinaire vers `openstentor.baptgosse.eu`, pour un fichier de quelques octets qui nomme la dernière publication (`https://openstentor.baptgosse.eu/version.json`). Elle porte le nom `OpenStentor` et rien d’autre : ni version, ni système, ni identifiant. Rien n’est téléchargé ni installé.
+
+Avec l’interrupteur activé, l’application cherche une fois par jour au plus, une minute ou plus après son démarrage, jamais pendant un enregistrement, et ne dit quelque chose que s’il y a une nouvelle version : une ligne discrète, une seule fois par version, que « Pas maintenant » masque. Si OpenStentor vient d’un de nos dépôts (dnf, zypper, apt ou pacman), la ligne dit que le gestionnaire de paquets apportera la nouvelle version ; sinon, Nix compris, elle ouvre la page de téléchargement. Sans fenêtre, `openstentor check-update` (ou `openstentor --check-update`) affiche le résultat et se termine par 0 qu’il y ait du nouveau ou non, et par une erreur seulement s’il n’a pas pu chercher. Le Flatpak n’a pas accès au réseau, il ne peut donc pas chercher : la dernière version est sur la page de téléchargement.
 
 ## Désinstaller
 

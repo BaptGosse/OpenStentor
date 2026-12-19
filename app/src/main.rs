@@ -21,7 +21,7 @@ use openstentor_app::channel_names::Names;
 use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use openstentor_app::consoles::{self, Bases, Registry};
 use openstentor_app::worker::Link;
-use openstentor_app::{gui, paths, platform, portable};
+use openstentor_app::{gui, paths, platform, portable, update};
 use openstentor_device::discovery::{self, Bus, Console};
 use openstentor_device::place::{Census, Owner};
 use openstentor_device::remedy;
@@ -50,6 +50,7 @@ pub fn main() -> ExitCode {
         }),
         Ok(Action::Play { file, from }) => platform::play(&file, from).map_err(|e| e.to_string()),
         Ok(Action::Run(run)) => execute(run),
+        Ok(Action::CheckUpdate { simulation, json }) => check_update(simulation, json),
         Ok(Action::Completions(shell)) => {
             clap_complete::generate(shell, &mut Cli::command(), "openstentor", &mut io::stdout());
             Ok(())
@@ -68,6 +69,30 @@ pub fn main() -> ExitCode {
 
 fn say(text: &str) -> Result<(), String> {
     io::stdout().lock().write_all(text.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Looks once for a newer version and prints the result. Fails only when it could not look.
+fn check_update(simulation: Option<update::Simulation>, json: bool) -> Result<(), String> {
+    let (found, install) = update::check(simulation);
+    let verdict = found.map_err(update::failure_sentence)?;
+    if json {
+        let how = if install.managed() { "package-manager" } else { "download" };
+        let line = serde_json::json!({
+            "current": verdict.current,
+            "latest": verdict.latest,
+            "newer": verdict.newer,
+            "install": how,
+        });
+        return say(&format!("{line}\n"));
+    }
+    say(&format!("{}\n", update::sentence(&verdict, install)))?;
+    if verdict.newer && !install.managed() {
+        say(&format!(
+            "{}\n",
+            openstentor_i18n::tr!("Download page: {address}", address = update::DOWNLOADS)
+        ))?;
+    }
+    Ok(())
 }
 
 fn manual() -> Result<(), String> {

@@ -1,6 +1,6 @@
 # 安装 OpenStentor
 
-**这是测试版（0.4.1）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows、macOS 和 BSD 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
+**这是测试版（0.5.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows、macOS 和 BSD 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
 
 下面分别介绍 [Windows](#windows)、[macOS](#macos)、[FreeBSD](#freebsd)、[OpenBSD、NetBSD 和 DragonFly](#openbsd-netbsd-and-dragonfly) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
 
@@ -451,6 +451,14 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # 可选
 ```
 
 发布版的配置使用 fat LTO、单个代码生成单元并去除符号：链接需要几分钟到半小时，并占用约 7 GB 的空闲内存。日常快速构建请用 `cargo build -p openstentor`。
+
+## 更新
+
+来自我们软件源的软件包会随系统一起更新。使用 Nix 时，请更新 flake（`nix flake update`）后重新构建。手动安装的文件（rpm、deb、Flatpak、AppImage、压缩包、Windows 或 macOS 安装程序）不会：把新版本直接装在旧版本上即可。你的 Show 和设置都会保留。
+
+OpenStentor 可以告诉你有新版本发布。在“设置”的“关于”里，**检查新版本**只询问一次，并用一句话给出结果：你使用的已是最新版本，有新版本发布，或者为什么没能检查。**每天检查一次**在你打开之前一直是关闭的。一次检查就是向 `openstentor.baptgosse.eu` 发出的一个普通请求，取回一个只有几个字节、写明最新发布版本的文件（`https://openstentor.baptgosse.eu/version.json`）。请求只带名称 `OpenStentor`，别无其他：没有版本，没有系统，没有标识符。不会下载或安装任何东西。
+
+开关打开后，应用每天最多检查一次，在启动一分钟或更久之后，录音期间绝不检查，只有出现新版本时才会提示：一行不打扰的文字，每个版本只出现一次，点“暂不”即可隐藏。如果 OpenStentor 来自我们的软件源（dnf、zypper、apt 或 pacman），这行文字会说明新版本将由包管理器提供；否则（包括 Nix）会打开下载页面。不开窗口时，`openstentor check-update`（或 `openstentor --check-update`）会打印结果，不论有没有新版本都以 0 退出，只有没能检查时才以错误退出。Flatpak 不能访问网络，因此无法检查：最新版本请看下载页面。
 
 ## 卸载
 

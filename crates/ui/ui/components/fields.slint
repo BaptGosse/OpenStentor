@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Icon, Icons, Glyph } from "icons.slint";
 import { Touchable, FocusRing } from "touch.slint";
 import { IconButton } from "buttons.slint";
+import { Keyboard } from "../state.slint";
 
 /// One line of text. `accepted` is sent by Enter, `edited` at each change.
 export component TextField inherits Rectangle {
@@ -20,6 +21,23 @@ export component TextField inherits Rectangle {
     out property <bool> focused: input.has-focus;
     callback accepted(string);
     callback edited(string);
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: input.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            input.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     public function select-all() {
         input.select-all();
     }
@@ -53,6 +71,10 @@ export component TextField inherits Rectangle {
         clicked => {
             input.focus();
         }
+    }
+
+    if input.has-focus: FocusRing {
+        radius: root.large ? Theme.radius-frame : Theme.radius;
     }
 
     HorizontalLayout {
@@ -127,6 +149,23 @@ export component TextArea inherits Rectangle {
     in property <length> most: 160px;
     out property <bool> focused: input.has-focus;
     callback edited(string);
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: input.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            input.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     height: max(54px, min(root.most, input.preferred-height + 14px));
     min-width: 96px;
     preferred-width: 220px;
@@ -151,6 +190,8 @@ export component TextArea inherits Rectangle {
             input.focus();
         }
     }
+
+    if input.has-focus: FocusRing { }
 
     if root.text == "" && input.preedit-text == "": Text {
         x: 9px;
@@ -297,7 +338,15 @@ export component Select inherits Touchable {
                         self.cursor = max(0, self.cursor - 1);
                         return accept;
                     }
-                    if event.text == Key.Return {
+                    if event.text == Key.Home {
+                        self.cursor = 0;
+                        return accept;
+                    }
+                    if event.text == Key.End {
+                        self.cursor = max(0, root.options.length - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
                         root.pick(self.cursor);
                         popup.close();
                         return accept;
@@ -353,7 +402,19 @@ export component Select inherits Touchable {
     }
 }
 
-/// Colours the console accepts, shown as keys. `names` is read aloud.
+/// One swatch of a `Palette`.
+component Swatch inherits Touchable {
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
+}
+
+/// Colours the console accepts, shown as keys. `names` is read aloud. One stop of the Tab key, on the chosen
+/// colour; the arrows move between the others, Space or Enter chooses.
 export component Palette inherits Rectangle {
     in property <[color]> colours;
     in property <[string]> names;
@@ -361,34 +422,89 @@ export component Palette inherits Rectangle {
     in property <int> columns: 6;
     in property <length> cell: 28px;
     in property <bool> enabled: true;
+    /// Takes the keyboard focus when it appears, on the chosen colour.
+    in property <bool> grab;
     callback selected(int);
     property <length> pitch: self.cell + 6px;
     property <int> rows: ceil(root.colours.length / max(1, root.columns));
+    property <int> cursor: -1;
+    property <int> stop: root.current >= 0 && root.current < root.colours.length ? root.current : 0;
+    pure function name-of(i: int) -> string {
+        return i >= 0 && i < root.names.length ? root.names[i] : @tr("Colour {}", i + 1);
+    }
     width: max(0px, root.pitch * min(root.columns, root.colours.length) - 6px);
     height: max(0px, root.pitch * root.rows - 6px);
     accessible-role: radio-group;
     accessible-label: @tr("Colour");
-    for colour[i] in root.colours: Touchable {
-        x: mod(i, root.columns) * root.pitch;
-        y: floor(i / root.columns) * root.pitch;
-        width: root.cell;
-        height: root.cell;
-        enabled: root.enabled;
-        border-radius: Theme.radius;
-        background: root.enabled ? colour : colour.with-alpha(0.35);
-        border-width: Theme.light ? 1.5px : 0px;
-        border-color: Theme.gap(colour);
-        label: i < root.names.length ? root.names[i] : @tr("Colour {}", i + 1);
-        accessible-checkable: true;
-        accessible-checked: i == root.current;
-        clicked => {
-            root.selected(i);
+    accessible-value: root.current >= 0 ? root.name-of(root.current) : "";
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if root.cursor < 0 {
+                return reject;
+            }
+            let last = root.colours.length - 1;
+            if event.text == Key.RightArrow {
+                root.cursor = min(last, root.cursor + 1);
+                return accept;
+            }
+            if event.text == Key.LeftArrow {
+                root.cursor = max(0, root.cursor - 1);
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.cursor = root.cursor + root.columns <= last ? root.cursor + root.columns : root.cursor;
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.cursor = root.cursor - root.columns >= 0 ? root.cursor - root.columns : root.cursor;
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.cursor = 0;
+                return accept;
+            }
+            if event.text == Key.End {
+                root.cursor = last;
+                return accept;
+            }
+            reject
         }
-        if i == root.current: Icon {
-            glyph: Icons.check;
-            size: 16px;
-            weight: 3;
-            tint: Theme.ink-on(colour);
+
+        for colour[i] in root.colours: Swatch {
+            x: mod(i, root.columns) * root.pitch;
+            y: floor(i / root.columns) * root.pitch;
+            width: root.cell;
+            height: root.cell;
+            enabled: root.enabled;
+            border-radius: Theme.radius;
+            background: root.enabled ? colour : colour.with-alpha(0.35);
+            border-width: Theme.light ? 1.5px : 0px;
+            border-color: Theme.gap(colour);
+            label: root.name-of(i);
+            tab-stop: i == root.stop;
+            aimed: i == root.cursor;
+            accessible-checkable: true;
+            accessible-checked: i == root.current;
+            init => {
+                if root.grab && i == root.stop {
+                    self.focus-now();
+                }
+            }
+            focused-in => {
+                root.cursor = i;
+            }
+            clicked => {
+                root.selected(i);
+            }
+            if i == root.current: Icon {
+                glyph: Icons.check;
+                size: 16px;
+                weight: 3;
+                tint: Theme.ink-on(colour);
+            }
         }
     }
 }

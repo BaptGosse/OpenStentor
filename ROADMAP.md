@@ -13,7 +13,7 @@ README says which: [what works today](README.md#what-works-today). What is not p
 Settings, "Under test": restoring a show, importing a board, deleting unused files and writing the level of a
 physical channel.
 
-Version 0.4.1 adds files for the systems that 0.4.0 left out. Version 0.4.0, a beta again, adds a soundboard on the computer, arranging the channels by dragging (with a question
+Version 0.5.0 adds a notice of new versions, the size of the interface, more contrast and the keyboard alone. Version 0.4.1 adds files for the systems that 0.4.0 left out. Version 0.4.0, a beta again, adds a soundboard on the computer, arranging the channels by dragging (with a question
 before anything that would be heard at once), a setup guide for a console that has just been plugged in, and a
 portable program for Windows. Version 0.3.0, still a beta, adds names for the channels, profiles of a mix, pads that play a sound, press a keyboard
 shortcut or run a command on the computer, wireless microphones, help for the network and the phone, a sample rate at
@@ -32,7 +32,7 @@ settle). Anything that fails is fixed before anything new is added.
 |------|--------------|
 | [#17 Quality and performance](https://github.com/BaptGosse/OpenStentor/issues/17) | the full campaign, fuzzing of the decoder, recorded sessions replayed in tests, memory and start-up measured |
 | [#1 Know every console value](https://github.com/BaptGosse/OpenStentor/issues/1) | remove every "unverified" notice once each value is settled |
-| [#14 Linux packages](https://github.com/BaptGosse/OpenStentor/issues/14) | the signed repositories online, then a Flatpak ready for Flathub, an update notice |
+| [#14 Linux packages](https://github.com/BaptGosse/OpenStentor/issues/14) | Flathub |
 | [#19 Website and test results page](https://github.com/BaptGosse/OpenStentor/issues/19) | the home page with real screenshots made by the build, automated results read from machine-readable reports |
 | [#18 Documentation and first public release](https://github.com/BaptGosse/OpenStentor/issues/18) | user guide with screenshots, troubleshooting, a last review before the release |
 
@@ -43,7 +43,7 @@ settle). Anything that fails is fixed before anything new is added.
 | [#15 Every system, every processor](https://github.com/BaptGosse/OpenStentor/issues/15) | the first real runs on Windows and macOS, a freeze protection for them, signed installers, Homebrew and winget, a Raspberry Pi 4 |
 | [#20 RØDECaster Duo](https://github.com/BaptGosse/OpenStentor/issues/20) | every page checked with the simulated Duo, shows between a Pro II and a Duo, checks on a real Duo by someone who owns one |
 | [#21 Two consoles at the same time](https://github.com/BaptGosse/OpenStentor/issues/21) | the switcher, names, own windows, storage attached to the right console, checks on two real consoles |
-| [#16 Accessibility and languages](https://github.com/BaptGosse/OpenStentor/issues/16) | full keyboard use with visible focus, screen reader names, high contrast, reduced motion, text size, a native speaker's reading of each of the nine translations |
+| [#16 Accessibility and languages](https://github.com/BaptGosse/OpenStentor/issues/16) | screen reader names, values and states, a native speaker's reading of each of the nine translations |
 
 ## Later: the rest of the console
 

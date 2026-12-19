@@ -34,9 +34,10 @@ use crate::window::{self, At, Component};
 use crate::worker::Command;
 
 mod pad_link;
+mod updates;
 use crate::{
     AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
-    UnderTest, paths, portable, theme,
+    UnderTest, paths, portable, theme, zoom,
 };
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 
@@ -70,6 +71,7 @@ pub struct Shared {
     windows: RefCell<Vec<slint::Weak<Component>>>,
     /// What the language choice is now: the saved word, or the one of a command line.
     language: RefCell<String>,
+    update: updates::State,
 }
 
 /// The page in one window. The preferences are the same in all of them; the editor, the messages
@@ -100,6 +102,8 @@ fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
 fn texts(ui: &Component) {
     let page = ui.global::<PrefsPage>();
     page.set_theme_choices(strings(theme::CHOICES.iter().map(|(_, _, name)| i18n::t(name))));
+    page.set_size_choices(strings(zoom::names()));
+    page.set_contrast_choices(strings(theme::CONTRASTS.iter().map(|(_, _, name)| i18n::t(name))));
     page.set_language_choices(strings(language::choices()));
     page.set_kind_choices(strings(KINDS.iter().map(|k| i18n::t(kind_label(*k)))));
     page.set_action_choices(strings(ActionKind::CHOICES.iter().map(|k| i18n::t(k.label()))));
@@ -361,6 +365,16 @@ impl Shared {
         }
     }
 
+    /// Starts the clock of the daily look for a new version.
+    pub fn watch_updates(self: &Rc<Self>) {
+        updates::watch(self);
+    }
+
+    /// Takes the states of a demonstration that concern the look for a new version.
+    pub fn simulate_updates(self: &Rc<Self>, states: &[String]) {
+        updates::simulate(self, states);
+    }
+
     pub fn wants_hidden(&self) -> bool {
         let prefs = self.prefs.borrow();
         prefs.keep_in_background && prefs.start_hidden
@@ -421,6 +435,8 @@ impl Shared {
         self.everywhere(|ui| {
             let page = ui.global::<PrefsPage>();
             page.set_theme(theme_index(ui));
+            page.set_size(zoom::index(zoom::percent(ui)));
+            page.set_contrast(theme::contrast_of(ui).index());
             page.set_language(language::index(&self.language.borrow()));
             page.set_auto_backup(prefs.auto_backup);
             page.set_backups_kept(prefs.backups_kept as i32);
@@ -466,6 +482,7 @@ impl Shared {
             test.set_clock_display(on.has(Capability::ClockDisplay));
         });
         pad_link::show_everywhere(self);
+        self.render_update();
     }
 
     /// The bindings, with the names given to the channels of the console that this window shows.
@@ -497,6 +514,10 @@ impl Panel {
         if let Some(ui) = self.ui() {
             f(&ui);
         }
+    }
+
+    fn with_ui_value<T>(&self, f: impl FnOnce(&AppWindow) -> T) -> Option<T> {
+        self.ui().map(|ui| f(&ui))
     }
 
     /// The window, with the console it shows now.
@@ -739,6 +760,7 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         deleted: RefCell::default(),
         learning: RefCell::default(),
         windows: RefCell::default(),
+        update: updates::State::new(),
     })
 }
 
@@ -756,6 +778,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     show_protection(ui, None, None);
     shared.show();
     pad_link::wire(ui, &shared);
+    updates::wire(ui, &shared);
     page.set_tray_ok(false);
 
     let s = shared.clone();
@@ -764,6 +787,27 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         s.with_ui(|ui| theme::apply(ui, choice));
         crate::desk::with(|desk| desk.set_theme(choice));
         s.change(|p| p.theme = choice.saved().to_string());
+    });
+    let s = shared.clone();
+    page.on_contrast_selected(move |i| {
+        let choice = theme::Contrast::from_index(i);
+        crate::desk::with(|desk| desk.set_contrast(choice));
+        s.change(|p| p.contrast = choice.saved().to_string());
+        s.show();
+    });
+    let s = shared.clone();
+    page.on_size_selected(move |i| {
+        let percent = zoom::from_index(i);
+        crate::desk::with(|desk| desk.set_size(percent));
+        s.change(|p| p.size = percent);
+        s.show();
+    });
+    let s = shared.clone();
+    page.on_size_step(move |direction| {
+        let percent = zoom::step(s.with_ui_value(|ui| zoom::percent(ui)).unwrap_or(zoom::DEFAULT), direction);
+        crate::desk::with(|desk| desk.set_size(percent));
+        s.change(|p| p.size = percent);
+        s.show();
     });
     let s = shared.clone();
     ui.global::<GuidePage>().on_seen(move || {

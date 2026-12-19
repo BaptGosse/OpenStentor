@@ -89,6 +89,15 @@ msgstr "[Šhöw ñöñ]"
 msgid "Show the restore"
 msgstr "[Šhöw thé réštöré ñöñöé ñ]"
 
+#: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Open the download page"
+msgstr "[Öpéñ thé döwñlöád págé ñöñöé ñöÿ]"
+
+#: crates/ui/ui/app.slint
+msgid "Not now"
+msgstr "[Ñöt ñöw ñöñöé]"
+
 #: crates/ui/ui/components/dial.slint
 #: crates/device/src/restore/labels.rs
 #, rust-format
@@ -106,6 +115,14 @@ msgstr "[Çáñçél ñöñöé]"
 #: crates/ui/ui/pages/pads/board.slint
 msgid "Close"
 msgstr "[Çlöšé ñöñö]"
+
+#: crates/ui/ui/components/feedback.slint
+msgid "Error: {}"
+msgstr "[Érrör: {} ñöñö]"
+
+#: crates/ui/ui/components/feedback.slint
+msgid "Warning: {}"
+msgstr "[Wárñíñg: {} ñöñöé ñ]"
 
 #: crates/ui/ui/components/feedback.slint
 msgid "Dismiss"
@@ -126,16 +143,20 @@ msgid "Choose"
 msgstr "[Çhööšé ñöñöé]"
 
 #: crates/ui/ui/components/fields.slint
+#: crates/ui/ui/pages/channels/colour.slint
+msgid "Colour {}"
+msgstr "[Çölöür {} ñöñöé]"
+
+#: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "[Çölöür ñöñöé]"
 
-#: crates/ui/ui/components/fields.slint
-#: crates/ui/ui/pages/channels/colour.slint
-msgid "Colour {}"
-msgstr "[Çölöür {} ñöñöé]"
+#: crates/ui/ui/components/layout.slint
+msgid "Scrollable area"
+msgstr "[Šçrölláblé áréá ñöñöé ñ]"
 
 #: crates/ui/ui/components/numbers.slint
 msgid "Decrease {}"
@@ -150,8 +171,20 @@ msgid "Version {}"
 msgstr "[Véršíöñ {} ñöñöé ñ]"
 
 #: crates/ui/ui/pages/about.slint
-msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
-msgstr "[Á ñátívé çömpáñíöñ för thé RØDÉÇáštér Prö ÍÍ áñd Düö öñ Líñüx, mádé bý ítš üšérš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+msgid "A native companion for the RØDECaster Pro II and Duo, made by its users."
+msgstr "[Á ñátívé çömpáñíöñ för thé RØDÉÇáštér Prö ÍÍ áñd Düö, mádé bý ítš üšérš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Updates"
+msgstr "[Üpdátéš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look once a day"
+msgstr "[Löök öñçé á dáý ñöñöé]"
 
 #: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -228,6 +261,10 @@ msgstr "[Répört á pröblém ñöñöé ñ]"
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
 msgstr "[Thíš šöürçé háš ñö vöíçé pröçéššíñg. ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Alt with the up or down arrow swaps it with the fader above or below."
+msgstr "[Ált wíth thé üp ör döwñ árröw šwápš ít wíth thé fádér ábövé ör bélöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Changed"
@@ -337,6 +374,10 @@ msgstr "[Ápplý áñýwáý ñöñö]"
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
 msgstr "[{}, öff ñö]"
+
+#: crates/ui/ui/pages/channels/chain.slint
+msgid "Processing chain"
+msgstr "[Pröçéššíñg çháíñ ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
@@ -1591,16 +1632,16 @@ msgid "{} %"
 msgstr "[{} % ñö]"
 
 #: crates/ui/ui/pages/console/knobs.slint
-msgid "Turned on the console only. Press to open its settings."
-msgstr "[Türñéd öñ thé çöñšölé öñlý. Préšš tö öpéñ ítš šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñö]"
-
-#: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: {} %, turned on the console only"
 msgstr "[Héádphöñéš {}: {} %, türñéd öñ thé çöñšölé öñlý ñöñöé ñöÿñö ñöé]"
 
 #: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: turned on the console only"
 msgstr "[Héádphöñéš {}: türñéd öñ thé çöñšölé öñlý ñöñöé ñöÿñö ñöé]"
+
+#: crates/ui/ui/pages/console/knobs.slint
+msgid "Turned on the console only. Press to open its settings."
+msgstr "[Türñéd öñ thé çöñšölé öñlý. Préšš tö öpéñ ítš šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/channels/render.rs
@@ -1723,6 +1764,7 @@ msgid "{}, on"
 msgstr "[{}, öñ ñö]"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/tiles.slint
 msgid "{}, playing"
 msgstr "[{}, pláýíñg ñöñöé ñ]"
 
@@ -1888,6 +1930,10 @@ msgid "Choose an input, then say which microphone is plugged into it. Nothing is
 msgstr "[Çhööšé áñ íñpüt, théñ šáý whíçh míçröphöñé íš plüggéd íñtö ít. Ñöthíñg íš wríttéñ tö thé çöñšölé üñtíl ýöü çhööšé šöméthíñg héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
 
 #: crates/ui/ui/pages/guide.slint
+msgid "Microphone inputs"
+msgstr "[Míçröphöñé íñpütš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Type unknown"
 msgstr "[Týpé üñkñöwñ ñöñö]"
 
@@ -2035,6 +2081,10 @@ msgid "Setup guide, step {} of {}"
 msgstr "[Šétüp güídé, štép {} öf {} ñöñöé ñ]"
 
 #: crates/ui/ui/pages/guide.slint
+msgid "{}, step {} of {}"
+msgstr "[{}, štép {} öf {} ñöñöé]"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Leave the guide"
 msgstr "[Léávé thé güídé ñöñöé]"
 
@@ -2111,6 +2161,14 @@ msgstr "[Réšét çölümñ ñöñö]"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Every source follows its fader again"
 msgstr "[Évérý šöürçé föllöwš ítš fádér ágáíñ ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Mixes: who hears what"
+msgstr "[Míxéš: whö héárš whát ñöñöé ñö]"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Arrow keys move between cells, Space turns a cell on or off, Enter types a level."
+msgstr "[Árröw kéýš mövé bétwééñ çéllš, Špáçé türñš á çéll öñ ör öff, Éñtér týpéš á lévél. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out."
@@ -2688,6 +2746,10 @@ msgid "Keyboard shortcut"
 msgstr "[Kéýböárd šhörtçüt ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+msgid "Press the keys, or Escape to stop."
+msgstr "[Préšš thé kéýš, ör Éšçápé tö štöp. ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "Clear"
 msgstr "[Çléár ñöñö]"
 
@@ -3088,6 +3150,10 @@ msgid "Change the words, or add a folder."
 msgstr "[Çháñgé thé wördš, ör ádd á földér. ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Sounds"
+msgstr "[Šöüñdš ñöñöé]"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Use this sound for the tile"
 msgstr "[Üšé thíš šöüñd för thé tílé ñöñöé ñöÿñ]"
 
@@ -3101,6 +3167,7 @@ msgid "Play this sound from the computer"
 msgstr "[Pláý thíš šöüñd fröm thé çömpütér ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/session.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "[Šéñd tö pád {} ñöñöé ñö]"
@@ -3250,6 +3317,11 @@ msgid "Start"
 msgstr "[Štárt ñöñö]"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/wave.slint
+msgid "Up and Down choose a marker. Left and Right move it, Shift for finer steps, Page Up and Page Down for larger ones, Home and End for the ends."
+msgstr "[Üp áñd Döwñ çhööšé á márkér. Léft áñd Ríght mövé ít, Šhíft för fíñér štépš, Págé Üp áñd Págé Döwñ för lárgér öñéš, Hömé áñd Éñd för thé éñdš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñ]"
+
+#: crates/ui/ui/pages/pads/record.slint
 msgid "Look again"
 msgstr "[Löök ágáíñ ñöñöé ñö]"
 
@@ -3266,10 +3338,6 @@ msgstr "[Whát tö réçörd ñöñöé]"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Time recorded on this computer"
 msgstr "[Tímé réçördéd öñ thíš çömpütér ñöñöé ñöÿñö]"
-
-#: crates/ui/ui/pages/pads/record.slint
-msgid "Level of the sound to record"
-msgstr "[Lévél öf thé šöüñd tö réçörd ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "No sound arrives from this source. Check that something plays on it."
@@ -3420,6 +3488,14 @@ msgstr "[{} wáítíñg šöüñdš ñöñöé]"
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Drag them all onto a pad"
 msgstr "[Drág thém áll öñtö á pád ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Send {} to pad {}"
+msgstr "[Šéñd {} tö pád {} ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Select a pad first."
+msgstr "[Šéléçt á pád fíršt. ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget {}"
@@ -3909,6 +3985,14 @@ msgid "Move to bank {}"
 msgstr "[Mövé tö báñk {} ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank"
+msgstr "[Çöpý tö báñk ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank {}"
+msgstr "[Çöpý tö báñk {} ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads.slint
 msgid "Whole sound"
 msgstr "[Whölé šöüñd ñöñöé ñöÿ]"
 
@@ -4339,6 +4423,10 @@ msgid "Recovered"
 msgstr "[Réçövéréd ñöñöé ñö]"
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "Recordings on this computer"
+msgstr "[Réçördíñgš öñ thíš çömpütér ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Record on this computer"
 msgstr "[Réçörd öñ thíš çömpütér ñöñöé ñöÿ]"
 
@@ -4372,10 +4460,6 @@ msgstr "[Štárt réçördíñg öñ thíš çömpütér ñöñöé ñöÿñö �
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Recording on this computer"
 msgstr "[Réçördíñg öñ thíš çömpütér ñöñöé ñöÿñ]"
-
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Level of the main mix"
-msgstr "[Lévél öf thé máíñ míx ñöñöé ñö]"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Stop recording on this computer"
@@ -4926,6 +5010,22 @@ msgid "System follows the light or dark setting of this computer. When it has no
 msgstr "[Šýštém föllöwš thé líght ör dárk šéttíñg öf thíš çömpütér. Whéñ ít háš ñöñé, thé thémé íš líght. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "More contrast"
+msgstr "[Möré çöñtrášt ñöñöé]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Firmer text, edges and focus mark. System follows the setting of this computer."
+msgstr "[Fírmér téxt, édgéš áñd föçüš márk. Šýštém föllöwš thé šéttíñg öf thíš çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Size of the interface"
+msgstr "[Šížé öf thé íñtérfáçé ñöñöé ñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere."
+msgstr "[Mákéš évérýthíñg lárgér ör šmállér, téxt íñçlüdéd. Çtrl áñd plüš, Çtrl áñd míñüš, áñd Çtrl áñd 0 dö thé šámé fröm áñýwhéré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Interface mode"
@@ -5312,6 +5412,10 @@ msgid "Learn"
 msgstr "[Léárñ ñöñö]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Kind of message"
+msgstr "[Kíñd öf méššágé ñöñöé]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Controller number"
 msgstr "[Çöñtröllér ñümbér ñöñöé ñ]"
 
@@ -5324,6 +5428,12 @@ msgid "Note number"
 msgstr "[Ñöté ñümbér ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "MIDI channel"
+msgstr "[MÍDÍ çháññél ñöñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Any value"
 msgstr "[Áñý válüé ñöñöé ñ]"
 
@@ -5334,6 +5444,10 @@ msgstr "[Áñý vélöçítý ñöñö]"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Required value"
 msgstr "[Réqüíréd válüé ñöñöé]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Action to run"
+msgstr "[Áçtíöñ tö rüñ ñöñö]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "This action is set from its pad, on the Pads page. It is kept as it is here."
@@ -5494,6 +5608,34 @@ msgstr "[Šéárçh šéttíñgš ñöñöé ñ]"
 msgid "92 h left"
 msgstr "[92 h léft ñöñö]"
 
+#: crates/ui/ui/pages/settings/state.slint
+msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
+msgstr "[Šéñdš ñöthíñg büt áñ ördíñárý réqüéšt tö öpéñštéñtör.báptgöššé.éü, öñçé á dáý át möšt. Šáýš šöméthíñg öñlý whéñ théré íš á ñéw véršíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
+
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Looking…"
+msgstr "[Löökíñg… ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look for a new version"
+msgstr "[Löök för á ñéw véršíöñ ñöñöé ñö]"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Sections"
+msgstr "[Šéçtíöñš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Search results"
+msgstr "[Šéárçh réšültš ñöñöé]"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "{n} setting found"
+msgid_plural "{n} settings found"
+msgstr[0] "[{n} šéttíñg föüñd ñöñöé]"
+msgstr[1] "[{n} šéttíñgš föüñd ñöñöé ñ]"
+
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
@@ -5604,6 +5746,10 @@ msgstr "[Ýöür šhöwš wíll bé líštéd héré. ñöñöé ñöÿñö]"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "No show matches. The search looks at names, tags and notes."
 msgstr "[Ñö šhöw mátçhéš. Thé šéárçh löökš át ñáméš, tágš áñd ñötéš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Saved shows"
+msgstr "[Šávéd šhöwš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "{}, in use"
@@ -6153,8 +6299,9 @@ msgid "Nowhere to record: insert a card or a drive in the console"
 msgstr "[Ñöwhéré tö réçörd: íñšért á çárd ör á drívé íñ thé çöñšölé ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: crates/ui/ui/shell/bridge.slint
-msgid "Recordings, {}"
-msgstr "[Réçördíñgš, {} ñöñöé ñöÿ]"
+#: crates/ui/ui/shell/navigation.slint
+msgid "Recordings"
+msgstr "[Réçördíñgš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/shell/connection.slint
 msgid "Diagnostics copied, without serial number or password"
@@ -6273,10 +6420,6 @@ msgstr "[Áççéšš réfüšéd ñöñöé]"
 #: crates/ui/ui/shell/switcher.slint
 msgid "In use elsewhere"
 msgstr "[Íñ üšé élšéwhéré ñöñöé ñ]"
-
-#: crates/ui/ui/shell/navigation.slint
-msgid "Recordings"
-msgstr "[Réçördíñgš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/shell/navigation.slint
 #: app/src/dialogs.rs
@@ -7305,6 +7448,11 @@ msgstr "[çáññöt çréáté {folder}: {error} ñöñöé ñöÿñ]"
 #, rust-format
 msgid "{recording} (mix of {count} tracks)"
 msgstr "[{recording} (míx öf {count} tráçkš) ñöñöé ñöÿñö]"
+
+#: app/src/main.rs
+#, rust-format
+msgid "Download page: {address}"
+msgstr "[Döwñlöád págé: {address} ñöñöé ñöÿ]"
 
 #: app/src/notices.rs
 #, rust-format
@@ -12450,6 +12598,16 @@ msgstr "[Áböüt áñd líçéñçéš ñöñöé ñ]"
 msgid "version licence independence"
 msgstr "[véršíöñ líçéñçé íñdépéñdéñçé ñöñöé ñöÿñö]"
 
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer check download"
+msgstr "[üpdáté üpgrádé réléášé ñéwér çhéçk döwñlöád ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer automatic check network"
+msgstr "[üpdáté üpgrádé réléášé ñéwér áütömátíç çhéçk ñétwörk ñöñöé ñöÿñö ñöéñö ÿñö]"
+
 #: app/src/pages/shows.rs
 #, rust-format
 msgid "{size} kB"
@@ -13308,6 +13466,41 @@ msgstr "[thé wríttéñ fílé háš ñö páth ñöñöé ñöÿñ]"
 #, rust-format
 msgid "the local copy of the sound could not be indexed: {error}"
 msgstr "[thé löçál çöpý öf thé šöüñd çöüld ñöt bé íñdéxéd: {error} ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "You have the latest version."
+msgstr "[Ýöü hávé thé látéšt véršíöñ. ñöñöé ñöÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out. The package manager of your system will bring it."
+msgstr "[ÖpéñŠtéñtör {version} íš öüt. Thé páçkágé máñágér öf ýöür šýštém wíll bríñg ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out."
+msgstr "[ÖpéñŠtéñtör {version} íš öüt. ñöñöé ñöÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "The Flatpak has no access to the network, so it cannot look. The download page shows the latest version."
+msgstr "[Thé Flátpák háš ñö áççéšš tö thé ñétwörk, šö ít çáññöt löök. Thé döwñlöád págé šhöwš thé látéšt véršíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: there is no network."
+msgstr "[Çöüld ñöt löök för á ñéw véršíöñ: théré íš ñö ñétwörk. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the site did not answer."
+msgstr "[Çöüld ñöt löök för á ñéw véršíöñ: thé šíté díd ñöt áñšwér. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the answer of the site cannot be read."
+msgstr "[Çöüld ñöt löök för á ñéw véršíöñ: thé áñšwér öf thé šíté çáññöt bé réád. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/worker.rs
 #, rust-format
@@ -15580,11 +15773,6 @@ msgstr "[Šýñç pád týpé ñöñö]"
 #, rust-format
 msgid "Trigger control"
 msgstr "[Tríggér çöñtröl ñöñöé ñ]"
-
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "MIDI channel"
-msgstr "[MÍDÍ çháññél ñöñö]"
 
 #: crates/device/src/restore/labels.rs
 #, rust-format

@@ -16,6 +16,7 @@ export component ScreenPicture inherits Rectangle {
         opacity: 0.35 + 0.65 * root.level;
         animate opacity { duration: Theme.normal; }
         Text {
+            accessible-role: AccessibleRole.none;
             x: 12px;
             y: 4px;
             text: "00:00";
@@ -35,6 +36,8 @@ export component ScreenPicture inherits Rectangle {
         }
 
         Text {
+
+            accessible-role: AccessibleRole.none;
             x: 216px;
             y: 10px;
             text: @tr("Ready");
@@ -44,6 +47,8 @@ export component ScreenPicture inherits Rectangle {
         }
 
         Text {
+
+            accessible-role: AccessibleRole.none;
             x: 216px;
             y: 36px;
             text: @tr("92 h left");
@@ -99,6 +104,8 @@ export component ScreenPicture inherits Rectangle {
             }
 
             Text {
+
+                accessible-role: AccessibleRole.none;
                 y: parent.height - 17px;
                 width: parent.width;
                 height: 17px;

@@ -189,6 +189,39 @@ pub fn reduced_motion() -> bool {
             .is_ok_and(|text| text.lines().any(|l| l.trim() == "AnimationDurationFactor=0"))
 }
 
+/// Whether the desktop asks for more contrast: the `contrast` setting of the appearance portal, where 1
+/// means more. It is read with `gdbus`, as the other settings of the desktop are read here. Portals
+/// older than 1.15 have no `ReadOne`, only `Read`.
+pub fn increased_contrast() -> bool {
+    ["org.freedesktop.portal.Settings.ReadOne", "org.freedesktop.portal.Settings.Read"]
+        .iter()
+        .find_map(|method| {
+            answer(
+                "gdbus",
+                &[
+                    "call",
+                    "--session",
+                    "--timeout",
+                    "2",
+                    "--dest",
+                    "org.freedesktop.portal.Desktop",
+                    "--object-path",
+                    "/org/freedesktop/portal/desktop",
+                    "--method",
+                    method,
+                    "org.freedesktop.appearance",
+                    "contrast",
+                ],
+            )
+        })
+        .is_some_and(|text| wants_more_contrast(&text))
+}
+
+/// The answer of the portal is printed as `(<uint32 1>,)`, and as `(<<uint32 1>>,)` by `Read`.
+fn wants_more_contrast(answer: &str) -> bool {
+    answer.contains("uint32 1>")
+}
+
 /// Language of the user as a BCP 47 tag.
 pub fn language() -> Option<String> {
     ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
@@ -302,6 +335,14 @@ pub fn play(file: &Path, _seconds: f64) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_portal_asks_for_more_contrast_with_a_one() {
+        assert!(wants_more_contrast("(<uint32 1>,)"));
+        assert!(!wants_more_contrast("(<uint32 0>,)"));
+        assert!(!wants_more_contrast("(<uint32 10>,)"));
+        assert!(!wants_more_contrast(""));
+    }
 
     #[test]
     fn programs_are_quoted_only_when_needed() {

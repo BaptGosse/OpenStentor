@@ -1,6 +1,6 @@
 # OpenStentor installeren
 
-**Dit is een bètaversie (0.4.1).** De pakketten zijn uit, maar er is weinig bevestigd op een echte console, en de bestanden voor Windows, macOS en BSD zijn alleen op testmachines geopend, zonder console. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen. De kortste weg is de repository voor rpm, deb of Arch die hieronder staat: OpenStentor wordt dan met het systeem bijgewerkt. Alle bestanden staan ook op de [pagina met versies](https://github.com/BaptGosse/OpenStentor/releases).
+**Dit is een bètaversie (0.5.0).** De pakketten zijn uit, maar er is weinig bevestigd op een echte console, en de bestanden voor Windows, macOS en BSD zijn alleen op testmachines geopend, zonder console. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen. De kortste weg is de repository voor rpm, deb of Arch die hieronder staat: OpenStentor wordt dan met het systeem bijgewerkt. Alle bestanden staan ook op de [pagina met versies](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD en DragonFly](#openbsd-netbsd-and-dragonfly) of Linux hieronder. Wat op welk systeem werkt, staat in
 [platforms.md](platforms.md).
@@ -533,6 +533,14 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # option
 Het releaseprofiel gebruikt fat LTO, één codegen-eenheid en gestripte symbolen: het linken
 duurt van enkele minuten tot een half uur en vraagt ongeveer 7 GB vrij geheugen. Voor snelle lokale builds gebruik je
 `cargo build -p openstentor`.
+
+## Bijwerken
+
+Een pakket uit onze repository wordt samen met het systeem bijgewerkt. Met Nix werk je de flake bij (`nix flake update`) en bouw je opnieuw. Een bestand dat je met de hand hebt geïnstalleerd (rpm, deb, Flatpak, AppImage, archief, installatieprogramma voor Windows of macOS) niet: installeer de volgende versie eroverheen. Je shows en voorkeuren blijven staan.
+
+OpenStentor kan je zeggen dat er een nieuwe versie is. Bij Instellingen, Info vraagt **Zoeken naar een nieuwe versie** één keer na en geeft het resultaat in één zin: je hebt de nieuwste versie, er is een versie uit, of waarom zoeken niet lukte. **Eén keer per dag zoeken** staat uit tot je het aanzet. Een zoekopdracht is één gewoon verzoek naar `openstentor.baptgosse.eu`, om een bestand van enkele bytes dat de laatste release noemt (`https://openstentor.baptgosse.eu/version.json`). Het draagt de naam `OpenStentor` en verder niets: geen versie, geen systeem, geen identificatie. Er wordt niets gedownload of geïnstalleerd.
+
+Met de schakelaar aan zoekt de toepassing hooguit één keer per dag, een minuut of langer na het starten, nooit tijdens een opname, en zegt alleen iets als er een nieuwe versie is: één rustige regel, één keer per versie, die “Niet nu” verbergt. Komt OpenStentor uit onze repository (dnf, zypper, apt of pacman), dan zegt de regel dat de pakketbeheerder de nieuwe versie brengt; anders, ook bij Nix, opent ze de downloadpagina. Zonder venster toont `openstentor check-update` (of `openstentor --check-update`) het resultaat en eindigt met 0, of er nu iets nieuws is of niet, en alleen met een fout als zoeken niet lukte. De Flatpak heeft geen toegang tot het netwerk en kan dus niet zoeken: de nieuwste versie staat op de downloadpagina.
 
 ## Verwijderen
 

@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Button, Icon, Icons, Select, Fact, Legend, Note } from "../../components.slint";
+import { Hardware, Theme, Ui, Button, ToggleButton, Icon, Icons, Select, Fact, Legend, Note } from "../../components.slint";
 import { ChannelsPage } from "state.slint";
 
 /// Which source plays on the channel.
@@ -16,17 +16,15 @@ export component SourceSelect inherits Select {
 }
 
 /// 48 V: lit red while it is on. Turning it on asks first.
-export component PhantomKey inherits Button {
+export component PhantomKey inherits ToggleButton {
     property <int> channel: ChannelsPage.selected;
     text: ChannelsPage.phantom ? @tr("48 V on") : @tr("48 V off");
     label: @tr("Phantom power 48 volts");
-    on: ChannelsPage.phantom;
+    checked: ChannelsPage.phantom;
     lamp: Hardware.red-key;
     tip: ChannelsPage.phantom-advice;
     min-width: 112px;
     height: 42px;
-    accessible-checkable: true;
-    accessible-checked: ChannelsPage.phantom;
     clicked => {
         if !ChannelsPage.phantom {
             ChannelsPage.confirm-phantom = true;
@@ -37,14 +35,12 @@ export component PhantomKey inherits Button {
 }
 
 /// Flips the polarity of the input.
-export component PhaseKey inherits Button {
+export component PhaseKey inherits ToggleButton {
     property <int> channel: ChannelsPage.selected;
     text: @tr("Phase");
     label: @tr("Phase flip");
-    on: ChannelsPage.phase;
+    checked: ChannelsPage.phase;
     tip: ChannelsPage.phase ? @tr("Phase flipped") : @tr("Phase normal");
-    accessible-checkable: true;
-    accessible-checked: ChannelsPage.phase;
     clicked => {
         ChannelsPage.phase-changed(root.channel, !ChannelsPage.phase);
     }

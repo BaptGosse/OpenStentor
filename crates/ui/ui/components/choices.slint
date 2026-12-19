@@ -119,6 +119,13 @@ export component Checkbox inherits Touchable {
 component Segment inherits Touchable {
     in property <string> text;
     in property <bool> selected;
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
     in property <length> font-size: Theme.text-body;
     in property <length> margin: 12px;
     preferred-width: root.margin * 2 + word.preferred-width;
@@ -176,19 +183,63 @@ export component Segmented inherits Rectangle {
     background: Theme.trough;
     accessible-role: radio-group;
     accessible-label: root.label;
-    HorizontalLayout {
-        padding: 3px;
-        spacing: 0px;
-        for option[i] in root.options: Segment {
-            text: option;
-            label: i < root.item-labels.length ? root.item-labels[i] : option;
-            font-size: root.font-size;
-            margin: root.margin;
-            selected: i == root.current;
-            enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
-            tip: i < root.item-tips.length ? root.item-tips[i] : "";
-            clicked => {
-                root.selected(i);
+    /// The option the keyboard is on. The Tab key stops on one option only, the chosen one; the arrows
+    /// move between the others, and Space or Enter chooses.
+    property <int> cursor: -1;
+    property <int> stop: root.current >= 0 && root.current < root.options.length ? root.current : 0;
+    pure function usable(i: int) -> bool {
+        return i >= 0 && i < root.options.length && (i >= root.item-enabled.length || root.item-enabled[i]);
+    }
+    pure function neighbour(from: int, way: int) -> int {
+        return root.usable(from + way) ? from + way : root.usable(from + 2 * way) ? from + 2 * way : root.usable(from + 3 * way) ? from + 3 * way : from;
+    }
+    preferred-width: row.preferred-width;
+    min-width: row.min-width;
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if root.cursor < 0 {
+                return reject;
+            }
+            if event.text == Key.RightArrow || event.text == Key.DownArrow {
+                root.cursor = root.neighbour(root.cursor, 1);
+                return accept;
+            }
+            if event.text == Key.LeftArrow || event.text == Key.UpArrow {
+                root.cursor = root.neighbour(root.cursor, -1);
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.cursor = root.usable(0) ? 0 : root.neighbour(0, 1);
+                return accept;
+            }
+            if event.text == Key.End {
+                root.cursor = root.usable(root.options.length - 1) ? root.options.length - 1 : root.neighbour(root.options.length - 1, -1);
+                return accept;
+            }
+            reject
+        }
+        row := HorizontalLayout {
+            padding: 3px;
+            spacing: 0px;
+            for option[i] in root.options: Segment {
+                text: option;
+                label: i < root.item-labels.length ? root.item-labels[i] : option;
+                font-size: root.font-size;
+                margin: root.margin;
+                selected: i == root.current;
+                enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
+                tip: i < root.item-tips.length ? root.item-tips[i] : "";
+                tab-stop: i == root.stop || !root.usable(root.stop);
+                aimed: i == root.cursor;
+                focused-in => {
+                    root.cursor = i;
+                }
+                clicked => {
+                    root.selected(i);
+                }
             }
         }
     }

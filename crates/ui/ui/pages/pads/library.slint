@@ -1,10 +1,21 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, Note, EmptyState, Tray } from "../../components.slint";
+import { Theme, Ui, Button, ToggleButton, ButtonKind, IconButton, Icons, Icon, Touchable, FocusRing, Segmented, SearchField, TextField, ScrollArea, Legend, Note, EmptyState, Tray } from "../../components.slint";
 import { PadsPage, PadsComputer, LibrarySound, Soundboard } from "model.slint";
 
 component SoundRow inherits DragArea {
     in property <LibrarySound> sound;
     in property <bool> selected;
+    /// The row the arrows are on.
+    in property <bool> current;
+    in property <bool> list-focused;
+    in property <int> position;
+    in property <int> count;
     callback chosen();
+    callback reveal(length);
+    changed current => {
+        if root.current {
+            root.reveal(root.absolute-position.y);
+        }
+    }
     data: PadsPage.make-drag("sound:" + root.sound.path);
     allow-copy: true;
     enabled: root.sound.problem == "";
@@ -13,12 +24,16 @@ component SoundRow inherits DragArea {
         width: 100%;
         height: 100%;
         label: root.sound.name;
-        accessible-description: root.sound.detail;
-        accessible-checkable: true;
-        accessible-checked: root.selected;
+        tab-stop: false;
+        accessible-role: list-item;
+        accessible-description: root.sound.problem != "" ? root.sound.problem : root.sound.detail;
+        accessible-item-selected: root.selected;
+        accessible-item-index: root.position;
+        accessible-item-count: root.count;
         border-radius: Theme.radius;
         background: root.selected ? Theme.plate : row.pressed ? Theme.plate-pressed : row.hovered ? Theme.plate.with-alpha(0.5) : transparent;
         clicked => { root.chosen(); }
+        if root.current && root.list-focused: FocusRing { }
         HorizontalLayout {
             padding-left: Theme.s2;
             padding-right: Theme.s1;
@@ -62,6 +77,7 @@ component SoundRow inherits DragArea {
                 alignment: center;
                 IconButton {
                     small: true;
+                    tab-stop: root.current;
                     icon: root.sound.favourite ? Icons.star-on : Icons.star;
                     label: root.sound.favourite ? @tr("Remove {} from favourites", root.sound.name) : @tr("Add {} to favourites", root.sound.name);
                     clicked => { PadsPage.library-favourite(root.sound.path, !root.sound.favourite); }
@@ -71,6 +87,7 @@ component SoundRow inherits DragArea {
                 alignment: center;
                 IconButton {
                     small: true;
+                    tab-stop: root.current;
                     icon: PadsPage.library-playing == root.sound.path ? Icons.stop : Icons.play;
                     label: PadsPage.library-playing == root.sound.path ? @tr("Stop the preview") : @tr("Hear {}", root.sound.name);
                     enabled: root.sound.problem == "";
@@ -90,6 +107,14 @@ export component LibraryPanel inherits VerticalLayout {
     in property <int> board-tile: -1;
     property <bool> folders-open;
     property <bool> has-chosen: PadsPage.library-selected != "";
+    property <int> cursor;
+    property <int> at: max(0, min(root.cursor, PadsPage.library-rows.length - 1));
+    function pick(i: int) {
+        if i >= 0 && i < PadsPage.library-rows.length {
+            let path = PadsPage.library-rows[i].path;
+            PadsPage.library-selected = PadsPage.library-selected == path ? "" : path;
+        }
+    }
     spacing: Theme.s3;
 
     if PadsComputer.picking && !root.for-board: Note {
@@ -141,10 +166,10 @@ export component LibraryPanel inherits VerticalLayout {
         if PadsPage.library-tags.length > 0: HorizontalLayout {
             spacing: Theme.s1;
             alignment: start;
-            for tag in PadsPage.library-tags: Button {
+            for tag in PadsPage.library-tags: ToggleButton {
                 small: true;
                 text: tag;
-                on: PadsPage.library-tag == tag;
+                checked: PadsPage.library-tag == tag;
                 label: @tr("Tag {}", tag);
                 clicked => {
                     PadsPage.library-tag = PadsPage.library-tag == tag ? "" : tag;
@@ -161,17 +186,65 @@ export component LibraryPanel inherits VerticalLayout {
                 title: PadsPage.library-scanning ? @tr("Reading your folders") : @tr("No sound matches");
                 message: PadsPage.library-scanning ? PadsPage.library-status : @tr("Change the words, or add a folder.");
             }
-            if PadsPage.library-rows.length > 0: ScrollArea {
+            if PadsPage.library-rows.length > 0: sounds := FocusScope {
                 width: 100%;
                 height: 100%;
-                space-below: Theme.s2;
-                space-right: Theme.s3;
-                spacing: 0px;
-                for sound in PadsPage.library-rows: SoundRow {
-                    sound: sound;
-                    selected: PadsPage.library-selected == sound.path;
-                    chosen => {
-                        PadsPage.library-selected = PadsPage.library-selected == sound.path ? "" : sound.path;
+                focus-on-click: false;
+                accessible-role: list;
+                accessible-label: @tr("Sounds");
+                key-pressed(event) => {
+                    let last = PadsPage.library-rows.length - 1;
+                    if event.text == Key.DownArrow {
+                        root.cursor = min(root.at + 1, last);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.cursor = max(root.at - 1, 0);
+                        return accept;
+                    }
+                    if event.text == Key.Home && !event.repeat {
+                        root.cursor = 0;
+                        return accept;
+                    }
+                    if event.text == Key.End && !event.repeat {
+                        root.cursor = last;
+                        return accept;
+                    }
+                    if event.text == " " && !event.repeat {
+                        root.pick(root.at);
+                        return accept;
+                    }
+                    if event.text == Key.Return && !event.repeat {
+                        if PadsPage.library-rows[root.at].problem == "" {
+                            PadsPage.library-preview(PadsPage.library-rows[root.at].path);
+                        }
+                        return accept;
+                    }
+                    reject
+                }
+                area := ScrollArea {
+                    width: 100%;
+                    height: 100%;
+                    space-below: Theme.s2;
+                    space-right: Theme.s3;
+                    spacing: 0px;
+                    for sound[i] in PadsPage.library-rows: SoundRow {
+                        sound: sound;
+                        selected: PadsPage.library-selected == sound.path;
+                        current: root.at == i;
+                        list-focused: sounds.has-focus;
+                        position: i;
+                        count: PadsPage.library-rows.length;
+                        chosen => {
+                            root.cursor = i;
+                            root.pick(i);
+                            sounds.focus();
+                        }
+                        reveal(y) => {
+                            if y < area.absolute-position.y || y + 52px > area.absolute-position.y + area.height {
+                                area.show(y);
+                            }
+                        }
                     }
                 }
             }
@@ -268,14 +341,15 @@ export component LibraryPanel inherits VerticalLayout {
             Legend {
                 text: PadsPage.library-error != "" ? PadsPage.library-error : PadsPage.library-status;
                 color: PadsPage.library-error != "" ? Theme.red-text : Theme.legend-soft;
+                accessible-live-region: polite;
                 horizontal-stretch: 1;
                 overflow: elide;
             }
-            Button {
+            ToggleButton {
                 small: true;
                 kind: ButtonKind.quiet;
                 text: @tr("Folders");
-                on: root.folders-open;
+                checked: root.folders-open;
                 lamp: Theme.key;
                 clicked => { root.folders-open = !root.folders-open; }
             }

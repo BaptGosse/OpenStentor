@@ -89,6 +89,15 @@ msgstr "显示"
 msgid "Show the restore"
 msgstr "显示还原情况"
 
+#: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Open the download page"
+msgstr "打开下载页面"
+
+#: crates/ui/ui/app.slint
+msgid "Not now"
+msgstr "暂不"
+
 #: crates/ui/ui/components/dial.slint
 #: crates/device/src/restore/labels.rs
 #, rust-format
@@ -106,6 +115,14 @@ msgstr "取消"
 #: crates/ui/ui/pages/pads/board.slint
 msgid "Close"
 msgstr "关闭"
+
+#: crates/ui/ui/components/feedback.slint
+msgid "Error: {}"
+msgstr "错误：{}"
+
+#: crates/ui/ui/components/feedback.slint
+msgid "Warning: {}"
+msgstr "注意：{}"
 
 #: crates/ui/ui/components/feedback.slint
 msgid "Dismiss"
@@ -126,16 +143,20 @@ msgid "Choose"
 msgstr "选择"
 
 #: crates/ui/ui/components/fields.slint
+#: crates/ui/ui/pages/channels/colour.slint
+msgid "Colour {}"
+msgstr "颜色 {}"
+
+#: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "颜色"
 
-#: crates/ui/ui/components/fields.slint
-#: crates/ui/ui/pages/channels/colour.slint
-msgid "Colour {}"
-msgstr "颜色 {}"
+#: crates/ui/ui/components/layout.slint
+msgid "Scrollable area"
+msgstr "可滚动区域"
 
 #: crates/ui/ui/components/numbers.slint
 msgid "Decrease {}"
@@ -150,8 +171,20 @@ msgid "Version {}"
 msgstr "版本 {}"
 
 #: crates/ui/ui/pages/about.slint
-msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
-msgstr "为 Linux 上的 RØDECaster Pro II 和 Duo 而做的原生配套软件，由用户制作。"
+msgid "A native companion for the RØDECaster Pro II and Duo, made by its users."
+msgstr "为 RØDECaster Pro II 和 Duo 而做的原生配套软件，由用户制作。"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Updates"
+msgstr "更新"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look once a day"
+msgstr "每天检查一次"
 
 #: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -228,6 +261,10 @@ msgstr "报告问题"
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
 msgstr "这个来源没有人声处理。"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Alt with the up or down arrow swaps it with the fader above or below."
+msgstr "按住 Alt 再按上或下方向键，可与上方或下方的推子交换位置。"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Changed"
@@ -337,6 +374,10 @@ msgstr "仍然应用"
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
 msgstr "{}，已关闭"
+
+#: crates/ui/ui/pages/channels/chain.slint
+msgid "Processing chain"
+msgstr "处理链"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
@@ -1591,16 +1632,16 @@ msgid "{} %"
 msgstr "{} %"
 
 #: crates/ui/ui/pages/console/knobs.slint
-msgid "Turned on the console only. Press to open its settings."
-msgstr "只能在调音台上旋转。按下可打开它的设置。"
-
-#: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: {} %, turned on the console only"
 msgstr "耳机 {}：{} %，只能在调音台上旋转"
 
 #: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: turned on the console only"
 msgstr "耳机 {}：只能在调音台上旋转"
+
+#: crates/ui/ui/pages/console/knobs.slint
+msgid "Turned on the console only. Press to open its settings."
+msgstr "只能在调音台上旋转。按下可打开它的设置。"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/channels/render.rs
@@ -1723,6 +1764,7 @@ msgid "{}, on"
 msgstr "{}，已开启"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/tiles.slint
 msgid "{}, playing"
 msgstr "{}，正在播放"
 
@@ -1888,6 +1930,10 @@ msgid "Choose an input, then say which microphone is plugged into it. Nothing is
 msgstr "先选一个输入，再指明接在上面的是哪支麦克风。在你于此处做出选择之前，不会向调音台写入任何内容。"
 
 #: crates/ui/ui/pages/guide.slint
+msgid "Microphone inputs"
+msgstr "麦克风输入"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Type unknown"
 msgstr "类型未知"
 
@@ -2032,6 +2078,10 @@ msgid "Setup guide, step {} of {}"
 msgstr "设置向导，第 {} 步，共 {} 步"
 
 #: crates/ui/ui/pages/guide.slint
+msgid "{}, step {} of {}"
+msgstr "{}，第 {} 步，共 {} 步"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Leave the guide"
 msgstr "退出向导"
 
@@ -2108,6 +2158,14 @@ msgstr "重置这一列"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Every source follows its fader again"
 msgstr "每个来源都重新跟随它的推子"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Mixes: who hears what"
+msgstr "混音：谁听到什么"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Arrow keys move between cells, Space turns a cell on or off, Enter types a level."
+msgstr "方向键在格子间移动，空格键打开或关闭格子，回车键输入电平。"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out."
@@ -2683,6 +2741,10 @@ msgid "Keyboard shortcut"
 msgstr "键盘快捷键"
 
 #: crates/ui/ui/pages/pads/computer.slint
+msgid "Press the keys, or Escape to stop."
+msgstr "请按键，或按 Esc 停止。"
+
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "Clear"
 msgstr "清除"
 
@@ -3083,6 +3145,10 @@ msgid "Change the words, or add a folder."
 msgstr "请换个关键词，或添加一个文件夹。"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Sounds"
+msgstr "声音"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Use this sound for the tile"
 msgstr "用这个声音作为音效键"
 
@@ -3096,6 +3162,7 @@ msgid "Play this sound from the computer"
 msgstr "从电脑播放这个声音"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/session.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "发送到音效垫 {}"
@@ -3245,6 +3312,11 @@ msgid "Start"
 msgstr "起点"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/wave.slint
+msgid "Up and Down choose a marker. Left and Right move it, Shift for finer steps, Page Up and Page Down for larger ones, Home and End for the ends."
+msgstr "上、下键选择标记。左、右键移动标记，Shift 为更细的步进，Page Up 和 Page Down 为更大的步进，Home 和 End 跳到两端。"
+
+#: crates/ui/ui/pages/pads/record.slint
 msgid "Look again"
 msgstr "重新查找"
 
@@ -3261,10 +3333,6 @@ msgstr "录什么"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Time recorded on this computer"
 msgstr "这台电脑上已录的时间"
-
-#: crates/ui/ui/pages/pads/record.slint
-msgid "Level of the sound to record"
-msgstr "要录制的声音的电平"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "No sound arrives from this source. Check that something plays on it."
@@ -3415,6 +3483,14 @@ msgstr "{} 个等待中的声音"
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Drag them all onto a pad"
 msgstr "把它们全部拖到一个音效垫上"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Send {} to pad {}"
+msgstr "将 {} 发送到打击垫 {}"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Select a pad first."
+msgstr "请先选择一个打击垫。"
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget {}"
@@ -3904,6 +3980,14 @@ msgid "Move to bank {}"
 msgstr "移到第 {} 组"
 
 #: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank"
+msgstr "复制到组"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank {}"
+msgstr "复制到组 {}"
+
+#: crates/ui/ui/pages/pads.slint
 msgid "Whole sound"
 msgstr "完整声音"
 
@@ -4334,6 +4418,10 @@ msgid "Recovered"
 msgstr "已恢复"
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "Recordings on this computer"
+msgstr "这台电脑上的录音"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Record on this computer"
 msgstr "在这台电脑上录音"
 
@@ -4367,10 +4455,6 @@ msgstr "在这台电脑上开始录音"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Recording on this computer"
 msgstr "在这台电脑上录音"
-
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Level of the main mix"
-msgstr "主混音的电平"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Stop recording on this computer"
@@ -4919,6 +5003,22 @@ msgid "System follows the light or dark setting of this computer. When it has no
 msgstr "“系统”会跟随这台电脑的浅色或深色设置。如果它没有这类设置，主题就是浅色。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "More contrast"
+msgstr "更高对比度"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Firmer text, edges and focus mark. System follows the setting of this computer."
+msgstr "更清晰的文字、边框和焦点标记。“系统”跟随这台电脑的设置。"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Size of the interface"
+msgstr "界面大小"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere."
+msgstr "放大或缩小所有内容，包括文字。Ctrl 加加号、Ctrl 加减号和 Ctrl 加 0 可在任何位置完成同样的操作。"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Interface mode"
@@ -5305,6 +5405,10 @@ msgid "Learn"
 msgstr "学习"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Kind of message"
+msgstr "消息类型"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Controller number"
 msgstr "控制器编号"
 
@@ -5317,6 +5421,12 @@ msgid "Note number"
 msgstr "音符编号"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "MIDI channel"
+msgstr "MIDI 通道"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Any value"
 msgstr "任意值"
 
@@ -5327,6 +5437,10 @@ msgstr "任意力度"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Required value"
 msgstr "要求的值"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Action to run"
+msgstr "要运行的操作"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "This action is set from its pad, on the Pads page. It is kept as it is here."
@@ -5487,6 +5601,33 @@ msgstr "搜索设置"
 msgid "92 h left"
 msgstr "92 小时"
 
+#: crates/ui/ui/pages/settings/state.slint
+msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
+msgstr "只会向 openstentor.baptgosse.eu 发送一个普通请求，每天最多一次。只有出现新版本时才会提示。"
+
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Looking…"
+msgstr "正在检查…"
+
+#: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look for a new version"
+msgstr "检查新版本"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Sections"
+msgstr "分区"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Search results"
+msgstr "搜索结果"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "{n} setting found"
+msgid_plural "{n} settings found"
+msgstr[0] "找到 {n} 项设置"
+
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
@@ -5597,6 +5738,10 @@ msgstr "你的 Show 会列在这里。"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "No show matches. The search looks at names, tags and notes."
 msgstr "没有匹配的 Show。搜索范围包括名称、标签和备注。"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Saved shows"
+msgstr "已保存的演出"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "{}, in use"
@@ -6143,8 +6288,9 @@ msgid "Nowhere to record: insert a card or a drive in the console"
 msgstr "没有地方可录音：请在调音台里插入存储卡或 U 盘"
 
 #: crates/ui/ui/shell/bridge.slint
-msgid "Recordings, {}"
-msgstr "录音，{}"
+#: crates/ui/ui/shell/navigation.slint
+msgid "Recordings"
+msgstr "录音"
 
 #: crates/ui/ui/shell/connection.slint
 msgid "Diagnostics copied, without serial number or password"
@@ -6262,10 +6408,6 @@ msgstr "访问被拒绝"
 #: crates/ui/ui/shell/switcher.slint
 msgid "In use elsewhere"
 msgstr "在别处使用中"
-
-#: crates/ui/ui/shell/navigation.slint
-msgid "Recordings"
-msgstr "录音"
 
 #: crates/ui/ui/shell/navigation.slint
 #: app/src/dialogs.rs
@@ -7291,6 +7433,11 @@ msgstr "无法创建 {folder}：{error}"
 #, rust-format
 msgid "{recording} (mix of {count} tracks)"
 msgstr "{recording}（{count} 条音轨的混音）"
+
+#: app/src/main.rs
+#, rust-format
+msgid "Download page: {address}"
+msgstr "下载页面：{address}"
 
 #: app/src/notices.rs
 #, rust-format
@@ -12406,6 +12553,16 @@ msgstr "关于与许可证"
 msgid "version licence independence"
 msgstr "版本 许可证 独立"
 
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer check download"
+msgstr "更新 升级 新版本 发布 检查 下载"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer automatic check network"
+msgstr "更新 升级 新版本 发布 自动 检查 网络"
+
 #: app/src/pages/shows.rs
 #, rust-format
 msgid "{size} kB"
@@ -13251,6 +13408,41 @@ msgstr "写入的文件没有路径"
 #, rust-format
 msgid "the local copy of the sound could not be indexed: {error}"
 msgstr "无法为这个声音的本地副本建立索引：{error}"
+
+#: app/src/update.rs
+#, rust-format
+msgid "You have the latest version."
+msgstr "你使用的已是最新版本。"
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out. The package manager of your system will bring it."
+msgstr "OpenStentor {version} 已发布。你系统的包管理器会提供更新。"
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out."
+msgstr "OpenStentor {version} 已发布。"
+
+#: app/src/update.rs
+#, rust-format
+msgid "The Flatpak has no access to the network, so it cannot look. The download page shows the latest version."
+msgstr "Flatpak 不能访问网络，因此无法检查。最新版本请看下载页面。"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: there is no network."
+msgstr "无法检查新版本：没有网络。"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the site did not answer."
+msgstr "无法检查新版本：网站没有响应。"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the answer of the site cannot be read."
+msgstr "无法检查新版本：无法读取网站的回复。"
 
 #: app/src/worker.rs
 #, rust-format
@@ -15523,11 +15715,6 @@ msgstr "触发控制器"
 
 #: crates/device/src/restore/labels.rs
 #, rust-format
-msgid "MIDI channel"
-msgstr "MIDI 通道"
-
-#: crates/device/src/restore/labels.rs
-#, rust-format
 msgid "Sound start"
 msgstr "声音起点"
 
@@ -16593,6 +16780,15 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Level of the sound to record"
+#~ msgstr "要录制的声音的电平"
+
+#~ msgid "Level of the main mix"
+#~ msgstr "主混音的电平"
+
+#~ msgid "Recordings, {}"
+#~ msgstr "录音，{}"
 
 #, rust-format
 #~ msgid "The arrangement was not finished."

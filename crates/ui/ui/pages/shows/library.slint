@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, TextField, TextArea, SearchField, ScrollArea, Fact, Label, Legend, EmptyState, Banner, Dialog, ToastKind } from "../../components.slint";
+import { Theme, Ui, FocusRing, Button, ButtonKind, Icon, Icons, Touchable, TextField, TextArea, SearchField, ScrollArea, Fact, Label, Legend, EmptyState, Banner, Dialog, ToastKind } from "../../components.slint";
 import { ShowsPage, ShowRestore, ShowEntry, ShowKind } from "state.slint";
 import { ShowConsole } from "console.slint";
 
@@ -7,6 +7,15 @@ import { ShowConsole } from "console.slint";
 component ShowRow inherits Touchable {
     in property <ShowEntry> entry;
     in property <bool> selected;
+    /// The arrows of the list are on this row.
+    in property <bool> cursor;
+    callback reveal(length);
+    changed cursor => {
+        if root.cursor {
+            root.reveal(root.absolute-position.y);
+        }
+    }
+    tab-stop: false;
     property <length> picture: Ui.compact ? 96px : 144px;
     label: root.entry.name;
     accessible-role: list-item;
@@ -77,6 +86,72 @@ component ShowRow inherits Touchable {
         border-radius: 8px;
         border-width: 2.2px;
         border-color: Theme.print;
+    }
+    if root.cursor: FocusRing {
+        radius: 8px;
+    }
+}
+
+/// Shows as one stop of the Tab key: the arrows move between the rows, Enter or Space opens one.
+component ShowList inherits Rectangle {
+    in property <[ShowEntry]> rows;
+    in property <string> label;
+    callback reveal(length);
+    property <int> cursor: -1;
+    property <int> count: root.rows.length;
+    height: col.preferred-height;
+    accessible-role: list;
+    accessible-label: root.label;
+    accessible-value: root.cursor >= 0 && root.cursor < root.count ? root.rows[root.cursor].name : "";
+    scope := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-click: false;
+        focus-gained => {
+            if root.cursor < 0 || root.cursor >= root.count {
+                root.cursor = 0;
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.DownArrow {
+                root.cursor = min(root.count - 1, root.cursor + 1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.cursor = max(0, root.cursor - 1);
+                return accept;
+            }
+            if event.text == Key.Home && !event.repeat {
+                root.cursor = 0;
+                return accept;
+            }
+            if event.text == Key.End && !event.repeat {
+                root.cursor = root.count - 1;
+                return accept;
+            }
+            if (event.text == " " || event.text == Key.Return) && !event.repeat && root.cursor >= 0 && root.cursor < root.count {
+                ShowsPage.select(root.rows[root.cursor].path);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    col := VerticalLayout {
+        spacing: 6px;
+        for entry[i] in root.rows: ShowRow {
+            entry: entry;
+            selected: ShowsPage.has-selected && entry.path == ShowsPage.selected.path;
+            cursor: scope.has-focus && i == root.cursor;
+            reveal(y) => {
+                root.reveal(y);
+            }
+            clicked => {
+                scope.focus();
+                root.cursor = i;
+                ShowsPage.select(entry.path);
+            }
+        }
     }
 }
 
@@ -193,7 +268,7 @@ component Shelf inherits VerticalLayout {
             ShowsPage.search(text);
         }
     }
-    ScrollArea {
+    area := ScrollArea {
         space-right: 14px;
         space-below: 0px;
         spacing: 6px;
@@ -209,11 +284,11 @@ component Shelf inherits VerticalLayout {
             font-size: Theme.text-body;
             wrap: word-wrap;
         }
-        for entry in ShowsPage.shows: ShowRow {
-            entry: entry;
-            selected: ShowsPage.has-selected && entry.path == ShowsPage.selected.path;
-            clicked => {
-                ShowsPage.select(entry.path);
+        if ShowsPage.shows.length > 0: ShowList {
+            rows: ShowsPage.shows;
+            label: @tr("Saved shows");
+            reveal(y) => {
+                area.show(y);
             }
         }
         if ShowsPage.backups.length > 0: Touchable {
@@ -255,11 +330,11 @@ component Shelf inherits VerticalLayout {
                 }
             }
         }
-        for entry in ShowsPage.backups-open ? ShowsPage.backups : []: ShowRow {
-            entry: entry;
-            selected: ShowsPage.has-selected && entry.path == ShowsPage.selected.path;
-            clicked => {
-                ShowsPage.select(entry.path);
+        if ShowsPage.backups-open && ShowsPage.backups.length > 0: ShowList {
+            rows: ShowsPage.backups;
+            label: @tr("Automatic backups");
+            reveal(y) => {
+                area.show(y);
             }
         }
         if Ui.advanced && Ui.live && ShowsPage.console-show != "": VerticalLayout {

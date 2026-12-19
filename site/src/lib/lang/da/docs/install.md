@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**Dette er en betaversion (0.4.1).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows, macOS og BSD er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
+**Dette er en betaversion (0.5.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows, macOS og BSD er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD og DragonFly](#openbsd-netbsd-and-dragonfly) eller Linux længere nede. Hvad der virker på hvert system, står i
 [platforms.md](platforms.md).
@@ -533,6 +533,14 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # valgfr
 Udgivelsesprofilen bruger fuld LTO, én codegen-enhed og fjernede symboler: sammenkædningen
 tager fra nogle få minutter til en halv time og kræver omkring 7 GB ledig hukommelse. Til hurtige lokale builds bruger du
 `cargo build -p openstentor`.
+
+## Opdatering
+
+En pakke fra et af vores arkiver opdateres sammen med systemet. Med Nix opdaterer du flaken (`nix flake update`) og bygger igen. En fil, du har installeret i hånden (rpm, deb, Flatpak, AppImage, arkiv, installationsprogram til Windows eller macOS), gør det ikke: installer den næste version oven på. Dine shows og indstillinger bliver liggende.
+
+OpenStentor kan fortælle dig, at der er en ny version. Under Indstillinger, Om spørger **Søg efter en ny version** én gang og giver resultatet i én sætning: du har den nyeste version, der er en ny version, eller hvorfor den ikke kunne søge. **Søg én gang om dagen** er slået fra, til du slår det til. En søgning er én almindelig forespørgsel til `openstentor.baptgosse.eu` efter en fil på nogle få bytes, som nævner den seneste udgivelse (`https://openstentor.baptgosse.eu/version.json`). Den bærer navnet `OpenStentor` og intet andet: ingen version, intet system, intet id. Der hentes og installeres ingenting.
+
+Når kontakten er slået til, søger programmet højst én gang om dagen, et minut eller mere efter start, aldrig mens en optagelse kører, og siger kun noget, når der er en ny version: én rolig linje, én gang for hver version, som „Ikke nu“ skjuler. Hvis OpenStentor kommer fra et af vores arkiver (dnf, zypper, apt eller pacman), siger linjen, at pakkehåndteringen bringer den nye version; ellers, også med Nix, åbner den downloadsiden. Uden vindue udskriver `openstentor check-update` (eller `openstentor --check-update`) resultatet og slutter med 0, uanset om der er noget nyt, og kun med en fejl, hvis den ikke kunne søge. Flatpak har ikke adgang til netværket og kan derfor ikke søge: den nyeste version står på downloadsiden.
 
 ## Afinstallation
 

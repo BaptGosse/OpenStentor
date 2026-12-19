@@ -24,6 +24,10 @@ pub struct Preferences {
     pub language: String,
     /// `light` or `dark`; empty to follow the system.
     pub theme: String,
+    /// Size of the interface in percent: 90, 100, 115, 130, 150 or 175.
+    pub size: u32,
+    /// More contrast: `on` or `off`; empty to follow the system.
+    pub contrast: String,
     /// Saves the show each time a console connects.
     pub auto_backup: bool,
     /// Automatic backups kept; older ones are moved to the trash.
@@ -69,6 +73,8 @@ pub struct Preferences {
     pub clock_display: bool,
     /// The setup guide was shown: it never opens by itself again.
     pub guide_seen: bool,
+    /// Looks for a newer version once a day while the application runs. Off until chosen.
+    pub update_daily: bool,
 }
 
 impl Default for Preferences {
@@ -77,6 +83,8 @@ impl Default for Preferences {
             advanced: false,
             language: String::new(),
             theme: String::new(),
+            size: 100,
+            contrast: String::new(),
             auto_backup: true,
             backups_kept: 20,
             keep_in_background: false,
@@ -105,6 +113,7 @@ impl Default for Preferences {
             voice_effects: false,
             clock_display: false,
             guide_seen: false,
+            update_daily: false,
         }
     }
 }
@@ -244,6 +253,15 @@ mod tests {
         assert!(!loaded.guide_seen);
         let seen: Preferences = serde_json::from_str(r#"{ "guide_seen": true }"#).expect("parse");
         assert!(seen.guide_seen);
+    }
+
+    #[test]
+    fn the_daily_look_for_a_new_version_is_off_until_chosen() {
+        assert!(!Preferences::default().update_daily);
+        let loaded: Preferences = serde_json::from_str(r#"{ "advanced": true }"#).expect("parse");
+        assert!(!loaded.update_daily);
+        let chosen: Preferences = serde_json::from_str(r#"{ "update_daily": true }"#).expect("parse");
+        assert!(chosen.update_daily);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-import { CutText, SoundColours, Theme, Hardware, Ui, Icons, Button, ButtonKind, IconButton, Key, ChannelKey, Switch, Slider, Select, Fader, Meter, Fact, Reading, Legend, Rule, ScrollArea, GainDial } from "../../components.slint";
+import { CutText, SoundColours, Theme, Hardware, Ui, Icons, Button, ToggleButton, ButtonKind, IconButton, Key, ChannelKey, Switch, Slider, Select, Fader, Meter, Fact, Reading, Legend, Rule, ScrollArea, GainDial } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { ChannelsPage } from "../channels.slint";
 
@@ -184,6 +184,7 @@ export component ChannelDetail inherits Rectangle {
                     }
                 }
                 if root.dial: Text {
+                    accessible-role: none;
                     height: 24px;
                     text: root.strip.meter-hold > 0.01 ? @tr("Peaks at {} dB", round(root.strip.meter-hold * 60 - 60)) : @tr("No signal yet");
                     color: Theme.legend-soft;
@@ -194,21 +195,21 @@ export component ChannelDetail inherits Rectangle {
                 HorizontalLayout {
                     height: 46px;
                     spacing: 10px;
-                    if !root.is-virtual && root.words-fit: Button {
+                    if !root.is-virtual && root.words-fit: ToggleButton {
                         horizontal-stretch: 1;
                         height: 46px;
                         small: true;
                         text: @tr("Listen");
                         label: @tr("Listen to channel {}", root.strip.label);
                         icon: Icons.listen;
-                        on: root.listening;
+                        checked: root.listening;
                         lamp: Hardware.listen;
                         clicked => {
                             root.listen-toggled();
                         }
                     }
 
-                    if !root.is-virtual && !root.words-fit: Button {
+                    if !root.is-virtual && !root.words-fit: ToggleButton {
                         horizontal-stretch: 1;
                         height: 46px;
                         small: true;
@@ -216,28 +217,28 @@ export component ChannelDetail inherits Rectangle {
                         cut-text: @tr("Listen");
                         label: @tr("Listen to channel {}", root.strip.label);
                         icon: Icons.listen;
-                        on: root.listening;
+                        checked: root.listening;
                         lamp: Hardware.listen;
                         clicked => {
                             root.listen-toggled();
                         }
                     }
 
-                    if root.words-fit: Button {
+                    if root.words-fit: ToggleButton {
                         horizontal-stretch: 1;
                         height: 46px;
                         small: true;
                         text: root.strip.muted ? @tr("Muted") : @tr("Mute");
                         label: @tr("Mute channel {}", root.strip.label);
                         icon: Icons.muted;
-                        on: root.strip.muted;
+                        checked: root.strip.muted;
                         lamp: Hardware.red-lit;
                         clicked => {
                             root.mute-toggled();
                         }
                     }
 
-                    if !root.words-fit: Button {
+                    if !root.words-fit: ToggleButton {
                         horizontal-stretch: 1;
                         height: 46px;
                         small: true;
@@ -245,7 +246,7 @@ export component ChannelDetail inherits Rectangle {
                         cut-text: root.strip.muted ? @tr("Muted") : @tr("Mute");
                         label: @tr("Mute channel {}", root.strip.label);
                         icon: Icons.muted;
-                        on: root.strip.muted;
+                        checked: root.strip.muted;
                         lamp: Hardware.red-lit;
                         clicked => {
                             root.mute-toggled();
@@ -341,15 +342,13 @@ export component ChannelDetail inherits Rectangle {
                 if (ChannelsPage.has-input && ChannelsPage.phantom-available) || ChannelsPage.processing-known: HorizontalLayout {
                     height: 46px;
                     spacing: 12px;
-                    if ChannelsPage.has-input && ChannelsPage.phantom-available: Button {
+                    if ChannelsPage.has-input && ChannelsPage.phantom-available: ToggleButton {
                         min-width: 111px;
                         height: 42px;
                         text: ChannelsPage.phantom ? @tr("48 V on") : @tr("48 V off");
                         label: @tr("Phantom power");
                         accessible-role: checkbox;
-                        accessible-checkable: true;
-                        accessible-checked: ChannelsPage.phantom;
-                        on: ChannelsPage.phantom;
+                        checked: ChannelsPage.phantom;
                         lamp: Hardware.red-lit;
                         clicked => {
                             if ChannelsPage.phantom {

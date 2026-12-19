@@ -22,7 +22,7 @@
 OpenStentor is for people who podcast or stream with this console, and developers can script it. It is made for Linux
 first, because RØDE has no app there. It is an independent project: see [Independence](#independence).
 
-**Status: a beta (0.4.1).** Only part of it has been checked on a real console so far. Read
+**Status: a beta (0.5.0).** Only part of it has been checked on a real console so far. Read
 [what works today](#what-works-today) before you use it for a show.
 
 ## What it does
@@ -107,7 +107,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.4.1).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
+**This is a beta (0.5.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 
 **Linux, with your package manager.** This is the recommended way. The first command adds the signed repository, the second
@@ -189,8 +189,11 @@ Everything is in [docs/automation.md](docs/automation.md), with OBS and Bitfocus
 
 ## Privacy
 
-OpenStentor sends nothing over the Internet. It has no account, no telemetry, no update check and no HTTP client. It
-only talks to the console over USB and to your own programs on this machine. A show is saved without Wi-Fi, network
+OpenStentor sends nothing over the Internet unless you ask it to look for a new version: the button "Look for a new
+version" in About, or the switch "Look once a day", which is off until you turn it on. A look is one ordinary request to
+`openstentor.baptgosse.eu` for a small file that names the latest version. It carries the name `OpenStentor` and nothing
+else, and nothing is downloaded or installed. There is no account and no telemetry. Otherwise the application only talks
+to the console over USB and to your own programs on this machine. A show is saved without Wi-Fi, network
 and account credentials unless you ask for them, and the diagnostics report holds no name, host name or serial
 number. Never share a show that you saved with credentials.
 
@@ -202,6 +205,14 @@ Dutch, Italian, Spanish, Simplified Chinese, Russian and Danish. It follows the 
 same place changes it at once. If you find a wrong word, please open an issue. Help from native speakers is
 welcome: [CONTRIBUTING.md](CONTRIBUTING.md#translations). The Chinese interface needs a font with the Han characters on the
 system.
+
+## Accessibility
+
+Settings, Appearance and language holds "More contrast" (System, On or Off) and "Size of the interface" (90 to 175 %;
+Ctrl and plus, Ctrl and minus, Ctrl and 0). The application is made to be used with the keyboard alone: Tab, the arrow keys,
+Space, Enter and Escape, and the Menu key or Shift and F10 for a context menu. Controls carry a name, a value and a state
+for screen readers through Slint. Nothing has been tried with a screen reader yet, and some parts may still need a mouse:
+please report them.
 
 ## Help and contributing
 

@@ -8,6 +8,13 @@ import { OutputLook, Bracket, StripScroller, ScrollKeys, AllSources, Unreported 
 component OutputCell inherits Touchable {
     in property <MixOutput> output;
     in property <bool> selected;
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
     property <length> disc: Ui.compact ? 36px : 44px;
     property <bool> numbered: root.output.index <= 3 || root.output.index >= 10;
     property <float> knob: root.output.index <= 3 && root.output.index < MixesPage.headphones.length ? MixesPage.headphones[root.output.index].knob : -1;
@@ -115,8 +122,10 @@ component OutputCell inherits Touchable {
 }
 
 /// The people and places of the console, in the order of its menu: four headphones, the places,
-/// three callers.
+/// three callers. One stop of the Tab key, on the chosen output; the arrows move between the others.
 export component OutputBar inherits VerticalLayout {
+    property <int> cursor: -1;
+    property <length> cell-height: (Ui.compact ? 36px : 44px) + 52px;
     property <length> headphone-cell: Ui.compact ? 46px : 70px;
     property <length> place-cell: Ui.compact ? 72px : 82px;
     property <length> group-gap: Ui.compact ? 12px : 20px;
@@ -125,18 +134,49 @@ export component OutputBar inherits VerticalLayout {
     property <int> callers: MixesPage.caller-outputs;
     property <int> places: max(0, root.total - root.phones - root.callers);
     spacing: 0px;
-    HorizontalLayout {
-        alignment: start;
-        spacing: 0px;
-        for output in MixesPage.outputs: HorizontalLayout {
-            spacing: 0px;
-            if output.index == 4 || output.index == 10: Rectangle {
-                width: root.group-gap;
+    FocusScope {
+        height: root.cell-height;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if root.cursor < 0 {
+                return reject;
             }
-            OutputCell {
-                width: output.index > 3 && output.index < 10 ? root.place-cell : root.headphone-cell;
-                output: output;
-                selected: output.index == MixesPage.selected-output;
+            if event.text == Key.RightArrow || event.text == Key.DownArrow {
+                root.cursor = min(root.total - 1, root.cursor + 1);
+                return accept;
+            }
+            if event.text == Key.LeftArrow || event.text == Key.UpArrow {
+                root.cursor = max(0, root.cursor - 1);
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.cursor = 0;
+                return accept;
+            }
+            if event.text == Key.End {
+                root.cursor = root.total - 1;
+                return accept;
+            }
+            reject
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 0px;
+            for output[i] in MixesPage.outputs: HorizontalLayout {
+                spacing: 0px;
+                if output.index == 4 || output.index == 10: Rectangle {
+                    width: root.group-gap;
+                }
+                OutputCell {
+                    width: output.index > 3 && output.index < 10 ? root.place-cell : root.headphone-cell;
+                    output: output;
+                    selected: output.index == MixesPage.selected-output;
+                    tab-stop: output.index == MixesPage.selected-output || (i == 0 && MixesPage.current.index != MixesPage.selected-output);
+                    aimed: i == root.cursor;
+                    focused-in => {
+                        root.cursor = i;
+                    }
+                }
             }
         }
     }

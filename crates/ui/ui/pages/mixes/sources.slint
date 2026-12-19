@@ -7,6 +7,13 @@ import { OutputLook, StripScroller, ScrollKeys, AllSources, Unreported } from "p
 component SourceCell inherits Touchable {
     in property <MixSourceItem> item;
     in property <bool> selected;
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
     label: @tr("{}, {}", root.item.name, root.item.status);
     cut-text: root.item.name.character-count > 14 ? root.item.name : "";
     accessible-checkable: true;
@@ -47,8 +54,10 @@ component SourceCell inherits Touchable {
     }
 }
 
-/// The sources that can be chosen, in the order of the faders.
+/// The sources that can be chosen, in the order of the faders. One stop of the Tab key, on the chosen
+/// source; the arrows move between the others.
 export component SourceBar inherits Rectangle {
+    property <int> cursor: -1;
     property <length> cell: Ui.compact ? 76px : 90px;
     property <bool> overflows: MixesPage.sources.length * root.cell > root.width;
     height: Ui.compact ? 90px : 100px;
@@ -58,15 +67,50 @@ export component SourceBar inherits Rectangle {
         height: 100%;
         content-width: max(self.width, MixesPage.sources.length * root.cell + (root.overflows ? keys.width + Theme.s2 : 0px));
         content-height: self.height;
-        HorizontalLayout {
+        FocusScope {
             x: 0px;
             width: MixesPage.sources.length * root.cell;
             height: bar.height;
-            alignment: start;
-            for item in MixesPage.sources: SourceCell {
-                width: root.cell;
-                item: item;
-                selected: item.source == MixesPage.selected-source;
+            focus-on-tab-navigation: false;
+            key-pressed(event) => {
+                if root.cursor < 0 {
+                    return reject;
+                }
+                if event.text == Key.RightArrow || event.text == Key.DownArrow {
+                    root.cursor = min(MixesPage.sources.length - 1, root.cursor + 1);
+                    return accept;
+                }
+                if event.text == Key.LeftArrow || event.text == Key.UpArrow {
+                    root.cursor = max(0, root.cursor - 1);
+                    return accept;
+                }
+                if event.text == Key.Home {
+                    root.cursor = 0;
+                    return accept;
+                }
+                if event.text == Key.End {
+                    root.cursor = MixesPage.sources.length - 1;
+                    return accept;
+                }
+                reject
+            }
+            HorizontalLayout {
+                alignment: start;
+                for item[i] in MixesPage.sources: SourceCell {
+                    width: root.cell;
+                    item: item;
+                    selected: item.source == MixesPage.selected-source;
+                    tab-stop: item.source == MixesPage.selected-source || (i == 0 && MixesPage.current-source.source != MixesPage.selected-source);
+                    aimed: i == root.cursor;
+                    focused-in => {
+                        root.cursor = i;
+                        if i * root.cell < -bar.content-x {
+                            bar.content-x = -i * root.cell;
+                        } else if (i + 1) * root.cell > -bar.content-x + bar.width {
+                            bar.content-x = bar.width - (i + 1) * root.cell;
+                        }
+                    }
+                }
             }
         }
     }

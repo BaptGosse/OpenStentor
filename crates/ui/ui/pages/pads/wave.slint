@@ -257,11 +257,27 @@ export component WaveGlass inherits Glass {
         }
     }
 
+    function nudge(change: float) {
+        root.drag(root.key-handle, clamp(root.key-value + change, 0, 1));
+        PadsPage.commit-envelope(root.index, root.s, root.fi, root.fo, root.e);
+    }
+
+    function place(value: float) {
+        root.drag(root.key-handle, value);
+        PadsPage.commit-envelope(root.index, root.s, root.fi, root.fo, root.e);
+    }
+
     scope := FocusScope {
         focus-on-click: false;
         accessible-role: slider;
         accessible-label: @tr("Waveform marker");
+        accessible-description: @tr("Up and Down choose a marker. Left and Right move it, Shift for finer steps, Page Up and Page Down for larger ones, Home and End for the ends.");
         accessible-value: root.key-name + ", " + PadsPage.position-text(root.key-value, root.duration);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 1;
+        accessible-value-step: 0.01;
+        accessible-action-increment => { root.nudge(0.01); }
+        accessible-action-decrement => { root.nudge(-0.01); }
         key-pressed(event) => {
             if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
                 return reject;
@@ -275,9 +291,23 @@ export component WaveGlass inherits Glass {
                 return accept;
             }
             if event.text == Key.LeftArrow || event.text == Key.RightArrow {
-                let step = (event.modifiers.shift ? 0.001 : 0.01) * (event.text == Key.LeftArrow ? -1 : 1);
-                root.drag(root.key-handle, clamp(root.key-value + step, 0, 1));
-                PadsPage.commit-envelope(root.index, root.s, root.fi, root.fo, root.e);
+                root.nudge((event.modifiers.shift ? 0.001 : 0.01) * (event.text == Key.LeftArrow ? -1 : 1));
+                return accept;
+            }
+            if event.text == Key.PageUp && !event.repeat {
+                root.nudge(0.1);
+                return accept;
+            }
+            if event.text == Key.PageDown && !event.repeat {
+                root.nudge(-0.1);
+                return accept;
+            }
+            if event.text == Key.Home && !event.repeat {
+                root.place(0);
+                return accept;
+            }
+            if event.text == Key.End && !event.repeat {
+                root.place(1);
                 return accept;
             }
             reject
@@ -372,6 +402,7 @@ export component WaveGlass inherits Glass {
                     vertical-alignment: center;
                     accessible-role: text;
                     accessible-label: @tr("Waveform download status");
+                    accessible-live-region: polite;
                 }
                 if root.fetching && PadsPage.fetch-stage <= 3: Button {
                     text: @tr("Cancel");

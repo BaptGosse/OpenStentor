@@ -82,6 +82,29 @@ export global Connection {
     }
 }
 
+/// Where the keyboard focus goes back to when a question is closed: the element that opened it with
+/// a key.
+export global Keyboard {
+    /// The last number given.
+    in-out property <int> counter;
+    /// The number of the element that last opened something with a key; 0 for none.
+    in-out property <int> opener;
+    /// Rises each time a question closes.
+    in-out property <int> closed;
+    /// The number of the last element that took the focus and asked to be remembered; a message that
+    /// closes gives the focus back to it.
+    in-out property <int> last;
+    /// Numbers an element that can open a question.
+    public function number() -> int {
+        root.counter += 1;
+        return root.counter;
+    }
+    /// A question closes: the element that opened it takes the focus back.
+    public function close-question() {
+        root.closed += 1;
+    }
+}
+
 /// What a console that is not shown needs the user for.
 export enum ConsoleAlarm {
     none,

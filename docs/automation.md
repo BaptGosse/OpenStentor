@@ -40,6 +40,7 @@ openstentor raise
 openstentor raw get|set PATH NAME [VALUE] --unsafe     # developers only
 openstentor raw watch                                   # every property change (console to itself)
 openstentor realign                                     # tell which levels are not the one of the fader
+openstentor check-update                                # is a newer version out? (also --check-update; with --demo, simulated)
 openstentor completions bash|zsh|fish|elvish|powershell
 openstentor man                                         # manual page on standard output
 ```
@@ -50,6 +51,13 @@ application's demo socket, if a demo application runs). Repeat `--demo` to simul
 consoles at once: `--demo pro-ii --demo duo`. Exit codes: 0 success, 1 failure, 2 wrong
 usage. `--page PAGE`, `--screenshot FILE` and `--theme light|dark|system` still apply to the application
 without a command. `--demo` and `--screenshot` are light without `--theme`, whatever the computer.
+
+`openstentor check-update` makes one look, prints the result and exits with 0 whether or not there is a newer version; it fails
+only when it could not look (no network, the site did not answer, an answer that cannot be read). It sends one request to
+`https://openstentor.baptgosse.eu/version.json` with the user agent `OpenStentor` and nothing else, and never downloads or installs
+anything. With `--json` it prints `{"current", "latest", "newer", "install"}`, where `install` is `package-manager` when the program
+comes from one of our repositories (the next version then arrives with the system) and `download` otherwise. With `--demo` the look is
+simulated and never uses the network: `--state update=new` (also `latest`, `package`, `offline`, `no-answer`, `unreadable`) says what it finds.
 
 Install completions and the manual page, for example:
 
@@ -556,6 +564,7 @@ shortcut with it.
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
 | `keep_in_background`, `start_hidden` | `false`, `false` | closing the window keeps the application running (icon in the notification area, Linux); open without a window |
 | `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` for the first four, `false` | the five notifications |
+| `update_daily` | `false` | looks once a day at most, while the application runs, for a newer version: one ordinary request to `openstentor.baptgosse.eu`, a quiet line only when there is something new (the day of the last look and the version told are kept in `update.json` in the state folder) |
 | `shortcuts_chosen` | `false` | the global shortcuts were chosen once: the portal is asked for them at each start |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | behaviour under test, see below |
 
