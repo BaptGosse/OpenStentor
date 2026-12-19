@@ -1,4 +1,4 @@
-import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Tabs, Banner, ToastKind, ScrollArea, EmptyState, Legend, Dialog } from "../components.slint";
+import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Tabs, Banner, ToastKind, ScrollArea, SearchField, EmptyState, Legend, Dialog } from "../components.slint";
 import { ComputerPage } from "computer/data.slint";
 import { Board } from "computer/lanes.slint";
 import { CaptureTab } from "computer/capture.slint";
@@ -31,24 +31,14 @@ component PlaybackTab inherits VerticalLayout {
     spacing: Theme.s3;
     HintLine {
         text: ComputerPage.phase == 1 && ComputerPage.apps.length == 0 ? @tr("No application is playing sound. Start one: it appears on the fader it plays on.") : @tr("Drag an application to another fader.");
-        IconButton {
-            visible: board.overflowing;
-            icon: Icons.left;
-            kind: ButtonKind.normal;
-            small: true;
-            label: @tr("Show the faders on the left");
-            clicked => {
-                board.nudge(-1);
+        if ComputerPage.searchable: SearchField {
+            width: 240px;
+            placeholder: @tr("Find an application");
+            init => {
+                self.text = ComputerPage.filter;
             }
-        }
-        IconButton {
-            visible: board.overflowing;
-            icon: Icons.right;
-            kind: ButtonKind.normal;
-            small: true;
-            label: @tr("Show the faders on the right");
-            clicked => {
-                board.nudge(1);
+            edited(text) => {
+                ComputerPage.filter-changed(text);
             }
         }
         Button {
@@ -67,7 +57,7 @@ component PlaybackTab inherits VerticalLayout {
     }
     if ComputerPage.phase >= 2: EmptyState {
         title: ComputerPage.banner != "" ? ComputerPage.banner : @tr("Nothing to show");
-        message: @tr("The Checks tab says what to do.");
+        message: ComputerPage.phase == 2 ? @tr("The Checks tab says how to install it.") : @tr("The Checks tab says what to do.");
         Button {
             text: @tr("Open the checks");
             clicked => {
@@ -121,7 +111,7 @@ export component ComputerView inherits Rectangle {
             }
         }
 
-        if ComputerPage.worst >= 2 && ComputerPage.tab != 2 && ComputerPage.banner != "": Banner {
+        if ComputerPage.worst >= 2 && ComputerPage.tab != 2 && ComputerPage.banner != "" && !(ComputerPage.tab == 0 && ComputerPage.phase >= 2): Banner {
             kind: ComputerPage.worst >= 3 ? ToastKind.error : ToastKind.warning;
             text: ComputerPage.banner;
             VerticalLayout {

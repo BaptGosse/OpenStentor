@@ -2086,6 +2086,18 @@ msgid "Playing"
 msgstr "播放中"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "Ignores its rule"
+msgstr "忽略它的规则"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Plays on {}"
+msgstr "在 {} 上播放"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "its own output"
+msgstr "它自己的输出"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Always here"
 msgstr "总是在这里"
 
@@ -2103,14 +2115,6 @@ msgid "Unmute {}"
 msgstr "取消 {} 的静音"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Ignores its rule"
-msgstr "忽略它的规则"
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Own output"
-msgstr "自己的输出"
-
-#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Move to"
 msgstr "移到"
 
@@ -2119,20 +2123,31 @@ msgid "now {}"
 msgstr "现在 {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Others"
-msgstr "其他"
+msgid "Hide the silent applications"
+msgstr "隐藏无声的应用"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "No fader"
-msgstr "没有推子"
+msgid "{n} silent application"
+msgid_plural "{n} silent applications"
+msgstr[0] "{n} 个无声的应用"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "No match"
+msgstr "没有匹配项"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Drag an application here"
+msgstr "把应用拖到这里"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "{}: {}"
 msgstr "{}：{}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Applications by fader"
+msgstr "按推子分组的应用"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Name of the source"
@@ -2286,12 +2301,8 @@ msgid "Drag an application to another fader."
 msgstr "把应用拖到另一个推子上。"
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the left"
-msgstr "把推子显示在左边"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the right"
-msgstr "把推子显示在右边"
+msgid "Find an application"
+msgstr "查找应用"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -2304,6 +2315,10 @@ msgstr "播放声音的应用马上就会出现。"
 #: crates/ui/ui/pages/computer.slint
 msgid "Nothing to show"
 msgstr "没有可显示的内容"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "The Checks tab says how to install it."
+msgstr "“检查”选项卡说明如何安装。"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "The Checks tab says what to do."
@@ -12313,6 +12328,11 @@ msgstr "其他输出"
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "No fader on the console: {names}."
+msgstr "控制台上没有推子：{names}。"
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
 msgstr[0] "{n} 路流，节点 {node}，{kind}"
@@ -13184,6 +13204,11 @@ msgstr "{count} / {total}"
 #, rust-format
 msgid "Plays {mode}"
 msgstr "播放：{mode}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "No fader"
+msgstr "没有推子"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -17511,8 +17536,8 @@ msgstr "调音台已就绪：有 {channels} 个可用的播放通道"
 
 #: crates/computer/src/diagnosis.rs
 #, rust-format
-msgid "`{binary}` is not installed"
-msgstr "没有安装 `{binary}`"
+msgid "A part of PipeWire is missing ({binary})"
+msgstr "缺少 PipeWire 的一个组件（{binary}）"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs
@@ -20805,6 +20830,22 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Own output"
+#~ msgstr "自己的输出"
+
+#~ msgid "Others"
+#~ msgstr "其他"
+
+#~ msgid "Show the faders on the left"
+#~ msgstr "把推子显示在左边"
+
+#~ msgid "Show the faders on the right"
+#~ msgstr "把推子显示在右边"
+
+#, rust-format
+#~ msgid "`{binary}` is not installed"
+#~ msgstr "没有安装 `{binary}`"
 
 #~ msgid "What changed since"
 #~ msgstr "此后的更改"

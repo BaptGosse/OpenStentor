@@ -95,7 +95,9 @@ impl Finding {
             Finding::Ready { channels } => {
                 tr!("The console is ready: {channels} playback channels available", channels = channels)
             }
-            Finding::ToolMissing { binary, .. } => tr!("`{binary}` is not installed", binary = binary),
+            Finding::ToolMissing { binary, .. } => {
+                tr!("A part of PipeWire is missing ({binary})", binary = binary)
+            }
             Finding::PipeWireUnreachable => tr!("PipeWire does not answer"),
             Finding::ConsoleAbsent => tr!("No console found"),
             Finding::ConsoleNotSeen { .. } => {

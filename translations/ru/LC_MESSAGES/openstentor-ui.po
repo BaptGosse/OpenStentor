@@ -2086,6 +2086,18 @@ msgid "Playing"
 msgstr "Играет"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "Ignores its rule"
+msgstr "Игнорирует своё правило"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Plays on {}"
+msgstr "Играет на {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "its own output"
+msgstr "собственном выходе"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Always here"
 msgstr "Всегда здесь"
 
@@ -2103,14 +2115,6 @@ msgid "Unmute {}"
 msgstr "Снять мьют с {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Ignores its rule"
-msgstr "Игнорирует своё правило"
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Own output"
-msgstr "Свой выход"
-
-#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Move to"
 msgstr "Переместить на"
 
@@ -2119,20 +2123,33 @@ msgid "now {}"
 msgstr "сейчас {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Others"
-msgstr "Другие"
+msgid "Hide the silent applications"
+msgstr "Скрыть молчащие приложения"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "No fader"
-msgstr "Нет фейдера"
+msgid "{n} silent application"
+msgid_plural "{n} silent applications"
+msgstr[0] "{n} молчащее приложение"
+msgstr[1] "{n} молчащих приложения"
+msgstr[2] "{n} молчащих приложений"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "No match"
+msgstr "Ничего не найдено"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Drag an application here"
+msgstr "Перетащите сюда приложение"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "{}: {}"
 msgstr "{}: {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Applications by fader"
+msgstr "Приложения по фейдерам"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Name of the source"
@@ -2286,12 +2303,8 @@ msgid "Drag an application to another fader."
 msgstr "Перетащите приложение на другой фейдер."
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the left"
-msgstr "Показать фейдеры слева"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the right"
-msgstr "Показать фейдеры справа"
+msgid "Find an application"
+msgstr "Найти приложение"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -2304,6 +2317,10 @@ msgstr "Приложения, которые воспроизводят звук
 #: crates/ui/ui/pages/computer.slint
 msgid "Nothing to show"
 msgstr "Показывать нечего"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "The Checks tab says how to install it."
+msgstr "Вкладка «Проверки» объясняет, как это установить."
 
 #: crates/ui/ui/pages/computer.slint
 msgid "The Checks tab says what to do."
@@ -12371,6 +12388,11 @@ msgstr "Другие выходы"
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "No fader on the console: {names}."
+msgstr "На консоли нет фейдера: {names}."
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
 msgstr[0] "{n} поток, узел {node}, {kind}"
@@ -13262,6 +13284,11 @@ msgstr "{count} из {total}"
 #, rust-format
 msgid "Plays {mode}"
 msgstr "Играет: {mode}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "No fader"
+msgstr "Нет фейдера"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -17649,8 +17676,8 @@ msgstr "Консоль готова: доступно каналов воспр�
 
 #: crates/computer/src/diagnosis.rs
 #, rust-format
-msgid "`{binary}` is not installed"
-msgstr "`{binary}` не установлен"
+msgid "A part of PipeWire is missing ({binary})"
+msgstr "Не хватает части PipeWire ({binary})"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs
@@ -20945,6 +20972,22 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Own output"
+#~ msgstr "Свой выход"
+
+#~ msgid "Others"
+#~ msgstr "Другие"
+
+#~ msgid "Show the faders on the left"
+#~ msgstr "Показать фейдеры слева"
+
+#~ msgid "Show the faders on the right"
+#~ msgstr "Показать фейдеры справа"
+
+#, rust-format
+#~ msgid "`{binary}` is not installed"
+#~ msgstr "`{binary}` не установлен"
 
 #~ msgid "What changed since"
 #~ msgstr "Что изменилось с тех пор"

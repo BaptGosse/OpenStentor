@@ -95,7 +95,7 @@ fn a_system_that_chooses_by_itself_says_so_whatever_happens_next() {
 }
 
 #[test]
-fn applications_appear_in_the_columns_of_the_channels_they_play_on() {
+fn applications_appear_in_the_bands_of_the_channels_they_play_on() {
     let mut h = start(Scenario::Normal);
     h.pump_until("the applications", ready);
     assert_eq!(h.page().get_phase(), 1);
@@ -106,6 +106,77 @@ fn applications_appear_in_the_columns_of_the_channels_they_play_on() {
     h.pump_until("the remembered rule moves Spotify to Music", |ui| {
         ui.global::<ComputerPage>().get_apps().iter().any(|a| a.name == "spotify" && a.lane == 4)
     });
+}
+
+#[test]
+fn what_plays_comes_first_in_every_band() {
+    let mut h = start(Scenario::Normal);
+    h.pump_until("the applications", ready);
+    let apps: Vec<_> = h.page().get_apps().iter().collect();
+    for lane in 0..h.page().get_lanes().row_count() as i32 {
+        let flags: Vec<bool> = apps.iter().filter(|a| a.lane == lane).map(|a| a.active).collect();
+        assert!(
+            flags.windows(2).all(|w| w[0] || !w[1]),
+            "lane {lane}: a silent application stands before one that plays"
+        );
+    }
+}
+
+#[test]
+fn bands_count_their_applications_and_fold_only_the_silent_ones() {
+    let mut h = start(Scenario::Normal);
+    h.pump_until("the applications", ready);
+    let apps: Vec<_> = h.page().get_apps().iter().collect();
+    for (i, lane) in h.page().get_lanes().iter().enumerate() {
+        let here: Vec<_> = apps.iter().filter(|a| a.lane == i as i32).collect();
+        assert_eq!(lane.count as usize, here.len(), "lane {i}");
+        assert!(here.iter().all(|a| !a.hidden || !a.active), "what plays is never folded");
+        let hidden = here.iter().filter(|a| a.hidden).count() as i32;
+        assert!(hidden == 0 || (hidden == lane.silent_count && !lane.unfolded), "lane {i}");
+        assert!(lane.band || lane.count == 0, "a lane with applications is a band");
+    }
+}
+
+#[test]
+fn the_silent_line_opens_and_closes_a_band() {
+    let mut h = start(Scenario::Normal);
+    h.pump_until("the applications", ready);
+    let foldable = h.page().get_lanes().iter().position(|l| l.silent_count > 0);
+    let Some(lane) = foldable else { return };
+    assert!(h.page().get_apps().iter().any(|a| a.lane == lane as i32 && a.hidden));
+    h.page().invoke_toggle_silent(lane as i32);
+    assert!(h.page().get_apps().iter().all(|a| !a.hidden || a.lane != lane as i32));
+    assert!(h.page().get_lanes().row_data(lane).expect("lane").unfolded);
+    h.page().invoke_toggle_silent(lane as i32);
+    assert!(h.page().get_apps().iter().any(|a| a.lane == lane as i32 && a.hidden));
+}
+
+#[test]
+fn a_search_narrows_the_bands_only_when_there_are_many_applications() {
+    let mut h = start(Scenario::Normal);
+    h.pump_until("the applications", ready);
+    let all = h.page().get_apps().row_count();
+    h.page().invoke_filter_changed("zzzz-no-such-application".into());
+    if h.page().get_searchable() {
+        assert_eq!(h.page().get_apps().row_count(), 0);
+        assert!(h.page().get_lanes().iter().all(|l| l.count == 0), "every band is empty");
+        h.page().invoke_filter_changed("".into());
+    } else {
+        assert!(h.page().get_filter().is_empty(), "a search nobody can see is dropped");
+    }
+    assert_eq!(h.page().get_apps().row_count(), all);
+}
+
+#[test]
+fn lanes_without_a_fader_or_an_application_are_named_in_one_line() {
+    let mut h = start(Scenario::Normal);
+    h.pump_until("the applications", ready);
+    let lanes = h.page().get_lanes();
+    let silent: Vec<_> = lanes.iter().filter(|l| !l.band).map(|l| l.name.to_string()).collect();
+    assert_eq!(h.page().get_faderless().is_empty(), silent.is_empty());
+    for name in silent {
+        assert!(h.page().get_faderless().contains(&name), "{name}");
+    }
 }
 
 #[test]
@@ -194,6 +265,8 @@ fn missing_tools_are_named_with_their_package() {
     h.pump_until("the diagnosis", |ui| ui.global::<ComputerPage>().get_phase() == 2);
     let fix = h.page().get_findings().row_data(0).expect("finding").fix;
     assert!(fix.contains("pipewire"), "{fix}");
+    let banner = h.page().get_banner();
+    assert!(banner.contains("PipeWire") && !banner.contains('`'), "{banner}");
 }
 
 #[test]

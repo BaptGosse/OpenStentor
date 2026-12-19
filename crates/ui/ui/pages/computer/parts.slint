@@ -63,6 +63,43 @@ export component LineSlider inherits Control {
     }
 }
 
+/// The line that folds what is silent under what plays, for any list of applications: the number
+/// of the silent ones, and a chevron that says whether they are shown.
+export component FoldRow inherits Touchable {
+    in property <string> text;
+    in property <bool> open;
+    height: 36px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-inner;
+    background: root.pressed ? Theme.plate-pressed : root.hovered ? Theme.plate : transparent;
+    label: root.text;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        spacing: Theme.s2;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.open ? Icons.up : Icons.down;
+                size: 16px;
+                weight: 2.2;
+                tint: Theme.legend-soft;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
 /// A small key with an icon that lies on a card or a row.
 export component MiniKey inherits Touchable {
     in property <Glyph> icon;

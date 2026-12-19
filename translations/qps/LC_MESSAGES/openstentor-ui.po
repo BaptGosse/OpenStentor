@@ -2086,6 +2086,18 @@ msgid "Playing"
 msgstr "[Pláýíñg ñöñöé ñ]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "Ignores its rule"
+msgstr "[Ígñöréš ítš rülé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Plays on {}"
+msgstr "[Pláýš öñ {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "its own output"
+msgstr "[ítš öwñ öütpüt ñöñöé]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Always here"
 msgstr "[Álwáýš héré ñöñöé ñöÿ]"
 
@@ -2103,14 +2115,6 @@ msgid "Unmute {}"
 msgstr "[Üñmüté {} ñöñöé]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Ignores its rule"
-msgstr "[Ígñöréš ítš rülé ñöñöé ñ]"
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Own output"
-msgstr "[Öwñ öütpüt ñöñöé ñö]"
-
-#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Move to"
 msgstr "[Mövé tö ñöñöé]"
 
@@ -2119,20 +2123,32 @@ msgid "now {}"
 msgstr "[ñöw {} ñö]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Others"
-msgstr "[Öthérš ñöñöé]"
+msgid "Hide the silent applications"
+msgstr "[Hídé thé šíléñt ápplíçátíöñš ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "No fader"
-msgstr "[Ñö fádér ñöñöé ñ]"
+msgid "{n} silent application"
+msgid_plural "{n} silent applications"
+msgstr[0] "[{n} šíléñt ápplíçátíöñ ñöñöé ñö]"
+msgstr[1] "[{n} šíléñt ápplíçátíöñš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "No match"
+msgstr "[Ñö mátçh ñöñöé ñ]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Drag an application here"
+msgstr "[Drág áñ ápplíçátíöñ héré ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "{}: {}"
 msgstr "[{}: {} ñö]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Applications by fader"
+msgstr "[Ápplíçátíöñš bý fádér ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Name of the source"
@@ -2286,12 +2302,8 @@ msgid "Drag an application to another fader."
 msgstr "[Drág áñ ápplíçátíöñ tö áñöthér fádér. ñöñöé ñöÿñö ñö]"
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the left"
-msgstr "[Šhöw thé fádérš öñ thé léft ñöñöé ñöÿñ]"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the right"
-msgstr "[Šhöw thé fádérš öñ thé ríght ñöñöé ñöÿñ]"
+msgid "Find an application"
+msgstr "[Fíñd áñ ápplíçátíöñ ñöñöé ñö]"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -2304,6 +2316,10 @@ msgstr "[Thé ápplíçátíöñš thát pláý šöüñd áppéár íñ á möm
 #: crates/ui/ui/pages/computer.slint
 msgid "Nothing to show"
 msgstr "[Ñöthíñg tö šhöw ñöñöé]"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "The Checks tab says how to install it."
+msgstr "[Thé Çhéçkš táb šáýš höw tö íñštáll ít. ñöñöé ñöÿñö ñö]"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "The Checks tab says what to do."
@@ -12342,6 +12358,11 @@ msgstr "[Öthér öütpütš ñöñöé]"
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "No fader on the console: {names}."
+msgstr "[Ñö fádér öñ thé çöñšölé: {names}. ñöñöé ñöÿñö]"
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
 msgstr[0] "[{n} štréám, ñödé {node}, {kind} ñöñöé ñöÿ]"
@@ -13223,6 +13244,11 @@ msgstr "[{count} öf {total} ñöñöé]"
 #, rust-format
 msgid "Plays {mode}"
 msgstr "[Pláýš {mode} ñöñöé ñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "No fader"
+msgstr "[Ñö fádér ñöñöé ñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -17580,8 +17606,8 @@ msgstr "[Thé çöñšölé íš réádý: {channels} pláýbáçk çháññél�
 
 #: crates/computer/src/diagnosis.rs
 #, rust-format
-msgid "`{binary}` is not installed"
-msgstr "[`{binary}` íš ñöt íñštálléd ñöñöé ñöÿ]"
+msgid "A part of PipeWire is missing ({binary})"
+msgstr "[Á párt öf PípéWíré íš míššíñg ({binary}) ñöñöé ñöÿñö ñö]"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs

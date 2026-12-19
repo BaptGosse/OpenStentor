@@ -28,6 +28,7 @@ pub mod demo;
 pub mod diagnosis;
 pub mod error;
 pub mod flow;
+pub mod fold;
 pub mod graph;
 pub mod guest;
 pub mod monitor;

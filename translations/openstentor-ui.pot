@@ -2085,6 +2085,18 @@ msgid "Playing"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "Ignores its rule"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Plays on {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "its own output"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Always here"
 msgstr ""
 
@@ -2102,14 +2114,6 @@ msgid "Unmute {}"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Ignores its rule"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Own output"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Move to"
 msgstr ""
 
@@ -2118,19 +2122,31 @@ msgid "now {}"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Others"
+msgid "Hide the silent applications"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "No fader"
+msgid "{n} silent application"
+msgid_plural "{n} silent applications"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "No match"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Drag an application here"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "{}: {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Applications by fader"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/offer.slint
@@ -2285,11 +2301,7 @@ msgid "Drag an application to another fader."
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the left"
-msgstr ""
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the right"
+msgid "Find an application"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
@@ -2302,6 +2314,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Nothing to show"
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
+msgid "The Checks tab says how to install it."
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
@@ -12341,6 +12357,11 @@ msgstr ""
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "No fader on the console: {names}."
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
 msgstr[0] ""
@@ -13221,6 +13242,11 @@ msgstr ""
 #: app/src/pages/mixes.rs
 #, rust-format
 msgid "Plays {mode}"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "No fader"
 msgstr ""
 
 #: app/src/pages/mixes.rs
@@ -17576,7 +17602,7 @@ msgstr ""
 
 #: crates/computer/src/diagnosis.rs
 #, rust-format
-msgid "`{binary}` is not installed"
+msgid "A part of PipeWire is missing ({binary})"
 msgstr ""
 
 #: crates/computer/src/diagnosis.rs

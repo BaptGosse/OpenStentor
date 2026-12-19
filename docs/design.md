@@ -537,7 +537,7 @@ Glass {
 }
 ```
 
-A fader strip of Mixes and Computer (a vertical fader with the cap of the console), with its lit mute key:
+A fader strip of Mixes (a vertical fader with the cap of the console), with its lit mute key:
 
 ```slint
 VerticalLayout {
@@ -546,6 +546,14 @@ VerticalLayout {
     LampKey { u: 1px; width: 44px; height: 38px; on: root.off; lit: Hardware.mute; unlit: Theme.mute-off; unlit-drawing: Theme.mute-off-drawing; icon: Icons.muted; clicked => { root.mute(); } }
 }
 ```
+
+The Computer page, Playback tab, does not use strips: one band per console channel, stacked, in a scroll
+area at most `content-width` wide. The head of a band (160 px column, above the lines under 600 px) holds the
+`ChannelKey`, the name and the fader; each application is a 44 px line, 8 px apart: key 36 px (the handle for
+dragging and the menu), name with "Playing" and a lamp, a horizontal `LineSlider` (0 to 150 % in both modes, a mark
+at 100 %, Simple stops there), the reading in 52 px, the mute `LampKey` 36 px. Playing applications come first and
+more than two silent ones fold behind a `FoldRow`; the rule lives in `openstentor_computer::fold` and `FoldRow`
+(`computer/parts.slint`), for any list of applications.
 
 Rules for the parts you draw yourself: nothing under 13 px; grey text only where losing it costs nothing,
 never below `legend-faint` on the deck; a state is never told by colour alone (an icon, a word, a ring);

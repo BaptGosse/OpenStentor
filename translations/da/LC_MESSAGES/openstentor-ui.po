@@ -2086,6 +2086,18 @@ msgid "Playing"
 msgstr "Afspiller"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "Ignores its rule"
+msgstr "Ignorerer sin regel"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Plays on {}"
+msgstr "Spiller på {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "its own output"
+msgstr "sin egen udgang"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Always here"
 msgstr "Altid her"
 
@@ -2103,14 +2115,6 @@ msgid "Unmute {}"
 msgstr "Fjern mute på {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Ignores its rule"
-msgstr "Ignorerer sin regel"
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Own output"
-msgstr "Egen udgang"
-
-#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Move to"
 msgstr "Flyt til"
 
@@ -2119,20 +2123,32 @@ msgid "now {}"
 msgstr "nu {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Others"
-msgstr "Andre"
+msgid "Hide the silent applications"
+msgstr "Skjul de stille programmer"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "No fader"
-msgstr "Ingen fader"
+msgid "{n} silent application"
+msgid_plural "{n} silent applications"
+msgstr[0] "{n} stille program"
+msgstr[1] "{n} stille programmer"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "No match"
+msgstr "Ingen resultater"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Drag an application here"
+msgstr "Træk et program hertil"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "{}: {}"
 msgstr "{}: {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Applications by fader"
+msgstr "Programmer pr. fader"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Name of the source"
@@ -2286,12 +2302,8 @@ msgid "Drag an application to another fader."
 msgstr "Træk et program til en anden fader."
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the left"
-msgstr "Vis faderne til venstre"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the right"
-msgstr "Vis faderne til højre"
+msgid "Find an application"
+msgstr "Find et program"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -2304,6 +2316,10 @@ msgstr "De programmer, der afspiller lyd, dukker op om et øjeblik."
 #: crates/ui/ui/pages/computer.slint
 msgid "Nothing to show"
 msgstr "Intet at vise"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "The Checks tab says how to install it."
+msgstr "Fanen Kontroller fortæller, hvordan det installeres."
 
 #: crates/ui/ui/pages/computer.slint
 msgid "The Checks tab says what to do."
@@ -12342,6 +12358,11 @@ msgstr "Andre udgange"
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "No fader on the console: {names}."
+msgstr "Ingen fader på konsollen: {names}."
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
 msgstr[0] "{n} lydstrøm, node {node}, {kind}"
@@ -13223,6 +13244,11 @@ msgstr "{count} af {total}"
 #, rust-format
 msgid "Plays {mode}"
 msgstr "Afspiller {mode}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "No fader"
+msgstr "Ingen fader"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -17580,8 +17606,8 @@ msgstr "Konsollen er klar: {channels} afspilningskanaler tilgængelige"
 
 #: crates/computer/src/diagnosis.rs
 #, rust-format
-msgid "`{binary}` is not installed"
-msgstr "`{binary}` er ikke installeret"
+msgid "A part of PipeWire is missing ({binary})"
+msgstr "En del af PipeWire mangler ({binary})"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs
@@ -20875,6 +20901,22 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Own output"
+#~ msgstr "Egen udgang"
+
+#~ msgid "Others"
+#~ msgstr "Andre"
+
+#~ msgid "Show the faders on the left"
+#~ msgstr "Vis faderne til venstre"
+
+#~ msgid "Show the faders on the right"
+#~ msgstr "Vis faderne til højre"
+
+#, rust-format
+#~ msgid "`{binary}` is not installed"
+#~ msgstr "`{binary}` er ikke installeret"
 
 #~ msgid "What changed since"
 #~ msgstr "Hvad der er ændret siden"

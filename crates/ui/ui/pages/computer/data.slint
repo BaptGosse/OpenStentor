@@ -11,6 +11,14 @@ export struct Lane {
     available: bool,
     /// Why nothing can be dropped here, when it cannot.
     note: string,
+    /// Applications on it that the filter lets through.
+    count: int,
+    /// Silent ones among them when they are folded or can be unfolded, else 0.
+    silent-count: int,
+    /// The silent ones are shown.
+    unfolded: bool,
+    /// Drawn as a band: the computer's other outputs, a lane with a fader or one with applications.
+    band: bool,
 }
 
 export struct AppItem {
@@ -33,6 +41,8 @@ export struct AppItem {
     conflict: string,
     split: bool,
     detail: string,
+    /// Silent and folded away behind the line of its band.
+    hidden: bool,
 }
 
 export struct ListenItem {
@@ -168,6 +178,14 @@ export global ComputerPage {
     in property <[Lane]> lanes;
     in property <[AppItem]> apps;
     in property <string> default-output;
+    /// "No fader on the console: Virtual A, Virtual B.", or empty.
+    in property <string> faderless;
+    /// What the Playback tab is narrowed to, empty for everything.
+    in-out property <string> filter;
+    /// More applications than a person scans by eye: the search shows.
+    in property <bool> searchable;
+    callback filter-changed(string);
+    callback toggle-silent(int);
 
     in property <[ListenItem]> listeners;
     in property <[string]> source-names;

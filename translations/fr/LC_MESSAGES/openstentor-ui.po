@@ -2086,6 +2086,18 @@ msgid "Playing"
 msgstr "En lecture"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "Ignores its rule"
+msgstr "Ignore sa règle"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Plays on {}"
+msgstr "Joue sur {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "its own output"
+msgstr "sa propre sortie"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Always here"
 msgstr "Toujours ici"
 
@@ -2103,14 +2115,6 @@ msgid "Unmute {}"
 msgstr "Réactiver le son de {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Ignores its rule"
-msgstr "Ignore sa règle"
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Own output"
-msgstr "Sa propre sortie"
-
-#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Move to"
 msgstr "Déplacer vers"
 
@@ -2119,20 +2123,32 @@ msgid "now {}"
 msgstr "maintenant {}"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Others"
-msgstr "Autres"
+msgid "Hide the silent applications"
+msgstr "Masquer les applications silencieuses"
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "No fader"
-msgstr "Aucun fader"
+msgid "{n} silent application"
+msgid_plural "{n} silent applications"
+msgstr[0] "{n} application silencieuse"
+msgstr[1] "{n} applications silencieuses"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "No match"
+msgstr "Aucun résultat"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Drag an application here"
+msgstr "Glissez une application ici"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "{}: {}"
 msgstr "{} : {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Applications by fader"
+msgstr "Applications par fader"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "Name of the source"
@@ -2286,12 +2302,8 @@ msgid "Drag an application to another fader."
 msgstr "Faites glisser une application vers un autre fader."
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the left"
-msgstr "Afficher les faders à gauche"
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the right"
-msgstr "Afficher les faders à droite"
+msgid "Find an application"
+msgstr "Chercher une application"
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Looking at the computer's audio"
@@ -2304,6 +2316,10 @@ msgstr "Les applications qui jouent du son apparaîtront dans un instant."
 #: crates/ui/ui/pages/computer.slint
 msgid "Nothing to show"
 msgstr "Rien à afficher"
+
+#: crates/ui/ui/pages/computer.slint
+msgid "The Checks tab says how to install it."
+msgstr "L’onglet Vérifications explique comment l’installer."
 
 #: crates/ui/ui/pages/computer.slint
 msgid "The Checks tab says what to do."
@@ -12342,6 +12358,11 @@ msgstr "Autres sorties"
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "No fader on the console: {names}."
+msgstr "Pas de fader sur la console : {names}."
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
 msgstr[0] "{n} flux, nœud {node}, {kind}"
@@ -13223,6 +13244,11 @@ msgstr "{count} sur {total}"
 #, rust-format
 msgid "Plays {mode}"
 msgstr "Joue {mode}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "No fader"
+msgstr "Aucun fader"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -17580,8 +17606,8 @@ msgstr "La console est prête : {channels} voies de lecture disponibles"
 
 #: crates/computer/src/diagnosis.rs
 #, rust-format
-msgid "`{binary}` is not installed"
-msgstr "`{binary}` n’est pas installé"
+msgid "A part of PipeWire is missing ({binary})"
+msgstr "Un élément de PipeWire manque ({binary})"
 
 #: crates/computer/src/diagnosis.rs
 #: crates/device/src/remedy.rs
@@ -20875,6 +20901,22 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Own output"
+#~ msgstr "Sa propre sortie"
+
+#~ msgid "Others"
+#~ msgstr "Autres"
+
+#~ msgid "Show the faders on the left"
+#~ msgstr "Afficher les faders à gauche"
+
+#~ msgid "Show the faders on the right"
+#~ msgstr "Afficher les faders à droite"
+
+#, rust-format
+#~ msgid "`{binary}` is not installed"
+#~ msgstr "`{binary}` n’est pas installé"
 
 #~ msgid "What changed since"
 #~ msgstr "Ce qui a changé depuis"
