@@ -580,10 +580,10 @@ export component AdvancedPanel inherits VerticalLayout {
 
     glass := Glass {
         vertical-stretch: root.stage == 0 ? 0 : 1;
-        min-height: root.stage == 0 ? 0px : root.glass-min;
-        preferred-height: root.stage == 0 ? 0px : 420px;
+        min-height: root.stage == 0 ? chain.height + 1px + stage-header.height : root.glass-min;
+        preferred-height: root.stage == 0 ? chain.height + 1px + stage-header.height : 420px;
         VerticalLayout {
-            ChainStrip {
+            chain := ChainStrip {
                 tint: root.tint;
                 names: root.wide;
             }
@@ -593,7 +593,7 @@ export component AdvancedPanel inherits VerticalLayout {
                 background: Hardware.glass-rule;
             }
 
-            StageHeader {
+            stage-header := StageHeader {
                 info: root.info;
                 stage: root.stage;
                 narrow: !root.wide;

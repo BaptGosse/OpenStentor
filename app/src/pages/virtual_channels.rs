@@ -557,7 +557,9 @@ pub fn wire_to(ui: &AppWindow, registry: &'static Registry) {
 pub fn demo(ui: &AppWindow, effect: bool) {
     let weak = ui.as_weak();
     Timer::single_shot(Duration::from_millis(900), move || {
-        let Some(ui) = weak.upgrade() else { return };
+        let mut shown = None;
+        crate::desk::with(|desk| shown = desk.main_window());
+        let Some(ui) = shown.or_else(|| weak.upgrade()) else { return };
         if registry_of(&ui).list().is_empty() {
             start(&ui, Start::MicrophonesAndPads.slug());
         }

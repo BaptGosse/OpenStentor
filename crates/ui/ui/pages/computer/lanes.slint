@@ -613,7 +613,7 @@ export component Board inherits Rectangle {
     ScrollArea {
         limit: Theme.content-width;
         space-below: Theme.s4;
-        space-right: Theme.s2;
+        space-right: Theme.s4;
         label: @tr("Applications by fader");
         for lane[i] in ComputerPage.lanes: VerticalLayout {
             if i >= 1 && lane.band: LaneBand {

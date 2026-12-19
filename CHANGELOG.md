@@ -28,6 +28,8 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Channels, Advanced: the chain of processors (noise gate, compressor, equaliser and the others) shows again on the Voice
+  stage.
 - Broadcast: a press or a text being typed is no longer lost when the state of an output, of a radio server or of OBS is
   refreshed: the lines are updated in place.
 ### Added
