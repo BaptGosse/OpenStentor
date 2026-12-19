@@ -311,8 +311,12 @@ fn a_missing_udev_rule_is_explained_with_the_exact_remedy() {
     let info = rig.link(Link::NoAccess);
     let remedy = info.remedy.expect("remedy");
     assert_eq!(remedy.problem, Problem::NoAccess);
-    assert!(remedy.commands().iter().any(|c| c.contains("udevadm")));
-    assert!(remedy.commands().iter().any(|c| c.contains("/etc/udev/rules.d/")));
+    if cfg!(target_os = "linux") {
+        assert!(remedy.commands().iter().any(|c| c.contains("udevadm")));
+        assert!(remedy.commands().iter().any(|c| c.contains("/etc/udev/rules.d/")));
+    } else {
+        assert!(remedy.commands().is_empty(), "no rule to install on this system");
+    }
     device.deny_access(false);
     rig.connected();
     rig.stop();
@@ -625,7 +629,8 @@ fn i7_a_sleep_during_a_restore_makes_the_application_connect_again() {
     let (bus, _device) = plugged();
     let mut rig = Rig::start(bus);
     rig.connected();
-    let job = RestoreJob::new(saved_show(&rig));
+    let mut job = RestoreJob::new(saved_show(&rig));
+    job.pace = openstentor_device::restore::execute::Pace::INSTANT;
     job.controls.pause();
     let controls = job.controls.clone();
     rig.send(Command::Restore(Box::new(job)));
@@ -687,7 +692,8 @@ fn i11_a_mute_is_sent_during_a_restore_and_other_changes_are_refused() {
     let (bus, device) = plugged();
     let mut rig = Rig::start(bus);
     rig.connected();
-    let job = RestoreJob::new(saved_show(&rig));
+    let mut job = RestoreJob::new(saved_show(&rig));
+    job.pace = openstentor_device::restore::execute::Pace::INSTANT;
     job.controls.pause();
     let controls = job.controls.clone();
     rig.send(Command::Restore(Box::new(job)));

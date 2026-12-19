@@ -175,7 +175,12 @@ fn connection_states_explain_what_to_do() {
     assert!(!ui.global::<Ui>().get_live());
     let help = ui.global::<Connection>();
     assert_eq!(help.get_steps().row_count(), 3);
-    assert!(help.get_steps().row_data(0).expect("step").command.contains("udev"));
+    let first = help.get_steps().row_data(0).expect("step");
+    if cfg!(target_os = "linux") {
+        assert!(first.command.contains("udev"));
+    } else {
+        assert!(first.command.is_empty() && !first.text.is_empty());
+    }
     click(&ui, "What to do");
     assert_eq!(ui.get_page(), 0);
     assert!(ElementHandle::find_by_accessible_label(&*ui, "Copy the command").next().is_some());

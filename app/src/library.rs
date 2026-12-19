@@ -132,7 +132,7 @@ pub struct Library {
 }
 
 fn key(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
+    path.components().collect::<PathBuf>().to_string_lossy().into_owned()
 }
 
 fn modified_of(meta: &fs::Metadata) -> u64 {

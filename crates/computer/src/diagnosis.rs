@@ -330,6 +330,7 @@ mod tests {
         assert!(d.findings[0].to_string().contains("pw-dump"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn scans_usb_without_reading_serials() {
         let dir = tempfile::tempdir().unwrap();

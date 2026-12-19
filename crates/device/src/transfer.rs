@@ -407,7 +407,11 @@ pub fn copy_to_volume(root: &Path, pad_index: i32, source: &Path, stem: &str) ->
             error = e
         ))
     })?;
-    File::open(&target).and_then(|f| f.sync_all()).map_err(|e| io_error(Doing::Flush, &target, &e))?;
+    OpenOptions::new()
+        .write(true)
+        .open(&target)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| io_error(Doing::Flush, &target, &e))?;
     if copied != expected {
         return Err(Error::Io(tr!(
             "{file} is incomplete ({copied} of {expected} bytes)",

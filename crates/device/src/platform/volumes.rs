@@ -677,7 +677,7 @@ mod tests {
 
         /// A pad storage called `name`, plugged in at `place` when it is known.
         fn lend(&self, name: &str, place: Option<&str>) -> PathBuf {
-            let root = self.dir.path().join(name);
+            let root = self.dir.path().join(name.trim_end_matches(':'));
             std::fs::create_dir_all(root.join("pads/1")).expect("folders");
             let found =
                 Found { device: name.into(), place: place.map(Place::new), ..gadget(Some(root.clone())) };
@@ -701,7 +701,7 @@ mod tests {
 
         /// A disk in the card reader of a console, mounted for writing by the desktop.
         fn insert(&self, device: &str, label: &str, folder: &str) -> PathBuf {
-            let root = self.dir.path().join(device);
+            let root = self.dir.path().join(device.trim_end_matches(':'));
             std::fs::create_dir_all(root.join(folder)).expect("folders");
             self.disks.found.lock().expect("lock").push(Found {
                 device: device.into(),

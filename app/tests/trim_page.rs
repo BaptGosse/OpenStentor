@@ -352,7 +352,8 @@ fn the_preview_explains_what_is_missing() {
     let bench = Bench::new(true, None);
     bench.select();
     bench.click("Preview on this computer");
-    assert!(bench.page().get_preview_error().contains("pw-play"));
+    let named = if cfg!(target_os = "linux") { "pw-play" } else { "plays sounds" };
+    assert!(bench.page().get_preview_error().contains(named));
     assert_eq!(bench.page().get_preview_pad(), -1);
 }
 

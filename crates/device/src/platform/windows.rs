@@ -191,6 +191,7 @@ pub fn sound_thing(endpoint: &str, _console: &Console) -> Thing {
 }
 
 pub fn free_space(path: &Path) -> Option<u64> {
+    path.try_exists().ok().filter(|exists| *exists)?;
     fs4::available_space(path).ok()
 }
 

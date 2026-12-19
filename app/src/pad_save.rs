@@ -450,13 +450,15 @@ mod tests {
 
     #[test]
     fn the_music_folder_is_read_from_the_user_directories() {
-        let home = Path::new("/home/me");
+        let (home, data) = if cfg!(windows) {
+            (Path::new(r"C:\home\me"), r"C:\data\music")
+        } else {
+            (Path::new("/home/me"), "/data/music")
+        };
         let text = "# comment\nXDG_DESKTOP_DIR=\"$HOME/Bureau\"\nXDG_MUSIC_DIR=\"$HOME/Musique\"\n";
-        assert_eq!(user_dir(text, "XDG_MUSIC_DIR", home), Some(PathBuf::from("/home/me/Musique")));
-        assert_eq!(
-            user_dir("XDG_MUSIC_DIR=\"/data/music\"", "XDG_MUSIC_DIR", home),
-            Some(PathBuf::from("/data/music"))
-        );
+        assert_eq!(user_dir(text, "XDG_MUSIC_DIR", home), Some(home.join("Musique")));
+        let absolute = format!("XDG_MUSIC_DIR=\"{}\"", data);
+        assert_eq!(user_dir(&absolute, "XDG_MUSIC_DIR", home), Some(PathBuf::from(data)));
         assert_eq!(user_dir("XDG_MUSIC_DIR=\"relative\"", "XDG_MUSIC_DIR", home), None);
         assert_eq!(user_dir(text, "XDG_VIDEOS_DIR", home), None);
     }

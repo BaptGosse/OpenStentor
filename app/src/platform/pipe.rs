@@ -7,9 +7,10 @@
 
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use interprocess::local_socket::traits::{Listener as _, Stream as _};
 use interprocess::local_socket::{GenericFilePath, ListenerOptions, Name, ToFsName};
@@ -21,12 +22,10 @@ use crate::api::socket::BindError;
 /// A protected access list with one entry: full access for the owner of the pipe.
 const OWNER_ONLY: &str = "D:P(A;;GA;;;OW)";
 
-const POLL: Duration = Duration::from_millis(5);
-
 pub type Listener = interprocess::local_socket::Listener;
 
-/// One end of a connection. Pipes have no timeouts: a read with one asks again and again, and a
-/// write waits for the other side.
+/// One end of a connection. Pipes have no timeouts: a read with one is served by a helper thread
+/// that reads the pipe and hands over what it gets, and a write waits for the other side.
 #[derive(Clone, Debug)]
 pub struct Stream(Arc<Pipe>);
 
@@ -34,6 +33,13 @@ pub struct Stream(Arc<Pipe>);
 struct Pipe {
     inner: interprocess::local_socket::Stream,
     read_timeout: Mutex<Option<Duration>>,
+    inbox: Mutex<Option<Inbox>>,
+}
+
+#[derive(Debug)]
+struct Inbox {
+    chunks: Receiver<io::Result<Vec<u8>>>,
+    spare: Vec<u8>,
 }
 
 fn pipe_name(path: &Path) -> io::Result<Name<'_>> {
@@ -89,7 +95,7 @@ impl Stream {
     }
 
     fn over(inner: interprocess::local_socket::Stream) -> Stream {
-        Stream(Arc::new(Pipe { inner, read_timeout: Mutex::new(None) }))
+        Stream(Arc::new(Pipe { inner, read_timeout: Mutex::new(None), inbox: Mutex::new(None) }))
     }
 
     pub fn try_clone(&self) -> io::Result<Stream> {
@@ -101,30 +107,62 @@ impl Stream {
         Ok(())
     }
 
-    fn read_until(&self, buffer: &mut [u8], deadline: Instant) -> io::Result<usize> {
-        self.0.inner.set_nonblocking(true)?;
-        let result = loop {
-            match (&self.0.inner).read(buffer) {
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                    if Instant::now() >= deadline {
-                        break Err(io::Error::from(io::ErrorKind::TimedOut));
+    fn start_reader(&self) -> Inbox {
+        let (send, chunks) = mpsc::channel();
+        let pipe = self.0.clone();
+        thread::spawn(move || {
+            loop {
+                let mut buffer = vec![0u8; 8192];
+                match (&pipe.inner).read(&mut buffer) {
+                    Ok(0) => {
+                        let _ = send.send(Ok(Vec::new()));
+                        break;
                     }
-                    thread::sleep(POLL);
+                    Ok(n) => {
+                        buffer.truncate(n);
+                        if send.send(Ok(buffer)).is_err() {
+                            break;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = send.send(Err(e));
+                        break;
+                    }
                 }
-                other => break other,
             }
-        };
-        self.0.inner.set_nonblocking(false)?;
-        result
+        });
+        Inbox { chunks, spare: Vec::new() }
+    }
+
+    fn read_queued(&self, buffer: &mut [u8], timeout: Option<Duration>) -> io::Result<usize> {
+        let mut guard = self.0.inbox.lock().unwrap_or_else(PoisonError::into_inner);
+        let inbox = guard.get_or_insert_with(|| self.start_reader());
+        if inbox.spare.is_empty() {
+            let next = match timeout {
+                Some(timeout) => inbox.chunks.recv_timeout(timeout),
+                None => inbox.chunks.recv().map_err(|_| RecvTimeoutError::Disconnected),
+            };
+            match next {
+                Ok(Ok(chunk)) => inbox.spare = chunk,
+                Ok(Err(e)) => return Err(e),
+                Err(RecvTimeoutError::Timeout) => return Err(io::Error::from(io::ErrorKind::TimedOut)),
+                Err(RecvTimeoutError::Disconnected) => return Ok(0),
+            }
+        }
+        let n = inbox.spare.len().min(buffer.len());
+        buffer[..n].copy_from_slice(&inbox.spare[..n]);
+        inbox.spare.drain(..n);
+        Ok(n)
     }
 }
 
 impl Read for Stream {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         let timeout = *self.0.read_timeout.lock().unwrap_or_else(PoisonError::into_inner);
+        let started = self.0.inbox.lock().unwrap_or_else(PoisonError::into_inner).is_some();
         match timeout {
-            Some(timeout) => self.read_until(buffer, Instant::now() + timeout),
-            None => (&self.0.inner).read(buffer),
+            None if !started => (&self.0.inner).read(buffer),
+            _ => self.read_queued(buffer, timeout),
         }
     }
 }
