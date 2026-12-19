@@ -54,3 +54,6 @@ results:
   - id: E52-22
     result: passed
     note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build: a software mix named RTSP sent to the RTSP output; a channel muted on the desk was gone from the stream heard in VLC. The desk's layout is broken (overlapping strips and labels) and is being redrawn; the mixing itself works."
+  - id: E10-130
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build, firmware 1.7.7, heard by the owner on headphone socket 1: with every listen key off the own level of Music is heard. With listening on (six channels) it had no effect. Moving the fader afterwards was not reported."

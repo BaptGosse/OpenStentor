@@ -214,6 +214,7 @@ unlinked with an own level written and received (read back correctly), and nothi
 the setting that tells where the listened signal is taken, after or before its fader. Again on 19 December 2026 (firmware 1.7.7): Headphones 1 on
 its own mix with an own level for Music, which had no effect and followed the fader while Music was in listen mode with
 five other channels; with the listen key of Music off and the five others on, Music was no longer heard at all.
+With every listen key off, the own level of Music was heard.
 Not settled: which other outputs are
 concerned (headphones 2 to 4, the speakers, others), and whether the mix returns the moment listen is off. The
 check is in [hardware-checks.md](hardware-checks.md), "Listen mode and the mixes". OpenStentor says it in one line on
