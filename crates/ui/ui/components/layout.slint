@@ -132,11 +132,11 @@ export component ScrollArea inherits Rectangle {
             height: 100%;
             mouse-drag-pan-enabled: false;
             content-width: self.width;
-            content-height: content.preferred-height;
+            content-height: max(content.preferred-height, content.min-height);
             content := VerticalLayout {
                 x: 0px;
                 width: root.limit > 0px ? min(root.limit + root.space-right, flick.width) : flick.width;
-                height: self.preferred-height;
+                height: max(self.preferred-height, self.min-height);
                 alignment: start;
                 padding-bottom: root.space-below;
                 padding-right: root.space-right;

@@ -259,8 +259,21 @@ export component Select inherits Touchable {
     callback selected(int);
     height: root.captioned ? 52px : 36px;
     min-width: 140px;
+    preferred-width: max(140px, probe.preferred-width + 40px);
     horizontal-stretch: 1;
     accessible-role: combobox;
+    /// Hidden, only to measure the longest choice.
+    probe := VerticalLayout {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        for option in root.options: Text {
+            text: option;
+            font-size: root.value-size;
+            font-weight: Theme.bold;
+        }
+    }
+
     accessible-value: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
     accessible-expandable: true;
     accessible-expanded: popup.is-open;

@@ -82,7 +82,8 @@ export component Row inherits Findable {
             }
         }
     }
-    HorizontalLayout {
+    preferred-height: max(root.row-height, root.label-need + 2 * Theme.s2, body.preferred-height);
+    body := HorizontalLayout {
         padding-left: Theme.s3;
         padding-right: Theme.s3;
         padding-top: root.stack ? Theme.s2 : 0px;

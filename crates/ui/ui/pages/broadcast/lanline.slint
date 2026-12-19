@@ -54,6 +54,7 @@ export component LanLine inherits VerticalLayout {
         if root.line.choices.length > 3: Select {
             label: root.line.label;
             label-beside: true;
+            max-width: 360px;
             options: root.line.choices;
             current: root.line.current;
             selected(i) => {
