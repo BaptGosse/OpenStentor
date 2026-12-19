@@ -217,6 +217,7 @@ fn the_tab_is_there_where_the_system_keeps_the_outputs_for_itself() {
 fn without_a_virtual_cable_the_page_says_what_works_and_shows_no_switch() {
     let h = start();
     h.page().invoke_started("microphones".into());
+    h.page().set_offer_way(0);
     assert!(h.shown("Microphone for other programs"));
     h.page().set_offer_way(1);
     h.page().set_has_cable(false);
