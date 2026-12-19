@@ -67,7 +67,7 @@ jobs:
         run: |
           test -x target/fast/openstentor || { echo "nothing was built"; exit 0; }
           sudo apt-get install -y libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb
-          mkdir -p pictures xdg/config xdg/data xdg/cache xdg/desk
+          mkdir -p pictures xdg/config xdg/data xdg/cache xdg/desk xdg/virtual
           export XDG_CONFIG_HOME="$PWD/xdg/config" XDG_DATA_HOME="$PWD/xdg/data" XDG_CACHE_HOME="$PWD/xdg/cache"
           Xvfb :99 -screen 0 1920x2000x24 & xvfb=$!
           export DISPLAY=:99
@@ -108,6 +108,12 @@ jobs:
               XDG_CONFIG_HOME="$PWD/xdg/desk" shot "$theme-broadcast-desk-${size%%x*}" --theme "$theme" --page=broadcast --size="$size" --state broadcast-tab=2 --state desk-mix
               XDG_CONFIG_HOME="$PWD/xdg/desk" shot "$theme-broadcast-desk-${size%%x*}-adv" --theme "$theme" --page=broadcast --size="$size" --advanced --state broadcast-tab=2 --state desk-mix
             done
+            for size in 1280x800 900x600; do
+              XDG_CONFIG_HOME="$PWD/xdg/virtual" shot "$theme-computer-virtual-${size%%x*}" --theme "$theme" --page=computer --size="$size" --computer-state normal,virtual-new
+              XDG_CONFIG_HOME="$PWD/xdg/virtual" shot "$theme-computer-virtual-${size%%x*}-adv" --theme "$theme" --page=computer --size="$size" --advanced --computer-state normal,virtual-effect
+            done
+            shot "$theme-computer-virtual-empty" --theme "$theme" --page=computer --size=1280x800 --computer-state normal,virtual
+            shot "$theme-computer-microphones" --theme "$theme" --page=computer --size=1280x800 --computer-state normal,mics
             shot "$theme-settings-appearance" --theme "$theme" --page=settings --size=1280x800 --state section=8
             shot "$theme-settings-remote" --theme "$theme" --page=settings --size=1280x800 --advanced --state section=10
             shot "$theme-settings-binding" --theme "$theme" --page=settings --size=1280x800 --state section=11 --state editor
