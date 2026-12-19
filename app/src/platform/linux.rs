@@ -7,11 +7,23 @@ use openstentor_device::place::Owner;
 use crate::meters::{Ballistics, CaptureKind, Meters, captures_of, fader_counts};
 use crate::worker::{MeterFrame, meter_frame_for};
 
+#[path = "linux_keys.rs"]
+pub mod keys;
 #[path = "alsa_midi.rs"]
 pub mod midi;
+#[path = "enigo_keys.rs"]
+mod native_keys;
+#[path = "hotkeys.rs"]
+mod native_shortcuts;
 #[path = "notify_dbus.rs"]
 pub mod notify;
+#[path = "portal_keys.rs"]
+mod portal_keys;
 #[path = "portal_shortcuts.rs"]
+mod portal_shortcuts;
+#[path = "route.rs"]
+mod route;
+#[path = "linux_shortcuts.rs"]
 pub mod shortcuts;
 #[path = "status_icon.rs"]
 pub mod tray;

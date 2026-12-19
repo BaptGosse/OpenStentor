@@ -10,8 +10,8 @@ export const TESTS: TestsCopy = {
 	last: 'Letzte Kampagne am {date}, Commit {commit}.',
 	log: 'Vollständiges Protokoll',
 	areas: {
-		'01': 'Jeden Wert des Geräts kennen',
-		'02': 'Eine Verbindung, die nie abreißt',
+		'01': 'Werte der Konsole',
+		'02': 'Verbindung zur Konsole',
 		'03': 'Designsystem und Rahmen der App',
 		'04': 'Konsolenseite',
 		'05': 'Eingänge und Mikrofone',
@@ -24,11 +24,19 @@ export const TESTS: TestsCopy = {
 		'12': 'Einbindung des Computer-Audios',
 		'13': 'Automatisierung und Fernsteuerung',
 		'14': 'Linux-Pakete',
-		'15': 'Jedes System, jeder Prozessor',
+		'15': 'Systeme und Prozessoren',
 		'16': 'Sprachen der Anwendung',
+		'17': 'Qualität und Leistung',
 		'19': 'Website und Testergebnisse',
 		'20': 'RØDECaster Duo',
-		'21': 'Zwei Geräte gleichzeitig'
+		'21': 'Zwei Geräte gleichzeitig',
+		'22': 'Fernsteuerung per Smartphone',
+		'45': 'OBS, die Konsole als Videomischer',
+		'49': 'Streaming an ein Radio',
+		'50': 'Lokales Netzwerk, Hören und Sprechanlage',
+		'51': 'Companion-Modul für Stream Deck',
+		'52': 'Die Seiten Übertragung und OBS',
+		'53': 'Kompositionen'
 	},
 	area: 'Bereich',
 	table: 'Prüfungen nach Bereich und Art',
@@ -49,11 +57,11 @@ export const TESTS: TestsCopy = {
 		failed: 'Fehlgeschlagen',
 		notRun: 'Nicht ausgeführt',
 		share: 'Anteil',
-		empty: 'Die erste Kampagne wird hier mit ihren Zahlen und einem Link zu ihrem Protokoll aufgeführt.'
+		empty: 'Bisher gibt es keine Kampagne. Die erste wird hier eingetragen, mit einem Link zu ihrem Protokoll.'
 	},
 	hardware: {
 		title: `Sitzungen an einem echten ${COMPATIBLE}`,
-		text: 'Eine Sitzung ist eine Person an einem echten Gerät, die den Handgriffen des Testbuchs folgt und das Ergebnis jedes einzelnen festhält.',
+		text: 'In einer Sitzung geht jemand das Testbuch an einem echten Gerät durch und hält das Ergebnis jedes Schritts fest.',
 		date: 'Datum',
 		console: 'Gerät',
 		firmware: 'Firmware',
@@ -67,6 +75,6 @@ export const TESTS: TestsCopy = {
 		crate: 'Crate',
 		lines: 'Von den Tests ausgeführte Zeilen',
 		of: '{percent} % von {total}',
-		empty: 'Gemessen mit den Unit-Tests, daher gibt es noch keine Zahl.'
+		empty: 'Die Abdeckung wird gemessen, während die Unit-Tests laufen, und es gibt noch keine Zahl.'
 	}
 };

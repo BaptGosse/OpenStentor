@@ -17,6 +17,7 @@ use crate::connection::Platform;
 use crate::consoles::{Bases, Registry};
 use crate::desk::{self, Desk, Post, Sound};
 use crate::fleet::Fleet;
+use crate::pages::channels::arrange::Demo;
 use crate::prefs::{self, Preferences};
 use crate::window::{At, Component};
 use crate::worker::{Command, Source};
@@ -79,8 +80,17 @@ fn freeze_command() -> String {
 }
 
 /// What every window shows whatever its console: the fader scale, the version, the kernel parameter.
+/// The size of the interface to start with: `--state size=130` over the saved one.
+fn size_at_start(states: &[String], prefs: &Preferences) -> u32 {
+    states
+        .iter()
+        .find_map(|state| state.strip_prefix("size=").and_then(crate::zoom::parse))
+        .unwrap_or(prefs.size)
+}
+
 pub fn dress(window: &Component) {
     wire_levels(window);
+    window.global::<Ui>().set_software(drawn_by_processor() || falls_back_to_processor(window));
     window.set_version(env!("CARGO_PKG_VERSION").into());
     window.set_kernel_parameter(KERNEL_PARAMETER.into());
     window.set_kernel_command(freeze_command().into());
@@ -151,7 +161,8 @@ pub fn wire_console(ui: &AppWindow, send: std::rc::Rc<dyn Fn(Command)>) {
         let Some(row) = row else { return };
         ui.state::<GivenBack>().borrow_mut().0 = Some((strip, row.level));
         s(Command::HandBack { strip });
-        let text = tr!("Channel {label} follows its fader again.", label = row.label);
+        let label = if row.given { format!("{} ({})", row.label, row.name) } else { row.label.to_string() };
+        let text = tr!("Channel {label} follows its fader again.", label = label);
         pages::notify_action(
             &ui,
             pages::ToastOwner::Console,
@@ -175,6 +186,7 @@ pub fn wire_levels(ui: &Component) {
     state.on_level_number(|position| {
         level::format_db_value(level::position_to_db(f64::from(position))).into()
     });
+    state.on_level_db(|position| level::position_to_db(f64::from(position)).max(level::FLOOR_DB) as f32);
     state.on_parse_level(|text| level::parse_position(&text).map_or(-1.0, |p| p as f32));
 }
 
@@ -215,6 +227,15 @@ fn claim_socket(
         Ok(listener) => Ok(Some((listener, path))),
         Err(api::socket::BindError::AlreadyRunning) => {
             let _ = api::socket::activate_existing(&path);
+            if let Some(program) = api::socket::copy_on(&path) {
+                let text = tr!(
+                    "Another copy of OpenStentor is already running, so its window is shown instead of this one: {program}. To use this copy, which keeps its files in {folder}, quit the other one first. With its window closed it may still run: its icon in the notification area quits it.",
+                    program = program,
+                    folder = paths::data_dir().display()
+                );
+                eprintln!("openstentor: {text}");
+                platform::report_failure(&text);
+            }
             Err(())
         }
         Err(e) => {
@@ -244,7 +265,26 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     }
 }
 
+static SOFTWARE_CHOSEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the processor draws the window, which cannot round a gradient or blur a shadow.
+fn drawn_by_processor() -> bool {
+    SOFTWARE_CHOSEN.load(std::sync::atomic::Ordering::Relaxed)
+        || std::env::var("SLINT_BACKEND").is_ok_and(|name| name.contains("software"))
+}
+
+/// Whether this window is drawn by the processor although the graphics card was asked for: Slint then
+/// falls back by itself, without an error, and only the software renderer refuses a rendering notifier.
+fn falls_back_to_processor(window: &Component) -> bool {
+    refused_by_renderer(&window.window().set_rendering_notifier(|_, _| {}))
+}
+
+fn refused_by_renderer(result: &Result<(), slint::SetRenderingNotifierError>) -> bool {
+    matches!(result, Err(slint::SetRenderingNotifierError::Unsupported))
+}
+
 fn choose_renderer(renderer: Renderer) -> Result<(), slint::PlatformError> {
+    SOFTWARE_CHOSEN.store(renderer == Renderer::Software, std::sync::atomic::Ordering::Relaxed);
     let name = match renderer {
         Renderer::Auto => return Ok(()),
         Renderer::Gpu => "femtovg",
@@ -257,6 +297,15 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     let demo = !options.demo.is_empty();
     if demo {
         paths::set_demo(true);
+    }
+    let first_start = !demo
+        && options.screenshot.is_none()
+        && pages::guide::is_first_start(
+            prefs::path().exists(),
+            Bases::system().config.join(crate::consoles::FILE).exists(),
+        );
+    if first_start {
+        pages::guide::expect_first_start();
     }
     let prefs = Preferences::load(&prefs::path());
     let pictured = demo || options.screenshot.is_some();
@@ -285,6 +334,9 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     // The desktop finds the name and the icon of the window through this identifier.
     slint::set_xdg_app_id(APP_ID)?;
     desk.set_theme(theme::Choice::at_start(options.theme, pictured, &prefs.theme));
+    desk.set_size(size_at_start(&options.state, &prefs));
+    desk.set_contrast(theme::Contrast::at_start(&options.state, &prefs.contrast));
+    theme::ask_system_contrast();
     std::thread::spawn(|| {
         let reduced = platform::reduced_motion();
         let _ = slint::invoke_from_event_loop(move || {
@@ -314,6 +366,9 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     }
     let ui = desk.main_window().ok_or_else(|| tr!("no window could be made for the consoles"))?;
     ui.set_page(options.page);
+    if let Some(note) = crate::portable::refusal() {
+        ui.global::<Ui>().invoke_notify(ToastKind::Warning, note.into());
+    }
     let settle = show_states(&ui, &options, &words);
 
     let service = api::Service::start(
@@ -335,6 +390,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     desk.set_settings(settings.clone());
     settings.force_language(&wanted);
     pages::app_settings::apply_state(&ui, &options.state);
+    pages::guide::demo(&ui, &options.state);
 
     let interactive = options.screenshot.is_none();
     if let Some(path) = options.screenshot {
@@ -350,9 +406,11 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
         slint::Timer::single_shot(wait, move || take_picture(path, if demo { PICTURE_TRIES } else { 0 }));
     }
 
+    settings.simulate_updates(&options.state);
     let hidden = interactive && settings.wants_hidden();
     if interactive {
         settings.begin(hidden);
+        settings.watch_updates();
     }
     let mut result = Ok(());
     if !hidden {
@@ -363,6 +421,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     if result.is_ok() {
         result = slint::run_event_loop_until_quit();
     }
+    crate::pages::app_settings::shutdown_streaming();
     desktop.stop();
     desk.stop();
     if let Some(service) = service.borrow_mut().take() {
@@ -406,8 +465,12 @@ fn show_states(ui: &AppWindow, options: &Options, words: &[String]) -> Duration 
         match word.as_str() {
             "mics" => page.set_tab(1),
             "checks" => page.set_tab(2),
+            "virtual" | "virtual-new" | "virtual-effect" => page.set_tab(pages::virtual_channels::TAB),
             _ => {}
         }
+    }
+    if words.iter().any(|w| w == "virtual-new" || w == "virtual-effect") {
+        pages::virtual_channels::demo(ui, words.iter().any(|w| w == "virtual-effect"));
     }
     let (form, presets) = (words.iter().any(|w| w == "form"), words.iter().any(|w| w == "presets"));
     let weak = ui.as_weak();
@@ -421,6 +484,16 @@ fn show_states(ui: &AppWindow, options: &Options, words: &[String]) -> Duration 
             if presets {
                 page.set_presets_open(true);
                 page.invoke_preview_preset("four-way".into());
+            }
+        });
+    }
+    let states =
+        [("arrange-layouts", Demo::Layouts), ("arrange-question", Demo::Question), ("arrange", Demo::Page)];
+    if let Some((_, shown)) = states.into_iter().find(|(name, _)| words.iter().any(|w| w == name)) {
+        let weak = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(500), move || {
+            if let Some(ui) = weak.upgrade() {
+                pages::channels::arrange::demo(&ui, shown);
             }
         });
     }
@@ -458,4 +531,25 @@ fn save_png(path: &Path, buffer: &SharedPixelBuffer<Rgba8Pixel>) -> io::Result<(
     encoder.set_depth(png::BitDepth::Eight);
     let mut writer = encoder.write_header().map_err(io::Error::other)?;
     writer.write_image_data(buffer.as_bytes()).map_err(io::Error::other)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_renderer_that_refuses_the_notifier_is_the_processor() {
+        assert!(refused_by_renderer(&Err(slint::SetRenderingNotifierError::Unsupported)));
+        assert!(!refused_by_renderer(&Err(slint::SetRenderingNotifierError::AlreadySet)));
+        assert!(!refused_by_renderer(&Ok(())));
+    }
+
+    #[test]
+    fn the_size_of_a_command_line_wins_over_the_saved_one() {
+        let saved = Preferences { size: 150, ..Preferences::default() };
+        assert_eq!(size_at_start(&[], &saved), 150);
+        assert_eq!(size_at_start(&["size=130".into()], &saved), 130);
+        assert_eq!(size_at_start(&["section=2".into(), "size=90".into()], &saved), 90);
+        assert_eq!(size_at_start(&["size=big".into()], &saved), 150);
+    }
 }

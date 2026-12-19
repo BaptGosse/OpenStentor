@@ -213,80 +213,131 @@ component StageDrawing inherits Rectangle {
     }
 }
 
-/// The six effects as rows: switch, and the same reset, copy and paste as the processors.
+/// A row of the effects: a key to show it, with its own switch, reset, copy and paste.
+component EffectRow inherits Touchable {
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
+}
+
+/// The six effects as rows: switch, and the same reset, copy and paste as the processors. One stop of the
+/// Tab key, on the row shown; the arrows move between the rows, and the keys of a row follow its stop.
 component EffectRows inherits ScrollArea {
     property <int> channel: ChannelsPage.selected;
+    property <int> cursor: -1;
     space-right: 8px;
     space-below: 8px;
     spacing: 2px;
-    for effect[i] in ChannelsPage.effects: Touchable {
-        height: 44px;
-        border-radius: Theme.radius;
-        label: @tr("{}, shown below", effect.title);
-        accessible-checkable: true;
-        accessible-checked: i == ChannelsPage.effect-selected;
-        background: i == ChannelsPage.effect-selected ? Hardware.glass-plate : self.hovered ? Hardware.glass-hover : transparent;
-        clicked => {
-            ChannelsPage.effect-selected = i;
+    FocusScope {
+        height: ChannelsPage.effects.length * 46px;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if root.cursor < 0 {
+                return reject;
+            }
+            if event.text == Key.DownArrow {
+                root.cursor = min(ChannelsPage.effects.length - 1, root.cursor + 1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.cursor = max(0, root.cursor - 1);
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.cursor = 0;
+                return accept;
+            }
+            if event.text == Key.End {
+                root.cursor = ChannelsPage.effects.length - 1;
+                return accept;
+            }
+            reject
         }
-        HorizontalLayout {
-            padding-left: 14px;
-            padding-right: 6px;
-            spacing: 10px;
-            Text {
-                text: effect.title;
-                color: effect.present ? Hardware.glass-text : Hardware.glass-off;
-                font-size: Theme.text-strong;
-                font-weight: Theme.heavy;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-
-            VerticalLayout {
-                alignment: center;
-                Switch {
-                    on-black: true;
-                    small: true;
-                    label: effect.title;
-                    text: "";
-                    checked: effect.on;
-                    enabled: effect.present;
-                    toggled(on) => {
-                        ChannelsPage.processor-toggled(root.channel, effect.id, on);
+        VerticalLayout {
+            spacing: 2px;
+            for effect[i] in ChannelsPage.effects: EffectRow {
+                height: 44px;
+                border-radius: Theme.radius;
+                label: @tr("{}, shown below", effect.title);
+                accessible-checkable: true;
+                accessible-checked: i == ChannelsPage.effect-selected;
+                tab-stop: i == ChannelsPage.effect-selected;
+                aimed: i == root.cursor;
+                background: i == ChannelsPage.effect-selected ? Hardware.glass-plate : self.hovered ? Hardware.glass-hover : transparent;
+                focused-in => {
+                    root.cursor = i;
+                }
+                clicked => {
+                    ChannelsPage.effect-selected = i;
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 6px;
+                    spacing: 10px;
+                    Text {
+                        text: effect.title;
+                        color: effect.present ? Hardware.glass-text : Hardware.glass-off;
+                        font-size: Theme.text-strong;
+                        font-weight: Theme.heavy;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
                     }
-                }
-            }
 
-            IconButton {
-                on-black: true;
-                small: true;
-                icon: Icons.refresh;
-                label: @tr("Reset {} to its factory values", effect.title);
-                enabled: effect.changed && effect.present;
-                clicked => {
-                    ChannelsPage.processor-reset(root.channel, effect.id);
-                }
-            }
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            on-black: true;
+                            small: true;
+                            label: effect.title;
+                            text: "";
+                            checked: effect.on;
+                            enabled: effect.present;
+                            tab-stop: i == ChannelsPage.effect-selected;
+                            toggled(on) => {
+                                ChannelsPage.processor-toggled(root.channel, effect.id, on);
+                            }
+                        }
+                    }
 
-            IconButton {
-                on-black: true;
-                small: true;
-                icon: Icons.copy;
-                label: @tr("Copy {}", effect.title);
-                enabled: effect.present;
-                clicked => {
-                    ChannelsPage.processor-copied(root.channel, effect.id);
-                }
-            }
+                    IconButton {
+                        on-black: true;
+                        small: true;
+                        icon: Icons.refresh;
+                        label: @tr("Reset {} to its factory values", effect.title);
+                        enabled: effect.changed && effect.present;
+                        tab-stop: i == ChannelsPage.effect-selected;
+                        clicked => {
+                            ChannelsPage.processor-reset(root.channel, effect.id);
+                        }
+                    }
 
-            IconButton {
-                on-black: true;
-                small: true;
-                icon: Icons.download;
-                label: @tr("Paste {}", effect.title);
-                enabled: effect.pasteable && effect.present;
-                clicked => {
-                    ChannelsPage.processor-pasted(root.channel, effect.id);
+                    IconButton {
+                        on-black: true;
+                        small: true;
+                        icon: Icons.copy;
+                        label: @tr("Copy {}", effect.title);
+                        enabled: effect.present;
+                        tab-stop: i == ChannelsPage.effect-selected;
+                        clicked => {
+                            ChannelsPage.processor-copied(root.channel, effect.id);
+                        }
+                    }
+
+                    IconButton {
+                        on-black: true;
+                        small: true;
+                        icon: Icons.download;
+                        label: @tr("Paste {}", effect.title);
+                        enabled: effect.pasteable && effect.present;
+                        tab-stop: i == ChannelsPage.effect-selected;
+                        clicked => {
+                            ChannelsPage.processor-pasted(root.channel, effect.id);
+                        }
+                    }
                 }
             }
         }
@@ -425,6 +476,7 @@ component EqBands inherits HorizontalLayout {
                 }
 
                 Reading {
+                    label: band.frequency.label;
                     alignment: left;
                     height: 30px;
                     font-size: 18px;
@@ -448,6 +500,7 @@ component EqBands inherits HorizontalLayout {
                 }
 
                 Reading {
+                    label: band.gain.label;
                     alignment: left;
                     height: 30px;
                     font-size: 18px;
@@ -526,11 +579,11 @@ export component AdvancedPanel inherits VerticalLayout {
     spacing: Theme.s6;
 
     glass := Glass {
-        vertical-stretch: 1;
-        min-height: root.glass-min;
-        preferred-height: 420px;
+        vertical-stretch: root.stage == 0 ? 0 : 1;
+        min-height: root.stage == 0 ? chain.height + 1px + stage-header.height : root.glass-min;
+        preferred-height: root.stage == 0 ? chain.height + 1px + stage-header.height : 420px;
         VerticalLayout {
-            ChainStrip {
+            chain := ChainStrip {
                 tint: root.tint;
                 names: root.wide;
             }
@@ -540,14 +593,14 @@ export component AdvancedPanel inherits VerticalLayout {
                 background: Hardware.glass-rule;
             }
 
-            StageHeader {
+            stage-header := StageHeader {
                 info: root.info;
                 stage: root.stage;
                 narrow: !root.wide;
             }
 
             Rectangle {
-                vertical-stretch: 1;
+                vertical-stretch: root.stage == 0 ? 0 : 1;
                 if root.stage == 9: EffectRows {
                     width: parent.width;
                     height: parent.height;
@@ -562,7 +615,7 @@ export component AdvancedPanel inherits VerticalLayout {
                     on: root.live;
                     label: root.info.title;
                 }
-                if root.stage != 9 && root.info.plot == 0: StageDrawing {
+                if root.stage != 9 && root.stage != 0 && root.info.plot == 0: StageDrawing {
                     width: parent.width;
                     height: parent.height;
                     stage: root.stage;

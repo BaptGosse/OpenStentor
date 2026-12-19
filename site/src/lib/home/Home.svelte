@@ -11,7 +11,9 @@
 	import { typo } from '#lib/i18n.ts';
 	import { DEFAULT } from '#lib/lang/languages.ts';
 	import { needed } from '#lib/lang/needed.ts';
+	import { pathOf } from '#lib/lang/links.ts';
 	import { homePath } from '#lib/lang/paths.ts';
+	import { href } from '#lib/lang/resolve.ts';
 	import { application, website } from '#lib/structured.ts';
 	import { nightly } from '#lib/theme.ts';
 	import { theme } from '#lib/theme.svelte.ts';
@@ -28,6 +30,7 @@
 	import { Machine } from './machine.svelte.ts';
 	import Mark from './Mark.svelte';
 	import { projector } from './projector.ts';
+	import { FILM } from './screens.ts';
 	import Screen from '#lib/components/Screen.svelte';
 	import Skip from './Skip.svelte';
 	import Words from './Words.svelte';
@@ -38,7 +41,7 @@
 	const desk = new DeskState();
 	// svelte-ignore state_referenced_locally
 	const machine = new Machine(release);
-	/** The sentence that says it is a beta takes the place of the note under the first button, and the caption says the rest. */
+	/** Two words under the first button say that it is a beta, in place of the note. The whole sentence is with the files. */
 	const beta = $derived(release.status === 'released' && isBeta(release.release.version));
 	/** The film has taken the place of the pictures. */
 	let live = $state(false);
@@ -56,17 +59,27 @@
 	const NARROW = '(max-width: 44rem)';
 	const GESTURES: Partial<Record<Scene, 'level' | 'press'>> = { faders: 'level', mixes: 'level', pads: 'press' };
 
+	let code: Promise<typeof import('./film.ts')> | undefined;
+	let letters: Promise<unknown> | undefined;
+	/** The code of the film and the letters of the words are asked for as soon as the page is alive, and only once. */
+	const prepare = () => {
+		code ??= import('./film.ts').catch((cause: unknown) => {
+			code = undefined;
+			throw new Refusal('missing', { cause });
+		});
+		letters ??= Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
+		return code;
+	};
+
 	const play: Attachment<HTMLElement> = (journey) => {
 		void machine.look();
+		if (matchMedia(FILM).matches && 'WebGL2RenderingContext' in window) prepare().catch(() => undefined);
 		show = projector({
 			journey,
 			lay: (film) => flushSync(() => (live = film)),
 			outdated: () => updated.check(),
 			async build(canvas, onfail) {
-				const letters = Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
-				const { film } = await import('./film.ts').catch((cause: unknown) => {
-					throw new Refusal('missing', { cause });
-				});
+				const { film } = await prepare();
 				await Promise.race([letters, new Promise((done) => setTimeout(done, 2500))]);
 				return film({
 					view: canvas.parentElement ?? journey,
@@ -174,19 +187,22 @@
 	<div class="curtain" bind:this={curtain}></div>
 
 	{#each SCENES as scene, index (scene)}
-		{@const { above, title, text } = copy.scenes[scene]}
-		<section id={scene} class:betaed={beta && scene === 'opening'} tabindex="-1" aria-labelledby={`title-${scene}`} style:--long={LENGTH[scene]} style:--short={SHORT[scene]} style:--ring-full={ring(scene, 'ring')} style:--ring-bare={ring(scene, 'ring-bare')}>
+		{@const { title, text } = copy.scenes[scene]}
+		<section id={scene} tabindex="-1" aria-labelledby={`title-${scene}`} style:--long={LENGTH[scene]} style:--short={SHORT[scene]} style:--ring-full={ring(scene, 'ring')} style:--ring-bare={ring(scene, 'ring-bare')}>
 			<div class="frame">
 				{#if scene === 'download'}<div class="mark"><Mark bind:this={mark} /></div>{/if}
-				<Words id={`title-${scene}`} level={index ? 2 : 1} above={typo(above, lang)} title={typo(title, lang)} text={typo(text, lang)} gesture={GESTURES[scene] ?? 'light'}>
+				<Words id={`title-${scene}`} level={index ? 2 : 1} title={typo(title, lang)} text={typo(text, lang)} gesture={GESTURES[scene] ?? 'light'}>
 					{#if scene === 'opening' || scene === 'download'}
 						<div class="act"><Get {machine} {lang} large={scene === 'download'} /></div>
 						{#if scene === 'download' || !beta}<p class="note">{scene === 'download' ? copy.plain : copy.note}</p>{/if}
 					{/if}
+					{#if scene === 'everywhere'}
+						<p class="with">{typo(copy.everywhere.with, lang)} <a href={href(pathOf('guides', lang, page.data.offered))}>{copy.everywhere.guides}</a></p>
+						<p class="notice">{typo(copy.everywhere.notice, lang)}</p>
+					{/if}
 				</Words>
-				{#if scene === 'opening' && beta}<p class="ringside">{typo(needed(page.data.download).beta, lang)}</p>{/if}
 				{#if scene === 'opening'}
-					<p class="pictured">{#if beta}<span class="stacked">{typo(needed(page.data.download).beta, lang)}</span>{/if}{typo(copy.pictured, lang)}</p>
+					<p class="pictured">{typo(copy.pictured, lang)}</p>
 					<p class="met">{typo(copy.plain, lang).replaceAll('-', '-\u2060')}</p>
 				{/if}
 				{#if scene === 'app'}
@@ -305,6 +321,28 @@
 		text-wrap: balance;
 	}
 
+	/* What the sound goes to, by name, and the notice of a mark among them: small, under the words. */
+	.with {
+		max-width: 40em;
+		margin-top: 1.125rem;
+		color: var(--quiet);
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		opacity: var(--text, 1);
+		text-wrap: balance;
+	}
+
+	.with a {
+		white-space: nowrap;
+	}
+
+	.notice {
+		margin-top: 0.375rem;
+		color: var(--quiet);
+		font-size: 0.75rem;
+		opacity: var(--text, 1);
+	}
+
 	.pictured {
 		max-width: 46em;
 		margin-inline: auto;
@@ -317,11 +355,6 @@
 	}
 
 	.met {
-		display: none;
-	}
-
-	.ringside,
-	.stacked {
 		display: none;
 	}
 
@@ -350,13 +383,16 @@
 			background: var(--ring-full) center / calc(var(--radius) * 3.4) no-repeat;
 		}
 
-		& :global(.above) {
-			max-width: 13em;
-			font-size: clamp(0.8125rem, var(--radius) * 0.085, 1.75rem);
+		& :global(h1) {
+			font-size: calc(var(--radius) * 0.24);
 		}
 
-		& :global(h1) {
-			font-size: calc(var(--radius) * 0.27);
+		& :global(.text) {
+			max-width: 15em;
+			margin-top: calc(var(--radius) * 0.05);
+			color: inherit;
+			font-size: clamp(0.8125rem, var(--radius) * 0.075, 1.5rem);
+			font-weight: 600;
 		}
 
 		& .act {
@@ -395,51 +431,7 @@
 		}
 	}
 
-	/* The ring has no room for the sentence of the beta: it stands with the caption of the console, under the ring. */
-	@media (min-width: 44.0625rem) and (not ((max-height: 34rem) and (min-aspect-ratio: 5/4))) {
-		#opening :global(.beta) {
-			display: none;
-		}
-
-		#opening .stacked {
-			display: block;
-			margin-bottom: 0.5rem;
-			font-size: 0.875rem;
-		}
-	}
-
-	/* More room under the ring for the two sentences. */
-	@media (min-width: 44.0625rem) and (not ((max-height: 34rem) and (min-aspect-ratio: 5/4))) and (not ((min-width: 78rem) and (min-aspect-ratio: 8/5))) {
-		#opening.betaed {
-			--note: 6.25rem;
-		}
-	}
-
-	/* Wide enough for the caption to stand beside the console: the sentence stands under the ring, over the console. */
-	@media (min-width: 78rem) and (min-aspect-ratio: 8/5) {
-		#opening .stacked {
-			display: none;
-		}
-
-		#opening .ringside {
-			position: absolute;
-			z-index: 2;
-			top: calc(66px + (var(--edge) - var(--note) - 76px) / 2 + var(--radius) * 1.4 - 1.5rem);
-			left: 50%;
-			display: block;
-			width: min(52rem, calc(100% - 2 * var(--gutter)));
-			max-width: none;
-			margin: 0;
-			color: var(--quiet);
-			font-size: 0.875rem;
-			line-height: 1.4;
-			text-align: center;
-			text-wrap: balance;
-			transform: translateX(-50%);
-		}
-	}
-
-	/* Wide enough for the sentence to stand beside the console, over the button. */
+	/* Wide enough for the caption of the console to stand beside it, over the button. */
 	@media (min-width: 78rem) and (min-aspect-ratio: 8/5) {
 		#opening {
 			--note: 0px;
@@ -447,10 +439,8 @@
 			& .pictured {
 				inset: 0 var(--side) auto auto;
 				height: calc(100svh - 4.875rem);
-				width: 11rem;
 				padding: 0;
-				text-align: start;
-				text-wrap: pretty;
+				text-align: end;
 			}
 		}
 	}
@@ -471,18 +461,13 @@
 				background: none;
 			}
 
-			& :global(.above) {
-				max-width: none;
-				font-size: clamp(0.9375rem, 4.3vw, 1.25rem);
-			}
-
 			& :global(h1) {
 				position: relative;
 				display: grid;
 				place-content: center;
 				width: var(--ring);
 				height: var(--ring);
-				margin: 0.75rem 0 0;
+				margin: 0;
 				font-size: calc(var(--ring) * 0.12);
 			}
 
@@ -496,8 +481,14 @@
 			}
 
 			/* Clear of the longest bars of the ring. */
-			& .act {
+			& :global(.text) {
+				max-width: none;
 				margin-top: calc(var(--ring) * 0.04 + 0.625rem);
+				font-size: clamp(0.9375rem, 4.3vw, 1.25rem);
+			}
+
+			& .act {
+				margin-top: 0.875rem;
 			}
 
 			& .note {
@@ -533,8 +524,9 @@
 				text-align: start;
 			}
 
-			& :global(.above) {
+			& :global(.text) {
 				align-self: end;
+				margin: 0;
 				font-size: clamp(1.125rem, 2.8vw, 1.75rem);
 			}
 
@@ -669,7 +661,8 @@
 		}
 
 		.act,
-		.note {
+		.note,
+		.with a {
 			pointer-events: auto;
 		}
 
@@ -748,10 +741,6 @@
 				font-size: clamp(1.625rem, min(4.2vw, 9.5svh), 3rem);
 			}
 
-			.frame :global(.above) {
-				font-size: 1rem;
-			}
-
 			.frame :global(.text) {
 				margin-top: 0.5rem;
 				font-size: clamp(0.9375rem, min(2.2vw, 4.4svh), 1.125rem);
@@ -803,10 +792,9 @@
 				font-size: 1.0625rem;
 			}
 
+			/* Already said over the whole console. */
 			#download .note {
-				max-width: none;
-				margin-top: 0.375rem;
-				font-size: 0.8125rem;
+				display: none;
 			}
 		}
 	}

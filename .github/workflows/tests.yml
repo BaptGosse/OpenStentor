@@ -21,7 +21,7 @@ jobs:
   static:
     name: Static checks
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,6 +34,8 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-deny
@@ -45,10 +47,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev desktop-file-utils appstream shellcheck rpm
           pipx install actionlint-py==1.7.12.25
+      - name: Add swap, clippy on the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 14 ? 14 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
       - run: bun install --frozen-lockfile
         working-directory: site
       - run: bun run campaign:static --out ../static.json
         working-directory: site
+        env:
+          CARGO_BUILD_JOBS: "2"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -65,7 +75,9 @@ jobs:
           - { name: macos, os: macos-latest }
           - { name: windows, os: windows-latest }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # The interface is a very large crate: on the Windows and macOS machines its test build alone
+    # takes most of an hour the first time.
+    timeout-minutes: 150
     defaults:
       run:
         shell: bash
@@ -80,28 +92,77 @@ jobs:
           toolchain: stable
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest,cargo-llvm-cov
       - name: Install system libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+      - name: Add swap, the interface needs more memory than the machine has
+        if: runner.os == 'Linux'
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 14 ? 14 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
       - name: Run the tests with coverage
         if: runner.os == 'Linux'
         run: |
           mkdir -p report
-          cargo llvm-cov nextest --workspace --locked --no-report
-          cargo llvm-cov report --json --summary-only --output-path report/coverage.json
+          status=0
+          # Coverage is measured on the engine. The interface crate is generated code, and instrumenting it
+          # takes more memory than the machine has: its tests and the application's run below without it.
+          cargo llvm-cov nextest --locked --no-report --no-fail-fast -j 2 \
+            -p openstentor-protocol -p openstentor-device -p openstentor-computer -p openstentor-i18n || status=$?
+          cargo llvm-cov report --json --summary-only --output-path report/coverage.json || status=$?
+          cargo nextest run --locked --no-fail-fast -j 2 -p openstentor -p openstentor-ui || status=$?
+          exit "$status"
+      - name: Check the coverage
+        if: ${{ runner.os == 'Linux' && !cancelled() && hashFiles('report/coverage.json') != '' }}
+        env:
+          # The share of lines the tests must run; raised as tests are added, never lowered.
+          COVERAGE_MIN: "0"
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          totals = json.load(open("report/coverage.json"))["data"][0]["totals"]
+          lines, functions = totals["lines"]["percent"], totals["functions"]["percent"]
+          minimum = float(os.environ["COVERAGE_MIN"])
+          text = f"Coverage of the engine: {lines:.1f} % of the lines and {functions:.1f} % of the functions; at least {minimum:.1f} % of the lines is required."
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(text + "\n")
+          sys.exit(1 if lines < minimum else 0)
+          EOF
+      - name: Add page file, the interface and the application ran out of memory side by side
+        if: runner.os == 'Windows'
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
       - name: Run the tests
         if: runner.os != 'Linux'
+        env:
+          CARGO_BUILD_JOBS: "2"
         run: cargo nextest run --workspace --locked
       - name: Gather the report
         if: ${{ !cancelled() }}
         run: |
           mkdir -p report
-          for file in target/nextest/ci/junit.xml target/llvm-cov-target/nextest/ci/junit.xml; do
-            if [ -f "$file" ]; then cp "$file" report/junit.xml; fi
-          done
+          # The engine's tests (with coverage) and the application's write one report each: join them.
+          python3 - <<'EOF'
+          import os
+          import xml.etree.ElementTree as ET
+          found = [f for f in ("target/llvm-cov-target/nextest/ci/junit.xml", "target/nextest/ci/junit.xml") if os.path.isfile(f)]
+          if found:
+              root = ET.Element("testsuites")
+              for f in found:
+                  top = ET.parse(f).getroot()
+                  root.extend(top if top.tag == "testsuites" else [top])
+              ET.ElementTree(root).write("report/junit.xml", encoding="utf-8", xml_declaration=True)
+          EOF
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -111,7 +172,8 @@ jobs:
   e2e:
     name: Demo mode
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The first build of the application without a cache takes most of an hour.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,6 +182,8 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
@@ -127,6 +191,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
+      - name: Add swap, the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 14 ? 14 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
       - run: cargo build -p openstentor --locked
       - run: bun install --frozen-lockfile
         working-directory: site
@@ -137,6 +207,28 @@ jobs:
         with:
           name: report-e2e
           path: e2e
+
+  companion:
+    name: Companion module
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: integrations/companion
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: integrations/companion/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+      - run: npm run check
 
   store:
     name: Store the results

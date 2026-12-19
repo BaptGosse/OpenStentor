@@ -343,7 +343,7 @@ pub fn prepare_preview(
     let process = !speed.is_normal() || loudness.is_some();
     let cut = if process { dir.join(PREVIEW_SOURCE_FILE) } else { file.clone() };
     match audio::write_section(audio, points(ordered(e)), &cut) {
-        Ok(0) => return Err(tr!("Start and stop are at the same place: nothing to play.").into()),
+        Ok(0) => return Err(tr!("Start and stop are at the same place: nothing to play.")),
         Ok(_) => {}
         Err(e) => return Err(failed(&e)),
     }
@@ -701,7 +701,7 @@ mod tests {
             *c = (-0.5, 0.5);
         }
         assert_eq!(silence_bounds(&columns), Some((0.2, 0.7)));
-        assert_eq!(silence_bounds(&vec![(0.0, 0.0); 10]), None);
+        assert_eq!(silence_bounds(&[(0.0, 0.0); 10]), None);
         assert_eq!(silence_bounds(&[]), None);
         let mut quiet = vec![(-0.5_f32, 0.5_f32); 100];
         quiet[52] = (0.0, 0.0);

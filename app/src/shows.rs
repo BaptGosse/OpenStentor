@@ -18,7 +18,7 @@ use openstentor_device::snapshot::archive::{MAX_DOCUMENT, MAX_FILE, MAX_SOUND, M
 use openstentor_device::snapshot::{
     ARCHIVE_EXTENSION, Header, JSON_EXTENSION, PadSound, Summary, is_archive_name,
 };
-use openstentor_device::{ExportOptions, Show, Transport, audio_cache, inputs, level};
+use openstentor_device::{Capabilities, ExportOptions, Show, Transport, audio_cache, inputs, level};
 use openstentor_protocol::{Change, Node, Value};
 use serde_json::{Value as Json, json};
 
@@ -83,7 +83,8 @@ impl Picture {
                 is_virtual: s.is_virtual,
             })
             .collect();
-        let physical = openstentor_device::layout::Layout::of(tree).physical_faders;
+        let layout = openstentor_device::layout::Layout::of(tree);
+        let physical = layout.physical_faders;
         for channel in strips.len()..tree.children_named("CHANNEL").count() {
             let Some(input) = inputs::channel_source(tree, channel).and_then(|id| inputs::input(tree, id))
             else {
@@ -91,7 +92,7 @@ impl Picture {
             };
             strips.push(PictureStrip {
                 label: channel_label_for(channel, physical),
-                name: inputs::source_shown(input.id),
+                name: inputs::Source::from_id(input.id).shown_on(&layout),
                 colour: tree
                     .at(&input.path)
                     .and_then(|n| n.prop("inputColour")?.as_str())
@@ -174,9 +175,7 @@ pub struct ShowInfo {
 
 impl ShowInfo {
     pub fn date(&self) -> String {
-        self.exported_at
-            .map(|t| t.to_zoned(TimeZone::system()).strftime("%Y-%m-%d %H:%M").to_string())
-            .unwrap_or_default()
+        crate::pages::recordings::date_text(self.exported_at.map(|t| t.as_millisecond()), &TimeZone::system())
     }
 }
 
@@ -211,7 +210,7 @@ fn create_unique(dir: &Path, base: &str, extension: &str) -> io::Result<(File, P
             Err(e) => return Err(e),
         }
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "too many shows saved in the same second"))
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, tr!("too many shows saved in the same second")))
 }
 
 /// Writes `show` into `dir` under a new, dated file name, never over an existing file. `label`
@@ -415,7 +414,7 @@ fn container_of(path: &Path) -> bool {
 pub fn rename(path: &Path, name: &str) -> io::Result<PathBuf> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "a show needs a name"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, tr!("a show needs a name")));
     }
     edit(path, |show| show.name = name.to_string())?;
     let (Some(dir), Some(old)) = (path.parent(), path.file_stem().and_then(|s| s.to_str())) else {
@@ -554,14 +553,25 @@ pub trait Trash {
     fn trash(&self, path: &Path) -> io::Result<()>;
 }
 
-/// The trash of the desktop.
+/// The trash of the desktop. What lies in the portable folder goes to its own, `Trash`: a removable
+/// drive may have none.
 pub struct DesktopTrash;
 
 impl Trash for DesktopTrash {
     fn trash(&self, path: &Path) -> io::Result<()> {
-        crate::platform::trash(path)
+        match own_trash(path, crate::portable::root()) {
+            Some(trash) => trash.trash(path),
+            None => crate::platform::trash(path),
+        }
     }
 }
+
+fn own_trash(path: &Path, portable: Option<&Path>) -> Option<FolderTrash> {
+    portable.filter(|root| path.starts_with(root)).map(|root| FolderTrash(root.join(TRASH)))
+}
+
+/// Name of the folder that stands in for the trash in the portable folder.
+pub const TRASH: &str = "Trash";
 
 /// A folder that stands in for the trash.
 pub struct FolderTrash(pub PathBuf);
@@ -569,8 +579,9 @@ pub struct FolderTrash(pub PathBuf);
 impl Trash for FolderTrash {
     fn trash(&self, path: &Path) -> io::Result<()> {
         fs::create_dir_all(&self.0)?;
-        let name =
-            path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?;
+        let name = path
+            .file_name()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr!("no file name")))?;
         for attempt in 0..100 {
             let target = if attempt == 0 {
                 self.0.join(name)
@@ -581,14 +592,17 @@ impl Trash for FolderTrash {
                 return fs::rename(path, target);
             }
         }
-        Err(io::Error::new(io::ErrorKind::AlreadyExists, "the trash holds too many files with this name"))
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            tr!("the trash holds too many files with this name"),
+        ))
     }
 }
 
 /// Moves a show file to the trash.
 pub fn delete(path: &Path, trash: &dyn Trash) -> io::Result<()> {
     if !path.is_file() || !is_library_file(path) {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "this is not a show file"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, tr!("this is not a show file")));
     }
     trash.trash(path)
 }
@@ -633,9 +647,16 @@ pub struct Comparison {
     pub plan: Plan,
 }
 
-pub fn compare(path: &Path, tree: &Node, firmware: Option<&str>) -> Result<Comparison, String> {
+/// What a restore of the show at `path` would do on a console with `capabilities` on.
+pub fn compare(
+    path: &Path,
+    tree: &Node,
+    firmware: Option<&str>,
+    capabilities: Capabilities,
+) -> Result<Comparison, String> {
     let show = Show::load_state(path)?;
-    let plan = restore::plan(tree, &show, firmware);
+    let options = Options::default().capable(capabilities);
+    let plan = restore::plan_with(tree, &show, firmware, &options, &Selection::all());
     Ok(Comparison { name: show.name, plan })
 }
 
@@ -975,7 +996,7 @@ pub fn undo_restore<T: Transport>(
     meanwhile: Meanwhile,
 ) -> Option<Loss> {
     let Some(log) = backups::read_log(vault) else {
-        let outcome = failed("", true, tr!("There is no restore to undo.").into());
+        let outcome = failed("", true, tr!("There is no restore to undo."));
         notify(RestoreEvent::Finished(Box::new(outcome)));
         return None;
     };
@@ -1091,6 +1112,19 @@ mod tests {
         assert!(trash.path().join(copy.file_name().expect("name")).exists());
         assert!(delete(&dir.path().join(INDEX_FILE), &FolderTrash(trash.path().into())).is_err());
         assert_eq!(list(dir.path()).len(), 1);
+    }
+
+    #[test]
+    fn what_the_portable_folder_holds_goes_to_its_own_trash() {
+        let drive = tempfile::tempdir().expect("drive");
+        let backups = drive.path().join("data/shows/backups");
+        fs::create_dir_all(&backups).expect("folder");
+        let old = backups.join("old.json");
+        fs::write(&old, "{}").expect("backup");
+        own_trash(&old, Some(drive.path())).expect("its own").trash(&old).expect("moved");
+        assert!(!old.exists() && drive.path().join(TRASH).join("old.json").is_file());
+        assert!(own_trash(Path::new("/elsewhere/a.json"), Some(drive.path())).is_none());
+        assert!(own_trash(&old, None).is_none(), "the trash of the desktop is for the usual folders");
     }
 
     #[test]

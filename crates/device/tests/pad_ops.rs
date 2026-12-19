@@ -29,7 +29,9 @@ fn run(tree: &Node, plan: &Plan, placed: &BTreeMap<FileCopy, String>) -> Node {
     applied(tree, &writes.changes)
 }
 
-fn core(tree: &Node, index: i32) -> Option<(Vec<(String, Value)>, Vec<(String, FileSource)>)> {
+type PadCore = (Vec<(String, Value)>, Vec<(String, FileSource)>);
+
+fn core(tree: &Node, index: i32) -> Option<PadCore> {
     ops::capture(tree, index).map(|c| (c.properties, c.files))
 }
 
@@ -261,7 +263,11 @@ fn typed_options_expose_known_values_and_list_the_rest() {
     let Some(PadOptions::Sync(first)) = options::options(&tree, 57) else { panic!("sync pad") };
     assert_eq!(first.action, SyncAction::Input(3));
     let Some(PadOptions::Effects(fx)) = options::options(&tree, 8) else { panic!("effect pad") };
-    assert!(fx.unknown.iter().any(|u| u.name == "reverbModel"));
+    assert!(
+        fx.unknown.iter().all(|u| u.name != "reverbModel" && u.name != "robotMix" && u.name != "robotLevel")
+    );
+    assert!(fx.reverb.size < options::REVERB_SIZES && fx.robot_voice < options::ROBOT_VOICES);
+    assert!((0.0..=1.0).contains(&fx.robot_level));
     assert!(options::options(&tree, 30).is_none());
     for raw in 0..32 {
         assert_eq!(SyncAction::from_raw(raw).raw(), raw);
@@ -306,6 +312,66 @@ fn typed_writes_change_only_what_was_asked_and_refuse_the_wrong_type() {
                 .expect("writes");
         assert!(w.iter().any(|c| matches!(c, Change::PropertyChanged { value: Value::Int(16), .. })));
     }
+}
+
+#[test]
+fn the_reverb_size_and_the_robot_voice_are_written_as_the_console_reports_them() {
+    let tree = tree();
+    let Some(PadOptions::Effects(fx)) = options::options(&tree, 8) else { panic!("effect pad") };
+    let same = EffectsEdit {
+        reverb_size: Some(fx.reverb.size),
+        robot_voice: Some(fx.robot_voice),
+        ..EffectsEdit::default()
+    };
+    assert!(
+        options::effects_writes(&tree, 8, &same).expect("effects").is_empty(),
+        "no write when nothing changes"
+    );
+
+    let other_size = (fx.reverb.size + 1) % options::REVERB_SIZES;
+    let other_voice = (fx.robot_voice + 1) % options::ROBOT_VOICES;
+    let edit = EffectsEdit {
+        reverb_size: Some(other_size),
+        robot_voice: Some(other_voice),
+        ..EffectsEdit::default()
+    };
+    let writes = options::effects_writes(&tree, 8, &edit).expect("effects");
+    let named: Vec<(&str, &Value)> = writes
+        .iter()
+        .filter_map(|c| match c {
+            Change::PropertyChanged { name, value, .. } => Some((name.as_str(), value)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(named.len(), 2, "{named:?}");
+    assert!(named.contains(&("reverbModel", &Value::Double(options::reverb_model(other_size)))));
+    assert!(named.contains(&("robotMix", &Value::Double(options::robot_mix(other_voice)))));
+
+    let beyond = EffectsEdit { reverb_size: Some(40), robot_voice: Some(40), ..EffectsEdit::default() };
+    let values: Vec<f64> = options::effects_writes(&tree, 8, &beyond)
+        .expect("effects")
+        .iter()
+        .filter_map(|c| match c {
+            Change::PropertyChanged { value, .. } => value.as_f64(),
+            _ => None,
+        })
+        .collect();
+    assert!(values.iter().all(|v| *v <= 0.81), "positions are clamped to the last one: {values:?}");
+}
+
+#[test]
+fn reverb_sizes_and_robot_voices_keep_the_console_positions() {
+    for size in 0..options::REVERB_SIZES {
+        assert_eq!(options::reverb_size(options::reverb_model(size)), size);
+    }
+    for voice in 0..options::ROBOT_VOICES {
+        assert_eq!(options::robot_voice(options::robot_mix(voice)), voice);
+    }
+    assert!(
+        (options::reverb_model(3) - 0.6).abs() < 1e-6 && (options::robot_mix(2) - 2.0 / 3.0).abs() < 1e-6
+    );
+    assert_eq!((options::reverb_size(-1.0), options::reverb_size(7.0)), (0, options::REVERB_SIZES - 1));
+    assert_eq!((options::robot_voice(-1.0), options::robot_voice(7.0)), (0, options::ROBOT_VOICES - 1));
 }
 
 fn write_wav(path: &Path, frames: usize, seed: u8) {

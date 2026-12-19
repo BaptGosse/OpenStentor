@@ -18,7 +18,7 @@ const DISAPPEARS: &str = include_str!("fixtures/update-disappears.json");
 const RESTART: &str = include_str!("fixtures/restart.json");
 
 fn objects(text: &str) -> Vec<Value> {
-    serde_json::from_str(text).unwrap()
+    serde_json::from_str(text).expect("the fixture is valid JSON")
 }
 
 fn app<'a>(overview: &'a Overview, name: &str) -> Option<&'a openstentor_computer::Application> {
@@ -70,9 +70,9 @@ fn dynamic_mode_lists_six_playback_and_the_capture_channels() {
             "Fader 4",
             "Fader 5",
             "Fader 6",
-            "Virtual Fader 1",
-            "Virtual Fader 2",
-            "Virtual Fader 3",
+            "Virtual fader 1",
+            "Virtual fader 2",
+            "Virtual fader 3",
             "Chat send"
         ]
     );
@@ -208,7 +208,7 @@ fn pipewire_restart_inside_one_monitor_stream_rebuilds_the_graph() {
 fn defaults_and_requested_targets_come_from_the_default_metadata() {
     let mut graph = Graph::from_dump(DYNAMIC).unwrap();
     assert!(graph.default_sink_name().unwrap().ends_with("HiFi__Speaker__sink"));
-    assert_eq!(graph.default_source_name().as_deref(), Some("Micros"));
+    assert_eq!(graph.default_source_name().as_deref(), Some("bluez_input.00:11:22:33:44:55"));
     graph.apply_update(&objects(APPEARS));
     let music = graph
         .nodes()

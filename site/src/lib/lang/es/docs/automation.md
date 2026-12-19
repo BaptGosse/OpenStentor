@@ -17,7 +17,8 @@ por **OSC**, y los disparadores **MIDI** de los pads de la consola pueden inicia
 ```
 openstentor                              # abre la aplicación (un segundo inicio muestra la primera ventana)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # canal 3, o V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # canal 3, o V1, V2, "Combo 1", o el nombre que le diste
+openstentor channel Alice mute                  # un canal al que llamaste Alice en la página Canales
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # solo canales físicos
 openstentor channel V2 level 80%                # solo faders virtuales (7 a 9); 0.8 también vale
@@ -25,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # todos los canales a la vez, pa
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # un pad del banco que la consola muestra ahora
 openstentor pad save BANK PAD [--cut] [--output DIR]   # guarda el sonido de un pad en este ordenador
+openstentor sound play NAME                     # un botón del soundboard de este PC, sin distinguir mayúsculas
+openstentor sound stop [NAME]                   # un botón, o todos los sonidos de este PC
+openstentor sound list                          # los botones, página por página
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (también: save-show)
@@ -79,10 +83,10 @@ las peticiones por lotes.
 
 | Método | Parámetros | Resultado |
 |---|---|---|
-| `api.version` | ninguno | `{api_version, app, app_version}` |
+| `api.version` | ninguno | `{api_version, app, app_version}`; en el socket local también `program`, la copia que responde, y `folder`, donde guarda sus archivos |
 | `consoles.list` | ninguno | `[{number, name, model, state, shown}]`, con `key` en el socket local |
 | `state.get` | ninguno | conexión, consola, `channels[]`, banco de pads actual, grabadora |
-| `channels.list` | ninguno | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | ninguno | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` es el nombre dado al canal, ausente cuando no hay ninguno |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (canales físicos) | `{ok}` |
 | `channel.level` | `channel`, `level` de 0 a 1 (solo faders virtuales) | `{ok}` |
@@ -98,20 +102,41 @@ las peticiones por lotes.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | mira más abajo |
 | `midi.note` | `channel` de 1 a 16, `note`, `velocity` (100), `duration_ms` (100, máx. 5000) | `{ok}` |
 | `app.show` | ninguno | `{ok}`, trae la ventana al frente |
+| `sounds.list` | ninguno | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` solo en el socket local |
+| `sound.play` | `name` | `{ok}`: pulsa el botón del soundboard llamado `name`; no hace falta ninguna consola |
+| `sound.stop` | `name` (sin él, todos los sonidos) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | mira Eventos | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | solo socket local |
 
-`channel` es un número (`3`) o un nombre: la etiqueta (`"V1"`) o lo que reproduce el canal (`"Combo 1"`);
-no se distinguen mayúsculas de minúsculas. Un nombre que coincide con varios canales da `ambiguous_channel`.
+`channel` es un número (`3`) o un nombre: la etiqueta (`"V1"`), el nombre dado al canal en la página Canales
+(`"Alice"`) o lo que reproduce el canal (`"Combo 1"`); las mayúsculas no importan. Un número significa siempre la
+posición, aunque a un canal se le haya dado ese número como nombre. Primero se mira la etiqueta; si no coincide con
+nada, el nombre dado a un canal y lo que reproduce un canal cuentan juntos: un nombre dado a un canal y reproducido
+por otro da por tanto `ambiguous_channel`, como cualquier nombre que coincide con varios canales. Los nombres dados a
+los canales se quedan en el PC: nunca se escriben en la consola, y la consola por la que se pregunta decide qué
+nombres cuentan (`--console`).
 
 Un **nivel** solo se puede fijar en los faders virtuales. El nivel de un canal físico sigue a su fader
 de hardware; escribirlo desde un programa cortó el sonido en una consola real, así que se rechaza.
 `raw.set` rechaza también `mixLevelWithAnchor`.
 
+Una escritura en bruto de `channelInputSource` se comprueba como la página Canales comprueba la elección de una
+fuente. Sin `unsafe: true` (`--unsafe`), el error dice el motivo cuando la fuente estaría en dos canales a la vez o se
+oiría nada más llegar (fader arriba, canal en escucha, un nivel propio en una mezcla, o un fader cuya posición la
+consola no indica). Con él, la escritura pasa tal cual: el acceso en bruto nunca quita una fuente de otro canal.
+
 `recorder.start` necesita una grabadora parada, `pause` una que esté grabando, `resume` una en pausa, `stop`
 y `marker` una en marcha; cualquier otro caso da `wrong_state` (no es un interruptor que haga lo contrario
 de lo que querías). Los comandos de la grabadora pulsan el botón de grabar igual que la consola;
 su efecto en una consola real aún no se ha comprobado.
+
+### OBS, la emisión, la red y las mezclas
+
+Estos métodos tratan de la aplicación, no de una consola: no llevan `console`, responden igual con dos consolas y la línea de comandos responde `not_running` cuando la aplicación no está en marcha. `obs.scene`, `obs.transition` y `obs.studio` consultan a OBS por su servidor WebSocket, con la dirección y la contraseña de OBS, Escenas y pads; `obs.state` y el tema `obs` dicen lo que la aplicación sabe de OBS mientras «Controlar OBS» está activado. `streaming.state`, `streaming.start` y `streaming.stop` manejan los destinos de radio de Emisión, Radio como sus teclas. `lan.state`, `lan.share` y `lan.output` son los interruptores de Emisión, Red local, con las mismas comprobaciones. `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` y `mix.offer` leen y cambian las mezclas de Emisión, Mezclas, que son los canales virtuales de la página PC; nunca escriben en la consola y ninguno borra una mezcla. Los ejemplos completos están en la [página en inglés](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+### Composiciones
+
+Una composición es una lista con nombre de pasos que una sola pulsación ejecuta. `compositions.list` las enumera, `composition.run` toma `id` o `name`, `composition.stop` termina la que corre tras su paso actual y `composition.answer` responde a la pregunta de un paso «Preguntar antes de seguir». El tema `compositions` envía los estados `started`, `step`, `waiting`, `failed`, `done`, `stopped` y `declined`. Línea de comandos: `openstentor composition list`, `composition run Pausa`, `composition stop`.
 
 ### Varias consolas
 
@@ -169,7 +194,8 @@ La cadena `error.data.code` y el número de JSON-RPC nunca cambian:
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Ejemplos
 
@@ -260,6 +286,10 @@ def script_load(settings):
 - Con respuesta visual (una tecla que muestra el estado del mute): Bitfocus Companion con una conexión genérica de OSC o
   de WebSocket, usando las direcciones y los mensajes que se indican más abajo.
 
+### Stream Deck y superficies de control (Companion)
+
+`integrations/companion/` contiene un módulo para [Bitfocus Companion](https://bitfocus.io/companion), que convierte un Stream Deck (y otras superficies) en una superficie de control de la consola. Habla con el WebSocket de la aplicación (Ajustes, Control remoto; puerto 9171 y token de `~/.config/openstentor/api-token`). Acciones: silencios, faders virtuales, pads, bancos, grabador, mesa de sonidos, OBS, emisión, uso compartido en red y canales de una mezcla. También hay respuestas, variables y preajustes; lo que la API no ofrece no puede ser una tecla. Detalles: `integrations/companion/README.md`.
+
 ## WebSocket
 
 Desactivado por defecto. Se activa en las preferencias (`websocket_enabled`); escucha en
@@ -273,6 +303,14 @@ Desactivado por defecto. Se activa en las preferencias (`websocket_enabled`); es
 - Una petición con una cabecera `Origin` (una página web) se rechaza salvo que el host sea `localhost`,
   `127.0.0.1` o `[::1]`, o que el origen figure en `websocket_origins`.
 - No están disponibles desde la red: `raw.*`, `show.save` con `output` ni las rutas de archivo en las respuestas.
+
+## Mando a distancia desde un teléfono
+
+Una página que sirve la aplicación para un teléfono o una tableta de la misma red, sin nada que instalar. Está desactivada de forma predeterminada: activa «Control remoto desde un teléfono o una tableta» en Ajustes, Control remoto; la página queda entonces en `http://<dirección de este ordenador>:9173/remote`. La vinculación pide el código de 6 cifras de los Ajustes (vale una vez, 10 minutos, 5 intentos) y da un token de 256 bits que el teléfono guarda; el ordenador solo guarda la huella, para 16 dispositivos como máximo, y «Olvidar los dispositivos vinculados» los borra. Un token vinculado solo puede llamar a una lista cerrada de métodos (estado, canales, pads, grabador, emisión). El tráfico es HTTP simple: usa una red de confianza.
+
+## Compartir el sonido en la red local
+
+La mezcla de la consola puede servirse en la red local como flujo HTTP, RTP o VBAN: Emisión, Red local, y los métodos `lan.state`, `lan.share` y `lan.output` de arriba. Véase [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md).
 
 ## OSC
 
@@ -336,9 +374,134 @@ comando de este documento. `shell` inicia `program` con `args` **sin shell** (es
 comillas, sin `&&`, sin tuberías: escribe un script y llámalo), con el mensaje en
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` y `_VALUE`; se ejecutan como máximo 8 programas a la vez.
 Con varias consolas, una asignación actúa sobre la consola de la que vino su mensaje; `console`, un nombre o una
-clave junto a `trigger`, la envía a otra. Los programas `shell` reciben el nombre en
+clave junto a `trigger`, la envía a otra, y `source`, la clave entera de una consola, hace que responda solo a esa
+consola. Los programas `shell` reciben el nombre en
 `OPENSTENTOR_CONSOLE`. `midi.note` envía notas a la consola, que solo hace
-algo si está configurada para reaccionar a la entrada MIDI.
+algo si está configurada para reaccionar a la entrada MIDI. Una asignación que pulsa un pad o envía una nota no vuelve a
+ejecutarse antes de 0,4 segundos, para que la respuesta de la consola no la inicie sin fin.
+
+### Hacer algo en este PC
+
+Tres acciones más actúan sobre el PC y no sobre la consola. Las escribe la página Pads (más abajo) y se pueden escribir
+a mano:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` reproduce un archivo con el programa que reproduce las previsualizaciones de la biblioteca (`pw-play` en
+  Linux, `afplay` en macOS, el propio OpenStentor en Windows). `output` es el nombre de un nodo del sistema de sonido,
+  tal como lo da `pw-dump`, y si falta es la salida habitual: solo Linux. `volume` va de 0 a 100 (100 si falta), solo
+  Linux y macOS. `mode` es `toggle` (el valor por defecto: una pulsación lo arranca, la siguiente lo detiene),
+  `one_shot` (cada pulsación lo reproduce desde el principio hasta el final) o `hold` (suena mientras se mantiene el
+  pad: el pad tiene que enviar también su liberación, lo que una nota hace con un note off y un controlador con
+  cualquier valor distinto del de la pulsación, o con 0 cuando el disparador no tiene `value`; también se detiene cuando
+  la consola desaparece). Varios sonidos suenan a la vez, dieciséis como máximo. Un archivo que el reproductor no sabe leer (un MP3, por
+  ejemplo) se convierte una vez con `ffmpeg` y la copia se guarda en la carpeta de caché.
+- `keys` pulsa un atajo: los modificadores `Ctrl`, `Alt`, `Shift` y `Super`, luego una sola tecla, como `F5`, `Space`,
+  `Page Down` o una letra. El escritorio tiene que permitirlo, véase más abajo.
+- `stop_sounds` detiene todos los sonidos que lanzaron las asignaciones. La misma acción está en la lista del editor de
+  Ajustes, Asignaciones MIDI, como «Detener todos los sonidos de este PC».
+
+El sonido sale del PC, no de la consola. Para llevarlo al stream, da a `output` el nodo de un canal de la consola (la
+página PC los lista): llega entonces a la mezcla por el fader que lleva ese canal.
+
+En Linux, pulsar teclas pasa por el portal RemoteDesktop (`org.freedesktop.portal.RemoteDesktop`), que ofrecen GNOME y
+KDE: OpenStentor pide solo el teclado, con `persist_mode` 2 (hasta que se revoque), y guarda el token de restauración
+en `keyboard-token` en la carpeta de estado, para que el escritorio pregunte una sola vez. Luego envía los símbolos de
+las teclas con `NotifyKeyboardKeysym`, los modificadores primero y soltados al final. No se pulsa nada antes de que la
+persona haya elegido «Permitir pulsar teclas» en el editor del pad. Si se retiró el permiso, el escritorio puede
+preguntar una vez al pulsar; si se rechaza, o nadie responde en 20 segundos, el token se olvida y el pad vuelve a ofrecer
+«Permitir pulsar teclas». Un atajo que no se puede pulsar en un segundo se descarta, para que no vaya a otra ventana.
+Solo tú puedes leer el token.
+En Windows y macOS, y en un escritorio sin ese portal, `keys` no hace nada y la página Pads lo dice.
+
+Nada de esto funciona mientras OpenStentor no esté en marcha: las asignaciones las ejecuta la aplicación, que tiene que
+estar en marcha, en segundo plano cuando la ventana está cerrada (Ajustes, Segundo plano, «Seguir ejecutándose en
+segundo plano»).
+
+### Desde un pad
+
+En el editor de un pad con disparador MIDI, «En este PC» elige lo que hace el pad aquí: nada, reproducir un sonido,
+pulsar un atajo de teclado, ejecutar un comando o una acción de OpenStentor. La elección es una asignación de esta
+misma lista: el editor busca la asignación cuyo disparador responde al mensaje del pad (el canal y el número de la
+nota o del controlador del pad; para un pad que no tiene mensaje propio, el controlador de 0 a 63 en el canal 1,
+numerado como el pad) y la crea, la cambia o la quita. Aparece en Ajustes, Asignaciones MIDI, donde se puede renombrar
+o borrar, y un sonido o un atajo se guarda allí tal como está. La asignación lleva la clave de la consola en `source`.
+En los argumentos de un comando, el que tiene espacios va entre comillas rectas.
+
+Elegir algo nunca activa «Ejecutar las asignaciones»: mientras está desactivado, el pad dice que no hace nada y cuántas
+asignaciones más se ejecutarían, con una tecla para activarlo. Una elección incompleta deja lo que hacía el pad, y la
+página dice qué es. «Nada» quita la asignación, y la página permite deshacerlo. También aparece cualquier otra
+asignación que ejecute una pulsación o una liberación del pad: la que es solo para este pad se puede quitar ahí; la que
+vale para cualquier canal, cualquier valor de un controlador o, con varias consolas, cualquier consola, solo se cambia
+en Ajustes.
+
+Cuando dos pads envían el mismo mensaje, o un pad el de la tecla de grabación (controlador 17 en el canal 1, 1 y luego
+0), el editor lo dice y ofrece el número más bajo que nada más envía.
+Usarlo escribe `padTriggerCustom` y `padTriggerControl` de ese pad con la misma escritura que las filas «Mensaje
+propio» y «Controlador». La asignación de un pad sigue a su mensaje cuando cambia en el editor, salvo que otro pad envíe
+el antiguo o el nuevo, o que el nuevo ya tenga una asignación: entonces se queda en el mensaje antiguo, y la página lo
+dice con una tecla para quitarla.
+
+### Escenas de OBS desde un pad
+
+Un pad puede cambiar la escena de OBS Studio, o iniciar y detener su grabación o su emisión. OpenStentor habla con el servidor WebSocket de OBS 28 y posteriores (Herramientas, Ajustes del servidor WebSocket; puerto 4455). En el editor de un pad, «Controlar OBS» ofrece «Cambiar la escena de OBS» y el inicio o la detención de la grabación y la emisión; las asignaciones son `obs_scene`, `obs_recording` y `obs_streaming`. La contraseña se guarda en OBS, Escenas y pads, en un archivo que solo tú puedes leer, y nunca llega a un registro. Un problema se dice una sola vez, y todo funciona solo mientras OpenStentor está en marcha.
+
+### Llevar un programa con OBS
+
+La pestaña Escenas y pads de la página OBS convierte la consola en un pequeño mezclador de vídeo: «Controlar OBS» mantiene una conexión que sigue las escenas, el modo estudio, la grabación, la emisión y las entradas de audio. Los pads de vídeo de la consola pueden controlar OBS, y un banco de pads puede servir de selector de escenas (asignaciones `obs_switch` y `obs_take`, transición con corte o fundido). El tally enciende los pads en rojo para la escena en el aire y en verde para la vista previa. Otras acciones: `obs_source`, `obs_mute`, `obs_replay`, `obs_screenshot`, `obs_virtual_cam`; un fader virtual puede seguir el volumen de una entrada de -100 a +26 dB. Cada petición está en la [página en inglés](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+## El soundboard de este PC
+
+La página Pads tiene dos lados, «En la consola» y «En este PC». El segundo es un tablero de botones que reproducen
+sonidos de la biblioteca en este PC: tantos botones como quieras, en páginas a las que pones nombre. Un botón tiene un
+nombre, un color, un sonido, un volumen y una manera de actuar: Alternar (una pulsación lo reproduce, otra lo
+detiene), Un disparo (cada pulsación lo reproduce desde el principio) o Mantener (suena mientras lo mantienes
+pulsado). Un botón que suena muestra por dónde va y se detiene cuando lo pulsas de nuevo; Esc, la tecla «Detener todos
+los sonidos» y el atajo global del mismo nombre lo detienen todo. Los archivos se añaden soltándolos en el tablero,
+desde la biblioteca o desde un pad de sonido («Añadir al soundboard» en su menú, cuando el sonido está en la
+biblioteca con el mismo nombre). Los botones se mueven arrastrándolos, o con Ctrl y las flechas. Un sonido cuyo
+archivo ya no está se marca como «Falta» y se le puede dar otro.
+
+La salida se elige una vez para el tablero: la salida habitual del sistema, o un canal de la consola, que lleva el
+sonido al stream por el fader de ese canal. No se escribe nada en la consola. El tablero se guarda en
+`soundboard.json` de la carpeta de datos, escrito en un archivo temporal y luego renombrado. Lleva una `version`; solo
+un archivo ausente es un tablero vacío, un archivo que no se puede leer se deja como está, y un archivo con una
+versión más alta que la que escribe este programa se muestra hasta donde se puede leer y nunca se sobrescribe, para
+que no se pierda nada de lo que guardó una versión más reciente.
+
+Un botón puede reproducirse mediante:
+
+- un clic o un toque en la página;
+- un pad de la consola: en el editor del botón, «Reproducido por un pad de la consola» lista los pads disparadores
+  MIDI, y la elección es la asignación de Ajustes, Asignaciones MIDI, que responde al mensaje del pad (véase Desde un
+  pad), que el botón mantiene al día cuando cambian su sonido, su volumen, su modo o la salida. El botón solo toca esa
+  asignación mientras sea exactamente el sonido que el botón puso en ella: si entretanto el pad hace otra cosa, o si
+  la asignación se quitó en Ajustes, el botón suelta el pad y dice qué hace ahora el pad. Elegir un pad «ya
+  configurado» sustituye su acción, nombra la acción que se va y ofrece «Deshacer». El botón recuerda la consola de su
+  pad, de modo que una segunda consola nunca recibe el mismo número; un pad pertenece a un solo botón; un botón
+  Mantener en un pad que no envía la liberación lo dice: el sonido sonaría hasta el final;
+- un atajo de teclado global, en modo avanzado: el botón aparece entonces en Ajustes, Atajos de teclado, como
+  «Reproducir NAME en el soundboard», con el comando que hace lo mismo. Elige de nuevo las teclas para que el
+  escritorio lo pida;
+- la línea de comandos y la API local: `openstentor sound play NAME`, `sound.play` con `name`. Un nombre desconocido
+  es `unknown_sound`, un nombre que comparten dos botones es `invalid_params`, un sonido que ya no está es `failed`, y
+  cuando la aplicación no está en marcha `sound play` es `not_running`, como los demás comandos que la necesitan. Un
+  botón que suena mientras se mantiene pulsado suena hasta el final cuando se pide así. Por la red (WebSocket, OSC),
+  los errores nunca llevan la ruta de un archivo: un sonido que ya no está se indica solo por el nombre de su botón.
+
+Un sonido que se detuvo (Esc, una liberación, `sound.stop`, quitar el botón) mientras su archivo aún se estaba
+convirtiendo no arranca cuando termina la conversión. Suenan a la vez 16 sonidos como máximo. Un sonido nunca arranca
+solo al abrir la aplicación ni tras una importación: solo lo arranca una pulsación, un pad, un atajo o un comando. En
+modo demostración no se oye nada.
 
 ## Escritorio: notificaciones, atajos de teclado y área de notificación
 

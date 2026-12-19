@@ -15,8 +15,8 @@ pub use self::quirks::Quirks;
 pub use self::reader::SimulatedReader;
 
 use crate::controls::{self, Strip};
-use crate::layout::Model;
-use crate::level::Anchored;
+use crate::layout::{Layout, Model};
+use crate::level::{Anchored, FADER_STEPS};
 use crate::mixes;
 use crate::place::{Doubt, Owner, Thing};
 use crate::recordings::{self, RecorderState};
@@ -27,8 +27,10 @@ use crate::transport::Transport;
 /// strings by `tools/sanitize_state.py`.
 const FIXTURE: &str = include_str!("../fixtures/rodecaster-pro-ii-1.7.7.json");
 
-/// `faderLevel` of the physical faders in [`SimulatedConsole::realistic`].
-const PHYSICAL_LEVELS: [i32; controls::PHYSICAL_FADERS] = [96, 84, 78, 70, 58, 64];
+/// Where the sliders of the physical faders stand in [`SimulatedConsole::realistic`], in steps of a
+/// fader. Like a real console, the simulated one leaves their `faderLevel` at 0: their place only shows
+/// in the anchors of the source they play.
+const SLIDERS: [i32; controls::PHYSICAL_FADERS] = [96, 84, 78, 70, 58, 64];
 
 /// `faderLevel` of the two faders that are physical on a Pro II and virtual on a Duo.
 const DUO_VIRTUAL_LEVELS: [i32; 2] = [50, 72];
@@ -87,10 +89,27 @@ pub struct SimulatedConsole {
     card: Option<SimulatedVolume>,
     recording_since: Option<Instant>,
     markers: usize,
+    /// Where the player stands: seconds at `since`, and whether it runs.
+    player: Option<PlayerClock>,
+    /// Where each physical fader stands, from 0 to 1.
+    sliders: Vec<f32>,
     /// Behaviour of a real console that is off by default.
     pub quirks: Quirks,
     /// What the console did by itself and has not told yet.
     late: Vec<(Instant, Change)>,
+}
+
+/// The position of the simulated player, which runs from `since` while it plays.
+#[derive(Clone, Copy, Debug)]
+struct PlayerClock {
+    from_s: f64,
+    since: Option<Instant>,
+}
+
+impl PlayerClock {
+    fn at(&self, now: Instant) -> f64 {
+        self.from_s + self.since.map_or(0.0, |s| now.saturating_duration_since(s).as_secs_f64())
+    }
 }
 
 #[derive(Debug, Default)]
@@ -592,6 +611,12 @@ fn make_duo(root: &mut Node) {
     }
 }
 
+/// Place of a slider from its steps.
+fn slider(steps: i32) -> f32 {
+    steps as f32 / FADER_STEPS as f32
+}
+
+/// Position of a virtual fader.
 fn fader_position(tree: &Node, strip: &Strip) -> f32 {
     let fader = tree.at(&strip.fader);
     let read = |name: &str| fader.and_then(|f| f.prop(name)).and_then(Value::as_i64);
@@ -609,8 +634,51 @@ fn mix_text(level: f32, anchor: f32) -> Value {
     Value::String(format!("{}|{}", number(level), number(anchor)))
 }
 
+/// `padIdx` of the MIDI trigger pad of the demonstration: first pad of the third bank.
+const DEMO_TRIGGER_PAD: i64 = 16;
+
+/// What a demonstration console says about its transmitters, network, phone and calls.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DemoScene {
+    /// Nothing more than the console itself.
+    #[default]
+    Quiet,
+    /// Two transmitters, Ethernet and Wi-Fi, a phone, three busy call lines.
+    Connected,
+    /// A transmitter that is away and none paired, no network, a phone paired but not connected.
+    Offline,
+    /// Wi-Fi on and refused, no phone paired.
+    WifiRefused,
+}
+
+impl DemoScene {
+    pub fn from_name(name: &str) -> Option<DemoScene> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "quiet" => Some(DemoScene::Quiet),
+            "connected" => Some(DemoScene::Connected),
+            "offline" => Some(DemoScene::Offline),
+            "wifi-refused" => Some(DemoScene::WifiRefused),
+            _ => None,
+        }
+    }
+
+    /// The scene named by `OPENSTENTOR_DEMO_SCENE`: `quiet` (the default), `connected`, `offline` or `wifi-refused`.
+    pub fn from_env() -> DemoScene {
+        std::env::var("OPENSTENTOR_DEMO_SCENE")
+            .ok()
+            .and_then(|name| Self::from_name(&name))
+            .unwrap_or_default()
+    }
+}
+
 impl SimulatedConsole {
+    /// A console with this state. Its physical faders stand where the sources they play say.
     pub fn new(name: impl Into<String>, tree: Node) -> Self {
+        let sliders = controls::strips(&tree)
+            .iter()
+            .filter(|strip| !strip.is_virtual)
+            .map(|strip| controls::mix_level(&tree, strip).map_or(0.0, |(_, anchor)| anchor))
+            .collect();
         SimulatedConsole {
             name: name.into(),
             tree: Some(tree),
@@ -624,6 +692,8 @@ impl SimulatedConsole {
             card: None,
             recording_since: None,
             markers: 0,
+            player: None,
+            sliders,
             quirks: Quirks::default(),
             late: Vec::new(),
         }
@@ -667,6 +737,14 @@ impl SimulatedConsole {
         }
     }
 
+    /// Makes the running recording `by` older, as if it had been started that much earlier. Unlike a
+    /// [`SimulatedConsole::tick`] in the future, the next reading does not undo it.
+    pub fn age_recording(&mut self, by: Duration) {
+        if let Some(earlier) = self.recording_since.and_then(|since| since.checked_sub(by)) {
+            self.recording_since = Some(earlier);
+        }
+    }
+
     /// Markers requested since the console started.
     pub fn markers(&self) -> usize {
         self.markers
@@ -675,7 +753,7 @@ impl SimulatedConsole {
     /// A small console with the same layout as a RØDECaster Pro II, including fake secrets.
     pub fn sample() -> Self {
         let mut panel = node("PHYSICALINTERFACE", vec![("onOffSw", int(1))]);
-        for level in [64, 80, 96, 100, 110, 127, 0, 50, 70] {
+        for level in [0, 0, 0, 0, 0, 0, 0, 50, 64] {
             panel.children.push(node(
                 "FADER",
                 vec![("faderMin", int(0)), ("faderMax", int(127)), ("faderLevel", int(level))],
@@ -763,6 +841,148 @@ impl SimulatedConsole {
         self
     }
 
+    /// Gives the demonstration console something to say about its transmitters, its network, its
+    /// phone and its calls, so that each state of the pages can be seen. The values are made up:
+    /// the scales of the signal figures are not established.
+    pub fn with_demo_connections(mut self, scene: DemoScene) -> Self {
+        if scene == DemoScene::Quiet {
+            return self;
+        }
+        let Some(tree) = self.tree.as_mut() else { return self };
+        let tx = |tree: &mut Node, nth: usize, props: Vec<(&str, Value)>| {
+            if let Some(radio) = tree.children.iter_mut().find(|n| n.name == "RADIO")
+                && let Some(slot) = radio.children.iter_mut().filter(|n| n.name == "RADIOTX").nth(nth)
+            {
+                for (key, value) in props {
+                    slot.set(key, value);
+                }
+            }
+        };
+        let put = |tree: &mut Node, name: &str, props: Vec<(&str, Value)>| {
+            if let Some(n) = tree.children.iter_mut().find(|n| n.name == name) {
+                for (key, value) in props {
+                    n.set(key, value);
+                }
+            }
+        };
+        let duo = Layout::of(tree).model == Model::Duo;
+        let plays: &[(usize, i32)] = if duo { &[(2, 19)] } else { &[(2, 19), (9, 20)] };
+        let channels: Vec<usize> =
+            tree.children.iter().enumerate().filter(|(_, n)| n.name == "CHANNEL").map(|(i, _)| i).collect();
+        for (nth, source) in plays {
+            if let Some(index) = channels.get(*nth) {
+                tree.children[*index].set("channelInputSource", int(*source));
+            }
+            let Some(place) = self.sliders.get(*nth).copied() else { continue };
+            let Some(strip) = controls::strips(tree).into_iter().nth(*nth) else { continue };
+            for path in &strip.mixes {
+                if let Some(mix) = tree.at_mut(path) {
+                    mix.set("mixLevelWithAnchor", mix_text(place, place));
+                }
+            }
+        }
+        let flag = Value::Bool;
+        match scene {
+            DemoScene::Quiet => {}
+            DemoScene::Connected => {
+                if let Some(pads) = tree.children.iter_mut().find(|n| n.name == "SOUNDPADS")
+                    && let Some(pad) = pads
+                        .children
+                        .iter_mut()
+                        .find(|p| p.prop("padIdx").and_then(Value::as_i64) == Some(DEMO_TRIGGER_PAD))
+                {
+                    pad.set("padType", int(4));
+                    pad.set("padName", text("Jingle"));
+                    pad.set("padColourIndex", int(5));
+                    pad.set("padTriggerCustom", flag(true));
+                    pad.set("padTriggerControl", int(40));
+                }
+                tx(
+                    tree,
+                    0,
+                    vec![
+                        ("txDeviceType", int(1)),
+                        ("txConnected", flag(true)),
+                        ("txBatteryLevel", int(80)),
+                        ("txSignalQuality", int(3)),
+                        ("txRssi", int(-52)),
+                        ("txRecord", flag(true)),
+                        ("txDeviceSN", text("DEMO-TX-0001")),
+                    ],
+                );
+                tx(
+                    tree,
+                    1,
+                    vec![
+                        ("txDeviceType", int(0)),
+                        ("txConnected", flag(true)),
+                        ("txBatteryLevel", int(12)),
+                        ("txSignalQuality", int(2)),
+                        ("txRssi", int(-71)),
+                        ("txRemoteMute", flag(true)),
+                        ("txDeviceSN", text("DEMO-TX-0002")),
+                    ],
+                );
+                put(
+                    tree,
+                    "NETWORK",
+                    vec![
+                        ("wiredConnected", flag(true)),
+                        ("wifi", flag(true)),
+                        ("btConnectedAddress", text("00:00:5E:00:53:01")),
+                        ("btPairedNumber1", text("00:00:5E:00:53:01")),
+                        ("btVisible", flag(false)),
+                    ],
+                );
+                let states = [
+                    r#"{"state":"Active","reason":""}"#,
+                    r#"{"state":"Connecting","reason":""}"#,
+                    r#"{"state":"Expiring","reason":""}"#,
+                ];
+                for (nth, state) in states.into_iter().enumerate() {
+                    if let Some(slot) = tree.children.iter_mut().filter(|n| n.name == "SIPCALLSLOTS").nth(nth)
+                    {
+                        slot.set("sipSlotCallState", text(state));
+                        if nth == 0 {
+                            slot.set("sipSlotCallQuality", int(4));
+                            slot.set("sipSlotCallJitter", Value::Double(8.5));
+                            slot.set("sipSlotCallBitrate", Value::Double(64000.0));
+                            slot.set("sipSlotCallPacketLoss", Value::Double(0.5));
+                            slot.set("sipSlotCallIsHost", flag(true));
+                        }
+                    }
+                }
+            }
+            DemoScene::Offline | DemoScene::WifiRefused => {
+                tx(
+                    tree,
+                    0,
+                    vec![
+                        ("txDeviceType", int(0)),
+                        ("txConnected", flag(false)),
+                        ("txDeviceSN", text("DEMO-TX-0001")),
+                    ],
+                );
+                let refused = scene == DemoScene::WifiRefused;
+                put(
+                    tree,
+                    "NETWORK",
+                    vec![
+                        ("wiredConnected", flag(false)),
+                        ("wifi", flag(refused)),
+                        ("wifiIpAddress", text("")),
+                        ("ipAddress", text("")),
+                        ("wifiIncorrectPSK", flag(refused)),
+                        ("btConnectedAddress", text("")),
+                        ("btPairedNumber1", text(if refused { "" } else { "00:00:5E:00:53:01" })),
+                    ],
+                );
+                put(tree, "SIPCALLING", vec![("sipCallHostingEnabled", flag(false))]);
+            }
+        }
+        self
+    }
+
     /// The same console shaped like a RØDECaster Duo: `boardType` 1, its name, four sliders with
     /// their listen buttons and five virtual faders, two headphone knobs, six pads per bank with
     /// the factory video pads last, and the channels of its default assignment. The node counts
@@ -783,9 +1003,6 @@ impl SimulatedConsole {
             && let Some(panel) = root.at_mut(&path)
         {
             let faders: Vec<usize> = panel.children_named("FADER").map(|(i, _)| i).collect();
-            for (index, level) in faders.iter().copied().zip(PHYSICAL_LEVELS).take(physical) {
-                panel.children[index].set("faderLevel", Value::Int(level));
-            }
             for (index, level) in faders.iter().copied().skip(physical).zip(DUO_VIRTUAL_LEVELS) {
                 if model == Model::Duo {
                     panel.children[index].set("faderLevel", Value::Int(level));
@@ -797,8 +1014,12 @@ impl SimulatedConsole {
         {
             gui.set("selectedBank", Value::Int(0));
         }
+        let sliders: Vec<f32> = SLIDERS.into_iter().take(physical).map(slider).collect();
         for strip in controls::strips(&root) {
-            let anchor = fader_position(&root, &strip);
+            let anchor = match sliders.get(strip.index) {
+                Some(place) if !strip.is_virtual => *place,
+                _ => fader_position(&root, &strip),
+            };
             let level = if strip.index == OFFSET_STRIP && !strip.is_virtual { OFFSET_LEVEL } else { anchor };
             for path in &strip.mixes {
                 if let Some(mix) = root.at_mut(path) {
@@ -808,21 +1029,34 @@ impl SimulatedConsole {
         }
         seed_storage(&mut root);
         let name = if model == Model::Duo { "Simulated RØDECaster Duo" } else { "Simulated RØDECaster" };
-        SimulatedConsole::new(name, root)
+        SimulatedConsole { sliders, ..SimulatedConsole::new(name, root) }
     }
 
-    /// Moves fader `index` by hand: the console reports the fader and every linked output of
-    /// its strip, level and anchor alike.
+    /// Moves fader `index` by hand: the console reports every linked output of its strip, level and
+    /// anchor alike, and the fader itself only when it is virtual.
     pub fn move_fader(&mut self, index: usize, level: i32) {
         let Some(strip) = self.tree.as_ref().and_then(|t| controls::strips(t).into_iter().nth(index)) else {
             return;
         };
-        self.change(Change::PropertyChanged {
-            path: strip.fader.clone(),
-            name: "faderLevel".into(),
-            value: Value::Int(level),
-        });
+        if strip.is_virtual {
+            self.change(Change::PropertyChanged {
+                path: strip.fader.clone(),
+                name: "faderLevel".into(),
+                value: Value::Int(level),
+            });
+        } else if let Some(place) = self.sliders.get_mut(index) {
+            *place = slider(level);
+        }
         self.follow_fader(&strip);
+    }
+
+    /// Where the fader of `strip` stands, which the console knows even when it does not tell.
+    fn position(&self, strip: &Strip) -> f32 {
+        if strip.is_virtual {
+            self.tree.as_ref().map_or(0.0, |tree| fader_position(tree, strip))
+        } else {
+            self.sliders.get(strip.index).copied().unwrap_or(0.0)
+        }
     }
 
     /// Advances playing sound pads and the recorder to `now`, stopping pads that reached
@@ -834,6 +1068,7 @@ impl SimulatedConsole {
             let ms = now.saturating_duration_since(since).as_millis();
             self.set(&path, "recordTimeMs", int(i32::try_from(ms).unwrap_or(i32::MAX)));
         }
+        self.tick_player(now);
         let playing = std::mem::take(&mut self.playing);
         for (path, started) in playing {
             let progress = now.saturating_duration_since(started).as_secs_f64() / PAD_LENGTH.as_secs_f64();
@@ -853,7 +1088,7 @@ impl SimulatedConsole {
 
     fn follow_fader(&mut self, strip: &Strip) {
         let Some(tree) = self.tree.as_ref() else { return };
-        let position = fader_position(tree, strip);
+        let position = self.position(strip);
         let linked: Vec<(Vec<usize>, f32)> = strip
             .mixes
             .iter()
@@ -882,7 +1117,7 @@ impl SimulatedConsole {
         let anchor = controls::strips(tree)
             .iter()
             .find(|s| s.mixes.iter().any(|m| m == path))
-            .map(|s| fader_position(tree, s));
+            .map(|s| self.position(s));
         let written = value.as_str().and_then(Anchored::parse);
         match name {
             "mixUnlinkRequest" => self.set(path, "mixLink", Value::Bool(false)),
@@ -916,6 +1151,100 @@ impl SimulatedConsole {
                 self.set(path, "remountPadStorage", Value::Bool(false));
             }
             _ => {}
+        }
+    }
+
+    fn show_player(&mut self, position_s: f64, duration_s: Option<f64>) {
+        let Some((path, _)) = self.tree.as_ref().and_then(|t| t.find("PLAYER")) else { return };
+        let progress = duration_s.filter(|d| *d > 0.0).map_or(0.0, |d| (position_s / d).clamp(0.0, 1.0));
+        self.set(&path, "playerCurrentPositionTime", Value::Double(position_s));
+        self.set(&path, "playerProgress", Value::Double(progress));
+    }
+
+    fn tick_player(&mut self, now: Instant) {
+        let Some(clock) = self.player.filter(|c| c.since.is_some()) else { return };
+        let Some(tree) = self.tree.as_ref() else { return };
+        let duration = recordings::loaded_recording(tree).and_then(|r| r.duration_s);
+        let position = clock.at(now);
+        if duration.is_some_and(|d| position >= d) {
+            self.player = Some(PlayerClock { from_s: 0.0, since: None });
+            if let Some((path, _)) = tree.find("PLAYER") {
+                self.set(&path, "playerState", int(0));
+            }
+            self.show_player(0.0, duration);
+        } else {
+            self.show_player(position, duration);
+        }
+    }
+
+    fn react_player(&mut self, path: &[usize], name: &str, value: &Value) {
+        let Some(tree) = self.tree.as_ref() else { return };
+        if tree.find("PLAYER").map(|(p, _)| p).as_deref() != Some(path) {
+            return;
+        }
+        let duration = recordings::loaded_recording(tree).and_then(|r| r.duration_s);
+        let loaded = recordings::player(tree).path.is_some();
+        let now = Instant::now();
+        match name {
+            "playerFilePath" => {
+                self.player = value
+                    .as_str()
+                    .filter(|p| !p.is_empty())
+                    .map(|_| PlayerClock { from_s: 0.0, since: None });
+                self.show_player(0.0, duration);
+            }
+            "playerState" if loaded => {
+                let here = self.player.map_or(0.0, |c| c.at(now));
+                match value.as_i64() {
+                    Some(2) => self.player = Some(PlayerClock { from_s: here, since: Some(now) }),
+                    Some(1) => self.player = Some(PlayerClock { from_s: here, since: None }),
+                    Some(0) => {
+                        self.player = Some(PlayerClock { from_s: 0.0, since: None });
+                        self.show_player(0.0, duration);
+                    }
+                    _ => {}
+                }
+            }
+            "playerJumpToSample" if loaded => {
+                let Some(sample) = controls::trigger_request(value).and_then(|v| v.as_i64()) else { return };
+                let target =
+                    (sample.max(0) as f64 / recordings::SAMPLE_RATE).min(duration.unwrap_or(f64::MAX));
+                let running = self.player.is_some_and(|c| c.since.is_some());
+                self.player = Some(PlayerClock { from_s: target, since: running.then_some(now) });
+                self.show_player(target, duration);
+            }
+            _ => {}
+        }
+    }
+
+    fn react_recordings(&mut self, path: &[usize], name: &str, value: &Value) {
+        if name != "requestDeleteUID" {
+            return;
+        }
+        let Some(tree) = self.tree.as_ref() else { return };
+        let Some((list_path, list)) = tree.find("RECORDINGS") else { return };
+        if list_path != path {
+            return;
+        }
+        let Some(uid) = value.as_i64().filter(|u| *u > 0) else { return };
+        let Some(index) = list.children.iter().position(|c| {
+            c.name == "RECORDING" && c.prop("recordingUID").and_then(Value::as_i64) == Some(uid)
+        }) else {
+            return;
+        };
+        let totals = recordings::totals(tree);
+        let gone = recordings::recordings(tree).into_iter().find(|r| r.uid == Some(uid));
+        let duration = gone.as_ref().and_then(|r| r.duration_s).unwrap_or(0.0);
+        let was_loaded = gone.is_some_and(|r| r.path.is_some() && r.path == recordings::player(tree).path);
+        self.change(Change::ChildRemoved { path: list_path.clone(), index });
+        self.set(&list_path, "recordingTotalCount", int((totals.count.unwrap_or(1) - 1).max(0) as i32));
+        self.set(
+            &list_path,
+            "recordingTotalDuration",
+            Value::Double((totals.duration_s.unwrap_or(0.0) - duration).max(0.0)),
+        );
+        if was_loaded {
+            self.player = None;
         }
     }
 
@@ -1023,6 +1352,8 @@ impl SimulatedConsole {
         let Change::PropertyChanged { path, name, value } = change else { return };
         self.react_system(path, name, value);
         self.react_recorder(path, name, value);
+        self.react_player(path, name, value);
+        self.react_recordings(path, name, value);
         self.react_mix(path, name, value);
         let Some(tree) = self.tree.as_ref() else { return };
         let Some((panel_path, panel)) = tree.find("PHYSICALINTERFACE") else { return };
@@ -1081,11 +1412,17 @@ impl SimulatedConsole {
         path.push(child);
         let active = pad.prop("padActive").and_then(Value::as_bool).unwrap_or(false);
         let sound = pad.prop("padType").and_then(Value::as_i64) == Some(1);
+        let toggle = pad.prop("padPlayMode").and_then(Value::as_i64).unwrap_or(0) == 0;
         if !sound {
             self.set(&path, "padActive", Value::Bool(!active));
             return;
         }
         self.playing.retain(|(p, _)| *p != path);
+        if active && toggle {
+            self.set(&path, "padActive", Value::Bool(false));
+            self.set(&path, "padProgress", Value::Double(0.0));
+            return;
+        }
         self.playing.push((path.clone(), Instant::now()));
         self.set(&path, "padActive", Value::Bool(true));
         self.set(&path, "padProgress", Value::Double(0.0));

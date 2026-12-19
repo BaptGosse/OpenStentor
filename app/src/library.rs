@@ -132,7 +132,7 @@ pub struct Library {
 }
 
 fn key(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
+    path.components().collect::<PathBuf>().to_string_lossy().into_owned()
 }
 
 fn modified_of(meta: &fs::Metadata) -> u64 {
@@ -315,7 +315,7 @@ impl Library {
         match query.sort {
             Sort::Name => found.sort_by_key(|s| s.name.to_lowercase()),
             Sort::Duration => found.sort_by(|a, b| a.duration.total_cmp(&b.duration)),
-            Sort::Recent => found.sort_by(|a, b| b.modified.cmp(&a.modified)),
+            Sort::Recent => found.sort_by_key(|s| std::cmp::Reverse(s.modified)),
         }
         found
     }
@@ -479,8 +479,13 @@ fn decoded_peaks(path: &Path) -> Result<Vec<(f32, f32)>, LibraryError> {
             }
             carry.extend_from_slice(&buffer[..n]);
             let whole = carry.len() / 4 * 4;
-            samples
-                .extend(carry[..whole].chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])));
+            samples.extend(
+                carry[..whole]
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
+            );
             carry.drain(..whole);
         }
     }

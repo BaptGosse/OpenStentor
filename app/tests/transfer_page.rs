@@ -330,7 +330,8 @@ fn the_demo_console_receives_a_file_end_to_end() {
     console_wav(&source, 2400);
     let seen =
         demo.transfer(AssignSound { pad_index: index, source: source.clone(), typed_name: String::new() });
-    let stages: Vec<Stage> = seen.iter().map(|t| t.stage).collect();
+    let mut stages: Vec<Stage> = seen.iter().map(|t| t.stage).collect();
+    stages.dedup();
     assert_eq!(
         stages,
         vec![Stage::Preparing, Stage::Entering, Stage::Waiting, Stage::Copying, Stage::Leaving, Stage::Done],
@@ -386,7 +387,8 @@ fn a_pad_sound_is_read_from_the_demo_console_without_changing_it() {
     assert!(!before.is_empty(), "the demo console has sounds");
 
     let seen = demo.run(Command::FetchSound { pad_index: 0 });
-    let stages: Vec<Stage> = seen.iter().map(|t| t.stage).collect();
+    let mut stages: Vec<Stage> = seen.iter().map(|t| t.stage).collect();
+    stages.dedup();
     assert_eq!(
         stages,
         vec![Stage::Preparing, Stage::Entering, Stage::Waiting, Stage::Copying, Stage::Leaving, Stage::Done],

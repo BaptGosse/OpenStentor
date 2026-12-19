@@ -6,6 +6,7 @@ use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use openstentor_i18n::tr;
 use windows::ApplicationModel::{Package, StartupTask, StartupTaskState};
 use windows::Storage::UserDataPaths;
 use windows::core::HSTRING;
@@ -13,9 +14,11 @@ use windows_registry::CURRENT_USER;
 
 use super::{Bases, PLAY_COMMAND};
 
+#[path = "enigo_keys.rs"]
+pub mod keys;
 #[path = "notify_windows.rs"]
 pub mod notify;
-#[path = "no_shortcuts.rs"]
+#[path = "hotkeys.rs"]
 pub mod shortcuts;
 
 pub use super::native::*;
@@ -79,12 +82,31 @@ pub fn player_arguments(program: &Path) -> &'static [&'static str] {
     if player().as_deref() == Some(program) { &[PLAY_COMMAND] } else { &[] }
 }
 
+/// Whether the volume of a sound played for a pad can be set: it cannot, the player has no such option.
+pub const SOUND_VOLUME: bool = false;
+
+/// Whether the output of a sound played for a pad can be chosen: it cannot, the player uses the usual one.
+pub const SOUND_OUTPUT: bool = false;
+
+pub fn sound_arguments(_volume: f32, _output: Option<&str>) -> Vec<std::ffi::OsString> {
+    Vec::new()
+}
+
 /// "Animation effects" of the accessibility settings: the second bit of the fifth byte.
 pub fn reduced_motion() -> bool {
     CURRENT_USER
         .open(r"Control Panel\Desktop")
         .and_then(|key| key.get_value("UserPreferencesMask"))
         .is_ok_and(|mask| mask.get(4).is_some_and(|byte| byte & 0x02 == 0))
+}
+
+/// The high contrast mode of the accessibility settings. Its flags are in the registry, where
+/// `SystemParametersInfoW` with `SPI_GETHIGHCONTRAST` reads them: the first bit says it is on.
+pub fn increased_contrast() -> bool {
+    CURRENT_USER
+        .open(r"Control Panel\Accessibility\HighContrast")
+        .and_then(|key| key.get_string("Flags"))
+        .is_ok_and(|flags| flags.trim().parse::<u32>().is_ok_and(|flags| flags & 1 != 0))
 }
 
 pub fn language() -> Option<String> {
@@ -102,7 +124,9 @@ pub fn autostart_enabled() -> bool {
     if packaged() {
         return startup_task()
             .and_then(|task| task.State().map_err(|e| io::Error::other(e.to_string())))
-            .is_ok_and(|state| state == StartupTaskState::Enabled || state == StartupTaskState::EnabledByPolicy);
+            .is_ok_and(|state| {
+                state == StartupTaskState::Enabled || state == StartupTaskState::EnabledByPolicy
+            });
     }
     CURRENT_USER.open(RUN_KEY).and_then(|key| key.get_string(RUN_NAME)).is_ok()
 }
@@ -121,7 +145,9 @@ pub fn set_autostart(on: bool) -> io::Result<()> {
         return if state == StartupTaskState::Enabled {
             Ok(())
         } else {
-            Err(io::Error::other("Windows keeps OpenStentor out of the startup apps: change it in Settings, Apps, Startup"))
+            Err(io::Error::other(tr!(
+                "Windows keeps OpenStentor out of the startup apps: change it in Settings, Apps, Startup"
+            )))
         };
     }
     let key = CURRENT_USER.create(RUN_KEY)?;

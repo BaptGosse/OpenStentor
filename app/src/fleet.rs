@@ -14,6 +14,7 @@ use std::thread::{self, JoinHandle};
 use openstentor_device::discovery::ConsoleKey;
 use openstentor_device::place::Owner;
 
+use crate::channel_names::Names;
 use crate::connection::{ConsoleInfo, Platform};
 use crate::consoles::{self, Home, Registry};
 use crate::worker::{Command, DemoDesk, Source, Update, Worker};
@@ -45,6 +46,7 @@ pub struct Seat {
     registry: Arc<Registry>,
     key: OnceLock<ConsoleKey>,
     home: Mutex<Option<Home>>,
+    names: OnceLock<Names>,
     owner: Mutex<Option<Owner>>,
     /// The console as it was seen last.
     info: Mutex<Option<ConsoleInfo>>,
@@ -57,6 +59,7 @@ impl Seat {
             registry,
             key: OnceLock::new(),
             home: Mutex::new(None),
+            names: OnceLock::new(),
             owner: Mutex::new(None),
             info: Mutex::new(None),
         }
@@ -84,7 +87,13 @@ impl Seat {
         *lock(&self.info) = Some(ConsoleInfo::of(&console));
         *lock(&self.owner) = Some(owner);
         *lock(&self.home) = Some(home.clone());
+        self.names.get_or_init(|| Names::in_folder(&home.config));
         home
+    }
+
+    /// The names given to the channels of this console, once it has been connected.
+    pub fn names(&self) -> Option<Names> {
+        self.names.get().cloned()
     }
 
     /// The console is no longer connected. The seat stays its own.
@@ -297,8 +306,9 @@ impl Fleet {
             .map(|(model, owner)| {
                 let seat = Arc::new(Seat::new(SessionId::next(), registry.clone()));
                 let home = seat.occupy(owner.clone());
+                let names = seat.names().unwrap_or_default();
                 let desk = desk.clone();
-                open(&notify, seat, |tell| Worker::spawn_demo(model, desk, owner, home, tell))
+                open(&notify, seat, |tell| Worker::spawn_demo(model, desk, owner, home, names, tell))
             })
             .collect();
         let platform = Platform { bus: Arc::new(desk), ..Platform::system() };

@@ -14,6 +14,7 @@ Codes: `de` German, `nl` Dutch, `it` Italian, `es` Spanish, `zh` Simplified Chin
 | `features.ts` | the page Features, around the table, and the words of the codes of its columns (where, since which firmware) | about 450 |
 | `docs.ts` | the index of the help, and what each page of it says of itself | about 300 |
 | `tests.ts` | the page Tests: its words and the names of the areas of the test book | about 400 |
+| `brand.ts` | the page of the logo: its story, its files, the colours, and what `TRADEMARKS.md` allows, in plain words: each permission and each limit stays exact | about 850 |
 | `docs/*.md` | the pages of the help and the list of features, translated from `docs/install.md`, `docs/automation.md`, `docs/platforms.md` and `docs/feature-parity.md`: same titles in the same order, same tables, same links, and in the tables the codes of the columns 2 to 4 are left as they are, the program says them in your words | about 14,000 |
 | `guides.ts` | the four guides, their questions, the list of guides | about 3,200 |
 | `legal.ts` | the legal notice | about 1,100 |

@@ -1,10 +1,140 @@
-import { Theme, Ui, Button, Dialog, ScrollArea } from "../components.slint";
-import { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow, ShortcutRow } from "settings/state.slint";
+import { BroadcastPage } from "broadcast/state.slint";
+import { ObsPage } from "broadcast/obs.slint";
+import { Theme, Ui, Pages, Button, Dialog, ScrollArea, IconButton, Icons, ExtraIcons } from "../components.slint";
+import { SettingsPage, PrefsPage, UpdatePage, SearchHit, SettingsRow, SettingsVolume, BindingRow, LanRow, FolderRow, ShortcutRow } from "settings/state.slint";
 import { NavRow, GroupHeader, SectionPicker, SettingsSearch, HitRow } from "settings/parts.slint";
-import { ScreenSection, BehaviourSection, StorageSection, NetworkSection, CallsSection, SyncSection, FirmwareSection } from "settings/console.slint";
-import { AppearanceSection, GeneralSection, BackgroundSection, NotificationsSection, ShortcutsSection, RemoteSection, MidiSection, BindingEditor, ProtectionSection, UnderTestSection, DiagnosticsSection, AboutSection } from "settings/openstentor.slint";
+import { ScreenSection, BehaviourSection, StorageSection, NetworkSection, WirelessSection, CallsSection, SyncSection, FirmwareSection } from "settings/console.slint";
+import { MovedSection, AppearanceSection, GeneralSection, BackgroundSection, NotificationsSection, ShortcutsSection, RemoteSection, MidiSection, BindingEditor, ProtectionSection, UnderTestSection, DiagnosticsSection, AboutSection } from "settings/openstentor.slint";
 
-export { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow, ShortcutRow }
+export { SettingsPage, PrefsPage, UpdatePage, SearchHit, SettingsRow, SettingsVolume, BindingRow, LanRow, FolderRow, ShortcutRow }
+
+/// The sections of one group, as one stop of the Tab key: arrows move, Enter or Space opens.
+component SectionList inherits FocusScope {
+    in property <[string]> names;
+    in property <int> base;
+    in property <int> shown;
+    callback go(int);
+    callback reveal(length);
+    property <int> cursor: root.shown - root.base;
+    height: rows.preferred-height;
+    accessible-role: AccessibleRole.list;
+    accessible-label: @tr("Sections");
+    focus-gained(reason) => {
+        root.cursor = root.shown - root.base;
+    }
+    key-pressed(event) => {
+        if event.text == Key.DownArrow {
+            root.cursor = min(root.names.length - 1, root.cursor + 1);
+            return accept;
+        }
+        if event.text == Key.UpArrow {
+            root.cursor = max(0, root.cursor - 1);
+            return accept;
+        }
+        if event.text == Key.Home {
+            root.cursor = 0;
+            return accept;
+        }
+        if event.text == Key.End {
+            root.cursor = max(0, root.names.length - 1);
+            return accept;
+        }
+        if (event.text == Key.Return || event.text == " ") && !event.repeat {
+            root.go(root.base + root.cursor);
+            return accept;
+        }
+        reject
+    }
+    rows := VerticalLayout {
+        spacing: 2px;
+        for name[i] in root.names: NavRow {
+            text: name;
+            selected: root.shown == root.base + i;
+            cursor: root.has-focus && root.cursor == i;
+            clicked => {
+                root.go(root.base + i);
+            }
+            reveal(y) => {
+                root.reveal(y);
+            }
+        }
+    }
+}
+
+/// The results of the search, as one stop of the Tab key: arrows move, Enter opens. Up from the
+/// first result gives the keyboard back to the field.
+component HitList inherits FocusScope {
+    in property <[SearchHit]> hits;
+    /// Raised by one to take the keyboard.
+    in property <int> serial;
+    callback chosen(SearchHit);
+    callback leave();
+    property <int> cursor;
+    vertical-stretch: 1;
+    min-height: 0px;
+    accessible-role: AccessibleRole.list;
+    accessible-label: @tr("Search results");
+    changed serial => {
+        root.cursor = 0;
+        root.focus();
+    }
+    key-pressed(event) => {
+        if event.text == Key.DownArrow {
+            root.cursor = min(root.hits.length - 1, root.cursor + 1);
+            return accept;
+        }
+        if event.text == Key.UpArrow {
+            if root.cursor == 0 {
+                root.leave();
+            } else {
+                root.cursor = root.cursor - 1;
+            }
+            return accept;
+        }
+        if event.text == Key.Home {
+            root.cursor = 0;
+            return accept;
+        }
+        if event.text == Key.End {
+            root.cursor = max(0, root.hits.length - 1);
+            return accept;
+        }
+        if event.text == Key.Escape {
+            root.leave();
+            return accept;
+        }
+        if (event.text == Key.Return || event.text == " ") && !event.repeat {
+            if root.cursor >= 0 && root.cursor < root.hits.length {
+                root.chosen(root.hits[root.cursor]);
+            }
+            return accept;
+        }
+        reject
+    }
+    area := ScrollArea {
+        spacing: 4px;
+        space-right: 12px;
+        Rectangle {
+            height: 0px;
+            accessible-role: AccessibleRole.text;
+            accessible-label: @tr("{n} setting found" | "{n} settings found" % root.hits.length);
+            accessible-live-region: AccessibleLiveness.polite;
+        }
+
+        for hit[i] in root.hits: HitRow {
+            text: hit.name;
+            section: hit.section;
+            first: root.has-focus ? i == root.cursor : i == 0;
+            cursor: root.has-focus && i == root.cursor;
+            clicked => {
+                root.chosen(hit);
+            }
+            reveal(y) => {
+                area.show(y);
+            }
+        }
+    }
+}
 
 /// The two groups of sections. Only the group of the section shown is open; the other one opens
 /// at its first section when its name is pressed.
@@ -14,27 +144,29 @@ component SettingsList inherits ScrollArea {
     space-right: 12px;
     space-below: Theme.s4;
     spacing: 2px;
+    more-rule: true;
     GroupHeader {
         text: @tr("Console");
         has-lamp: true;
         lit: SettingsPage.has-data;
         state: SettingsPage.has-data ? "" : @tr("Not connected");
-        folded: root.shown > 6;
+        folded: root.shown > 7;
         clicked => {
-            if root.shown > 6 {
+            if root.shown > 7 {
                 root.go(0);
             }
         }
     }
 
-    if root.shown <= 6: VerticalLayout {
-        spacing: 2px;
-        for name[i] in [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware")]: NavRow {
-            text: name;
-            selected: root.shown == i;
-            clicked => {
-                root.go(i);
-            }
+    if root.shown <= 7: SectionList {
+        names: [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Wireless microphones"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware")];
+        base: 0;
+        shown: root.shown;
+        go(i) => {
+            root.go(i);
+        }
+        reveal(y) => {
+            root.show(y);
         }
     }
     Rectangle {
@@ -43,22 +175,23 @@ component SettingsList inherits ScrollArea {
 
     GroupHeader {
         text: @tr("OpenStentor");
-        folded: root.shown <= 6;
+        folded: root.shown <= 7;
         clicked => {
-            if root.shown <= 6 {
-                root.go(7);
+            if root.shown <= 7 {
+                root.go(8);
             }
         }
     }
 
-    if root.shown > 6: VerticalLayout {
-        spacing: 2px;
-        for name[i] in [@tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Notifications"), @tr("Keyboard shortcuts"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")]: NavRow {
-            text: name;
-            selected: root.shown == 7 + i;
-            clicked => {
-                root.go(7 + i);
-            }
+    if root.shown > 7: SectionList {
+        names: [@tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Notifications"), @tr("Keyboard shortcuts"), @tr("Remote control"), @tr("MIDI bindings"), @tr("OBS"), @tr("Streaming"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")];
+        base: 8;
+        shown: root.shown;
+        go(i) => {
+            root.go(i);
+        }
+        reveal(y) => {
+            root.show(y);
         }
     }
 }
@@ -72,9 +205,13 @@ component SectionPane inherits ScrollArea {
     changed serial => {
         root.show(SettingsPage.reveal-y);
     }
+    changed shown => {
+        root.show(-100000px);
+    }
+    more-rule: true;
     limit: 760px;
     space-right: 12px;
-    if root.shown <= 6 && !SettingsPage.has-data: VerticalLayout {
+    if root.shown <= 7 && !SettingsPage.has-data: VerticalLayout {
         alignment: start;
         spacing: Theme.s3;
         if !Ui.compact: Text {
@@ -104,7 +241,7 @@ component SectionPane inherits ScrollArea {
             Button {
                 text: @tr("Open the settings of OpenStentor");
                 clicked => {
-                    root.go(7);
+                    root.go(8);
                 }
             }
         }
@@ -113,29 +250,50 @@ component SectionPane inherits ScrollArea {
     if SettingsPage.has-data && root.shown == 1: BehaviourSection { }
     if SettingsPage.has-data && root.shown == 2: StorageSection { }
     if SettingsPage.has-data && root.shown == 3: NetworkSection { }
-    if SettingsPage.has-data && root.shown == 4: CallsSection { }
-    if SettingsPage.has-data && root.shown == 5: SyncSection { }
-    if SettingsPage.has-data && root.shown == 6: FirmwareSection { }
-    if root.shown == 7: AppearanceSection { }
-    if root.shown == 8: GeneralSection { }
-    if root.shown == 9: BackgroundSection { }
-    if root.shown == 10: NotificationsSection { }
-    if root.shown == 11: ShortcutsSection { }
-    if root.shown == 12: RemoteSection { }
-    if root.shown == 13: MidiSection { }
-    if root.shown == 14: ProtectionSection { }
-    if root.shown == 15: UnderTestSection { }
-    if root.shown == 16: DiagnosticsSection { }
-    if root.shown == 17: AboutSection { }
+    if SettingsPage.has-data && root.shown == 4: WirelessSection { }
+    if SettingsPage.has-data && root.shown == 5: CallsSection { }
+    if SettingsPage.has-data && root.shown == 6: SyncSection { }
+    if SettingsPage.has-data && root.shown == 7: FirmwareSection { }
+    if root.shown == 8: AppearanceSection { }
+    if root.shown == 9: GeneralSection { }
+    if root.shown == 10: BackgroundSection { }
+    if root.shown == 11: NotificationsSection { }
+    if root.shown == 12: ShortcutsSection { }
+    if root.shown == 13: RemoteSection { }
+    if root.shown == 14: MidiSection { }
+    if root.shown == 15: MovedSection {
+        title: @tr("OBS");
+        pointer: @tr("Scene switching and tally moved to the OBS page.");
+        page: Pages.obs;
+    }
+    if root.shown == 16: MovedSection {
+        title: @tr("Streaming");
+        pointer: @tr("Radio streaming moved to the Radio tab of the Broadcast page.");
+        page: Pages.broadcast;
+    }
+    if root.shown == 17: ProtectionSection { }
+    if root.shown == 18: UnderTestSection { }
+    if root.shown == 19: DiagnosticsSection { }
+    if root.shown == 20: AboutSection { }
 }
 
 /// Settings of the console, then those of OpenStentor, under a search that takes the keyboard.
 export component SettingsView inherits Rectangle {
-    property <[string]> names: [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware"), @tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Notifications"), @tr("Keyboard shortcuts"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")];
-    property <int> shown: SettingsPage.section >= 0 ? SettingsPage.section : SettingsPage.has-data ? 0 : 7;
+    property <[string]> names: [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Wireless microphones"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware"), @tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Notifications"), @tr("Keyboard shortcuts"), @tr("Remote control"), @tr("MIDI bindings"), @tr("OBS"), @tr("Streaming"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")];
+    property <int> shown: SettingsPage.section >= 0 ? SettingsPage.section : SettingsPage.has-data ? 0 : 8;
     property <bool> searching: SettingsPage.query != "";
     property <bool> list-open;
+    property <int> hits-serial;
     function choose(hit: SearchHit) {
+        if hit.section-index == 15 || hit.section-index == 16 {
+            BroadcastPage.tab = 0;
+            ObsPage.tab = 0;
+            SettingsPage.highlight = hit.key;
+            SettingsPage.query = "";
+            SettingsPage.query-changed("");
+            Ui.page = hit.section-index == 15 ? Pages.obs : Pages.broadcast;
+            return;
+        }
         SettingsPage.section = hit.section-index;
         SettingsPage.highlight = hit.key;
         SettingsPage.query = "";
@@ -158,92 +316,142 @@ export component SettingsView inherits Rectangle {
         }
     }
 
-    VerticalLayout {
-        padding-left: Ui.compact ? 20px : 28px;
-        padding-right: Ui.compact ? 20px : 32px;
-        padding-top: Ui.compact ? 20px : 28px;
-        spacing: Ui.compact ? Theme.s4 : Theme.s8;
-        search := SettingsSearch {
-            text <=> SettingsPage.query;
-            edited(t) => {
-                SettingsPage.query-changed(t);
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.modifiers.control && (event.text == "z" || event.text == "Z") {
+                if event.modifiers.shift {
+                    SettingsPage.redo();
+                } else {
+                    SettingsPage.undo();
+                }
+                return accept;
             }
-            accepted => {
-                if SettingsPage.hits.length > 0 {
-                    root.choose(SettingsPage.hits[0]);
+            if event.modifiers.control && (event.text == "y" || event.text == "Y") {
+                SettingsPage.redo();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding-left: Ui.compact ? 20px : 28px;
+            padding-right: Ui.compact ? 20px : 32px;
+            padding-top: Ui.compact ? 20px : 28px;
+            spacing: Ui.compact ? Theme.s4 : Theme.s8;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                search := SettingsSearch {
+                    horizontal-stretch: 1;
+                    text <=> SettingsPage.query;
+                    edited(t) => {
+                        SettingsPage.query-changed(t);
+                    }
+                    accepted => {
+                        if SettingsPage.hits.length > 0 {
+                            root.choose(SettingsPage.hits[0]);
+                        }
+                    }
+                    down => {
+                        root.hits-serial += 1;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.undo;
+                        label: SettingsPage.can-undo ? SettingsPage.undo-text : @tr("Nothing to undo");
+                        enabled: SettingsPage.can-undo;
+                        clicked => {
+                            SettingsPage.undo();
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: ExtraIcons.redo;
+                        label: SettingsPage.can-redo ? SettingsPage.redo-text : @tr("Nothing to redo");
+                        enabled: SettingsPage.can-redo;
+                        clicked => {
+                            SettingsPage.redo();
+                        }
+                    }
                 }
             }
-        }
 
-        if root.searching && SettingsPage.hits.length == 0: VerticalLayout {
-            alignment: start;
-            spacing: Theme.s2;
-            padding-left: Theme.s3;
-            Text {
-                text: @tr("No setting found");
-                color: Theme.legend;
-                font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
-                font-weight: Theme.heavy;
-            }
+            if root.searching && SettingsPage.hits.length == 0: VerticalLayout {
+                alignment: start;
+                spacing: Theme.s2;
+                padding-left: Theme.s3;
+                Text {
+                    text: @tr("No setting found");
+                    color: Theme.legend;
+                    font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+                    font-weight: Theme.heavy;
+                    accessible-live-region: AccessibleLiveness.polite;
+                }
 
-            Text {
-                text: @tr("Nothing matches “{}”. Try another word, such as night, phone or obs.", SettingsPage.query);
-                color: Theme.legend-soft;
-                font-size: Theme.text-strong;
-                wrap: word-wrap;
+                Text {
+                    text: @tr("Nothing matches “{}”. Try another word, such as night, phone or obs.", SettingsPage.query);
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-strong;
+                    wrap: word-wrap;
+                }
             }
-        }
-        if root.searching && SettingsPage.hits.length > 0: ScrollArea {
-            spacing: 4px;
-            space-right: 12px;
-            for hit[i] in SettingsPage.hits: HitRow {
-                text: hit.name;
-                section: hit.section;
-                first: i == 0;
-                clicked => {
+            if root.searching && SettingsPage.hits.length > 0: HitList {
+                hits: SettingsPage.hits;
+                serial: root.hits-serial;
+                chosen(hit) => {
                     root.choose(hit);
                 }
-            }
-        }
-        if !root.searching && !Ui.compact: HorizontalLayout {
-            spacing: Theme.s8;
-            SettingsList {
-                width: 272px;
-                shown: root.shown;
-                go(i) => {
-                    root.go(i);
+                leave => {
+                    search.focus-field();
                 }
             }
+            if !root.searching && !Ui.compact: HorizontalLayout {
+                spacing: Theme.s8;
+                SettingsList {
+                    width: 272px;
+                    shown: root.shown;
+                    go(i) => {
+                        root.go(i);
+                    }
+                }
 
-            SectionPane {
-                shown: root.shown;
-                section-name: root.names[root.shown];
-                go(i) => {
-                    root.go(i);
+                SectionPane {
+                    shown: root.shown;
+                    section-name: root.names[root.shown];
+                    go(i) => {
+                        root.go(i);
+                    }
                 }
             }
-        }
-        if !root.searching && Ui.compact: VerticalLayout {
-            spacing: Theme.s3;
-            SectionPicker {
-                text: root.names[root.shown];
-                open: root.list-open;
-                clicked => {
-                    root.list-open = !root.list-open;
+            if !root.searching && Ui.compact: VerticalLayout {
+                spacing: Theme.s3;
+                SectionPicker {
+                    text: root.names[root.shown];
+                    open: root.list-open;
+                    clicked => {
+                        root.list-open = !root.list-open;
+                    }
                 }
-            }
 
-            if root.list-open: SettingsList {
-                shown: root.shown;
-                go(i) => {
-                    root.go(i);
+                if root.list-open: SettingsList {
+                    shown: root.shown;
+                    go(i) => {
+                        root.go(i);
+                    }
                 }
-            }
-            if !root.list-open: SectionPane {
-                shown: root.shown;
-                section-name: root.names[root.shown];
-                go(i) => {
-                    root.go(i);
+                if !root.list-open: SectionPane {
+                    shown: root.shown;
+                    section-name: root.names[root.shown];
+                    go(i) => {
+                        root.go(i);
+                    }
                 }
             }
         }

@@ -43,3 +43,21 @@ describe('test book', () => {
 		expect(book(table('| E03-01 | unit | x | y | to run |') + other)[0]?.checks).toHaveLength(1);
 	});
 });
+
+describe('the real test book', () => {
+	test('every file of docs/tests has a named area on the results page, and every area has a file', async () => {
+		const { loadBook } = await import('../src/lib/campaign/load.ts');
+		const { AREAS, isArea } = await import('../src/lib/campaign/areas.ts');
+		const numbers = loadBook().map((epic) => epic.number);
+		expect(numbers.filter((number) => !isArea(number))).toEqual([]);
+		expect(AREAS.filter((area) => !numbers.includes(area))).toEqual([]);
+	});
+
+	test('the scenarios of the campaign prove only lines that exist and that are end-to-end lines', async () => {
+		const { loadBook } = await import('../src/lib/campaign/load.ts');
+		const kinds = new Map(loadBook().flatMap((epic) => epic.checks.map((check) => [check.id, check.kind] as const)));
+		const scenarios = (await Bun.file(new URL('../campaign/scenarios.json', import.meta.url)).json()) as { scenarios: { name: string; proves?: string[] }[] };
+		const wrong = scenarios.scenarios.flatMap((scenario) => (scenario.proves ?? []).filter((id) => kinds.get(id) !== 'e2e').map((id) => `${scenario.name}: ${id}`));
+		expect(wrong).toEqual([]);
+	});
+});

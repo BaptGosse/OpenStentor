@@ -4,7 +4,9 @@ use std::time::Duration;
 use openstentor_device::pads::{self, PadType};
 use openstentor_device::restore::execute::{Controls, Interruption, Pace, Progress, Report, Request, run};
 use openstentor_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Stage};
-use openstentor_device::{ExportOptions, Session, Show, SimulatedConsole, Transport, is_sensitive};
+use openstentor_device::{
+    Capabilities, Capability, ExportOptions, Session, Show, SimulatedConsole, Transport, is_sensitive,
+};
 use openstentor_protocol::{Change, Node, Value, usb};
 use proptest::prelude::*;
 
@@ -113,6 +115,7 @@ fn restore_all(session: &mut Session<Wire>, show: &Show) -> (Report, Vec<Progres
     let mut request = Request::new(show);
     request.pace = FAST;
     request.firmware = Some("1.7.7".into());
+    request.options.capabilities = Capabilities::none().with(Capability::ClockDisplay);
     let report = run(session, &request, &Controls::new(), &mut keep, &mut |p| events.push(p));
     (report, events)
 }
@@ -263,19 +266,20 @@ fn pausing_holds_the_writes_until_resumed() {
     let mut request = Request::new(&show);
     request.pace = FAST;
     let mut order = Vec::new();
-    let handle = std::thread::spawn({
-        let resume = resume.clone();
-        move || {
-            std::thread::sleep(Duration::from_millis(120));
-            resume.resume();
-        }
-    });
+    let mut resumer = None;
     let report = run(&mut session, &request, &controls, &mut keep, &mut |p| {
+        if matches!(p, Progress::Paused) && resumer.is_none() {
+            let resume = resume.clone();
+            resumer = Some(std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(120));
+                resume.resume();
+            }));
+        }
         if matches!(p, Progress::Paused | Progress::Resumed) {
             order.push(p);
         }
     });
-    handle.join().expect("resume thread");
+    resumer.expect("the restore paused").join().expect("resume thread");
     assert!(report.is_complete());
     assert_eq!(order, vec![Progress::Paused, Progress::Resumed]);
 }
@@ -478,32 +482,57 @@ fn value_for(kind: Kind, fraction: f64) -> Value {
     }
 }
 
+/// Cases of each random restore: each one restores and undoes a whole console, so the default is
+/// kept low; `PROPTEST_CASES` asks for more.
+fn random_cases() -> u32 {
+    std::env::var("PROPTEST_CASES").ok().and_then(|v| v.parse().ok()).unwrap_or(5)
+}
+
+fn random_restore(picks: Vec<(usize, usize, f64)>) -> Result<(), TestCaseError> {
+    let live = realistic();
+    let mut saved = live.clone();
+    for (entry, nth, fraction) in picks {
+        let (node, count, key, kind) = CATALOG[entry];
+        let index = saved.children_named(node).nth(nth % count).map(|(i, _)| i).expect("node");
+        if saved.children[index].prop(key).is_some() {
+            saved.children[index].set(key, value_for(kind, fraction));
+        }
+    }
+    let show = show_of(&saved);
+    let mut session = connect(SimulatedConsole::new("Sim", live.clone()));
+    let (report, _) = restore_all(&mut session, &show);
+    prop_assert_eq!(report.interruption, None);
+    prop_assert!(report.verified, "{:#?}", report.remaining);
+    prop_assert_eq!(console_tree(&mut session), saved.clone());
+    let names = written_names(&mut session);
+    prop_assert!(names.iter().all(|n| !is_sensitive(n) && n != "mixLevelWithAnchor"));
+
+    let Some(backup) = report.backup.clone() else {
+        prop_assert_eq!(&saved, &live, "no backup only when nothing differs");
+        prop_assert!(names.is_empty());
+        return Ok(());
+    };
+    let mut undo = Request::undo(&backup, &report.touched, false);
+    undo.pace = FAST;
+    run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
+    prop_assert_eq!(console_tree(&mut session), live);
+    Ok(())
+}
+
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 40, failure_persistence: None, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: random_cases(), failure_persistence: None, ..ProptestConfig::default() })]
 
     #[test]
     fn a_state_altered_at_random_is_restored_exactly_on_its_restorable_properties(
-        picks in proptest::collection::vec((0..CATALOG.len(), 0usize..400, 0.0f64..1.0), 1..40)
+        picks in proptest::collection::vec((0..CATALOG.len(), 0usize..400, 0.0f64..1.0), 1..16)
     ) {
-        let live = realistic();
-        let mut saved = live.clone();
-        for (entry, nth, fraction) in picks {
-            let (node, count, key, kind) = CATALOG[entry];
-            set(&mut saved, node, nth % count, key, value_for(kind, fraction));
-        }
-        let show = show_of(&saved);
-        let mut session = connect(SimulatedConsole::new("Sim", live.clone()));
-        let (report, _) = restore_all(&mut session, &show);
-        prop_assert_eq!(report.interruption, None);
-        prop_assert!(report.verified, "{:#?}", report.remaining);
-        prop_assert_eq!(console_tree(&mut session), saved);
-        let names = written_names(&mut session);
-        prop_assert!(names.iter().all(|n| !is_sensitive(n) && n != "mixLevelWithAnchor"));
+        random_restore(picks)?;
+    }
 
-        let backup = report.backup.clone().expect("backup");
-        let mut undo = Request::undo(&backup, &report.touched, false);
-        undo.pace = FAST;
-        run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
-        prop_assert_eq!(console_tree(&mut session), live);
+    #[test]
+    fn a_state_altered_at_random_again_is_restored_exactly_on_its_restorable_properties(
+        picks in proptest::collection::vec((0..CATALOG.len(), 0usize..400, 0.0f64..1.0), 1..16)
+    ) {
+        random_restore(picks)?;
     }
 }

@@ -46,7 +46,7 @@ export interface Shot {
 	ringTilt: number;
 	ringTurn: number;
 	ringAround: number;
-	/** The circles travel to the middle, like a voice into a microphone. */
+	/** The circles travel to the middle, like a voice into a microphone; below zero they leave it, like sound sent out. */
 	ringGather: number;
 	ringLines: number;
 	ringAlpha: number;

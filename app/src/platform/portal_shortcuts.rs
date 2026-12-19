@@ -8,34 +8,59 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
+use openstentor_i18n::tr;
 use zbus::blocking::{Connection, Proxy, connection};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
 use crate::background::APP_ID;
 use crate::platform::{Shortcut, ShortcutEvent};
 
-const DESTINATION: &str = "org.freedesktop.portal.Desktop";
-const PATH: &str = "/org/freedesktop/portal/desktop";
+pub(super) const DESTINATION: &str = "org.freedesktop.portal.Desktop";
+pub(super) const PATH: &str = "/org/freedesktop/portal/desktop";
 const INTERFACE: &str = "org.freedesktop.portal.GlobalShortcuts";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
 /// Time the portal has to answer what it answers by itself.
-const ANSWER: Duration = Duration::from_secs(20);
+pub(super) const ANSWER: Duration = Duration::from_secs(20);
 /// Time the person has to choose the keys in the dialog of the desktop.
-const CHOICE: Duration = Duration::from_secs(10 * 60);
+pub(super) const CHOICE: Duration = Duration::from_secs(10 * 60);
 
 static TOKENS: AtomicU32 = AtomicU32::new(1);
 
-fn wrong(e: impl std::fmt::Display) -> String {
+pub(super) fn wrong(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-fn token(what: &str) -> String {
+/// Why a request gave nothing.
+#[derive(Debug)]
+pub(super) enum NoAnswer {
+    /// The person or the desktop said no.
+    Refused(String),
+    /// Nothing came back in the time given.
+    Late(String),
+    Broken(String),
+}
+
+impl From<String> for NoAnswer {
+    fn from(why: String) -> NoAnswer {
+        NoAnswer::Broken(why)
+    }
+}
+
+impl From<NoAnswer> for String {
+    fn from(why: NoAnswer) -> String {
+        match why {
+            NoAnswer::Refused(text) | NoAnswer::Late(text) | NoAnswer::Broken(text) => text,
+        }
+    }
+}
+
+pub(super) fn token(what: &str) -> String {
     format!("openstentor_{what}_{}", TOKENS.fetch_add(1, Ordering::Relaxed))
 }
 
 /// A connection of its own for each session: closing it ends everything that listens on it.
-fn connect() -> Result<Connection, String> {
+pub(super) fn connect() -> Result<Connection, String> {
     connection::Builder::session().and_then(|b| b.method_timeout(ANSWER).build()).map_err(wrong)
 }
 
@@ -45,6 +70,11 @@ pub fn offered() -> bool {
     Proxy::new(&connection, DESTINATION, PATH, INTERFACE)
         .and_then(|proxy| proxy.get_property::<u32>("version"))
         .is_ok()
+}
+
+/// Whether the keys are chosen in OpenStentor: with the portal, the desktop chooses them.
+pub fn own_keys() -> bool {
+    false
 }
 
 /// The shortcuts of this application as the portal knows them, until they are closed.
@@ -57,20 +87,21 @@ pub struct Session {
 /// Where the answer to a request is sent: the portal builds the path from the name of the caller
 /// and the token it gave.
 fn request_path(connection: &Connection, token: &str) -> Result<String, String> {
-    let name = connection.unique_name().ok_or_else(|| wrong("the session bus gave no name"))?;
+    let name = connection.unique_name().ok_or_else(|| wrong(tr!("the session bus gave no name")))?;
     let sender = name.as_str().trim_start_matches(':').replace('.', "_");
     Ok(format!("/org/freedesktop/portal/desktop/request/{sender}/{token}"))
 }
 
-/// Calls `method` and waits at most `limit` for the `Response` that follows. The listener is ready
-/// before the call, so that a quick answer is not missed.
-fn ask<B>(
+/// Calls `method` of `interface` and waits at most `limit` for the `Response` that follows. The
+/// listener is ready before the call, so that a quick answer is not missed.
+pub(super) fn ask<B>(
     connection: &Connection,
+    interface: &str,
     method: &str,
     token: &str,
     body: &B,
     limit: Duration,
-) -> Result<HashMap<String, OwnedValue>, String>
+) -> Result<HashMap<String, OwnedValue>, NoAnswer>
 where
     B: serde::Serialize + zbus::zvariant::DynamicType,
 {
@@ -83,19 +114,21 @@ where
             let _ = tell.send(message);
         }
     });
-    let portal = Proxy::new(connection, DESTINATION, PATH, INTERFACE).map_err(wrong)?;
+    let portal = Proxy::new(connection, DESTINATION, PATH, interface.to_string()).map_err(wrong)?;
     let _: OwnedObjectPath = portal.call(method, body).map_err(wrong)?;
     let message = told.recv_timeout(limit).map_err(|e| {
+        let text = wrong(tr!("the portal did not answer"));
         if e == RecvTimeoutError::Timeout {
             let _ = request.call_noreply("Close", &());
+            return NoAnswer::Late(text);
         }
-        wrong("the portal did not answer")
+        NoAnswer::Broken(text)
     })?;
     let (code, results): (u32, HashMap<String, OwnedValue>) = message.body().deserialize().map_err(wrong)?;
     match code {
         0 => Ok(results),
-        1 => Err("cancelled".into()),
-        _ => Err("the desktop refused".into()),
+        1 => Err(NoAnswer::Refused("cancelled".into())),
+        _ => Err(NoAnswer::Refused(tr!("the desktop refused"))),
     }
 }
 
@@ -220,12 +253,12 @@ fn start(connection: &Connection, on_event: OnEvent) -> Result<OwnedObjectPath, 
     let mut options: HashMap<&str, Value<'_>> = HashMap::new();
     options.insert("handle_token", Value::from(first.clone()));
     options.insert("session_handle_token", Value::from(second));
-    let results = ask(connection, "CreateSession", &first, &(options,), ANSWER)?;
+    let results = ask(connection, INTERFACE, "CreateSession", &first, &(options,), ANSWER)?;
     let handle: String = results
         .get("session_handle")
         .and_then(|v| v.try_clone().ok())
         .and_then(|v| String::try_from(v).ok())
-        .ok_or_else(|| wrong("the portal gave no session"))?;
+        .ok_or_else(|| wrong(tr!("the portal gave no session")))?;
     let handle = OwnedObjectPath::try_from(handle).map_err(wrong)?;
     watch_session(connection, &handle, on_event.clone())?;
     watch_portal(connection, on_event)?;
@@ -249,8 +282,8 @@ impl Session {
             .collect();
         let mut options: HashMap<&str, Value<'_>> = HashMap::new();
         options.insert("handle_token", Value::from(token.clone()));
-        let results =
-            ask(&self.connection, "BindShortcuts", &token, &(&self.handle, shortcuts, "", options), CHOICE)?;
+        let body = (&self.handle, shortcuts, "", options);
+        let results = ask(&self.connection, INTERFACE, "BindShortcuts", &token, &body, CHOICE)?;
         Ok(keys_in(&results))
     }
 

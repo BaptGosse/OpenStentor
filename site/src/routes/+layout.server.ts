@@ -27,6 +27,11 @@ export const load: LayoutServerLoad = async ({ url, route }) => {
 	const reading = offered.guides ? lang : DEFAULT;
 	const library = offered.guides ? guides.library : (await messagesOf(DEFAULT)).guides.library;
 	const slugs = Object.fromEntries(GUIDES.map((id) => [id, library[id].slug])) as Record<GuideId, string>;
+	const english = await messagesOf(DEFAULT);
+	const own = [
+		...(offered.guides ? GUIDES.map((id) => [guidePath(lang, slugs[id]), guidePath(DEFAULT, english.guides.library[id].slug)]) : []),
+		...(offered.legal && legal && english.legal ? [[legalPath(lang, legal.slug), legalPath(DEFAULT, english.legal.slug)]] : [])
+	];
 	return {
 		lang,
 		chrome,
@@ -37,6 +42,7 @@ export const load: LayoutServerLoad = async ({ url, route }) => {
 		legal: offered.legal && legal ? legalPath(lang, legal.slug) : null,
 		social: picture(lang) ? lang : picture(DEFAULT) ? DEFAULT : null,
 		fonts: existsSync(`static/fonts/${lang}.css`),
+		neutral: lang === DEFAULT ? {} : (Object.fromEntries(own) as Record<string, string>),
 		missing: route.id === '/404' ? await missingIn(live) : null
 	};
 };

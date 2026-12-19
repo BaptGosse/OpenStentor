@@ -14,12 +14,15 @@ use openstentor_app::fleet::{Fleet, SessionId};
 use openstentor_app::kept;
 use openstentor_app::pages::{self, ToastOwner};
 use openstentor_app::shows::{self, RestoreJob};
+use openstentor_app::window::At;
 use openstentor_app::worker::{Command, SaveShow, Source};
 use openstentor_app::{
-    AppWindow, ChannelsPage, Connection, Consoles, MixesPage, PadsPage, RecordingsPage, Selection,
-    ShowRestore, ShowsPage, ToastKind, Ui,
+    AppWindow, ChannelsPage, Connection, Consoles, MixesPage, PadsComputer, PadsPage, RecordingsPage,
+    Selection, ShowRestore, ShowsPage, ToastKind, Ui,
 };
 use openstentor_device::pads::{self, PadType};
+use openstentor_device::restore::execute::Pace;
+use openstentor_device::restore::{Danger, Options};
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Model};
 
@@ -49,7 +52,8 @@ impl Rig {
     }
 
     fn inside(dir: tempfile::TempDir, models: &[Source]) -> Rig {
-        i_slint_backend_testing::init_no_event_loop();
+        static PLATFORM: std::sync::Once = std::sync::Once::new();
+        PLATFORM.call_once(i_slint_backend_testing::init_no_event_loop);
         let registry = Arc::new(Registry::open(Bases::below(dir.path())));
         let roster = Roster::new();
         let desk = Desk::open(Setup {
@@ -136,6 +140,19 @@ fn one_console_looks_as_before() {
     assert!(consoles.row_count() <= 1);
     assert_eq!(rig.main().global::<Consoles>().get_title(), "OpenStentor");
     assert!(ElementHandle::find_by_accessible_label(&*rig.main(), "Demo console").next().is_some());
+}
+
+#[test]
+fn the_mixes_of_the_only_console_are_kept_in_its_folder_and_know_its_channels() {
+    let rig = Rig::new(&[Source::Demo]);
+    let home = rig.main().session().home().expect("the folders of the console");
+    let registry = openstentor_app::softmix::shared();
+    assert_eq!(registry.folder().as_deref(), Some(home.config.as_path()));
+    assert!(!registry.known_channels().is_empty(), "the console told what its channels are");
+    registry.create("Kept", &registry.known_channels()).expect("a mix");
+    let kept =
+        std::fs::read_to_string(home.config.join("software-mixes.json")).expect("the file of the mixes");
+    assert!(kept.contains("Kept"), "{kept}");
 }
 
 #[test]
@@ -233,7 +250,10 @@ fn a_restore_asked_of_one_runs_on_it_while_the_other_is_shown() {
     rig.until("the change to undo", |rig| rig.muted(0, 1) != before[0]);
 
     rig.choose(1);
-    first.send(Command::Restore(Box::new(RestoreJob::new(path))));
+    let mut job = RestoreJob::new(path);
+    job.options = Options::allowing(Danger::Louder);
+    job.pace = Pace::INSTANT;
+    first.send(Command::Restore(Box::new(job)));
     rig.until("the restore", |rig| rig.muted(0, 1) == before[0]);
     rig.until("the word about it", |rig| rig.main().global::<Ui>().get_toast_open());
     let said = rig.main().global::<Ui>().get_toast_text();
@@ -305,6 +325,10 @@ fn a_question_that_waits_stays_in_its_window() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "showing a second window hangs in the testing backend on Windows; checked by hand there, E21-107"
+)]
 fn each_window_acts_on_its_own_console() {
     let rig = Rig::pro_and_duo();
     rig.desk.open_window(rig.id(1));
@@ -353,6 +377,10 @@ fn the_shown_console_can_leave_for_a_window_of_its_own() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "showing a second window hangs in the testing backend on Windows; checked by hand there, E21-107"
+)]
 fn a_window_of_its_own_is_opened_again_the_next_time() {
     let rig = Rig::pro_and_duo();
     let key = rig.roster.entries()[1].remote.seat().key().expect("key");
@@ -511,6 +539,27 @@ fn the_question_before_an_undo_stays_with_its_console() {
     assert!(!rig.ui(1).global::<ChannelsPage>().get_confirm_step());
 }
 
+fn a_question_about_a_source_stays_on(page: Page) {
+    let rig = Rig::pro_and_duo();
+    let main = rig.main();
+    main.set_page(page.index());
+    main.global::<ChannelsPage>().set_confirm_source(true);
+    rig.choose(1);
+    assert_eq!(rig.desk.shown(), Some(rig.id(0)));
+    assert!(rig.main().global::<ChannelsPage>().get_confirm_source());
+    assert!(!rig.ui(1).global::<ChannelsPage>().get_confirm_source());
+}
+
+#[test]
+fn the_question_about_a_source_stays_with_its_console() {
+    a_question_about_a_source_stays_on(Page::Channels);
+}
+
+#[test]
+fn the_question_about_a_source_stays_with_its_console_on_the_guide() {
+    a_question_about_a_source_stays_on(Page::Guide);
+}
+
 #[test]
 fn saved_shows_are_common_and_listed_again_after_a_switch() {
     let rig = Rig::pro_and_duo();
@@ -549,6 +598,11 @@ fn leaving_a_name_by_the_keyboard_never_renames_the_show_of_the_other() {
     let main = rig.main();
     main.set_page(Page::Shows.index());
     turn();
+    ElementHandle::find_by_accessible_label(&*main, "Edit the name, notes and tags")
+        .next()
+        .expect("the key that edits the show")
+        .invoke_accessible_default_action();
+    turn();
     let field = ElementHandle::find_by_accessible_label(&*main, "Name of the show").next().expect("field");
     field.mock_single_click(slint::platform::PointerEventButton::Left);
     turn();
@@ -556,4 +610,48 @@ fn leaving_a_name_by_the_keyboard_never_renames_the_show_of_the_other() {
     assert_eq!(rig.desk.shown(), Some(rig.id(1)));
     turn();
     assert_eq!(names(), ["Evening", "Morning"]);
+}
+
+#[test]
+fn the_copy_offered_by_a_notification_is_the_one_of_the_console_it_names() {
+    let rig = Rig::new(&[Source::Demo, Source::Demo]);
+    rig.main().set_page(Page::Channels.index());
+    rig.desk.offer_latest_recording(Some(rig.id(1)));
+    turn();
+    assert_eq!(rig.desk.shown(), Some(rig.id(1)));
+    let main = rig.main();
+    assert_eq!(main.get_page(), Page::Recordings.index());
+    assert!(main.global::<RecordingsPage>().get_copy_open(), "the copy of the console named");
+    assert!(!rig.ui(0).global::<RecordingsPage>().get_copy_open(), "nothing of the other one");
+}
+
+#[test]
+fn a_restore_and_its_undo_name_the_console_they_go_to() {
+    let rig = Rig::pro_and_duo();
+    let main = rig.main();
+    main.set_page(Page::Shows.index());
+    main.global::<openstentor_app::UnderTest>().set_restore(true);
+    let panel = main.global::<ShowRestore>();
+    panel.set_show_name("Evening".into());
+    panel.set_can_apply(true);
+    panel.set_open(true);
+    let name = rig.tabs()[0].name.clone();
+    let says = |label: &str| ElementHandle::find_by_accessible_label(&*rig.main(), label).next().is_some();
+    assert!(says(&format!("Restore Evening to {name}")));
+    assert!(says(&format!("{name} is saved first, so this can be undone.")));
+    panel.set_ask_undo(true);
+    assert!(says(&format!("Undo the restore on {name}?")));
+}
+
+#[test]
+fn what_the_settings_connect_still_answers_after_a_switch() {
+    let rig = Rig::pro_and_duo();
+    let path = rig.dir.path().join("settings.json");
+    let settings = pages::app_settings::open(path, Rc::new(std::cell::RefCell::new(None)));
+    rig.desk.set_settings(settings);
+    rig.choose(1);
+    let main = rig.main();
+    main.global::<PadsComputer>().invoke_refresh(3);
+    assert_eq!(main.global::<PadsComputer>().get_pad(), 3, "the editor of a pad answers");
+    assert!(main.global::<Ui>().invoke_level_db(0.2) < -1.0, "levels are still read in decibels");
 }

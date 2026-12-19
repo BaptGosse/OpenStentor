@@ -28,7 +28,7 @@ test.skipIf(!built)('every page of English is in each of the nine languages, wit
 	const english = pages.filter((file) => langOfFile(file) === DEFAULT && !/^(?:docs\/(?:reference-values|contributing|translating))\//.test(file));
 	expect(english.length).toBeGreaterThan(10);
 	const names = english.map((file) => file.replace(/index\.html$/, ''));
-	expect(names).toEqual(expect.arrayContaining(['', 'features/', 'downloads/', 'guides/', 'docs/', 'tests/', ...DOCS.map((id) => `docs/${id}/`)]));
+	expect(names).toEqual(expect.arrayContaining(['', 'features/', 'tour/', 'downloads/', 'guides/', 'docs/', 'tests/', 'brand/', 'licence/', 'credits/', ...DOCS.map((id) => `docs/${id}/`)]));
 	for (const file of english) {
 		const found = alternates(file);
 		for (const entry of LANGUAGES) {
@@ -73,8 +73,8 @@ test.skipIf(!built)('no internal link of a language leads to another language, e
 	expect(faults.slice(0, 20)).toEqual([]);
 });
 
-/** Names printed on the console, which no language changes. */
-const PRINTED = /^System, Chat, Game, Music, Virtual A, Virtual B/;
+/** Names printed on the console and names of distributions, which no language changes. */
+const PRINTED = /^(System, Chat, Game, Music, Virtual A, Virtual B|Fedora, Nobara, |AlmaLinux, Rocky Linux, RHEL)/;
 
 /** The sentences of a page: what stands in its paragraphs, items and cells, without code. */
 function sentences(file: string): string[] {

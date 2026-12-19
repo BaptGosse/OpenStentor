@@ -10,7 +10,7 @@ use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -257,7 +257,48 @@ pub fn encode_frame(opcode: u8, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-fn read_head(reader: &mut BufReader<TcpStream>) -> io::Result<String> {
+/// Reads of a connection that give up at `until`, however slowly the bytes come: each read waits
+/// for what is left of the time, not for a fresh timeout.
+pub(crate) struct Until<'a> {
+    reader: &'a mut BufReader<TcpStream>,
+    until: Instant,
+}
+
+impl<'a> Until<'a> {
+    pub(crate) fn new(reader: &'a mut BufReader<TcpStream>, until: Instant) -> Until<'a> {
+        Until { reader, until }
+    }
+
+    fn wait(&self) -> io::Result<()> {
+        let left = self.until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, "the peer is too slow"));
+        }
+        self.reader.get_ref().set_read_timeout(Some(left))
+    }
+}
+
+impl Read for Until<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.wait()?;
+        self.reader.read(buf)
+    }
+}
+
+impl BufRead for Until<'_> {
+    fn fill_buf(&mut self) -> io::Result<&[u8]> {
+        self.wait()?;
+        self.reader.fill_buf()
+    }
+
+    fn consume(&mut self, amount: usize) {
+        self.reader.consume(amount);
+    }
+}
+
+/// Reads a head up to its empty line, all of it before `until`.
+pub(crate) fn read_head(reader: &mut BufReader<TcpStream>, until: Instant) -> io::Result<String> {
+    let mut reader = Until::new(reader, until);
     let mut head = String::new();
     loop {
         let left = (MAX_HEAD - head.len()) as u64;
@@ -273,9 +314,9 @@ fn read_head(reader: &mut BufReader<TcpStream>) -> io::Result<String> {
     }
 }
 
-type Shared = Arc<Mutex<TcpStream>>;
+pub(super) type Shared = Arc<Mutex<TcpStream>>;
 
-fn write_frame(stream: &Shared, opcode: u8, payload: &[u8]) -> io::Result<()> {
+pub(super) fn write_frame(stream: &Shared, opcode: u8, payload: &[u8]) -> io::Result<()> {
     let mut stream = stream.lock().unwrap_or_else(|e| e.into_inner());
     stream.write_all(&encode_frame(opcode, payload))
 }
@@ -285,7 +326,7 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
     stream.set_write_timeout(Some(WRITE_TIMEOUT))?;
     stream.set_nodelay(true)?;
     let mut reader = BufReader::new(stream.try_clone()?);
-    let head = read_head(&mut reader)?;
+    let head = read_head(&mut reader, Instant::now() + HANDSHAKE_TIMEOUT)?;
     let mut raw = stream.try_clone()?;
     let accept = match handshake(&head, policy) {
         Ok(accept) => accept,
@@ -294,17 +335,40 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
             return Ok(());
         }
     };
-    raw.write_all(
-        format!(
-            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
-        )
-        .as_bytes(),
-    )?;
+    raw.write_all(switching(&accept).as_bytes())?;
+    serve_frames(stream, reader, api, None)
+}
+
+pub(super) fn switching(accept: &str) -> String {
+    format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
+    )
+}
+
+/// What a connection that is not the full interface may do: the messages it may send and the
+/// queues it must be able to cut.
+pub(super) trait Scope {
+    /// The answer to refuse a message with, or `None` to let it through.
+    fn refuse(&self, line: &str) -> Option<String>;
+    /// Called with the queue of each new connection.
+    fn opened(&self, outbox: &Outbox);
+}
+
+/// Serves the frames of a connection whose handshake is done.
+pub(super) fn serve_frames(
+    stream: TcpStream,
+    mut reader: BufReader<TcpStream>,
+    api: &Api,
+    scope: Option<&dyn Scope>,
+) -> io::Result<()> {
     stream.set_read_timeout(None)?;
 
     let shared: Shared = Arc::new(Mutex::new(stream));
     let (outbox, queue) = Outbox::new();
     let session = api.open_session(outbox.clone());
+    if let Some(scope) = scope {
+        scope.opened(&outbox);
+    }
     let writer = {
         let (shared, dead) = (shared.clone(), outbox.dead_flag());
         thread::spawn(move || {
@@ -327,6 +391,7 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
     };
 
     let mut fragments: Vec<u8> = Vec::new();
+    let mut held: Vec<serde_json::Map<String, serde_json::Value>> = Vec::new();
     let result = loop {
         let frame = match read_frame(&mut reader, MAX_MESSAGE) {
             Ok(f) => f,
@@ -345,7 +410,7 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
             }
             PONG => continue,
             CLOSE => {
-                let _ = write_frame(&shared, CLOSE, &frame.payload.get(..2).unwrap_or(&[]).to_vec());
+                let _ = write_frame(&shared, CLOSE, frame.payload.get(..2).unwrap_or(&[]));
                 break Ok(());
             }
             BINARY => {
@@ -375,14 +440,43 @@ fn serve_connection(stream: TcpStream, api: &Api, policy: &Policy) -> io::Result
             let _ = write_frame(&shared, CLOSE, &1007u16.to_be_bytes());
             break Ok(());
         };
+        if let Some(answer) = scope.and_then(|s| s.refuse(&text)) {
+            if !session.outbox().send(answer.into()) {
+                break Ok(());
+            }
+            continue;
+        }
+        note_hold(&mut held, &text);
         if !api.serve_line(&text, &session, Access::Network) {
             break Ok(());
         }
     };
+    for mut params in held {
+        params.insert("down".into(), false.into());
+        let line = serde_json::json!({"jsonrpc": "2.0", "method": "pad.hold", "params": params}).to_string();
+        let _ = api.handle(&line, Some(&session), Access::Network);
+    }
     drop(session);
     drop(outbox);
     let _ = writer.join();
     result
+}
+
+/// Keeps the pads this connection holds down through `pad.hold`, so that they are released when it
+/// ends: a page that loses its network while a pad is held must not leave it sounding.
+fn note_hold(held: &mut Vec<serde_json::Map<String, serde_json::Value>>, line: &str) {
+    let Ok(serde_json::Value::Object(request)) = serde_json::from_str::<serde_json::Value>(line) else {
+        return;
+    };
+    if request.get("method").and_then(serde_json::Value::as_str) != Some("pad.hold") {
+        return;
+    }
+    let Some(serde_json::Value::Object(mut params)) = request.get("params").cloned() else { return };
+    let Some(down) = params.remove("down").and_then(|d| d.as_bool()) else { return };
+    held.retain(|p| p != &params);
+    if down && held.len() < 64 {
+        held.push(params);
+    }
 }
 
 /// The listening socket and its accept thread.
@@ -435,6 +529,29 @@ impl WebSocketServer {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_pad_held_through_the_connection_is_remembered_until_released() {
+        let mut held = Vec::new();
+        let hold = |down: bool| {
+            format!(
+                r#"{{"jsonrpc":"2.0","id":1,"method":"pad.hold","params":{{"bank":2,"pad":4,"down":{down}}}}}"#
+            )
+        };
+        super::note_hold(&mut held, &hold(true));
+        super::note_hold(&mut held, &hold(true));
+        assert_eq!(held.len(), 1, "the same pad twice is one hold");
+        super::note_hold(
+            &mut held,
+            r#"{"jsonrpc":"2.0","id":2,"method":"channel.mute","params":{"channel":1}}"#,
+        );
+        super::note_hold(&mut held, "not json");
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].get("pad"), Some(&serde_json::Value::from(4)));
+        super::note_hold(&mut held, &hold(false));
+        assert!(held.is_empty(), "released");
+    }
+
     use super::*;
 
     fn policy() -> Policy {
@@ -529,5 +646,29 @@ mod tests {
         assert_eq!(encode_frame(TEXT, b"hi"), vec![0x81, 2, b'h', b'i']);
         let big = encode_frame(TEXT, &long);
         assert_eq!(&big[..4], &[0x81, 126, 1, 44]);
+    }
+
+    #[test]
+    fn a_head_sent_a_byte_at_a_time_cannot_hold_the_connection() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let addr = listener.local_addr().expect("address");
+        let trickle = thread::spawn(move || {
+            let mut client = TcpStream::connect(addr).expect("connect");
+            let start = Instant::now();
+            for byte in b"GET / HTTP/1.1\r\nX-Slow: ".iter().cycle() {
+                if start.elapsed() > Duration::from_secs(10) || client.write_all(&[*byte]).is_err() {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(50));
+            }
+        });
+        let (stream, _) = listener.accept().expect("accept");
+        let mut reader = BufReader::new(stream);
+        let start = Instant::now();
+        let kind = read_head(&mut reader, start + Duration::from_millis(500)).err().map(|e| e.kind());
+        assert!(matches!(kind, Some(io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock)), "{kind:?}");
+        assert!(start.elapsed() < Duration::from_secs(3));
+        drop(reader);
+        let _ = trickle.join();
     }
 }

@@ -13,6 +13,7 @@
 use openstentor_i18n::{self as i18n, tr};
 use openstentor_protocol::{Change, Node, Value};
 
+use crate::channel_names::ChannelNames;
 use crate::codes::Certainty;
 use crate::controls::{self, Button, Strip};
 use crate::guard::Danger;
@@ -101,7 +102,8 @@ pub enum Fix {
     StopListening {
         strips: Vec<usize>,
     },
-    /// Puts the source on a free channel.
+    /// Puts the source on a free fader, where it may be heard as soon as it arrives: it is planned and
+    /// asked about as any change of source, with [`choose`](crate::arrange::choose).
     PutOnChannel {
         channel: usize,
     },
@@ -125,7 +127,8 @@ impl Fix {
         }
     }
 
-    /// The writes of the button, from the current state. Empty when there is nothing to do.
+    /// The writes of the button, from the current state. Empty when there is nothing to do, and for
+    /// [`Fix::PutOnChannel`], which is never written without its plan.
     pub fn edit(&self, tree: &Node, source: i64, output: usize) -> MixEdit {
         let plain = |changes: Vec<Change>| MixEdit { changes, cell_levels: false };
         match self {
@@ -165,9 +168,7 @@ impl Fix {
                 }
                 plain(changes)
             }
-            Fix::PutOnChannel { channel } => {
-                plain(inputs::channel_source_write(tree, *channel, Some(source)).into_iter().collect())
-            }
+            Fix::PutOnChannel { .. } => MixEdit::default(),
         }
     }
 
@@ -229,17 +230,14 @@ impl Signal {
 /// Name of fader `index`: "Fader 3", "Virtual 1".
 pub fn fader_name(layout: &Layout, index: usize) -> String {
     if layout.is_virtual(index) {
-        format!("Virtual {}", index - layout.physical_faders + 1)
+        tr!("Virtual {number}", number = index - layout.physical_faders + 1)
     } else {
-        format!("Fader {}", index + 1)
+        tr!("Fader {fader}", fader = index + 1)
     }
 }
 
-fn source_name(tree: &Node, layout: &Layout, source: i64) -> String {
-    match inputs::input(tree, source) {
-        Some(input) => inputs::source_shown(input.id),
-        None => Source::from_id(source).shown_on(layout),
-    }
+fn source_name(layout: &Layout, source: i64) -> String {
+    Source::from_id(source).shown_on(layout)
 }
 
 fn flag(node: &Node, key: &str) -> Option<bool> {
@@ -283,6 +281,7 @@ pub struct Reading<'a> {
     cued: Vec<usize>,
     muted: Vec<usize>,
     free_channel: Option<usize>,
+    names: ChannelNames,
 }
 
 impl<'a> Reading<'a> {
@@ -307,11 +306,20 @@ impl<'a> Reading<'a> {
             headphones_off: mixes::headphones_disabled(tree) == Some(true),
             cued: flagged("channelCueEnable"),
             muted: flagged("channelOutputMute"),
-            free_channel: tree.children_named("CHANNEL").position(|(_, c)| {
-                c.prop("channelInputSource").and_then(Value::as_i64).is_none_or(|s| s == inputs::NO_SOURCE)
-            }),
+            free_channel: strips
+                .iter()
+                .find(|s| s.channel.is_some() && s.source.is_none_or(|s| s == inputs::NO_SOURCE))
+                .map(|s| s.index),
             strips,
+            names: ChannelNames::default(),
         }
+    }
+
+    /// Calls the sources by the names the person gave to their channels.
+    #[must_use]
+    pub fn with_names(mut self, names: &ChannelNames) -> Reading<'a> {
+        self.names = names.clone();
+        self
     }
 
     pub fn layout(&self) -> &Layout {
@@ -345,7 +353,10 @@ impl<'a> Reading<'a> {
 
     /// Name of a source: its label, or the console's name for the id.
     pub fn source_name(&self, source: i64) -> String {
-        source_name(self.tree, &self.layout, source)
+        match self.names.for_source(self.tree, source) {
+            Some(name) => name.to_string(),
+            None => source_name(&self.layout, source),
+        }
     }
 
     /// The faders that carry `source`, in console order.
@@ -364,7 +375,7 @@ impl<'a> Reading<'a> {
                 Cause::EmergencyMute,
                 None,
                 sure,
-                tr!("Nothing is heard on any output: emergency mute is on.").into(),
+                tr!("Nothing is heard on any output: emergency mute is on."),
             );
             return with_hint(s, tr!("Release it with the emergency mute button on the console."));
         }
@@ -545,7 +556,7 @@ impl<'a> Reading<'a> {
                 Cause::HeadphonesOff,
                 None,
                 Certainty::Confirmed,
-                tr!("Every headphone output is turned off on the console.").into(),
+                tr!("Every headphone output is turned off on the console."),
             );
             return Some(with_hint(s, tr!("Turn them back on in the console's own settings.")));
         }
@@ -603,9 +614,9 @@ mod tests {
     use openstentor_protocol::apply;
 
     use super::*;
-    use crate::guard;
+    use crate::{arrange, guard};
 
-    const SOURCES: i64 = 14;
+    const SOURCES: i64 = 19;
 
     fn node(name: &str, props: &[(&str, Value)]) -> Node {
         let mut n = Node::new(name);
@@ -775,12 +786,18 @@ mod tests {
         assert!(s.sentence.contains("not on a fader"));
         let fix = s.fix.clone().expect("a free channel exists");
         assert_eq!(fix, Fix::PutOnChannel { channel: 8 });
-        let edit = fix.edit(&tree, 5, 0);
+        assert!(fix.edit(&tree, 5, 0).is_empty(), "never written without its plan");
+        let choice = arrange::choose(&tree, 8, Some(5)).expect("choice");
+        let steps = arrange::plan(&tree, &choice.from, &choice.to).expect("plan");
+        let edit = MixEdit { changes: arrange::writes(&tree, &steps), cell_levels: false };
         run(&mut tree, &edit);
         let channel = tree.children_named("CHANNEL").nth(8).expect("channel").1;
         assert_eq!(channel.prop("channelInputSource").and_then(Value::as_i64), Some(5));
         set(&mut tree, "CHANNEL", 8, "channelInputSource", Value::Int(1));
         assert_eq!(check(&tree, 6, 0).fix, None, "no free channel left");
+        let at = tree.children_named("CHANNEL").last().expect("channel").0;
+        tree.children.insert(at + 1, node("CHANNEL", &[("channelInputSource", Value::Int(-1))]));
+        assert_eq!(check(&tree, 6, 0).fix, None, "a channel without a fader is not one");
     }
 
     #[test]
@@ -994,6 +1011,18 @@ mod tests {
     }
 
     #[test]
+    fn the_sentences_call_a_source_by_the_name_given_to_its_channel() {
+        let tree = console();
+        let mut names = ChannelNames::default();
+        assert!(names.set(&tree, 1, "Alice"));
+        let plain = Reading::new(&tree).check(7, 0).sentence;
+        let named = Reading::new(&tree).with_names(&names).check(7, 0).sentence;
+        assert!(named.contains("Alice") && !plain.contains("Alice"));
+        assert_eq!(Reading::new(&tree).with_names(&names).source_name(7), "Alice");
+        assert_ne!(Reading::new(&tree).with_names(&names).source_name(0), "Alice");
+    }
+
+    #[test]
     fn a_source_the_console_does_not_report_is_said_so() {
         let tree = console();
         let s = check(&tree, 99, 0);
@@ -1058,5 +1087,29 @@ mod tests {
         let s = check(&tree, 0, 11);
         assert!(s.heard);
         assert_eq!(s.certainty, Certainty::Likely);
+    }
+
+    #[test]
+    fn a_source_has_the_same_name_in_a_mix_and_on_its_channel_on_a_duo_and_a_pro() {
+        for tree in [
+            crate::SimulatedConsole::duo().tree.expect("tree"),
+            crate::SimulatedConsole::realistic().tree.expect("tree"),
+        ] {
+            let layout = Layout::of(&tree);
+            let names = ChannelNames::default();
+            let reading = Reading::new(&tree).with_names(&names);
+            let count = tree.children_named("CHANNEL").count();
+            for channel in 0..count {
+                if let Some(source) = inputs::channel_source(&tree, channel) {
+                    assert_eq!(reading.source_name(source), names.shown(&tree, &layout, channel));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_headset_input_of_a_duo_is_named_as_such_in_a_mix() {
+        let tree = crate::SimulatedConsole::duo().tree.expect("tree");
+        assert_eq!(Reading::new(&tree).source_name(Source::Combo(2).id()), "Headset");
     }
 }
