@@ -2868,7 +2868,7 @@ msgstr "Scegli la lingua e il tema di OpenStentor. Cambia solo l’applicazione,
 
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/build.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Theme"
 msgstr "Tema"
@@ -6143,6 +6143,17 @@ msgid "Clock on the home screen"
 msgstr "Orologio nella schermata iniziale"
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "Not yet tried on a real console."
+msgstr "Non ancora provato su una console vera."
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/ui/ui/pages/settings.slint
+#, rust-format
+msgid "Under test"
+msgstr "In fase di prova"
+
+#: crates/ui/ui/pages/settings/console.slint
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6775,13 +6786,6 @@ msgstr "Esegui questo comando in un terminale. Se cambia l’impostazione del ke
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Held by the kernel"
 msgstr "Gestita dal kernel"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Under test"
-msgstr "In fase di prova"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Physical channel level"
@@ -15041,13 +15045,13 @@ msgstr "Tema dello schermo"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Theme {number}"
-msgstr "Tema {number}"
+msgid "Theme {number}, to be confirmed"
+msgstr "Tema {number}, da confermare"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Stored as {value}, meaning not established"
-msgstr "Memorizzato come {value}, significato non stabilito"
+msgid "Code {value}"
+msgstr "Codice {value}"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -15099,13 +15103,13 @@ msgstr "Data e ora"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
-msgstr "La console non invia né la data, né l’ora, né se le imposta da sola. Leggile sulla console."
+msgid "Not sent by the console"
+msgstr "Non inviato dalla console"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console has no setting that carries them"
-msgstr "La console non ha alcuna impostazione che li trasmetta"
+msgid "It has no setting that sends them. Read them on the console."
+msgstr "Non ha alcuna impostazione che li invii. Leggili sulla console."
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -15124,11 +15128,6 @@ msgstr "Sola lettura: la console accetta un valore scritto e lascia invariato il
 #, rust-format
 msgid "USB mode"
 msgstr "Modalità USB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Stored as {value}"
-msgstr "Memorizzato come {value}"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -15301,11 +15300,6 @@ msgstr "Rete Wi-Fi"
 #, rust-format
 msgid "Wi-Fi signal"
 msgstr "Segnale Wi-Fi"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Not sent by the console"
-msgstr "Non inviato dalla console"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -15826,11 +15820,6 @@ msgstr "Aggiornamento del firmware"
 #, rust-format
 msgid "rode central install"
 msgstr "rode central installa"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Theme of OpenStentor"
-msgstr "Tema di OpenStentor"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -20879,6 +20868,30 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Theme {number}"
+#~ msgstr "Tema {number}"
+
+#, rust-format
+#~ msgid "Stored as {value}, meaning not established"
+#~ msgstr "Memorizzato come {value}, significato non stabilito"
+
+#, rust-format
+#~ msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+#~ msgstr "La console non invia né la data, né l’ora, né se le imposta da sola. Leggile sulla console."
+
+#, rust-format
+#~ msgid "The console has no setting that carries them"
+#~ msgstr "La console non ha alcuna impostazione che li trasmetta"
+
+#, rust-format
+#~ msgid "Stored as {value}"
+#~ msgstr "Memorizzato come {value}"
+
+#, rust-format
+#~ msgid "Theme of OpenStentor"
+#~ msgstr "Tema di OpenStentor"
 
 #~ msgid "REC"
 #~ msgstr "REC"

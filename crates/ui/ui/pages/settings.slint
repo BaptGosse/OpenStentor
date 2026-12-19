@@ -143,6 +143,7 @@ component SettingsList inherits ScrollArea {
     space-right: 12px;
     space-below: Theme.s4;
     spacing: 2px;
+    more-rule: true;
     GroupHeader {
         text: @tr("Console");
         has-lamp: true;
@@ -203,6 +204,10 @@ component SectionPane inherits ScrollArea {
     changed serial => {
         root.show(SettingsPage.reveal-y);
     }
+    changed shown => {
+        root.show(-100000px);
+    }
+    more-rule: true;
     limit: 760px;
     space-right: 12px;
     if root.shown <= 7 && !SettingsPage.has-data: VerticalLayout {

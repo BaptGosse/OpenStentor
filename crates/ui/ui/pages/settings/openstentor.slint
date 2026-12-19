@@ -105,6 +105,7 @@ export component GeneralSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "auto-backup";
         text: @tr("Automatic backups");
         checked: PrefsPage.auto-backup;
@@ -180,6 +181,7 @@ export component BackgroundSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "keep-background";
         text: @tr("Keep running in the background");
         checked: PrefsPage.keep-background;
@@ -200,6 +202,7 @@ export component BackgroundSection inherits VerticalLayout {
         }
     }
     ToggleRow {
+        aligned: true;
         key: "start-hidden";
         text: @tr("Start hidden");
         checked: PrefsPage.start-hidden;
@@ -212,6 +215,7 @@ export component BackgroundSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "autostart";
         text: @tr("Start at login");
         checked: PrefsPage.autostart;
@@ -1484,6 +1488,7 @@ export component AboutSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "update-daily";
         text: @tr("Look once a day");
         checked: UpdatePage.daily && UpdatePage.can-look;

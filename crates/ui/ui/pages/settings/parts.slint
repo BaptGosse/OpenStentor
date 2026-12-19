@@ -60,7 +60,7 @@ export component Row inherits Findable {
     in property <length> row-height: 56px;
     /// The complete name for a screen reader, when the line shows a short one under a heading.
     in property <string> full-label;
-    property <bool> stack: self.width < 620px;
+    out property <bool> stack: self.width < 620px;
     accessible-role: groupbox;
     accessible-label: root.full-label != "" ? root.full-label : root.label;
     accessible-description: root.tip;
@@ -121,6 +121,8 @@ export component Row inherits Findable {
 }
 
 /// A switch with its name, on one line; `note` says what the state means where one would hesitate.
+/// With `aligned` the name stands in the label column and the switch in the control column, as in
+/// `Row`; `detail` is a second line under the switch, and `link` a quiet key after it.
 export component ToggleRow inherits Findable {
     in property <string> text;
     in property <string> note;
@@ -128,23 +130,71 @@ export component ToggleRow inherits Findable {
     in property <bool> checked;
     in property <bool> enabled: true;
     in property <color> lamp: Theme.green;
+    in property <bool> aligned;
+    in property <string> detail;
+    in property <string> link;
+    in property <length> label-width: Ui.compact ? 200px : 248px;
     callback toggled(bool);
+    callback link-clicked();
     min-height: 56px;
     HorizontalLayout {
         padding-left: Theme.s3;
         padding-right: Theme.s3;
+        padding-top: root.detail != "" ? Theme.s2 : 0px;
+        padding-bottom: root.detail != "" ? Theme.s2 : 0px;
         spacing: Theme.s4;
         alignment: start;
+        if root.aligned: Text {
+            width: root.label-width;
+            text: root.text;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
         VerticalLayout {
             alignment: center;
+            spacing: 2px;
             Switch {
-                text: root.text;
+                text: root.aligned ? "" : root.text;
+                label: root.text;
                 checked: root.checked;
                 enabled: root.enabled;
                 lamp: root.lamp;
                 tip: root.tip;
                 toggled(on) => {
                     root.toggled(on);
+                }
+            }
+
+            if root.detail != "": HorizontalLayout {
+                spacing: Theme.s2;
+                alignment: start;
+                Legend {
+                    text: root.detail;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+
+                if root.link != "": Touchable {
+                    label: root.link;
+                    width: link-text.preferred-width + 2 * Theme.s2;
+                    height: 28px;
+                    border-radius: Theme.radius;
+                    background: self.pressed ? Theme.plate-pressed : self.hovered ? Theme.plate : transparent;
+                    clicked => {
+                        root.link-clicked();
+                    }
+                    link-text := Text {
+                        text: root.link;
+                        color: Theme.legend;
+                        font-size: Theme.text-small;
+                        font-weight: Theme.heavy;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
                 }
             }
         }
@@ -160,29 +210,66 @@ export component ToggleRow inherits Findable {
     }
 }
 
-/// A line that can only be read. In advanced mode the stored value follows.
+/// A line that can only be read: its value at the size of the controls, a short explanation
+/// under it, and in advanced mode the stored value.
 export component ReadRow inherits Row {
     in property <SettingsRow> entry;
+    property <bool> has-raw: Ui.advanced && root.entry.raw != "";
+    property <bool> has-note: root.entry.note != "";
+    property <length> value-width: max(120px, root.width - 2 * Theme.s3 - (root.stack ? 0px : root.label-width + Theme.s4));
+    property <length> need: (root.stack ? 22px + Theme.s2 : 2 * Theme.s2) + value-probe.preferred-height + (root.has-note ? 4px + note-probe.preferred-height : 0px) + (root.has-raw ? 4px + raw-probe.preferred-height : 0px);
     key: root.entry.key;
     label: root.entry.label;
     full-label: root.entry.full;
     visible: !root.entry.raw-only || Ui.advanced;
-    height: self.visible ? max(self.preferred-height, self.label-need) : 0px;
-    VerticalLayout {
-        alignment: center;
-        spacing: 2px;
+    height: self.visible ? max(root.row-height, self.preferred-height, root.need) : 0px;
+    Rectangle {
         horizontal-stretch: 1;
-        Text {
+        preferred-height: root.need;
+        value-probe := Text {
+            visible: false;
+            width: root.value-width;
             text: root.entry.value;
-            color: root.entry.warn ? Theme.orange-text : Theme.legend;
-            font-size: Theme.text-value;
+            font-size: Theme.text-body;
             wrap: word-wrap;
         }
 
-        if Ui.advanced && root.entry.raw != "": Legend {
-            text: root.entry.raw;
+        note-probe := Text {
+            visible: false;
+            width: root.value-width;
+            text: root.entry.note;
+            font-size: Theme.text-small;
             wrap: word-wrap;
-            vertical-alignment: top;
+        }
+
+        raw-probe := Text {
+            visible: false;
+            width: root.value-width;
+            text: root.entry.raw;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            Text {
+                text: root.entry.value;
+                color: root.entry.warn ? Theme.orange-text : Theme.legend;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+
+            if root.has-note: Legend {
+                text: root.entry.note;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
+            if root.has-raw: Legend {
+                text: root.entry.raw;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
         }
     }
 }
@@ -294,6 +381,13 @@ export component GroupHeader inherits Touchable {
                 background: root.lit ? Theme.green : transparent;
                 border-width: root.lit ? 0px : 1.5px;
                 border-color: Theme.legend-faint;
+                accessible-role: AccessibleRole.text;
+                accessible-label: root.lit ? @tr("Connected") : "";
+                if root.lit: Tooltip {
+                    Tip {
+                        text: @tr("Connected");
+                    }
+                }
             }
         }
         Rectangle {
@@ -459,7 +553,7 @@ export component SettingsSearch inherits Rectangle {
     }
 }
 
-/// A result of the search: the setting in 28 bold, its section on the right. The first one is
+/// A result of the search: the setting in bold, its section on the right. The first one is
 /// the one Enter opens.
 export component HitRow inherits Touchable {
     in property <string> text;
@@ -480,7 +574,7 @@ export component HitRow inherits Touchable {
             root.reveal(self.absolute-position.y);
         }
     }
-    height: 72px;
+    height: 56px;
     border-radius: Theme.radius;
     background: root.pressed ? Theme.plate-pressed : root.first ? Theme.plate : root.hovered ? Theme.plate.with-alpha(0.5) : transparent;
     HorizontalLayout {
@@ -490,7 +584,7 @@ export component HitRow inherits Touchable {
         Text {
             text: root.text;
             color: Theme.legend;
-            font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+            font-size: Theme.text-strong;
             font-weight: Theme.heavy;
             vertical-alignment: center;
             overflow: elide;
@@ -500,7 +594,7 @@ export component HitRow inherits Touchable {
         Text {
             text: root.section;
             color: Theme.legend-soft;
-            font-size: Theme.text-strong;
+            font-size: Theme.text-body;
             vertical-alignment: center;
             horizontal-alignment: right;
         }

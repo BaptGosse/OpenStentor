@@ -238,7 +238,7 @@ pub const ENTRIES: &[Entry] = &[
     entry("updater", tr_noop!("Firmware update"), tr_noop!("rode central install"), Section::Firmware),
     entry(
         "app-theme",
-        tr_noop!("Theme of OpenStentor"),
+        tr_noop!("Theme"),
         tr_noop!("light dark white black night appearance colour system"),
         Section::Appearance,
     ),

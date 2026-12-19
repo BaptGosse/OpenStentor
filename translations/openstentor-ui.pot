@@ -2867,7 +2867,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/build.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Theme"
 msgstr ""
@@ -6142,6 +6142,17 @@ msgid "Clock on the home screen"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "Not yet tried on a real console."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/ui/ui/pages/settings.slint
+#, rust-format
+msgid "Under test"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6773,13 +6784,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Held by the kernel"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Under test"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -15037,12 +15041,12 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Theme {number}"
+msgid "Theme {number}, to be confirmed"
 msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Stored as {value}, meaning not established"
+msgid "Code {value}"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -15095,12 +15099,12 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+msgid "Not sent by the console"
 msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console has no setting that carries them"
+msgid "It has no setting that sends them. Read them on the console."
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -15119,11 +15123,6 @@ msgstr ""
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "USB mode"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Stored as {value}"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -15296,11 +15295,6 @@ msgstr ""
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Wi-Fi signal"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Not sent by the console"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -15821,11 +15815,6 @@ msgstr ""
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "rode central install"
-msgstr ""
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Theme of OpenStentor"
 msgstr ""
 
 #: app/src/pages/settings_index.rs

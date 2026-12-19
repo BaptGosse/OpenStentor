@@ -2868,7 +2868,7 @@ msgstr "Выберите язык и тему OpenStentor. Это меняет �
 
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/build.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Theme"
 msgstr "Тема"
@@ -6152,6 +6152,17 @@ msgid "Clock on the home screen"
 msgstr "Часы на главном экране"
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "Not yet tried on a real console."
+msgstr "Ещё не проверено на настоящей консоли."
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/ui/ui/pages/settings.slint
+#, rust-format
+msgid "Under test"
+msgstr "На проверке"
+
+#: crates/ui/ui/pages/settings/console.slint
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6784,13 +6795,6 @@ msgstr "Выполните эту команду в терминале. Если
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Held by the kernel"
 msgstr "Удерживается ядром"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Under test"
-msgstr "На проверке"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Physical channel level"
@@ -15097,13 +15101,13 @@ msgstr "Тема экрана"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Theme {number}"
-msgstr "Тема {number}"
+msgid "Theme {number}, to be confirmed"
+msgstr "Тема {number}, требует подтверждения"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Stored as {value}, meaning not established"
-msgstr "Хранится как {value}, значение не установлено"
+msgid "Code {value}"
+msgstr "Код {value}"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -15155,13 +15159,13 @@ msgstr "Дата и время"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
-msgstr "Консоль не передаёт ни дату, ни время, ни сведений о том, настраивает ли она их сама. Смотрите их на консоли."
+msgid "Not sent by the console"
+msgstr "Консоль это не передаёт"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console has no setting that carries them"
-msgstr "В консоли нет настройки, которая передавала бы их"
+msgid "It has no setting that sends them. Read them on the console."
+msgstr "У неё нет настройки, которая их передаёт. Смотрите их на консоли."
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -15180,11 +15184,6 @@ msgstr "Только чтение: консоль принимает запис�
 #, rust-format
 msgid "USB mode"
 msgstr "Режим USB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Stored as {value}"
-msgstr "Хранится как {value}"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -15357,11 +15356,6 @@ msgstr "Сеть Wi-Fi"
 #, rust-format
 msgid "Wi-Fi signal"
 msgstr "Сигнал Wi-Fi"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Not sent by the console"
-msgstr "Консоль это не передаёт"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -15882,11 +15876,6 @@ msgstr "Обновление прошивки"
 #, rust-format
 msgid "rode central install"
 msgstr "rode central установка"
-
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Theme of OpenStentor"
-msgstr "Тема OpenStentor"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -20949,6 +20938,30 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Theme {number}"
+#~ msgstr "Тема {number}"
+
+#, rust-format
+#~ msgid "Stored as {value}, meaning not established"
+#~ msgstr "Хранится как {value}, значение не установлено"
+
+#, rust-format
+#~ msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+#~ msgstr "Консоль не передаёт ни дату, ни время, ни сведений о том, настраивает ли она их сама. Смотрите их на консоли."
+
+#, rust-format
+#~ msgid "The console has no setting that carries them"
+#~ msgstr "В консоли нет настройки, которая передавала бы их"
+
+#, rust-format
+#~ msgid "Stored as {value}"
+#~ msgstr "Хранится как {value}"
+
+#, rust-format
+#~ msgid "Theme of OpenStentor"
+#~ msgstr "Тема OpenStentor"
 
 #~ msgid "REC"
 #~ msgstr "REC"

@@ -17,6 +17,12 @@ All notable changes to this project are written here. The format follows
 - Channels: in narrow Advanced the gain dial and "Set the gain" come before the processing panel and the key is a normal one; the Voice tab no longer repeats Depth, Sparkle and Punch as bars above the three knobs; the arrange key reads "Arrange" from 1100 px wide; "Before" is "Unprocessed"; Simple says that the noise gate, compressor, EQ and effects are in Advanced mode.
 - Console: the gain dial of the side strip fits its width and its lower edge is printed while it scrolls; pad names and strip names wrap on two lines before they are cut.
 - Pads: the title steps down before the keys of the header lose their words ("Add sounds" always keeps its word), the bin is apart from the pencil, a disabled sound control says "Load the waveform first.", the kinds of pad have the legend "What the pad does", the handles of the waveform stay inside the glass and "Even loudness" no longer wraps.
+- Settings reads better. The read-only rows (time zone, date and time, USB mode, locks, meters sent) have the height and
+  text size of the other rows, a short value with its explanation in small type under it, and no longer run into
+  each other; "Not sent by the console" replaces a long sentence. A section always opens at its title, the names of
+  switches line up with the other rows, the clock switch carries its "not yet tried" line and a key to Under test,
+  the theme reads "Theme 1, to be confirmed" with "Code 0" in Advanced, search results are smaller and the theme of
+  OpenStentor is called "Theme", the green dot of Console says "Connected", and a line shows when the lists scroll.
 - The RTSP stream no longer gives players a clock that moves with the size of the captured chunks: its reports every five
   seconds could shift the sound by a few milliseconds, heard as a click in VLC. The first report now leaves as soon as
   a player starts.

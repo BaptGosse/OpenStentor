@@ -406,6 +406,13 @@ fn what_the_console_cannot_say_about_its_clock_is_said_instead_of_guessed() {
     tree.children[3].set("systemDateTime24h", Value::Bool(true));
     settings::apply(&ui, &tree);
     let rows = rows_text(ui.global::<SettingsPage>().get_behaviour_rows());
-    assert!(rows.contains("Date and time=The console does not send the date"));
+    assert!(rows.contains("Date and time=Not sent by the console|;"));
+    let note = ui
+        .global::<SettingsPage>()
+        .get_behaviour_rows()
+        .iter()
+        .find(|r| r.label == "Date and time")
+        .map(|r| r.note.to_string());
+    assert_eq!(note.as_deref(), Some("It has no setting that sends them. Read them on the console."));
     assert!(rows.contains("Time zone=Set on the console"));
 }

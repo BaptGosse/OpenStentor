@@ -111,6 +111,7 @@ fn row(key: &str, label: &str, value: impl Into<SharedString>) -> SettingsRow {
         label: label.into(),
         value: value.into(),
         raw: SharedString::new(),
+        note: SharedString::new(),
         warn: false,
         raw_only: false,
         group: false,
@@ -120,6 +121,7 @@ fn row(key: &str, label: &str, value: impl Into<SharedString>) -> SettingsRow {
 
 trait RowExt {
     fn raw(self, raw: impl Into<SharedString>) -> Self;
+    fn note(self, note: impl Into<SharedString>) -> Self;
     fn warn(self, warn: bool) -> Self;
     fn advanced(self) -> Self;
     fn group(self) -> Self;
@@ -132,6 +134,10 @@ impl RowExt for SettingsRow {
         self
     }
 
+    fn note(mut self, note: impl Into<SharedString>) -> Self {
+        self.note = note.into();
+        self
+    }
     fn warn(mut self, warn: bool) -> Self {
         self.warn = warn;
         self
@@ -169,8 +175,8 @@ fn screen_rows(s: &Settings) -> Vec<SettingsRow> {
     s.screen
         .theme
         .map(|t| {
-            row("theme", &tr!("Theme of the screen"), tr!("Theme {number}", number = t + 1))
-                .raw(tr!("Stored as {value}, meaning not established", value = t))
+            row("theme", &tr!("Theme of the screen"), tr!("Theme {number}, to be confirmed", number = t + 1))
+                .raw(tr!("Code {value}", value = t))
                 .advanced()
         })
         .into_iter()
@@ -215,12 +221,8 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
     }
     if b.timezone.is_some() || b.clock_24h.is_some() || b.clock_on_home.is_some() {
         rows.push(
-            row(
-                "datetime",
-                &tr!("Date and time"),
-                tr!("The console does not send the date, the time or whether it sets them by itself. Read them on the console."),
-            )
-            .raw(tr!("The console has no setting that carries them")),
+            row("datetime", &tr!("Date and time"), tr!("Not sent by the console"))
+                .note(tr!("It has no setting that sends them. Read them on the console.")),
         );
     }
     if let Some(on) = b.daylight_saving {
@@ -233,7 +235,7 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
     if let Some(mode) = b.transfer_mode {
         rows.push(
             row("usb-mode", &tr!("USB mode"), mode.shown())
-                .raw(tr!("Stored as {value}", value = mode.code()))
+                .raw(tr!("Code {value}", value = mode.code()))
                 .warn(mode != TransferMode::Normal),
         );
     }
@@ -572,14 +574,14 @@ fn sync_rows(b: &Behaviour) -> Vec<SettingsRow> {
     let mut rows = Vec::new();
     if let Some(state) = b.sync_state {
         let (text, raw) = match state {
-            SyncState::Unknown(code) => (tr!("Unknown state"), tr!("Stored as {value}", value = code)),
-            known => (known.shown(), tr!("Stored as {value}", value = known.code())),
+            SyncState::Unknown(code) => (tr!("Unknown state"), tr!("Code {value}", value = code)),
+            known => (known.shown(), tr!("Code {value}", value = known.code())),
         };
         rows.push(row("sync", &tr!("RØDECaster Sync"), text).raw(raw));
     }
     if let Some(model) = b.sync_device_model {
         let text = if model == -1 { tr!("No device paired") } else { tr!("A device is paired") };
-        rows.push(row("", &tr!("Paired device"), text).raw(tr!("Stored as {value}", value = model)));
+        rows.push(row("", &tr!("Paired device"), text).raw(tr!("Code {value}", value = model)));
     }
     rows
 }
