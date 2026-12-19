@@ -6,7 +6,7 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-19
+## [0.7.0] - 2026-12-20
 
 ### Added
 
@@ -103,6 +103,13 @@ All notable changes to this project are written here. The format follows
 - Streaming to a radio (issue #49): Settings, Streaming sends the main mix of the console to an Icecast, SHOUTcast or
   AzuraCast server, encoded here with ffmpeg (MP3 by default; Opus and AAC in advanced mode), from a pasted address, with a
   test of the connection, a state in words for each server, automatic reconnection and the show name as what is playing.
+  With AzuraCast, the stations, the port and the mount point of the DJ account come from the server: only its address, a
+  key, the station and the DJ account are asked.
+- What is playing on the radio (Broadcast, Radio): the artist and the title that an application of this computer gives while
+  it plays (a browser, a music player), or a title typed while on air; the show name comes back after. A line says what
+  listeners see. Off until an application is chosen. Not on macOS, which does not tell it: there the title is typed.
+- An output of the network with wrong settings (a port in use, a mix that was deleted, a missing password) does not start, and
+  Broadcast says which one and why, with a key to its settings. On another page a notice says it once.
 - Virtual channels, a tab of the Computer page between Playback and Microphones: one microphone made of the console's
   channels, shown as what goes in, what happens to it and where it comes out. Four ready-made starts make one with a key
   ("My microphones, cleaned", "Microphones and pads", "Everything", "Empty"). Channels are picked by their colour and
@@ -126,7 +133,7 @@ All notable changes to this project are written here. The format follows
   does and for whom, its state in words, its address with "Copy the address", and its settings opened in place. Radio opens on
   the key to go on air, then the servers as lines (state, "Edit", on air to this one only), with the editor on demand and the
   pasted address before the fields. The OBS page starts with its connection, Guests with two choices, and a composition runs from its line.
-- Mixes says what it does. Under the title, a grey line tells who hears the output chosen ("Heard by the person on headphones 1.", "The stereo mix that the console records on its card.", "Sent to the computer on USB 1…") and what its mode means, in place of the sentence on the right about outlined and white caps. A first-visit note explains that the faders of the console make the main mix and that a change here never moves one (key "Understood", kept in `preferences.json`). Headphones and speakers show the two modes the console has; "Everything except itself" names the source it leaves out. The tip of an outlined cap says what moving it does, the message that follows says the output now has its own mix and the other sources still follow the console, the mute key of a strip says it only takes the source out of this output ("Off here"), the Recording output is a round key like the others instead of a red "REC", each output key shows its status as a tip, Profiles is no longer cut, and the tabs are "By output", "By source", "Missing sound", "Output settings" and "Matrix". `OutputKind::purpose` gives the sentence to other pages.
+- Mixes says what it does. Under the title, a grey line tells who hears the output chosen ("What comes out of headphone socket 1 of the console, not of headphones connected to the computer.", "The stereo mix that the console records on its card.", "Sent to the computer on USB 1…") and what its mode means, in place of the sentence on the right about outlined and white caps. A first-visit note explains that the faders of the console make the main mix and that a change here never moves one (key "Understood", kept in `preferences.json`). While a channel is in listen mode, a warning says that the headphones play only the channels listened to, not the mix set here, with a key that turns listening off. Headphones and speakers show the two modes the console has; "Everything except itself" names the source it leaves out. The tip of an outlined cap says what moving it does, the message that follows says the output now has its own mix and the other sources still follow the console, the mute key of a strip says it only takes the source out of this output ("Off here"), the Recording output is a round key like the others instead of a red "REC", each output key shows its status as a tip, Profiles is no longer cut, and the tabs are "By output", "By source", "Missing sound", "Output settings" and "Matrix". `OutputKind::purpose` gives the sentence to other pages.
 - The Playback tab of Computer no longer lines applications up as tall faders side by side: each console channel is
   a band, one under the other, and each application a single line with its key, its name, "Playing" with a lamp, a
   horizontal volume line, its reading and the mute key. Nothing scrolls sideways any more and a long name no longer
@@ -146,6 +153,9 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Computer, Playback: an application moved to another channel went back to its former line a moment later although its sound had
+  moved, and an application that was closed stayed in the list. What PipeWire takes away is now forgotten.
+- A text longer than its field (a key, a search) stays inside it and follows the cursor, instead of running over the page.
 - Recordings, "On the card": the pause key of a recording that plays on the console now works. The rows were rebuilt at each position update of the console (every 50 ms), so a press on the key never reached its release; the rows are now updated in place. The player panel shows its keys first (back 10 s, pause, stop, forward 10 s), so they are no longer cut off, with the position bar below. The panel says where the sound goes (the console's headphones and speakers, not this computer) and offers a headphones key to listen on this computer, on the panel and on each recording: from the copy at once, from the same position, or after "Copy and listen here"; when the card cannot be lent, a line says why.
 - Names and keys are no longer cut at 900x600 and in French: the pad name, the Speed knob, the Mixes banner and title, the Shows keys and note, and the console strip names.
 - Computer, Microphones: a source whose microphones are gone was described by what was left ("Virtual fader 2 mixed as they

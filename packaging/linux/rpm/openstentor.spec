@@ -122,7 +122,7 @@ fi
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
 
 %changelog
-* Sat Dec 19 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.7.0-1
+* Sun Dec 20 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.7.0-1
 - The Broadcast page (radio, network outputs, software mixes, guests), the OBS page (scenes, compositions), the console player and global shortcuts
 
 * Fri Dec 18 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.5.0-1

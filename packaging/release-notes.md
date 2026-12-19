@@ -1,10 +1,10 @@
 **OpenStentor 0.7.0 is a beta.** On a RØDECaster Pro II on firmware 1.7.7, on Linux x86-64, these were tried by hand:
 muting, listening, the virtual faders, the pads, sending and recording sounds on pads, cutting and exporting recordings,
 and now moving around in a recording the console plays (seek) and deleting recordings from the console, the video pads
-pressed on the console, a channel offered to other software, radio streaming to a real Icecast server, a demo AzuraCast
-server, the RTP and RTSP streams heard in VLC on the same computer, a mix of some channels sent to one output, and the
+pressed on the console, a channel offered to other software, an own mix on headphones 1, radio streaming to real Icecast,
+SHOUTcast 2 and AzuraCast servers, the RTP and RTSP streams heard in VLC on the same computer, a mix of some channels sent to one output, and the
 header of the VBAN intercom checked against the specification. Not tried yet on a console: virtual channels and their
-effects, SHOUTcast, NDI, and anything on Windows or macOS. The files for the other Linux distributions and for the BSDs
+effects, NDI, and anything on Windows or macOS. The files for the other Linux distributions and for the BSDs
 were tried in containers or virtual machines, and the Windows and macOS files on test machines, all without a console.
 The Windows and macOS files are not signed. Do not use it for the first time during a live show, and save your setup
 first (Shows page, "Save the console as it is now").
@@ -19,7 +19,7 @@ independent project, not made by RØDE. Details: [README](https://github.com/Bap
 0.6.0 was never released on its own: everything of it is in 0.7.0.
 
 - **A Broadcast page**, after Computer, for the sound that leaves the computer, in tabs:
-  - **Radio**: streaming to Icecast, SHOUTcast and AzuraCast.
+  - **Radio**: streaming to Icecast, SHOUTcast and AzuraCast, with the song that plays on the computer as the title.
   - **Local network**: sharing the sound by HTTP, RTP announced by SAP, RTSP and NDI, and a VBAN intercom both ways, with protection.
   - **Mixes**: a mixing desk with several mixes, one per output.
   - **Guests**: with VDO.Ninja.
@@ -105,10 +105,10 @@ problems are reported in private: see SECURITY.md.
 **OpenStentor 0.7.0 est une bêta.** Sur une RØDECaster Pro II en firmware 1.7.7, sous Linux x86-64, ont été essayés à la
 main : couper le son, écouter, les faders virtuels, les pads, envoyer et enregistrer des sons sur les pads, couper et
 exporter des enregistrements, et maintenant se déplacer dans un enregistrement lu par la console (seek) et supprimer des
-enregistrements de la console, les pads vidéo pressés sur la console, une voie offerte aux autres logiciels, la diffusion
-radio vers un vrai serveur Icecast, un serveur de démonstration AzuraCast, les flux RTP et RTSP écoutés dans VLC
+enregistrements de la console, les pads vidéo pressés sur la console, une voie offerte aux autres logiciels, un mixage
+propre au casque 1, la diffusion radio vers de vrais serveurs Icecast, SHOUTcast 2 et AzuraCast, les flux RTP et RTSP écoutés dans VLC
 sur le même ordinateur, un mix de quelques voies envoyé à une seule sortie, et l’en-tête de l’interphone VBAN vérifié
-contre la spécification. Pas encore essayés sur une console : les canaux virtuels et leurs effets, SHOUTcast, NDI, et
+contre la spécification. Pas encore essayés sur une console : les canaux virtuels et leurs effets, NDI, et
 tout ce qui touche Windows ou macOS. Les fichiers des autres distributions Linux et des BSD ont été essayés dans des conteneurs ou des machines
 virtuelles, et ceux de Windows et macOS sur des machines d’essai, tous sans console. Les fichiers Windows et macOS ne
 sont pas signés (Windows et macOS les refusent d’abord : « Informations complémentaires » puis « Exécuter quand même »,
