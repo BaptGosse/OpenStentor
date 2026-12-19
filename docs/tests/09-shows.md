@@ -156,3 +156,9 @@ Speakers off, headphones down, and the show also saved on the console itself.
 | E09-57 | hardware | **Care, storage.** Quit during the copy of a long sound to a pad | the volume disappears from the computer before the console leaves transfer mode; the pads still play afterwards | to run |
 | E09-58 | hardware | **Care.** Enter transfer mode from another program, then start OpenStentor | a question is asked and nothing happens until the answer | to run |
 | E09-59 | hardware | **Care, may cut the sound.** One channel on one output in custom mode, its level changed: restore with "Levels of custom mixes" allowed, listening | the level returns; no cut on the other outputs; the undo works too | to run |
+| E09-90 | e2e | Shows with two shows, at 1280 by 800 and 900 by 800 | thumbnails draw no number or letter on the strips (no garbled text over the Voice); the open show's picture shows its channel numbers | to run |
+| E09-91 | e2e | Shows at 1280 by 800 | title, picture and the row "Compare with, Duplicate, Export, Move to trash" are whole; the facts scroll above a printed line; the note and tags stand under the picture | to run |
+| E09-92 | e2e | Shows at 900 by 800 with a long show name | "Compare with now" and "Restore" stand whole on their own line; the title elides first | to run |
+| E09-93 | e2e | Read the open show's keys and sounds line | "Compare with now" (its accessible name stays "What changed since"); "Add the sounds to the show" | to run |
+| E09-94 | e2e | List, subtitle "was restored on …" and the Advanced "Saved" row | dates read "27 Oct 2026, 20:55" as on Recordings, never 2026-12-19 | to run |
+| E09-95 | e2e | Finish a restore on the Shows page, then on another page | on Shows no toast covers the keys; on another page the toast with "Undo…" still appears; the library banner offers the undo | to run |

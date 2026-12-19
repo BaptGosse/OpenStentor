@@ -5497,6 +5497,22 @@ msgid "Copy and listen here"
 msgstr "复制并在此收听"
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to resume"
+msgstr "按下继续"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to stop"
+msgstr "按下停止"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to pause"
+msgstr "按下暂停"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to record"
+msgstr "按下开始录音"
+
+#: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
@@ -5510,6 +5526,10 @@ msgstr "在录音中的此处放一个标记"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Markers can be dropped while recording"
 msgstr "录音时才能放标记"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Card used"
+msgstr "卡已用空间"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "On the card"
@@ -5534,6 +5554,10 @@ msgstr "全选"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Select every recording"
 msgstr "选择所有录音"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete from the console"
+msgstr "从控制台删除"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Delete {} from the console"
@@ -7109,8 +7133,8 @@ msgid "{} of {} sounds are in the file."
 msgstr "文件里有 {} / {} 个声音。"
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Add them"
-msgstr "添加它们"
+msgid "Add the sounds to the show"
+msgstr "将声音添加到演出"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Add the sounds"
@@ -7147,8 +7171,8 @@ msgid "{}, firmware {}"
 msgstr "{}，固件 {}"
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "编辑名称、备注和标签"
+msgid "Compare with now"
+msgstr "与当前设置比较"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "What changed since"
@@ -7166,6 +7190,10 @@ msgstr "还原…"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "显示会有什么变化。确认之前不会写入任何内容。"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "编辑名称、备注和标签"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Channels and first bank of pads of {}"
@@ -14826,14 +14854,8 @@ msgstr "这块磁盘上 {h} 小时 {m} 分钟"
 
 #: app/src/pages/recordings.rs
 #, rust-format
-msgid "{h} h"
-msgstr "{h} 小时"
-
-#: app/src/pages/recordings.rs
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{m} min"
-msgstr "{m} 分钟"
+msgid "{h} h left"
+msgstr "剩余 {h} 小时"
 
 #: app/src/pages/recordings.rs
 #, rust-format
@@ -14932,6 +14954,11 @@ msgstr "{s} 秒"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "{m} min"
+msgstr "{m} 分钟"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "{m} min {s} s"
 msgstr "{m} 分钟 {s} 秒"
 
@@ -14939,41 +14966,6 @@ msgstr "{m} 分钟 {s} 秒"
 #, rust-format
 msgid "{h} h {m} min"
 msgstr "{h} 小时 {m} 分钟"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "B"
-msgstr "B"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "KB"
-msgstr "KB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "MB"
-msgstr "MB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "GB"
-msgstr "GB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "TB"
-msgstr "TB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{bytes} B"
-msgstr "{bytes} B"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{value} {unit}"
-msgstr "{value} {unit}"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/restore/labels.rs
@@ -16119,17 +16111,6 @@ msgstr "更新 升级 新版本 发布 检查 下载"
 #, rust-format
 msgid "update upgrade release newer automatic check network"
 msgstr "更新 升级 新版本 发布 自动 检查 网络"
-
-#: app/src/pages/shows.rs
-#, rust-format
-msgid "{size} kB"
-msgstr "{size} kB"
-
-#: app/src/pages/shows.rs
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{size} MB"
-msgstr "{size} MB"
 
 #: app/src/pages/shows.rs
 #, rust-format
@@ -20518,8 +20499,38 @@ msgstr "{path} 已不再是这台调音台的存储，所以复制已停止"
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "{size} GB"
-msgstr "{size} GB"
+msgid "B"
+msgstr "B"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "KB"
+msgstr "KB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "MB"
+msgstr "MB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "GB"
+msgstr "GB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "TB"
+msgstr "TB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{bytes} B"
+msgstr "{bytes} B"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{value} {unit}"
+msgstr "{value} {unit}"
 
 #: crates/device/src/transfer.rs
 #, rust-format
@@ -20798,6 +20809,25 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Add them"
+#~ msgstr "添加它们"
+
+#, rust-format
+#~ msgid "{h} h"
+#~ msgstr "{h} 小时"
+
+#, rust-format
+#~ msgid "{size} kB"
+#~ msgstr "{size} kB"
+
+#, rust-format
+#~ msgid "{size} MB"
+#~ msgstr "{size} MB"
+
+#, rust-format
+#~ msgid "{size} GB"
+#~ msgstr "{size} GB"
 
 #, rust-format
 #~ msgid "Theme {number}"

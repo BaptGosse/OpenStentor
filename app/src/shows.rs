@@ -175,9 +175,7 @@ pub struct ShowInfo {
 
 impl ShowInfo {
     pub fn date(&self) -> String {
-        self.exported_at
-            .map(|t| t.to_zoned(TimeZone::system()).strftime("%Y-%m-%d %H:%M").to_string())
-            .unwrap_or_default()
+        crate::pages::recordings::date_text(self.exported_at.map(|t| t.as_millisecond()), &TimeZone::system())
     }
 }
 

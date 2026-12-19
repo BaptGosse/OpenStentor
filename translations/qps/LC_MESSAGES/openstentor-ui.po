@@ -5504,6 +5504,22 @@ msgid "Copy and listen here"
 msgstr "[Çöpý áñd líštéñ héré ñöñöé ñö]"
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to resume"
+msgstr "[Préšš tö réšümé ñöñöé]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to stop"
+msgstr "[Préšš tö štöp ñöñö]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to pause"
+msgstr "[Préšš tö páüšé ñöñöé]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to record"
+msgstr "[Préšš tö réçörd ñöñöé]"
+
+#: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
@@ -5517,6 +5533,10 @@ msgstr "[Dröp á márkér héré íñ thé réçördíñg ñöñöé ñöÿñö
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Markers can be dropped while recording"
 msgstr "[Márkérš çáñ bé dröppéd whílé réçördíñg ñöñöé ñöÿñö ñöé]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Card used"
+msgstr "[Çárd üšéd ñöñöé ñ]"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "On the card"
@@ -5541,6 +5561,10 @@ msgstr "[Šéléçt áll ñöñöé ñö]"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Select every recording"
 msgstr "[Šéléçt évérý réçördíñg ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete from the console"
+msgstr "[Délété fröm thé çöñšölé ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Delete {} from the console"
@@ -7119,8 +7143,8 @@ msgid "{} of {} sounds are in the file."
 msgstr "[{} öf {} šöüñdš áré íñ thé fílé. ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Add them"
-msgstr "[Ádd thém ñöñöé ñ]"
+msgid "Add the sounds to the show"
+msgstr "[Ádd thé šöüñdš tö thé šhöw ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Add the sounds"
@@ -7157,8 +7181,8 @@ msgid "{}, firmware {}"
 msgstr "[{}, fírmwáré {} ñöñöé ñ]"
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "[Édít thé ñámé, ñötéš áñd tágš ñöñöé ñöÿñ]"
+msgid "Compare with now"
+msgstr "[Çömpáré wíth ñöw ñöñöé ñ]"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "What changed since"
@@ -7176,6 +7200,10 @@ msgstr "[Réštöré… ñöñöé ñ]"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "[Šhöwš whát wöüld çháñgé. Ñöthíñg íš wríttéñ béföré ýöü çöñfírm. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "[Édít thé ñámé, ñötéš áñd tágš ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Channels and first bank of pads of {}"
@@ -14878,14 +14906,8 @@ msgstr "[{h} h {m} míñ öñ thíš díšk ñöñöé ñ]"
 
 #: app/src/pages/recordings.rs
 #, rust-format
-msgid "{h} h"
-msgstr "[{h} h ñö]"
-
-#: app/src/pages/recordings.rs
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{m} min"
-msgstr "[{m} míñ ñöñ]"
+msgid "{h} h left"
+msgstr "[{h} h léft ñöñöé]"
 
 #: app/src/pages/recordings.rs
 #, rust-format
@@ -14988,6 +15010,11 @@ msgstr "[{s} š ñö]"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "{m} min"
+msgstr "[{m} míñ ñöñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "{m} min {s} s"
 msgstr "[{m} míñ {s} š ñöñöé]"
 
@@ -14995,41 +15022,6 @@ msgstr "[{m} míñ {s} š ñöñöé]"
 #, rust-format
 msgid "{h} h {m} min"
 msgstr "[{h} h {m} míñ ñöñöé]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "B"
-msgstr "[B ñö]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "KB"
-msgstr "[KB ñö]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "MB"
-msgstr "[MB ñö]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "GB"
-msgstr "[GB ñö]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "TB"
-msgstr "[TB ñö]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{bytes} B"
-msgstr "[{bytes} B ñöñöé]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{value} {unit}"
-msgstr "[{value} {unit} ñöñöé ñö]"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/restore/labels.rs
@@ -16175,17 +16167,6 @@ msgstr "[üpdáté üpgrádé réléášé ñéwér çhéçk döwñlöád ñöñ
 #, rust-format
 msgid "update upgrade release newer automatic check network"
 msgstr "[üpdáté üpgrádé réléášé ñéwér áütömátíç çhéçk ñétwörk ñöñöé ñöÿñö ñöéñö ÿñö]"
-
-#: app/src/pages/shows.rs
-#, rust-format
-msgid "{size} kB"
-msgstr "[{size} kB ñöñöé]"
-
-#: app/src/pages/shows.rs
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{size} MB"
-msgstr "[{size} MB ñöñöé]"
 
 #: app/src/pages/shows.rs
 #, rust-format
@@ -20590,8 +20571,38 @@ msgstr "[{path} íš ñö löñgér thé štörágé öf thíš çöñšölé, �
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "{size} GB"
-msgstr "[{size} GB ñöñöé]"
+msgid "B"
+msgstr "[B ñö]"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "KB"
+msgstr "[KB ñö]"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "MB"
+msgstr "[MB ñö]"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "GB"
+msgstr "[GB ñö]"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "TB"
+msgstr "[TB ñö]"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{bytes} B"
+msgstr "[{bytes} B ñöñöé]"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{value} {unit}"
+msgstr "[{value} {unit} ñöñöé ñö]"
 
 #: crates/device/src/transfer.rs
 #, rust-format

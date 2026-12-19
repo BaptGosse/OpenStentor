@@ -5504,6 +5504,22 @@ msgid "Copy and listen here"
 msgstr "Kopiëren en hier beluisteren"
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to resume"
+msgstr "Druk om te hervatten"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to stop"
+msgstr "Druk om te stoppen"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to pause"
+msgstr "Druk om te pauzeren"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to record"
+msgstr "Druk om op te nemen"
+
+#: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
@@ -5517,6 +5533,10 @@ msgstr "Plaats hier een marker in de opname"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Markers can be dropped while recording"
 msgstr "Markers kunnen tijdens het opnemen worden geplaatst"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Card used"
+msgstr "Kaart gebruikt"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "On the card"
@@ -5541,6 +5561,10 @@ msgstr "Alles selecteren"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Select every recording"
 msgstr "Elke opname selecteren"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete from the console"
+msgstr "Van de console verwijderen"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Delete {} from the console"
@@ -7119,8 +7143,8 @@ msgid "{} of {} sounds are in the file."
 msgstr "{} van {} geluiden zitten in het bestand."
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Add them"
-msgstr "Toevoegen"
+msgid "Add the sounds to the show"
+msgstr "De geluiden aan de show toevoegen"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Add the sounds"
@@ -7157,8 +7181,8 @@ msgid "{}, firmware {}"
 msgstr "{}, firmware {}"
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "De naam, notities en tags bewerken"
+msgid "Compare with now"
+msgstr "Vergelijken met nu"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "What changed since"
@@ -7176,6 +7200,10 @@ msgstr "Terugzetten…"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "Toont wat er zou veranderen. Er wordt niets geschreven voordat je bevestigt."
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "De naam, notities en tags bewerken"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Channels and first bank of pads of {}"
@@ -14878,14 +14906,8 @@ msgstr "{h} u {m} min op deze schijf"
 
 #: app/src/pages/recordings.rs
 #, rust-format
-msgid "{h} h"
-msgstr "{h} u"
-
-#: app/src/pages/recordings.rs
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{m} min"
-msgstr "{m} min"
+msgid "{h} h left"
+msgstr "nog {h} u"
 
 #: app/src/pages/recordings.rs
 #, rust-format
@@ -14988,6 +15010,11 @@ msgstr "{s} s"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "{m} min"
+msgstr "{m} min"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "{m} min {s} s"
 msgstr "{m} min {s} s"
 
@@ -14995,41 +15022,6 @@ msgstr "{m} min {s} s"
 #, rust-format
 msgid "{h} h {m} min"
 msgstr "{h} u {m} min"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "B"
-msgstr "B"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "KB"
-msgstr "KB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "MB"
-msgstr "MB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "GB"
-msgstr "GB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "TB"
-msgstr "TB"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{bytes} B"
-msgstr "{bytes} B"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{value} {unit}"
-msgstr "{value} {unit}"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/restore/labels.rs
@@ -16175,17 +16167,6 @@ msgstr "update bijwerken nieuwe versie release controleren download"
 #, rust-format
 msgid "update upgrade release newer automatic check network"
 msgstr "update bijwerken nieuwe versie release automatisch controleren netwerk"
-
-#: app/src/pages/shows.rs
-#, rust-format
-msgid "{size} kB"
-msgstr "{size} kB"
-
-#: app/src/pages/shows.rs
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{size} MB"
-msgstr "{size} MB"
 
 #: app/src/pages/shows.rs
 #, rust-format
@@ -20588,8 +20569,38 @@ msgstr "{path} is niet meer de opslag van deze console, dus het kopiëren is ges
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "{size} GB"
-msgstr "{size} GB"
+msgid "B"
+msgstr "B"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "KB"
+msgstr "KB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "MB"
+msgstr "MB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "GB"
+msgstr "GB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "TB"
+msgstr "TB"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{bytes} B"
+msgstr "{bytes} B"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{value} {unit}"
+msgstr "{value} {unit}"
 
 #: crates/device/src/transfer.rs
 #, rust-format
@@ -20868,6 +20879,25 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Add them"
+#~ msgstr "Toevoegen"
+
+#, rust-format
+#~ msgid "{h} h"
+#~ msgstr "{h} u"
+
+#, rust-format
+#~ msgid "{size} kB"
+#~ msgstr "{size} kB"
+
+#, rust-format
+#~ msgid "{size} MB"
+#~ msgstr "{size} MB"
+
+#, rust-format
+#~ msgid "{size} GB"
+#~ msgstr "{size} GB"
 
 #, rust-format
 #~ msgid "Theme {number}"

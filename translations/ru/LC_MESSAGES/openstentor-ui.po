@@ -5511,6 +5511,22 @@ msgid "Copy and listen here"
 msgstr "Скопировать и слушать здесь"
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to resume"
+msgstr "Нажмите, чтобы продолжить"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to stop"
+msgstr "Нажмите, чтобы остановить"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to pause"
+msgstr "Нажмите, чтобы приостановить"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to record"
+msgstr "Нажмите, чтобы записать"
+
+#: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
@@ -5524,6 +5540,10 @@ msgstr "Поставить маркер сюда в записи"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Markers can be dropped while recording"
 msgstr "Маркеры можно ставить во время записи"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Card used"
+msgstr "Занято на карте"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "On the card"
@@ -5548,6 +5568,10 @@ msgstr "Выбрать все"
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Select every recording"
 msgstr "Выбрать все записи"
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete from the console"
+msgstr "Удалить с консоли"
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Delete {} from the console"
@@ -7129,8 +7153,8 @@ msgid "{} of {} sounds are in the file."
 msgstr "В файле звуков: {} из {}."
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Add them"
-msgstr "Добавить их"
+msgid "Add the sounds to the show"
+msgstr "Добавить звуки в шоу"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Add the sounds"
@@ -7167,8 +7191,8 @@ msgid "{}, firmware {}"
 msgstr "{}, прошивка {}"
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr "Изменить имя, заметки и теги"
+msgid "Compare with now"
+msgstr "Сравнить с текущим"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "What changed since"
@@ -7186,6 +7210,10 @@ msgstr "Восстановить…"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Shows what would change. Nothing is written before you confirm."
 msgstr "Показывает, что изменится. Без вашего подтверждения ничего не записывается."
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr "Изменить имя, заметки и теги"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Channels and first bank of pads of {}"
@@ -14930,14 +14958,8 @@ msgstr "На этом диске {h} ч {m} мин"
 
 #: app/src/pages/recordings.rs
 #, rust-format
-msgid "{h} h"
-msgstr "{h} ч"
-
-#: app/src/pages/recordings.rs
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{m} min"
-msgstr "{m} мин"
+msgid "{h} h left"
+msgstr "осталось {h} ч"
 
 #: app/src/pages/recordings.rs
 #, rust-format
@@ -15044,6 +15066,11 @@ msgstr "{s} с"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "{m} min"
+msgstr "{m} мин"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "{m} min {s} s"
 msgstr "{m} мин {s} с"
 
@@ -15051,41 +15078,6 @@ msgstr "{m} мин {s} с"
 #, rust-format
 msgid "{h} h {m} min"
 msgstr "{h} ч {m} мин"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "B"
-msgstr "Б"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "KB"
-msgstr "КБ"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "MB"
-msgstr "МБ"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "GB"
-msgstr "ГБ"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "TB"
-msgstr "ТБ"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{bytes} B"
-msgstr "{bytes} Б"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{value} {unit}"
-msgstr "{value} {unit}"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/restore/labels.rs
@@ -16231,17 +16223,6 @@ msgstr "обновление новая версия выпуск провери
 #, rust-format
 msgid "update upgrade release newer automatic check network"
 msgstr "обновление новая версия выпуск автоматически проверить сеть"
-
-#: app/src/pages/shows.rs
-#, rust-format
-msgid "{size} kB"
-msgstr "{size} КБ"
-
-#: app/src/pages/shows.rs
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{size} MB"
-msgstr "{size} МБ"
 
 #: app/src/pages/shows.rs
 #, rust-format
@@ -20658,8 +20639,38 @@ msgstr "{path} больше не память этой консоли, поэт�
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "{size} GB"
-msgstr "{size} ГБ"
+msgid "B"
+msgstr "Б"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "KB"
+msgstr "КБ"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "MB"
+msgstr "МБ"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "GB"
+msgstr "ГБ"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "TB"
+msgstr "ТБ"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{bytes} B"
+msgstr "{bytes} Б"
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{value} {unit}"
+msgstr "{value} {unit}"
 
 #: crates/device/src/transfer.rs
 #, rust-format
@@ -20938,6 +20949,25 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Add them"
+#~ msgstr "Добавить их"
+
+#, rust-format
+#~ msgid "{h} h"
+#~ msgstr "{h} ч"
+
+#, rust-format
+#~ msgid "{size} kB"
+#~ msgstr "{size} КБ"
+
+#, rust-format
+#~ msgid "{size} MB"
+#~ msgstr "{size} МБ"
+
+#, rust-format
+#~ msgid "{size} GB"
+#~ msgstr "{size} ГБ"
 
 #, rust-format
 #~ msgid "Theme {number}"

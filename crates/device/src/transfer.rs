@@ -242,13 +242,20 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// A size in bytes as megabytes or gigabytes, for messages.
+/// A size in bytes as printed on a card or a disk: decimal units, 1 GB being 1 000 000 000 bytes. The one
+/// function every page uses, so that a size never reads two ways.
 pub fn size_text(bytes: u64) -> String {
-    let mb = bytes as f64 / 1_048_576.0;
-    if mb >= 1024.0 {
-        tr!("{size} GB", size = i18n::decimal(mb / 1024.0, 1))
+    const UNITS: [&str; 5] = [tr_noop!("B"), tr_noop!("KB"), tr_noop!("MB"), tr_noop!("GB"), tr_noop!("TB")];
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1000.0 && unit < UNITS.len() - 1 {
+        value /= 1000.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        tr!("{bytes} B", bytes = bytes)
     } else {
-        tr!("{size} MB", size = i18n::decimal(mb, 1))
+        tr!("{value} {unit}", value = i18n::decimal(value, 1), unit = i18n::t(UNITS[unit]))
     }
 }
 
@@ -1737,6 +1744,15 @@ pub(crate) fn unmount(mounted: impl Fn() -> Result<Vec<String>, Error>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_size_function_reads_decimal() {
+        assert_eq!(size_text(512), "512 B");
+        assert_eq!(size_text(2_560_000), "2.6 MB");
+        assert_eq!(size_text(128_200_000_000), "128.2 GB");
+        assert_eq!(size_text(119_400_000_000), "119.4 GB");
+        assert_eq!(size_text(1_000_000_000), "1.0 GB");
+    }
 
     #[test]
     fn stems_are_fat_safe() {

@@ -5503,6 +5503,22 @@ msgid "Copy and listen here"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to resume"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to stop"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to pause"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to record"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
 #: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
@@ -5515,6 +5531,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Markers can be dropped while recording"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Card used"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
@@ -5539,6 +5559,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Select every recording"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete from the console"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
@@ -7118,7 +7142,7 @@ msgid "{} of {} sounds are in the file."
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Add them"
+msgid "Add the sounds to the show"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
@@ -7156,7 +7180,7 @@ msgid "{}, firmware {}"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
+msgid "Compare with now"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
@@ -7174,6 +7198,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Shows what would change. Nothing is written before you confirm."
+msgstr ""
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
@@ -14874,13 +14902,7 @@ msgstr ""
 
 #: app/src/pages/recordings.rs
 #, rust-format
-msgid "{h} h"
-msgstr ""
-
-#: app/src/pages/recordings.rs
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{m} min"
+msgid "{h} h left"
 msgstr ""
 
 #: app/src/pages/recordings.rs
@@ -14984,47 +15006,17 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "{m} min"
+msgstr ""
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "{m} min {s} s"
 msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "{h} h {m} min"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "B"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "KB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "MB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "GB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "TB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{bytes} B"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{value} {unit}"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -16170,17 +16162,6 @@ msgstr ""
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "update upgrade release newer automatic check network"
-msgstr ""
-
-#: app/src/pages/shows.rs
-#, rust-format
-msgid "{size} kB"
-msgstr ""
-
-#: app/src/pages/shows.rs
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{size} MB"
 msgstr ""
 
 #: app/src/pages/shows.rs
@@ -20584,7 +20565,37 @@ msgstr ""
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "{size} GB"
+msgid "B"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "KB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "MB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "GB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "TB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{bytes} B"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{value} {unit}"
 msgstr ""
 
 #: crates/device/src/transfer.rs

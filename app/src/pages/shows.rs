@@ -15,6 +15,7 @@ use openstentor_device::restore::execute::{Controls, Pace, Progress};
 use openstentor_device::restore::{
     self, Category, Danger, ItemRef, NotRestorable, Options, Selection, Stage, Step, console, labels,
 };
+use openstentor_device::transfer::size_text;
 use openstentor_protocol::Node;
 use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -111,13 +112,6 @@ fn rgb(colour: u32) -> Color {
 }
 
 // ---- The library
-
-fn size_text(bytes: u64) -> String {
-    match bytes {
-        0..1_000_000 => tr!("{size} kB", size = bytes.div_ceil(1000)),
-        _ => tr!("{size} MB", size = i18n::decimal(bytes as f64 / 1e6, 1)),
-    }
-}
 
 fn contents(show: &ShowInfo) -> String {
     let Some(summary) = show.summary else { return tr!("Every setting of the console") };
@@ -752,6 +746,9 @@ pub fn show_outcome(ui: &AppWindow, outcome: &RestoreOutcome, shows_dir: &Path) 
     };
     let state = ui.global::<Ui>();
     ui.set_message(outcome.headline().into());
+    if ui.get_page() == crate::cli::Page::Shows.index() {
+        return;
+    }
     if outcome.can_undo && !outcome.undo {
         crate::pages::notify_action(
             ui,
@@ -1195,7 +1192,7 @@ mod tests {
 
     #[test]
     fn sizes_are_short() {
-        assert_eq!(size_text(1), "1 kB");
+        assert_eq!(size_text(1), "1 B");
         assert_eq!(size_text(2_560_000), "2.6 MB");
     }
 }

@@ -184,7 +184,7 @@ fn what_is_not_chosen_is_not_written() {
 fn knowing_what_changed_since_a_show_writes_nothing() {
     let f = saved_and_changed();
     let panel = f.panel();
-    click(&f.ui, "What changed since");
+    click(&f.ui, "Compare with now");
     assert!(panel.get_open() && !panel.get_can_apply() && panel.get_with_console());
     let item = panel.get_categories().row_data(0).and_then(|c| c.items.row_data(0)).expect("item");
     assert_eq!(lines(item.lines), ["EQ turned off"], "from the show to the console");
@@ -272,7 +272,7 @@ fn b1_a_running_restore_shows_its_stages_pauses_and_is_cancelled() {
 }
 
 #[test]
-fn a_restore_regretted_later_is_undone_from_the_library_or_from_any_page() {
+fn a_restore_regretted_later_is_undone_from_the_library() {
     use openstentor_app::Ui;
     use slint::ComponentHandle;
     let f = saved_and_changed();
@@ -283,9 +283,8 @@ fn a_restore_regretted_later_is_undone_from_the_library_or_from_any_page() {
     assert!(panel.get_can_undo() && !panel.get_undo_partial());
     assert!(panel.get_undo_text().starts_with("Solo was restored on "), "{}", panel.get_undo_text());
 
-    f.ui.set_page(0);
-    f.ui.global::<Ui>().invoke_toast_activated();
-    assert_eq!(f.ui.get_page(), 1, "the message leads to the question");
+    assert!(!f.ui.global::<Ui>().get_toast_open(), "the page prints the result: no message repeats it");
+    click(&f.ui, "Undo the last restore");
     assert!(panel.get_ask_undo());
     click(&f.ui, "Confirm the undo");
     assert_eq!(f.channel(0, "eqOn"), Some(Value::Bool(false)));

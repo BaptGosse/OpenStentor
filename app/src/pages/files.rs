@@ -357,7 +357,8 @@ fn shown(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
-/// The last two folders of a path, for a line that is too short to hold all of it.
+/// The last two folders of a path, or only the last when both are long, for a line too short to hold
+/// all of it; the full path is the tip, so the name of the folder is never the part that is cut.
 fn tail(path: &Path) -> String {
     let names: Vec<String> = path
         .components()
@@ -367,7 +368,10 @@ fn tail(path: &Path) -> String {
         })
         .collect();
     match names.as_slice() {
-        [.., parent, last] if names.len() > 2 => format!("\u{2026}/{parent}/{last}"),
+        [.., parent, last] if names.len() > 2 && parent.chars().count() + last.chars().count() <= 24 => {
+            format!("\u{2026}/{parent}/{last}")
+        }
+        [.., last] if names.len() > 2 => format!("\u{2026}/{last}"),
         _ => shown(path),
     }
 }
@@ -1811,6 +1815,13 @@ pub fn key_of_index(index: i32) -> Option<RecordButton> {
 mod tests {
     use super::*;
     use openstentor_device::recordings::PlayerState;
+
+    #[test]
+    fn the_folder_name_is_the_part_that_stays() {
+        assert_eq!(tail(Path::new("/home/a/demo/records")), "\u{2026}/demo/records");
+        assert_eq!(tail(Path::new("/home/a/demo-recordings/second-session")), "\u{2026}/second-session");
+        assert_eq!(tail(Path::new("/home")), "/home");
+    }
 
     fn recorder(state: RecorderState, remaining: Option<u64>) -> ConsoleRecorder {
         ConsoleRecorder { state, remaining_s: remaining, ..ConsoleRecorder::default() }

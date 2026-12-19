@@ -48,9 +48,13 @@ pub fn remaining_on_disk_text(seconds: u64) -> String {
     }
 }
 
-/// Recording time left in a few characters, such as `12 h` or `45 min`.
+/// Recording time left in a few characters, such as `12 h left` or `45 min left`.
 pub fn remaining_short(seconds: u64) -> String {
-    if seconds >= 3600 { tr!("{h} h", h = seconds / 3600) } else { tr!("{m} min", m = seconds / 60) }
+    if seconds >= 3600 {
+        tr!("{h} h left", h = seconds / 3600)
+    } else {
+        tr!("{m} min left", m = seconds / 60)
+    }
 }
 
 /// Creation date in `tz`, such as `4 Nov 2026, 00:59`.
@@ -531,7 +535,10 @@ mod tests {
         assert_eq!(clock_text(-5), "00:00");
         assert_eq!(remaining_text(30), "Less than a minute left");
         assert_eq!(remaining_text(600), "10 min left");
-        assert_eq!((remaining_short(600), remaining_short(45_000)), ("10 min".into(), "12 h".into()));
+        assert_eq!(
+            (remaining_short(600), remaining_short(45_000)),
+            ("10 min left".into(), "12 h left".into())
+        );
         assert_eq!(remaining_text(128_151_715_840 / 384_000), "92 h 42 min left");
     }
 

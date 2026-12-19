@@ -286,6 +286,14 @@ component Recorder inherits VerticalLayout {
         }
     }
 
+    Text {
+        text: !RecordingsPage.can-record ? "" : RecordingsPage.paused ? @tr("Press to resume") : RecordingsPage.recording ? (RecordingsPage.key-mode == 1 ? @tr("Press to stop") : @tr("Press to pause")) : @tr("Press to record");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        horizontal-alignment: center;
+        accessible-role: none;
+    }
+
     HorizontalLayout {
         alignment: center;
         spacing: Theme.s4;
@@ -335,8 +343,16 @@ component Recorder inherits VerticalLayout {
         }
         if RecordingsPage.remaining != "" || RecordingsPage.room-text != "": VerticalLayout {
             alignment: center;
+            spacing: 4px;
+            width: Ui.compact ? 98px : 216px;
+            Text {
+                text: @tr("Card used");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                horizontal-alignment: right;
+            }
+
             RoomBar {
-                width: Ui.compact ? 98px : 216px;
                 value: RecordingsPage.room-used;
                 label: @tr("Space used");
             }
@@ -379,6 +395,7 @@ component Card inherits VerticalLayout {
     }
     if RecordingsPage.recordings.length > 0: ScrollArea {
         min-height: 90px;
+        more-rule: true;
         space-right: 14px;
         space-below: 0px;
         for file[i] in RecordingsPage.recordings: FileRow {
@@ -407,7 +424,7 @@ component Card inherits VerticalLayout {
         Button {
             kind: ButtonKind.danger;
             small: true;
-            text: @tr("Delete {} from the console", RecordingsPage.selected-count);
+            text: RecordingsPage.selected-count == 0 ? @tr("Delete from the console") : @tr("Delete {} from the console", RecordingsPage.selected-count);
             label: @tr("Delete the selected recordings from the console");
             icon: Icons.trash;
             enabled: RecordingsPage.selected-count > 0 && !RecordingsPage.delete-busy;
@@ -472,7 +489,7 @@ component Card inherits VerticalLayout {
             }
         }
     }
-    Hint {
+    if RecordingsPage.selected-count > 0: Hint {
         text: @tr("Deleting cannot be undone.");
         tip: @tr("A deleted recording is gone for good. Copy it to this computer first, and check the copy.");
         label: self.text;

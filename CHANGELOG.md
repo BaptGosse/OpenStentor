@@ -23,6 +23,14 @@ All notable changes to this project are written here. The format follows
   switches line up with the other rows, the clock switch carries its "not yet tried" line and a key to Under test,
   the theme reads "Theme 1, to be confirmed" with "Code 0" in Advanced, search results are smaller and the theme of
   OpenStentor is called "Theme", the green dot of Console says "Connected", and a line shows when the lists scroll.
+- The same card no longer reads two sizes: one decimal size function (1 GB is a billion bytes, as printed on cards) serves
+  Recordings, Settings, Shows, the pads storage and the card checks.
+- Recordings: "Delete from the console" and the warning about deleting only speak when something is ticked, the
+  destination keeps its last folder, the card bar is captioned "Card used", and a line under the record key says what a
+  press does. The console display says "92 h left".
+- Shows: thumbnails no longer print garbled numbers over the Voice, the keys of the open show stay whole and on screen,
+  the note sits under the picture, "What changed since" reads "Compare with now", dates read like Recordings, and a
+  finished restore no longer repeats itself in a message over its own page. The compact mode key always reads "Advanced".
 - The RTSP stream no longer gives players a clock that moves with the size of the captured chunks: its reports every five
   seconds could shift the sound by a few milliseconds, heard as a click in VLC. The first report now leaves as soon as
   a player starts.

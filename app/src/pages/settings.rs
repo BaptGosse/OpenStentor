@@ -6,7 +6,7 @@ use openstentor_device::settings::{
     RecordState, Revealed, Settings, SyncState, TransferMode, UPDATER_URL,
 };
 use openstentor_device::wireless::{self, Presence, Transmitter};
-use openstentor_i18n::{self as i18n, tr, tr_noop};
+use openstentor_i18n::{self as i18n, tr};
 use openstentor_protocol::Node;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -54,20 +54,7 @@ pub fn duration_text(seconds: i64) -> String {
     }
 }
 
-pub fn size_text(bytes: u64) -> String {
-    const UNITS: [&str; 5] = [tr_noop!("B"), tr_noop!("KB"), tr_noop!("MB"), tr_noop!("GB"), tr_noop!("TB")];
-    let mut v = bytes as f64;
-    let mut unit = 0;
-    while v >= 1000.0 && unit < UNITS.len() - 1 {
-        v /= 1000.0;
-        unit += 1;
-    }
-    if unit == 0 {
-        tr!("{bytes} B", bytes = bytes)
-    } else {
-        tr!("{value} {unit}", value = i18n::decimal(v, 1), unit = i18n::t(UNITS[unit]))
-    }
-}
+pub use openstentor_device::transfer::size_text;
 
 pub fn build_label(key: &str) -> String {
     let mut out = String::new();

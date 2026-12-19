@@ -325,7 +325,7 @@ pub fn holders_of(root: &Path) -> Vec<String> {
 mod tests {
     use super::*;
 
-    const GB: u64 = 1_073_741_824;
+    const GB: u64 = 1_000_000_000;
 
     fn card(capacity: u64, free: u64) -> VolumeState {
         VolumeState {
