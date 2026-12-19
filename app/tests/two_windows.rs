@@ -311,6 +311,10 @@ fn a_question_that_waits_stays_in_its_window() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "showing a second window hangs in the testing backend on Windows; checked by hand there, E21-107"
+)]
 fn each_window_acts_on_its_own_console() {
     let rig = Rig::pro_and_duo();
     rig.desk.open_window(rig.id(1));
@@ -359,6 +363,10 @@ fn the_shown_console_can_leave_for_a_window_of_its_own() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "showing a second window hangs in the testing backend on Windows; checked by hand there, E21-107"
+)]
 fn a_window_of_its_own_is_opened_again_the_next_time() {
     let rig = Rig::pro_and_duo();
     let key = rig.roster.entries()[1].remote.seat().key().expect("key");

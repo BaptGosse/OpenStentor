@@ -183,7 +183,8 @@ fn connection_states_explain_what_to_do() {
     }
     click(&ui, "What to do");
     assert_eq!(ui.get_page(), 0);
-    assert!(ElementHandle::find_by_accessible_label(&*ui, "Copy the command").next().is_some());
+    let copy = ElementHandle::find_by_accessible_label(&*ui, "Copy the command").next().is_some();
+    assert_eq!(copy, cfg!(target_os = "linux"), "a command to copy only where the remedy is a command");
 
     let back = ConnectionInfo { link: Link::Connected, remedy: None, dropped_commands: 2, ..info };
     bridge::apply(&ui, Update::Connection(back), dir.path());
