@@ -1,9 +1,12 @@
-**OpenStentor 0.5.0 is a beta.** Muting, listening, the virtual faders, the pads, sending sounds to pads, recording a
-sound onto a pad, and cutting and exporting recordings were tried by hand with a RØDECaster Pro II on firmware 1.7.7, on
-Linux x86-64. Nothing that came with 0.4.0 or 0.5.0 has been tried on a real console yet. The files for the other Linux
-distributions and for the BSDs were tried in containers or virtual machines, and the Windows and macOS files on test
-machines, all without a console. The Windows and macOS files are not signed. Do not use it for the first time during a
-live show, and save your setup first (Shows page, "Save the console as it is now").
+**OpenStentor 0.7.0 is a beta.** On a RØDECaster Pro II on firmware 1.7.7, on Linux x86-64, these were tried by hand:
+muting, listening, the virtual faders, the pads, sending and recording sounds on pads, cutting and exporting recordings,
+and now moving around in a recording the console plays (seek) and deleting recordings from the console, the video pads
+pressed on the console, a channel offered to other software, radio streaming to a real Icecast server, a demo AzuraCast
+server, and the header of the VBAN intercom checked against the specification. Not tried yet: SHOUTcast, NDI, RTSP with
+real players, and Windows and macOS runs with a console. The files for the other Linux distributions and for the BSDs
+were tried in containers or virtual machines, and the Windows and macOS files on test machines, all without a console.
+The Windows and macOS files are not signed. Do not use it for the first time during a live show, and save your setup
+first (Shows page, "Save the console as it is now").
 
 OpenStentor is a free, open-source application for the RØDECaster Pro II. It shows the console live and lets you control
 it from your computer, with a simple mode and an advanced mode, a command line and a local control socket. It is an
@@ -12,20 +15,32 @@ independent project, not made by RØDE. Details: [README](https://github.com/Bap
 
 ## What is new
 
-- **A notice of new versions**, off until you turn it on. In About, "Look for a new version" asks the site once, and
-  "Look once a day" does it by itself, never during a recording. It says something only when a version is out, and
-  sends nothing but the name `OpenStentor`. If OpenStentor came from one of our repositories, it tells you that your
-  package manager will bring the update.
-- **The size of the interface**, from 90 to 175 %, in Settings, Appearance and language, or with Ctrl and plus, Ctrl and
-  minus, Ctrl and 0.
-- **More contrast**: stronger text, edges and focus ring, on by itself when your system asks for it.
-- **The keyboard alone** should now be enough on every page, and the controls have names for screen readers. Neither has
-  been tried by a person yet: tell us what is missing.
+0.6.0 was never released on its own: everything of it is in 0.7.0.
 
-What 0.4.0 and 0.4.1 brought, for those who come from an earlier version: a soundboard on your computer, channels
-arranged by dragging, a setup guide, a portable program for Windows, and files and repositories for more systems. The
-[notes of 0.4.0](https://github.com/BaptGosse/OpenStentor/releases/tag/v0.4.0) and
-[of 0.4.1](https://github.com/BaptGosse/OpenStentor/releases/tag/v0.4.1) tell the rest, and the full list is in
+- **A Broadcast page**, after Computer, for everything that leaves the computer, in tabs:
+  - **Radio**: streaming to Icecast, SHOUTcast and AzuraCast.
+  - **Local network**: sharing the sound by HTTP, RTP announced by SAP, RTSP and NDI, and a VBAN intercom both ways, with protection.
+  - **Mixes**: a mixing desk with several mixes, one per output.
+  - **OBS**: scenes, studio mode and tally, and the video pads of the console driving OBS.
+  - **Guests**: with VDO.Ninja.
+  - **Compositions**: a named list of steps that one press runs, from a pad, a shortcut, the phone, Companion, the command line or the API.
+- **Each channel offered to other software** through PipeWire, on Linux.
+- **The console player**: play, pause, seek and delete recordings from the console. The console plays only on its own
+  outputs, so "Listen on this computer" plays a copy here.
+- **Recording on the computer** on Windows and macOS, and recording what the computer plays there (WASAPI loopback on
+  Windows, a process tap or a virtual device on macOS).
+- **Global shortcuts** on Windows, macOS and X11.
+- **Several files dropped onto pads** at once, in name order.
+- **Card health and safe eject** on the Recordings page.
+- **The Companion module for Stream Deck**, attached to this release as `openstentor-companion-module.tgz`.
+- **Undo of settings**, **names for screen readers** on the new controls, and the **API** for OBS, streaming, the
+  network, mixes and compositions.
+- **Security fixes in the network code.**
+- **Firmware advice per system**: Settings, Firmware says to update on the console itself, and links to RØDE Central only
+  on Windows and macOS.
+
+Not tried on a real console: SHOUTcast, NDI, RTSP with real players, compositions, and anything on Windows or macOS with
+a console. Tell us what does not work. The full list is in
 [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md).
 
 ## Which file
@@ -38,22 +53,24 @@ which is the same (`81F9713FF802032E525D7450016A27829811841F`). Not yet: Flathub
 
 | System | Repository | File of this release |
 |--------|------------|----------------------|
-| Fedora, Nobara, Bazzite | rpm repository | `openstentor-0.5.0-1.fc44.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
-| Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.5.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
-| Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.5.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
-| openSUSE Leap 16.0, Tumbleweed | rpm repository | `openstentor-0.5.0-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
-| RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream | rpm repository | `openstentor-0.5.0-1.el10.x86_64.rpm` (`aarch64`), then `sudo dnf install ./<file>`; ffmpeg comes from EPEL; tried in a container, without a console |
-| Any other Linux | none | `OpenStentor-0.5.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
-| Alpine, postmarketOS | none yet | `openstentor-0.5.0-r0.x86_64.apk` and `openstentor-openrc-0.5.0-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.5.0-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
-| Void Linux | none yet | `openstentor-0.5.0_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
-| Slackware -current, Gentoo, Snap | none | `openstentor-0.5.0-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, `openstentor_0.5.0_amd64.snap`: see the guide |
+| Fedora, Nobara, Bazzite | rpm repository | `openstentor-0.7.0-1.fc44.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
+| Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.7.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
+| Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.7.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
+| openSUSE Leap 16.0, Tumbleweed | rpm repository | `openstentor-0.7.0-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
+| RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream | rpm repository | `openstentor-0.7.0-1.el10.x86_64.rpm` (`aarch64`), then `sudo dnf install ./<file>`; ffmpeg comes from EPEL; tried in a container, without a console |
+| Any other Linux | none | `OpenStentor-0.7.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
+| Alpine, postmarketOS | none yet | `openstentor-0.7.0-r0.x86_64.apk` and `openstentor-openrc-0.7.0-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.7.0-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
+| Void Linux | none yet | `openstentor-0.7.0_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
+| Slackware -current, Gentoo, Snap | none | `openstentor-0.7.0-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, `openstentor_0.7.0_amd64.snap`: see the guide |
 | NixOS, Nix | the flake | `nix run github:BaptGosse/OpenStentor`, and a module for NixOS in the guide |
-| Flatpak, any distribution | none | `OpenStentor-0.5.0-x86_64.flatpak` (`aarch64`), with limits: see the guide |
-| Windows 10, 11 | none | `openstentor-0.5.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.5.0-windows-x86_64.msi` (`aarch64`, `i686`) |
-| Windows 10, 11, without installing | none | for a USB stick or a computer where you may not install: `openstentor-0.5.0-windows-x86_64-portable.exe` (`aarch64`, `i686`), one file that keeps its settings in an `OpenStentor-data` folder beside itself, or `openstentor-0.5.0-windows-x86_64.zip`, which also holds the command line program (`bin\openstentor.exe`) |
-| macOS 12 and later | none | `openstentor-0.5.0-macos-universal.dmg` |
-| FreeBSD 14, 15 | none | `openstentor-0.5.0-freebsd14-amd64.pkg` (`freebsd14-aarch64`, `freebsd15-amd64`), then `sudo pkg add ./<file>`; tried in a virtual machine, without a console |
-| OpenBSD, NetBSD, DragonFly | none | `openstentor-0.5.0-openbsd-x86_64.tar.gz` (`-netbsd-`, `-dragonfly-`), unpacked at the root with `sudo tar -xzf <file> -C /`; the interface opens with the simulated console only; tried in a virtual machine |
+| Flatpak, any distribution | none | `OpenStentor-0.7.0-x86_64.flatpak` (`aarch64`), with limits: see the guide |
+| Windows 10, 11 | none | `openstentor-0.7.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.7.0-windows-x86_64.msi` (`aarch64`, `i686`) |
+| Windows 10, 11, without installing | none | for a USB stick or a computer where you may not install: `openstentor-0.7.0-windows-x86_64-portable.exe` (`aarch64`, `i686`), one file that keeps its settings in an `OpenStentor-data` folder beside itself, or `openstentor-0.7.0-windows-x86_64.zip`, which also holds the command line program (`bin\openstentor.exe`) |
+| macOS 12 and later | none | `openstentor-0.7.0-macos-universal.dmg` |
+| FreeBSD 14, 15 | none | `openstentor-0.7.0-freebsd14-amd64.pkg` (`freebsd14-aarch64`, `freebsd15-amd64`), then `sudo pkg add ./<file>`; tried in a virtual machine, without a console |
+| OpenBSD, NetBSD, DragonFly | none | `openstentor-0.7.0-openbsd-x86_64.tar.gz` (`-netbsd-`, `-dragonfly-`), unpacked at the root with `sudo tar -xzf <file> -C /`; the interface opens with the simulated console only; tried in a virtual machine |
+
+The Companion module for Stream Deck is `openstentor-companion-module.tgz`, from the folder of modules of Bitfocus Companion.
 
 Check the files: `sha256sum -c SHA256SUMS --ignore-missing`. Each one also carries a build provenance
 attestation: `gh attestation verify <file> --repo BaptGosse/OpenStentor`.
@@ -78,35 +95,42 @@ problems are reported in private: see SECURITY.md.
 
 ## En français
 
-**OpenStentor 0.5.0 est une bêta.** Couper le son, écouter, les faders virtuels, les pads, envoyer des sons sur les
-pads, enregistrer un son sur un pad, et couper et exporter des enregistrements ont été essayés à la main avec une
-RØDECaster Pro II en firmware 1.7.7, sous Linux x86-64. Rien de ce qui est arrivé avec la 0.4.0 ou la 0.5.0 n’a encore
-été essayé sur une vraie console. Les fichiers des autres distributions Linux et des BSD ont été essayés dans des
-conteneurs ou des machines virtuelles, et ceux de Windows et macOS sur des machines d’essai, tous sans console. Les
-fichiers Windows et macOS ne sont pas signés (Windows et macOS les refusent d’abord : « Informations complémentaires »
-puis « Exécuter quand même », ou Réglages Système, Confidentialité et sécurité, « Ouvrir quand même »). Ne l’utilisez
-pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages (page Shows, enregistrer
-la console dans un fichier).
+**OpenStentor 0.7.0 est une bêta.** Sur une RØDECaster Pro II en firmware 1.7.7, sous Linux x86-64, ont été essayés à la
+main : couper le son, écouter, les faders virtuels, les pads, envoyer et enregistrer des sons sur les pads, couper et
+exporter des enregistrements, et maintenant se déplacer dans un enregistrement lu par la console (seek) et supprimer des
+enregistrements de la console, les pads vidéo pressés sur la console, une voie offerte aux autres logiciels, la diffusion
+radio vers un vrai serveur Icecast, un serveur de démonstration AzuraCast, et l’en-tête de l’interphone VBAN vérifié
+contre la spécification. Pas encore essayés : SHOUTcast, NDI, RTSP avec de vrais lecteurs, et Windows et macOS avec une
+console. Les fichiers des autres distributions Linux et des BSD ont été essayés dans des conteneurs ou des machines
+virtuelles, et ceux de Windows et macOS sur des machines d’essai, tous sans console. Les fichiers Windows et macOS ne
+sont pas signés (Windows et macOS les refusent d’abord : « Informations complémentaires » puis « Exécuter quand même »,
+ou Réglages Système, Confidentialité et sécurité, « Ouvrir quand même »). Ne l’utilisez pas pour la première fois
+pendant une émission en direct, et sauvegardez d’abord vos réglages (page Shows, enregistrer la console dans un fichier).
 
 OpenStentor est une application libre et gratuite pour la RØDECaster Pro II. C’est un projet indépendant de RØDE.
 
-Ce qui change :
+Ce qui change (la 0.6.0 n’est jamais sortie seule : tout est dans la 0.7.0) :
 
-- **un avis de nouvelle version**, désactivé tant que vous ne l’activez pas. Dans À propos, « Chercher une nouvelle
-  version » demande une fois au site, et « Chercher une fois par jour » le fait tout seul, jamais pendant un
-  enregistrement. Il ne dit quelque chose que si une version est sortie, et n’envoie rien d’autre que le nom
-  `OpenStentor`. Si OpenStentor vient d’un de nos dépôts, il vous dit que votre gestionnaire de paquets apportera la
-  mise à jour ;
-- **la taille de l’interface**, de 90 à 175 %, dans Réglages, Apparence et langue, ou avec Ctrl et plus, Ctrl et moins,
-  Ctrl et 0 ;
-- **plus de contraste** : texte, bords et contour de focus plus marqués, activé tout seul quand votre système le demande ;
-- **le clavier seul** devrait maintenant suffire sur toutes les pages, et les commandes ont des noms pour les lecteurs
-  d’écran. Personne n’a encore essayé ni l’un ni l’autre : dites-nous ce qui manque.
+- **une page Diffusion (Broadcast)**, après Ordinateur, pour tout ce qui sort de l’ordinateur : la radio (Icecast,
+  SHOUTcast, AzuraCast), le partage sur le réseau local (HTTP, RTP annoncé par SAP, RTSP, NDI, interphone VBAN, avec
+  protection), une table de mixage avec plusieurs mixes, un par sortie, OBS (scènes, mode studio, tally, pads vidéo de
+  la console qui pilotent OBS), les invités avec VDO.Ninja, et des compositions, listes d’étapes qu’une pression lance ;
+- **chaque voie offerte aux autres logiciels** par PipeWire, sous Linux ;
+- **le lecteur de la console** : lecture, pause, déplacement et suppression des enregistrements de la console. La console
+  ne joue que sur ses propres sorties : « Écouter sur cet ordinateur » joue donc une copie ici ;
+- **l’enregistrement sur l’ordinateur** sous Windows et macOS, et celui de ce que l’ordinateur joue ;
+- **des raccourcis clavier globaux** sous Windows, macOS et X11 ;
+- **plusieurs fichiers déposés d’un coup sur les pads**, dans l’ordre des noms ;
+- **l’état de la carte et son éjection sûre** dans la page Enregistrements ;
+- **le module Companion pour Stream Deck**, joint à cette version : `openstentor-companion-module.tgz` ;
+- **l’annulation des réglages**, **des noms pour les lecteurs d’écran** sur les nouvelles commandes, et **l’API** pour
+  OBS, la diffusion, le réseau, les mixes et les compositions ;
+- **des correctifs de sécurité** dans le code réseau ;
+- **un conseil de firmware selon le système** : Réglages, Firmware dit de mettre à jour sur la console elle-même, et ne
+  renvoie vers RØDE Central que sous Windows et macOS.
 
-Ce que la 0.4.0 et la 0.4.1 ont apporté (une table de sons sur l’ordinateur, des voies à glisser, un guide de
-configuration, un programme portable pour Windows, des fichiers et des dépôts pour plus de systèmes) est décrit dans
-[les notes de la 0.4.0](https://github.com/BaptGosse/OpenStentor/releases/tag/v0.4.0) et
-[de la 0.4.1](https://github.com/BaptGosse/OpenStentor/releases/tag/v0.4.1).
+Pas encore essayés sur une vraie console : SHOUTcast, NDI, RTSP avec de vrais lecteurs, les compositions, et tout ce qui
+touche Windows ou macOS avec une console. Dites-nous ce qui ne marche pas.
 
 Prenez le fichier de votre système dans le tableau ci-dessus, en commençant par les dépôts, qui mettent OpenStentor à
 jour avec le système ; vérifiez-le avec `sha256sum -c SHA256SUMS --ignore-missing`. Les dépôts rpm, deb et Arch sont

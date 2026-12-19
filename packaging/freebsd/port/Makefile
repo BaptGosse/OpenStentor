@@ -1,6 +1,6 @@
 PORTNAME=	openstentor
 DISTVERSIONPREFIX=	v
-DISTVERSION=	0.5.0
+DISTVERSION=	0.7.0
 CATEGORIES=	audio
 
 MAINTAINER=	baptgosse@users.noreply.github.com

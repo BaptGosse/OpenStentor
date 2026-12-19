@@ -6,18 +6,13 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
 ### Added
+
 
 - Compositions (Broadcast, Compositions): a named list of steps that one press runs, kept on this computer. A step is a console action (mute, fader, pad, bank, recorder), an OBS action (scene, fade, take, cut, source, volume, media, studio mode), going on air, a software mix, a sound of the soundboard, and, in advanced mode, a wait or a question. They run in order on their own thread and stop at the first step that fails, with a sentence, unless "Go on after a step that fails" is on. A composition can be run from a MIDI trigger pad (Pads, Computer, Run a composition), from a video pad in place of its OBS meaning, from its own global keyboard shortcut, from the phone remote (a Compositions card), from Companion (an action and one key per composition), from the command line (`composition run`) and from the API (`compositions.list`, `composition.run`, `composition.stop`, `composition.answer`, the topic `compositions`). Untested on a console. See docs/compositions.md.
 - Video pads drive OBS (Broadcast, OBS, off by default): the video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, restart or stop a media source, show or hide a source, fade to black, take the preview or cut in OBS, as a RØDECaster Video would. In the pad editor a video pad is chosen by the console's own five categories, with what each does in OBS beside it. "Make bank 8 the video bank" and "Show the OBS names on the console" go through the editor of a pad and can be undone; in advanced mode the video pads can be lit like the tally. Untested on a console.
-
-### Changed
-
-- Settings, Firmware no longer offers "Open RØDE Central" on Linux and BSD, where it does not exist. Every system now says to update on the console itself (Settings, System, Firmware update, with the console on Wi-Fi or Ethernet, and where to set a network up); Windows and macOS keep the link to RØDE Central. The page still shows "Update … available" when the console says so. Nothing is written to the console.
-- A new page, Broadcast (after Computer), gathers what leaves the computer, in five tabs: Radio (streaming to a radio server), Local network (sharing the sound on the network), Mixes (the software mixes), OBS and Guests. They are no longer buried in Settings, Remote control, OBS and Streaming, nor in the Computer page. Settings keeps one line with "Open Broadcast" in each old place, and its search leads to the new page. The phone remote and the API stay as they were. `--page broadcast` and `--state broadcast-tab=N` open it from the command line.
-- Moving around in a recording the console plays (the bar and the keys of 10 seconds) and deleting recordings from the console passed on a real RØDECaster Pro II, so they leave Settings, "Under test" and are always there. Deleting still asks first, naming the recordings and saying it cannot be undone. `recording.seek` and `recording.delete` and their command line forms need no switch any more (`recording delete` keeps `--yes`); the old names `player-seek` and `delete-recordings` are ignored.
-
-### Added
 
 - The Mixes tab of the Broadcast page is a mixing desk: a mix chooser (add, duplicate, delete, rename), one strip for each channel of the console with a fader in dB, a mute, an "in the mix" key, a meter and, in Advanced, a pan knob; a master strip with the meter of the mix and the limiter; chips saying which outputs send the mix shown; "Listen here" to check the mix on this computer (Linux). Advanced adds, for each channel, a gain, a high-pass filter, a three-band tone control and a compressor, and for the whole mix a delay of up to 500 ms, presets and a comparison of two mixes. Changes reach the outputs that run without restarting them. Nothing is written to the console.
 - Every output has a visible "Mix" choice (the console's main mix or a mix of this computer) and "Make a mix for this", which makes a mix named after the output and sends it there. The RTSP and NDI outputs can now send a mix of this computer too. The radio's mix is visible in Simple mode with a meter beside "Go on air". The top of the Broadcast page says what is on air and with which mix. The radio still sends one mix to all its servers.
@@ -111,6 +106,13 @@ All notable changes to this project are written here. The format follows
 - Streaming to a radio (issue #49): Settings, Streaming sends the main mix of the console to an Icecast, SHOUTcast or
   AzuraCast server, encoded here with ffmpeg (MP3 by default; Opus and AAC in advanced mode), from a pasted address, with a
   test of the connection, a state in words for each server, automatic reconnection and the show name as what is playing.
+
+### Changed
+
+
+- Settings, Firmware no longer offers "Open RØDE Central" on Linux and BSD, where it does not exist. Every system now says to update on the console itself (Settings, System, Firmware update, with the console on Wi-Fi or Ethernet, and where to set a network up); Windows and macOS keep the link to RØDE Central. The page still shows "Update … available" when the console says so. Nothing is written to the console.
+- A new page, Broadcast (after Computer), gathers what leaves the computer, in five tabs: Radio (streaming to a radio server), Local network (sharing the sound on the network), Mixes (the software mixes), OBS and Guests. They are no longer buried in Settings, Remote control, OBS and Streaming, nor in the Computer page. Settings keeps one line with "Open Broadcast" in each old place, and its search leads to the new page. The phone remote and the API stay as they were. `--page broadcast` and `--state broadcast-tab=N` open it from the command line.
+- Moving around in a recording the console plays (the bar and the keys of 10 seconds) and deleting recordings from the console passed on a real RØDECaster Pro II, so they leave Settings, "Under test" and are always there. Deleting still asks first, naming the recordings and saying it cannot be undone. `recording.seek` and `recording.delete` and their command line forms need no switch any more (`recording delete` keeps `--yes`); the old names `player-seek` and `delete-recordings` are ignored.
 
 ## [0.5.0] - 2026-12-18
 
