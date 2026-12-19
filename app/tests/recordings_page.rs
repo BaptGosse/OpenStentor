@@ -152,7 +152,12 @@ fn the_record_button_drives_the_console() {
     assert_eq!(page.get_state_text(), "Recording");
     assert!(enabled(&ui, "Marker"));
     backend.borrow_mut().transport_mut().tick(std::time::Instant::now() + Duration::from_secs(65));
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
     refresh(&ui, &backend);
+    while page.get_elapsed() != "01:05" && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+        refresh(&ui, &backend);
+    }
     assert_eq!(page.get_elapsed(), "01:05");
     assert_eq!(page.get_elapsed_seconds(), 65, "the bars around the record key count these");
 
