@@ -334,6 +334,16 @@ fn e04_46_the_panel_changes_the_source() {
     let before = channel_prop(&rig.tree(), 0, "channelInputSource");
     rig.find_role("Input source of channel 1", AccessibleRole::Combobox).set_accessible_value("3");
     rig.refresh();
+    if rig.has("Some sources may be heard at once") {
+        rig.press("Apply anyway");
+    }
+    for _ in 0..50 {
+        if channel_prop(&rig.tree(), 0, "channelInputSource") != before {
+            break;
+        }
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(200));
+        rig.refresh();
+    }
     assert_ne!(channel_prop(&rig.tree(), 0, "channelInputSource"), before);
 }
 
@@ -341,9 +351,10 @@ fn e04_46_the_panel_changes_the_source() {
 fn e04_47_the_panel_sets_the_microphone_gain() {
     let rig = Rig::new();
     open_panel(&rig, "Channel 1", "Details of channel 1");
-    rig.find_role("Gain of channel 1", AccessibleRole::Slider).set_accessible_value("30");
+    let wanted = rig.ui.global::<ChannelsPage>().get_gain() - 5;
+    rig.find_role("Gain of channel 1", AccessibleRole::Slider).set_accessible_value(&wanted.to_string());
     rig.refresh();
-    assert_eq!(rig.ui.global::<ChannelsPage>().get_gain(), 30);
+    assert_eq!(rig.ui.global::<ChannelsPage>().get_gain(), wanted);
 }
 
 #[test]
@@ -1000,8 +1011,12 @@ fn e04_117_the_time_of_the_meter_bridge_opens_the_recordings() {
     let rig = Rig::new();
     rig.open_page(4);
     let elapsed = rig.ui.global::<RecordingsPage>().get_elapsed();
-    assert_eq!(rig.find("Screen recording time").accessible_description().as_deref(), Some(elapsed.as_str()));
-    rig.press("Screen recording time");
+    settle();
+    let time = ElementHandle::find_by_accessible_label(&*rig.ui, "Recordings")
+        .find(|e| e.accessible_description().as_deref() == Some(elapsed.as_str()))
+        .expect("the time of the meter bridge");
+    time.invoke_accessible_default_action();
+    settle();
     assert_eq!(rig.page(), 7);
 }
 

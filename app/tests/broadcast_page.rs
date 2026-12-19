@@ -83,6 +83,13 @@ fn a_search_hit_on_the_radio_opens_the_broadcast_page() {
 
 fn desk_window() -> AppWindow {
     let ui = window();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let settings = openstentor_app::pages::app_settings::open(
+        dir.path().join("settings.json"),
+        Rc::new(std::cell::RefCell::new(None)),
+    );
+    openstentor_app::pages::app_settings::wire(&ui, &settings);
+    std::mem::forget((dir, settings));
     ui.set_page(BROADCAST);
     ui.global::<BroadcastPage>().set_tab(2);
     ui

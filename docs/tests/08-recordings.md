@@ -49,7 +49,7 @@ recording 2, as real short WAV files made when the demo starts.
 | E08-25 | e2e | Tick two tracks, format FLAC or MP3, "Export" | files in the Exports folder named after the recording and the track (a recording that gives one file is named after the recording alone); a second export gets `(2)` names | to run |
 | E08-26 | e2e | "Every channel", "Record", wait, "Stop" | a folder with ten WAV files, listed with its duration | to run |
 | E08-27 | e2e | Record on the console in the demo, advanced mode | multitrack, bypass and record key choices shown; bypass disabled unless pre-fader | to run |
-| E08-28 | e2e | Look for delete, rename, format, with the behaviours under test off | the sentence "Deleting is done on the console." explains it, with the reason as its tooltip; no delete, rename or format control for the recordings of the console, no bar and no 10 s keys on the player strip | to run |
+| E08-28 | e2e | Open the recordings of the console | the sentence "Deleting cannot be undone." stands under the list, with the advice to copy first as its tooltip; each recording has a delete key that asks a question naming it; the player strip has its bar and its 10 s keys | to run |
 | E08-29 | e2e | 900x600 and 1280x800, simple and advanced | no sideways scroll, nothing cut | to run |
 | E08-30 | e2e | Record on the console in the demo for 12 s, pause, resume, stop | the time is inside the record key, 12 bars are lit from the top in red, orange while paused, none lit at rest; the long bars mark 15, 30 and 45 s; the title says Recording, Paused, Ready | to run |
 | E08-31 | e2e | Copy two recordings, press Cancel half-way | the ring stops on its bars with "Stopped", what was copied stays, the title says "Copy stopped", Done goes back to the list | to run |

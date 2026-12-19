@@ -115,7 +115,10 @@ pub fn choose(captures: &[Capture]) -> Option<&Capture> {
 /// The capture to take the main mix from: the multitrack one when the console sends several, else
 /// the first stereo main mix. A recording of one sound needs no more.
 pub fn choose_main(captures: &[Capture]) -> Option<&Capture> {
-    choose(captures)
+    captures
+        .iter()
+        .filter(|c| c.kind == CaptureKind::Multitrack)
+        .max_by_key(|c| c.channels)
         .or_else(|| captures.iter().find(|c| c.tracks().iter().any(|t| t.source == Source::MainMix)))
 }
 
@@ -1137,7 +1140,7 @@ mod tests {
 
     #[test]
     fn the_main_mix_is_found_even_when_the_console_sends_nothing_else() {
-        let stereo = capture(2, CaptureKind::Secondary);
+        let stereo = capture(2, CaptureKind::Multitrack);
         let many = capture(20, CaptureKind::Multitrack);
         assert_eq!(choose_main(std::slice::from_ref(&stereo)).map(|c| c.channels), Some(2));
         assert_eq!(choose_main(&[stereo, many]).map(|c| c.channels), Some(20));

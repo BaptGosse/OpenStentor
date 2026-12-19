@@ -396,14 +396,14 @@ fn files_env(dir: &std::path::Path) -> openstentor_app::pages::files::Env {
 }
 
 #[test]
-fn copying_needs_a_tick_and_deleting_is_explained_not_offered() {
+fn copying_needs_a_tick_and_deleting_is_warned_about() {
     let dir = tempfile::tempdir().expect("temp dir");
     let (ui, backend) = connected();
     openstentor_app::pages::files::wire(&ui, files_env(dir.path()));
     refresh(&ui, &backend);
     let page = ui.global::<RecordingsPage>();
     assert!(!enabled(&ui, "Copy the selected recordings to this computer"));
-    assert!(shows_text(&ui, "Deleting is done on the console."));
+    assert!(shows_text(&ui, "Deleting cannot be undone."));
     assert!(!shows_text(&ui, "Delete recordings, unavailable"), "no dead key is offered");
     page.invoke_toggle_selected(0);
     page.invoke_toggle_selected(2);

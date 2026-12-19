@@ -20,6 +20,7 @@ use openstentor_app::{
     Selection, ShowRestore, ShowsPage, ToastKind, Ui,
 };
 use openstentor_device::pads::{self, PadType};
+use openstentor_device::restore::execute::Pace;
 use openstentor_device::restore::{Danger, Options};
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Model};
@@ -237,6 +238,7 @@ fn a_restore_asked_of_one_runs_on_it_while_the_other_is_shown() {
     rig.choose(1);
     let mut job = RestoreJob::new(path);
     job.options = Options::allowing(Danger::Louder);
+    job.pace = Pace::INSTANT;
     first.send(Command::Restore(Box::new(job)));
     rig.until("the restore", |rig| rig.muted(0, 1) == before[0]);
     rig.until("the word about it", |rig| rig.main().global::<Ui>().get_toast_open());

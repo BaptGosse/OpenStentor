@@ -281,7 +281,11 @@ fn phantom_power_asks_before_turning_on() {
     assert!(queue.borrow().is_empty());
 
     page.set_confirm_phantom(true);
-    click(&ui, "Turn on 48 V", AccessibleRole::Button);
+    ElementHandle::find_by_accessible_label(&*ui, "Turn on 48 V")
+        .filter(|e| e.accessible_role() == Some(AccessibleRole::Button))
+        .last()
+        .expect("the key of the question, which comes after the key of the finding")
+        .invoke_accessible_default_action();
     assert_eq!(run(&queue, &mut tree), vec![write(vec![12], "inputPower", Value::Int(1))]);
     channels::apply(&ui, &tree);
     assert!(page.get_phantom());

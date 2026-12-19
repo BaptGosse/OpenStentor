@@ -1001,7 +1001,7 @@ mod tests {
         for method in ["lan.output", "obs.scene", "mix.strip"] {
             assert!(!ALLOWED.contains(&method), "{method}");
         }
-        assert!(PAGE.contains(r#""streaming"]"#) && PAGE.contains(r#"id="airBtn""#));
+        assert!(PAGE.contains(r#","streaming","#) && PAGE.contains(r#"id="airBtn""#));
     }
 
     #[test]
