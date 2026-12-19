@@ -6,7 +6,7 @@ use openstentor_app::meters::Level;
 use openstentor_app::pages::channels::{self, GAIN_STEP_LIMIT_DB};
 use openstentor_app::pages::{EditFn, Editor};
 use openstentor_app::worker::MeterFrame;
-use openstentor_app::{AppWindow, ChannelsPage};
+use openstentor_app::{AppWindow, ChannelsPage, Ui};
 use openstentor_device::inputs::MicrophoneType;
 use openstentor_device::processing::{self, ParamValue, Scope, Section};
 use openstentor_protocol::{Change, Node, Value, apply};
@@ -733,4 +733,27 @@ fn a_wireless_channel_without_a_transmitter_says_what_to_do() {
     assert_eq!(page.get_wireless_status(), "No transmitter paired");
     assert!(page.get_wireless_detail().is_empty());
     assert!(page.get_wireless_advice().contains("Pair a transmitter"));
+}
+
+#[test]
+fn the_chain_of_processors_shows_on_every_stage_in_advanced_mode() {
+    let (ui, _queue, _editor) = window();
+    channels::apply(&ui, &tree());
+    ui.set_page(3);
+    ui.global::<Ui>().invoke_set_advanced(true);
+    for (width, height) in [(1280.0, 3000.0), (900.0, 3000.0)] {
+        ui.window().set_size(slint::LogicalSize::new(width, height));
+        for stage in 0..10 {
+            ui.global::<ChannelsPage>().set_stage(stage);
+            let glass =
+                ElementHandle::find_by_element_id(&*ui, "AdvancedPanel::glass").next().expect("the glass");
+            let chain = ElementHandle::find_by_accessible_label(&*ui, "Processing chain").next();
+            let wanted = chain.map_or(64.0, |c| c.size().height) + 56.0;
+            assert!(
+                glass.size().height >= wanted,
+                "stage {stage} at {width}: the glass is {} high for a chain and a header of {wanted}",
+                glass.size().height
+            );
+        }
+    }
 }
