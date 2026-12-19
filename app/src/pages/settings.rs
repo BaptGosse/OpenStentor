@@ -192,7 +192,7 @@ fn lock_row(b: &Behaviour) -> SettingsRow {
         active.push(tr!("line outputs silenced"));
     }
     if active.is_empty() {
-        row("locks", &tr!("Locks"), tr!("None")).advanced()
+        row("locks", &tr!("Locks"), tr!("locks" => "None")).advanced()
     } else {
         let text = active.join(", ");
         let mut chars = text.chars();

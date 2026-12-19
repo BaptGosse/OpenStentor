@@ -15507,6 +15507,12 @@ msgid "Locks"
 msgstr "Verrous"
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgctxt "locks"
+msgid "None"
+msgstr "Aucun"
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Date and time"
