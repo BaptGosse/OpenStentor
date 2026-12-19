@@ -114,6 +114,7 @@ jobs:
             done
             shot "$theme-computer-virtual-empty" --theme "$theme" --page=computer --size=1280x800 --computer-state normal,virtual
             shot "$theme-computer-microphones" --theme "$theme" --page=computer --size=1280x800 --computer-state normal,mics
+            shot "$theme-settings-behaviour" --theme "$theme" --page=settings --size=1280x800 --advanced --state section=1
             shot "$theme-settings-appearance" --theme "$theme" --page=settings --size=1280x800 --state section=8
             shot "$theme-settings-remote" --theme "$theme" --page=settings --size=1280x800 --advanced --state section=10
             shot "$theme-settings-binding" --theme "$theme" --page=settings --size=1280x800 --state section=11 --state editor
