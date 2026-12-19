@@ -649,8 +649,7 @@ impl<'a> Builder<'a> {
         if !self.selected(w) {
             return;
         }
-        let Some(tree) = self.work.clone() else { return };
-        let target = Target::of(&tree, path);
+        let Some(target) = self.work.as_ref().map(|tree| Target::of(tree, path)) else { return };
         let mut reset: BTreeSet<&'static str> = BTreeSet::new();
         let mut order: Vec<&(String, Value)> = saved.props.iter().collect();
         order.sort_by_key(|(k, _)| rank(k));
@@ -733,7 +732,11 @@ impl<'a> Builder<'a> {
                         continue;
                     };
                     let before = self.references.before(live, key, current);
-                    let dangers = classify::risks(&tree, live, key, before, value);
+                    let dangers = self
+                        .work
+                        .as_ref()
+                        .map(|tree| classify::risks(tree, live, key, before, value))
+                        .unwrap_or_default();
                     let from = if again && !differs { labels::reset() } else { format_value(key, current) };
                     let write = Write::Set { target, property: key.clone(), value: value.clone() };
                     if key == "channelCurrentFxPreset" && !differs {

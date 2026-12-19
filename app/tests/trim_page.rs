@@ -343,8 +343,14 @@ fn the_preview_plays_the_trimmed_section_locally() {
     assert_eq!(bench.page().get_preview_pad(), -1);
     assert!(bench.sent().is_empty(), "the preview sends nothing to the console");
 
-    bench.select();
-    assert!(!bench.sent().is_empty());
+    let pressed = bench.select();
+    let down = |c: &Change| match c {
+        Change::PropertyChanged { name, value, .. } => {
+            name == "padButtonPressed" && *value == Value::Bool(true)
+        }
+        _ => false,
+    };
+    assert!(pressed.iter().any(down), "the pad is pressed on the console again: {pressed:?}");
 }
 
 #[test]
