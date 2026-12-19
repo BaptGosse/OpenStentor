@@ -1570,8 +1570,8 @@ msgid "Hear the channel before processing"
 msgstr "Het kanaal vóór de verwerking horen"
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
-msgstr "Vóór"
+msgid "Unprocessed"
+msgstr "Onbewerkt"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1587,6 +1587,10 @@ msgstr "Kanaal hernoemen"
 #: crates/ui/ui/pages/channels/header.slint
 msgid "Channel name"
 msgstr "Kanaalnaam"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
+msgstr "Ordenen"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/settings.slint
@@ -1815,6 +1819,10 @@ msgstr "Aangepaste instellingen"
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
 msgstr "De console meldt geen verwerking voor dit kanaal."
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
+msgstr "Meer bewerking in de expertmodus: noise gate, compressor, EQ, effecten."
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
@@ -4085,6 +4093,11 @@ msgid "Clear pad"
 msgstr "Pad leegmaken"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
+msgstr "Wat de pad doet"
+
+#: crates/ui/ui/pages/pads/editor.slint
 msgid "This pad has no type yet"
 msgstr "Deze pad heeft nog geen type"
 
@@ -4878,6 +4891,12 @@ msgstr "De stilte wegknippen"
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Moves the start and the stop to where the sound begins and ends."
 msgstr "Verplaatst het begin en het einde naar waar het geluid begint en eindigt."
+
+#: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
+msgstr "Laad eerst de golfvorm."
 
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad."
@@ -16436,11 +16455,6 @@ msgstr "Begin en einde liggen op dezelfde plek: er valt niets af te spelen."
 
 #: app/src/pages/trim.rs
 #, rust-format
-msgid "Load the waveform first."
-msgstr "Laad eerst de golfvorm."
-
-#: app/src/pages/trim.rs
-#, rust-format
 msgid "Cannot start {file}: {error}"
 msgstr "{file} kan niet worden gestart: {error}"
 
@@ -20784,6 +20798,9 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Before"
+#~ msgstr "Vóór"
 
 #~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
 #~ msgstr "Speelt af op de console: luister met een koptelefoon die op de console is aangesloten, of via de luidsprekers."

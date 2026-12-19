@@ -1570,8 +1570,8 @@ msgid "Hear the channel before processing"
 msgstr "听处理前的通道声音"
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
-msgstr "处理前"
+msgid "Unprocessed"
+msgstr "未处理"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1587,6 +1587,10 @@ msgstr "重命名通道"
 #: crates/ui/ui/pages/channels/header.slint
 msgid "Channel name"
 msgstr "通道名称"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
+msgstr "排列"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/settings.slint
@@ -1815,6 +1819,10 @@ msgstr "自定义设置"
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
 msgstr "调音台没有报告这个通道的处理。"
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
+msgstr "更多处理见高级模式：噪声门、压缩器、EQ、效果。"
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
@@ -4080,6 +4088,11 @@ msgid "Clear pad"
 msgstr "清空音效垫"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
+msgstr "音效垫的作用"
+
+#: crates/ui/ui/pages/pads/editor.slint
 msgid "This pad has no type yet"
 msgstr "这个音效垫还没有类型"
 
@@ -4873,6 +4886,12 @@ msgstr "裁掉静音"
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Moves the start and the stop to where the sound begins and ends."
 msgstr "把起点和终点移到声音开始和结束的位置。"
+
+#: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
+msgstr "请先载入波形。"
 
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad."
@@ -16370,11 +16389,6 @@ msgstr "起点和终点在同一位置：没有可播放的内容。"
 
 #: app/src/pages/trim.rs
 #, rust-format
-msgid "Load the waveform first."
-msgstr "请先载入波形。"
-
-#: app/src/pages/trim.rs
-#, rust-format
 msgid "Cannot start {file}: {error}"
 msgstr "无法启动 {file}：{error}"
 
@@ -20714,6 +20728,9 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Before"
+#~ msgstr "处理前"
 
 #~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
 #~ msgstr "正在控制台上播放：请使用接在控制台上的耳机或其扬声器收听。"

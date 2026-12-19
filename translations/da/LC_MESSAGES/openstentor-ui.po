@@ -1570,8 +1570,8 @@ msgid "Hear the channel before processing"
 msgstr "Hør kanalen før behandlingen"
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
-msgstr "Før"
+msgid "Unprocessed"
+msgstr "Ubehandlet"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1587,6 +1587,10 @@ msgstr "Omdøb kanal"
 #: crates/ui/ui/pages/channels/header.slint
 msgid "Channel name"
 msgstr "Kanalnavn"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
+msgstr "Ordn"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/settings.slint
@@ -1815,6 +1819,10 @@ msgstr "Brugerdefinerede indstillinger"
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
 msgstr "Konsollen melder ingen behandling for denne kanal."
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
+msgstr "Mere behandling i avanceret tilstand: noise gate, kompressor, EQ, effekter."
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
@@ -4085,6 +4093,11 @@ msgid "Clear pad"
 msgstr "Tøm pad"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
+msgstr "Hvad padden gør"
+
+#: crates/ui/ui/pages/pads/editor.slint
 msgid "This pad has no type yet"
 msgstr "Denne pad har endnu ingen type"
 
@@ -4878,6 +4891,12 @@ msgstr "Klip stilheden væk"
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Moves the start and the stop to where the sound begins and ends."
 msgstr "Flytter start og stop derhen, hvor lyden begynder og slutter."
+
+#: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
+msgstr "Indlæs først bølgeformen."
 
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad."
@@ -16436,11 +16455,6 @@ msgstr "Start og stop er samme sted: der er intet at afspille."
 
 #: app/src/pages/trim.rs
 #, rust-format
-msgid "Load the waveform first."
-msgstr "Indlæs først bølgeformen."
-
-#: app/src/pages/trim.rs
-#, rust-format
 msgid "Cannot start {file}: {error}"
 msgstr "Kan ikke starte {file}: {error}"
 
@@ -20784,6 +20798,9 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Before"
+#~ msgstr "Før"
 
 #~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
 #~ msgstr "Afspilles på konsollen: lyt med hovedtelefoner sluttet til konsollen eller via dens højttalere."

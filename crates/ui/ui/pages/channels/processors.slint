@@ -579,9 +579,9 @@ export component AdvancedPanel inherits VerticalLayout {
     spacing: Theme.s6;
 
     glass := Glass {
-        vertical-stretch: 1;
-        min-height: root.glass-min;
-        preferred-height: 420px;
+        vertical-stretch: root.stage == 0 ? 0 : 1;
+        min-height: root.stage == 0 ? 0px : root.glass-min;
+        preferred-height: root.stage == 0 ? 0px : 420px;
         VerticalLayout {
             ChainStrip {
                 tint: root.tint;
@@ -600,7 +600,7 @@ export component AdvancedPanel inherits VerticalLayout {
             }
 
             Rectangle {
-                vertical-stretch: 1;
+                vertical-stretch: root.stage == 0 ? 0 : 1;
                 if root.stage == 9: EffectRows {
                     width: parent.width;
                     height: parent.height;
@@ -615,7 +615,7 @@ export component AdvancedPanel inherits VerticalLayout {
                     on: root.live;
                     label: root.info.title;
                 }
-                if root.stage != 9 && root.info.plot == 0: StageDrawing {
+                if root.stage != 9 && root.stage != 0 && root.info.plot == 0: StageDrawing {
                     width: parent.width;
                     height: parent.height;
                     stage: root.stage;

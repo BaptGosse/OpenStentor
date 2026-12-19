@@ -29,7 +29,7 @@ export component WaveGlass inherits Glass {
     property <float> src-fade-in: root.pad.env-fade-in;
     property <float> src-fade-out: root.pad.env-fade-out;
     property <float> src-stop: root.pad.env-stop;
-    property <length> margin: 12px;
+    property <length> margin: root.flag-w;
     property <length> plot-w: max(1px, root.width - 2 * root.margin);
     property <length> flag-h: Ui.compact ? 26px : 30px;
     property <length> flag-w: 24px;

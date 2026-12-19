@@ -131,11 +131,11 @@ component PadKey inherits Rectangle {
                 width: parent.width - 14 * root.u;
                 height: parent.height - 22 * root.u;
                 text: root.pad.label;
-                wrap: root.u < 0.42px ? no-wrap : word-wrap;
+                wrap: word-wrap;
                 overflow: elide;
                 vertical-alignment: bottom;
                 color: Theme.ink-on(key.face);
-                font-size: root.u >= 0.42px && word.preferred-width > self.width ? max(9px, max(13px, 22 * root.u) * 0.97 * self.width / word.preferred-width) : max(13px, 22 * root.u);
+                font-size: word.preferred-width > self.width ? max(10px, max(13px, 22 * root.u) * 0.97 * self.width / word.preferred-width) : max(13px, 22 * root.u);
                 font-weight: Theme.bold;
                 line-height-factor: 1.05;
             }

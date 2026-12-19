@@ -1570,8 +1570,8 @@ msgid "Hear the channel before processing"
 msgstr "[Héár thé çháññél béföré pröçéššíñg ñöñöé ñöÿñö ñö]"
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
-msgstr "[Béföré ñöñöé]"
+msgid "Unprocessed"
+msgstr "[Üñpröçéššéd ñöñö]"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1587,6 +1587,10 @@ msgstr "[Réñámé çháññél ñöñöé]"
 #: crates/ui/ui/pages/channels/header.slint
 msgid "Channel name"
 msgstr "[Çháññél ñámé ñöñö]"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
+msgstr "[Árráñgé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/settings.slint
@@ -1815,6 +1819,10 @@ msgstr "[Çüštöm šéttíñgš ñöñöé ñ]"
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
 msgstr "[Thé çöñšölé répörtš ñö pröçéššíñg för thíš çháññél. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
+msgstr "[Möré pröçéššíñg íñ Ádváñçéd mödé: ñöíšé gáté, çömpréššör, ÉQ, éfféçtš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
@@ -4085,6 +4093,11 @@ msgid "Clear pad"
 msgstr "[Çléár pád ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
+msgstr "[Whát thé pád döéš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/editor.slint
 msgid "This pad has no type yet"
 msgstr "[Thíš pád háš ñö týpé ýét ñöñöé ñöÿ]"
 
@@ -4878,6 +4891,12 @@ msgstr "[Çüt thé šíléñçé ñöñöé]"
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Moves the start and the stop to where the sound begins and ends."
 msgstr "[Mövéš thé štárt áñd thé štöp tö whéré thé šöüñd bégíñš áñd éñdš. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
+msgstr "[Löád thé wávéförm fíršt. ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad."
@@ -16433,11 +16452,6 @@ msgstr "[Çáññöt prépáré thé prévíéw: {error} ñöñöé ñöÿñö �
 #, rust-format
 msgid "Start and stop are at the same place: nothing to play."
 msgstr "[Štárt áñd štöp áré át thé šámé pláçé: ñöthíñg tö pláý. ñöñöé ñöÿñö ñöéñö ÿñ]"
-
-#: app/src/pages/trim.rs
-#, rust-format
-msgid "Load the waveform first."
-msgstr "[Löád thé wávéförm fíršt. ñöñöé ñöÿ]"
 
 #: app/src/pages/trim.rs
 #, rust-format

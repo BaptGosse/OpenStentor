@@ -93,6 +93,7 @@ export component ChannelDetail inherits Rectangle {
         }
 
         ScrollArea {
+            more-rule: true;
             spacing: 0px;
             space-below: 8px;
             space-right: 0px;
@@ -105,7 +106,7 @@ export component ChannelDetail inherits Rectangle {
                     GainDial {
                         x: (parent.width - self.width) / 2;
                         y: -3px;
-                        zoom: 0.47;
+                        zoom: min(0.47, (root.width - 72px) / 600px);
                         label: @tr("Gain of channel {}", root.strip.label);
                         tint: root.tint;
                         value: ChannelsPage.gain;

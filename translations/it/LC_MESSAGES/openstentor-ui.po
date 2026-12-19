@@ -1570,8 +1570,8 @@ msgid "Hear the channel before processing"
 msgstr "Ascolta il canale prima dell’elaborazione"
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
-msgstr "Prima"
+msgid "Unprocessed"
+msgstr "Non elaborato"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1587,6 +1587,10 @@ msgstr "Rinomina il canale"
 #: crates/ui/ui/pages/channels/header.slint
 msgid "Channel name"
 msgstr "Nome del canale"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
+msgstr "Disponi"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/settings.slint
@@ -1815,6 +1819,10 @@ msgstr "Impostazioni personalizzate"
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
 msgstr "La console non indica nessuna elaborazione per questo canale."
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
+msgstr "Altri trattamenti in modalità avanzata: noise gate, compressore, EQ, effetti."
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
@@ -4085,6 +4093,11 @@ msgid "Clear pad"
 msgstr "Svuota il pad"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
+msgstr "Cosa fa il pad"
+
+#: crates/ui/ui/pages/pads/editor.slint
 msgid "This pad has no type yet"
 msgstr "Questo pad non ha ancora un tipo"
 
@@ -4878,6 +4891,12 @@ msgstr "Taglia il silenzio"
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Moves the start and the stop to where the sound begins and ends."
 msgstr "Sposta l’inizio e la fine dove il suono comincia e finisce."
+
+#: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
+msgstr "Carica prima la forma d’onda."
 
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad."
@@ -16436,11 +16455,6 @@ msgstr "Inizio e fine coincidono: niente da riprodurre."
 
 #: app/src/pages/trim.rs
 #, rust-format
-msgid "Load the waveform first."
-msgstr "Carica prima la forma d’onda."
-
-#: app/src/pages/trim.rs
-#, rust-format
 msgid "Cannot start {file}: {error}"
 msgstr "Impossibile avviare {file}: {error}"
 
@@ -20784,6 +20798,9 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Before"
+#~ msgstr "Prima"
 
 #~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
 #~ msgstr "Riproduzione sulla console: ascolta con cuffie collegate alla console o con i suoi altoparlanti."

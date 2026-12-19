@@ -1570,8 +1570,8 @@ msgid "Hear the channel before processing"
 msgstr "Слушать канал до обработки"
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
-msgstr "До"
+msgid "Unprocessed"
+msgstr "Без обработки"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/guide.slint
@@ -1587,6 +1587,10 @@ msgstr "Переименовать канал"
 #: crates/ui/ui/pages/channels/header.slint
 msgid "Channel name"
 msgstr "Имя канала"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
+msgstr "Расставить"
 
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/settings.slint
@@ -1815,6 +1819,10 @@ msgstr "Свои настройки"
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
 msgstr "Консоль не сообщает об обработке этого канала."
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
+msgstr "Больше обработки в режиме эксперта: шумовой гейт, компрессор, EQ, эффекты."
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
@@ -4090,6 +4098,11 @@ msgid "Clear pad"
 msgstr "Очистить пэд"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
+msgstr "Что делает пэд"
+
+#: crates/ui/ui/pages/pads/editor.slint
 msgid "This pad has no type yet"
 msgstr "У этого пэда пока нет типа"
 
@@ -4883,6 +4896,12 @@ msgstr "Обрезать тишину"
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Moves the start and the stop to where the sound begins and ends."
 msgstr "Сдвигает начало и конец туда, где звук начинается и заканчивается."
+
+#: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
+msgstr "Сначала загрузите форму волны."
 
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad."
@@ -16502,11 +16521,6 @@ msgstr "Начало и конец совпадают: воспроизводи�
 
 #: app/src/pages/trim.rs
 #, rust-format
-msgid "Load the waveform first."
-msgstr "Сначала загрузите форму волны."
-
-#: app/src/pages/trim.rs
-#, rust-format
 msgid "Cannot start {file}: {error}"
 msgstr "Не удаётся запустить {file}: {error}"
 
@@ -20854,6 +20868,9 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Before"
+#~ msgstr "До"
 
 #~ msgid "Plays on the console: listen with headphones plugged into the console or its speakers."
 #~ msgstr "Воспроизведение идёт на пульте: слушайте в наушниках, подключённых к пульту, или через его колонки."

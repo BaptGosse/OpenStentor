@@ -21,10 +21,9 @@ export component PadActions inherits HorizontalLayout {
     VerticalLayout {
         alignment: center;
         Button {
-            text: root.iconic ? "" : @tr("Add sounds");
+            text: @tr("Add sounds");
             icon: Icons.plus;
             label: @tr("Add sounds");
-            cut-text: root.iconic ? @tr("Add sounds") : "";
             height: Ui.compact ? Theme.control-compact : Theme.control;
             enabled: !PadsPage.session-active;
             tip: @tr("Choose several sound files at once. The console's controls pause for a few seconds when they are sent.");
@@ -150,7 +149,7 @@ export component PadTitle inherits Rectangle {
     property <bool> edit-focused: name-edit.focused;
     property <length> big: Ui.compact ? Theme.text-title-compact : Theme.text-title;
     /// A width equal to the text to the pixel can cut its last word: 4px are kept aside.
-    property <length> room: name-box.width - (root.pad.present ? 84px : 0px) - 4px;
+    property <length> room: name-box.width - (root.pad.present ? 100px : 0px) - 4px;
     property <length> name-size: probe-big.preferred-width <= root.room ? root.big : probe-mid.preferred-width <= root.room ? root.big * 0.77 : root.big * 0.6;
     property <length> text-width: root.name-size == root.big ? probe-big.preferred-width : root.name-size == root.big * 0.77 ? probe-mid.preferred-width : probe-small.preferred-width;
     property <length> fit-width: min(root.text-width, max(0px, root.room)) + 4px;
@@ -239,9 +238,9 @@ export component PadTitle inherits Rectangle {
             if root.pad.present: HorizontalLayout {
                 x: (root.renaming ? min(max(160px, root.room), 380px) : root.fit-width) + 4px;
                 y: 0px;
-                width: 80px;
+                width: 96px;
                 height: parent.height;
-                spacing: 4px;
+                spacing: 20px;
                 VerticalLayout {
                     alignment: center;
                     IconButton {
@@ -312,14 +311,20 @@ export component OtherEditor inherits VerticalLayout {
             tint: root.pad.colour;
         }
     }
-    HorizontalLayout {
-        height: Ui.compact ? 38px : 42px;
-        TypeBar {
-            index: root.pad.index;
-            kind: root.pad.kind;
+    VerticalLayout {
+        spacing: Theme.s2;
+        Legend {
+            text: @tr("What the pad does");
         }
-        Rectangle {
-            horizontal-stretch: 1;
+        HorizontalLayout {
+            height: Ui.compact ? 38px : 42px;
+            TypeBar {
+                index: root.pad.index;
+                kind: root.pad.kind;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
         }
     }
 }

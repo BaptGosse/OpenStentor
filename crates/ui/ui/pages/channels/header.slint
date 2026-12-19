@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, FocusRing, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip, Touchable, TextField } from "../../components.slint";
+import { Hardware, Theme, Ui, FocusRing, IconButton, Button, Icons, Icon, ExtraIcons, KeyFace, Tip, Touchable, TextField } from "../../components.slint";
 import { ChannelsPage, ChannelTab } from "state.slint";
 import { ArrangePage } from "arrange.slint";
 import { ColourKey } from "colour.slint";
@@ -13,7 +13,7 @@ component BeforeKey inherits Rectangle {
     property <duration> down-at;
     property <bool> swallow-up;
     height: Theme.control;
-    min-width: 96px;
+    min-width: max(96px, row.preferred-width);
     horizontal-stretch: 0;
     border-radius: Theme.radius;
     forward-focus: scope;
@@ -74,7 +74,7 @@ component BeforeKey inherits Rectangle {
         }
     }
 
-    HorizontalLayout {
+    row := HorizontalLayout {
         padding-left: 12px;
         padding-right: 14px;
         spacing: 7px;
@@ -89,7 +89,7 @@ component BeforeKey inherits Rectangle {
         }
 
         Text {
-            text: @tr("Before");
+            text: @tr("Unprocessed");
             color: !root.enabled ? Theme.legend-off : root.active ? Hardware.key-ink : Theme.legend;
             font-size: Theme.text-body;
             font-weight: Theme.bold;
@@ -260,8 +260,17 @@ export component ChannelHeader inherits HorizontalLayout {
 
     VerticalLayout {
         alignment: center;
-        IconButton {
+        if Ui.compact: IconButton {
             icon: Icons.swap;
+            label: @tr("Arrange the channels");
+            clicked => {
+                ArrangePage.requested();
+            }
+        }
+        if !Ui.compact: Button {
+            icon: Icons.swap;
+            text: @tr("Arrange");
+            tip: @tr("Arrange the channels");
             label: @tr("Arrange the channels");
             clicked => {
                 ArrangePage.requested();

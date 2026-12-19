@@ -1569,7 +1569,7 @@ msgid "Hear the channel before processing"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
+msgid "Unprocessed"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
@@ -1585,6 +1585,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
 msgid "Channel name"
+msgstr ""
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
@@ -1813,6 +1817,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
+msgstr ""
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
 msgstr ""
 
 #: crates/ui/ui/pages/channels.slint
@@ -4084,6 +4092,11 @@ msgid "Clear pad"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/editor.slint
 msgid "This pad has no type yet"
 msgstr ""
 
@@ -4876,6 +4889,12 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/trim.slint
 msgid "Moves the start and the stop to where the sound begins and ends."
+msgstr ""
+
+#: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/trim.slint
@@ -16428,11 +16447,6 @@ msgstr ""
 #: app/src/pages/trim.rs
 #, rust-format
 msgid "Start and stop are at the same place: nothing to play."
-msgstr ""
-
-#: app/src/pages/trim.rs
-#, rust-format
-msgid "Load the waveform first."
 msgstr ""
 
 #: app/src/pages/trim.rs

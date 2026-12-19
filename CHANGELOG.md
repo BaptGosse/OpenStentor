@@ -10,6 +10,9 @@ All notable changes to this project are written here. The format follows
 
 - Windows: the command line and the API clients no longer get "OpenStentor closed the connection" now and then when they
   connect.
+- Channels: in narrow Advanced the gain dial and "Set the gain" come before the processing panel and the key is a normal one; the Voice tab no longer repeats Depth, Sparkle and Punch as bars above the three knobs; the arrange key reads "Arrange" from 1100 px wide; "Before" is "Unprocessed"; Simple says that the noise gate, compressor, EQ and effects are in Advanced mode.
+- Console: the gain dial of the side strip fits its width and its lower edge is printed while it scrolls; pad names and strip names wrap on two lines before they are cut.
+- Pads: the title steps down before the keys of the header lose their words ("Add sounds" always keeps its word), the bin is apart from the pencil, a disabled sound control says "Load the waveform first.", the kinds of pad have the legend "What the pad does", the handles of the waveform stay inside the glass and "Even loudness" no longer wraps.
 - The RTSP stream no longer gives players a clock that moves with the size of the captured chunks: its reports every five
   seconds could shift the sound by a few milliseconds, heard as a click in VLC. The first report now leaves as soon as
   a player starts.

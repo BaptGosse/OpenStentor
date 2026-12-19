@@ -85,4 +85,8 @@ export component VoiceBlock inherits VerticalLayout {
         cell: root.cell;
         size: root.knob-size;
     }
+    if ChannelsPage.has-processing: Legend {
+        text: @tr("More processing in Advanced mode: noise gate, compressor, EQ, effects.");
+        wrap: word-wrap;
+    }
 }

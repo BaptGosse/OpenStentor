@@ -242,13 +242,17 @@ export component TrimEditor inherits VerticalLayout {
             alignment: center;
             Button {
                 text: @tr("Cut the silence");
-                tip: @tr("Moves the start and the stop to where the sound begins and ends.");
+                tip: root.ready ? @tr("Moves the start and the stop to where the sound begins and ends.") : @tr("Load the waveform first.");
                 min-width: Ui.compact ? 140px : 160px;
                 height: Ui.compact ? 40px : 44px;
                 enabled: root.ready;
                 clicked => { PadsPage.trim-silence(root.index); }
             }
         }
+    }
+    if !root.ready && !root.pending: Legend {
+        text: @tr("Load the waveform first.");
+        wrap: word-wrap;
     }
     if root.pending: Note {
         text: @tr("Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad.", PadsPage.position-text(root.e - root.s, root.speed-duration), PadsPage.speed-text(root.speed));
@@ -345,15 +349,16 @@ export component TrimEditor inherits VerticalLayout {
                             checked: root.keep-pitch;
                             min-width: Ui.compact ? 140px : 188px;
                             enabled: root.ready;
-                            tip: @tr("On: the pitch stays the same when the speed changes. Off: it follows the speed.");
+                            tip: root.ready ? @tr("On: the pitch stays the same when the speed changes. Off: it follows the speed.") : @tr("Load the waveform first.");
                             toggled(v) => { root.keep-pitch = v; }
                         }
                         Switch {
                             text: @tr("Even loudness");
                             label: @tr("Normalise loudness");
+                            min-width: Ui.compact ? 170px : 188px;
                             checked: root.level-on;
                             enabled: root.ready;
-                            tip: root.level-on ? @tr("Evened out to {} LUFS", round(root.level-target)) : @tr("Makes the sound as loud as the others: the pad is made again from the original.");
+                            tip: !root.ready ? @tr("Load the waveform first.") : root.level-on ? @tr("Evened out to {} LUFS", round(root.level-target)) : @tr("Makes the sound as loud as the others: the pad is made again from the original.");
                             toggled(v) => { root.level-on = v; }
                         }
                     }
@@ -411,6 +416,9 @@ export component TrimEditor inherits VerticalLayout {
     }
     Rectangle {
         height: Ui.compact ? 12px : 14px;
+    }
+    Legend {
+        text: @tr("What the pad does");
     }
     HorizontalLayout {
         spacing: Theme.s2;
