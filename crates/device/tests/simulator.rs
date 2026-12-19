@@ -434,6 +434,18 @@ fn record_presses_start_and_stop_a_recording() {
 }
 
 #[test]
+fn a_slow_computer_does_not_take_the_simulated_time_back() {
+    let mut session = connected();
+    let press = recordings::record_press_writes(session.tree().expect("tree"));
+    send(&mut session, press);
+    session.transport_mut().tick(Instant::now() + Duration::from_secs(5));
+    std::thread::sleep(Duration::from_millis(250));
+    drain(&mut session);
+    let elapsed = recordings::recorder(session.tree().expect("tree")).elapsed_ms;
+    assert!((5000..6000).contains(&elapsed), "{elapsed}");
+}
+
+#[test]
 fn the_player_plays_pauses_resumes_seeks_and_stops_like_the_console() {
     use openstentor_device::recordings::PlayerState;
     let mut session = connected();

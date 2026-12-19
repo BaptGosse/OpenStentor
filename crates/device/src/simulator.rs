@@ -1060,8 +1060,10 @@ impl SimulatedConsole {
     }
 
     /// Advances playing sound pads and the recorder to `now`, stopping pads that reached
-    /// their end.
+    /// their end. Time never goes back: after a tick in the future, the console waits for the clock.
     pub fn tick(&mut self, now: Instant) {
+        let now = self.last_tick.map_or(now, |last| last.max(now));
+        self.last_tick = Some(now);
         if let Some(since) = self.recording_since
             && let Some((path, _)) = self.tree.as_ref().and_then(|t| t.find("RECORDER"))
         {
@@ -1524,8 +1526,7 @@ impl Transport for SimulatedConsole {
     fn read_report(&mut self, timeout: Duration) -> io::Result<Option<Vec<u8>>> {
         let now = Instant::now();
         let busy = !self.playing.is_empty() || self.recording_since.is_some();
-        if busy && self.last_tick.is_none_or(|last| now - last >= TICK) {
-            self.last_tick = Some(now);
+        if busy && self.last_tick.is_none_or(|last| now.saturating_duration_since(last) >= TICK) {
             self.tick(now);
         }
         self.deliver_late(Some(now));

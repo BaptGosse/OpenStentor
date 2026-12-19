@@ -38,6 +38,11 @@ describe('test book', () => {
 		expect(problems('# Epic 3: Design\n')).not.toBeEmpty();
 	});
 
+	test('refuses a row that an empty line cut from its table', () => {
+		const cut = table('| E03-01 | unit | x | y | to run |') + '\n| E03-02 | unit | x | y | to run |\n';
+		expect(problems(cut)).toEqual(['docs/tests/03-design.md:7: E03-02 is outside a table, remove the empty line above it']);
+	});
+
 	test('ignores other tables and code blocks', () => {
 		const other = '\n| Name | Value |\n|---|---|\n| a | b |\n\n```\n| Id | nothing |\n```\n';
 		expect(book(table('| E03-01 | unit | x | y | to run |') + other)[0]?.checks).toHaveLength(1);
@@ -51,6 +56,11 @@ describe('the real test book', () => {
 		const numbers = loadBook().map((epic) => epic.number);
 		expect(numbers.filter((number) => !isArea(number))).toEqual([]);
 		expect(AREAS.filter((area) => !numbers.includes(area))).toEqual([]);
+	});
+
+	test('every result noted on a console is tied to a hardware line', async () => {
+		const { loadBook, loadHardware } = await import('../src/lib/campaign/load.ts');
+		expect(loadHardware(loadBook())).not.toBeEmpty();
 	});
 
 	test('the scenarios of the campaign prove only lines that exist and that are end-to-end lines', async () => {
