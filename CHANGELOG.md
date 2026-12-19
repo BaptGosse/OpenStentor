@@ -153,6 +153,7 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Two consoles, each in its window: a slow computer no longer freezes when they tell more than it can show.
 - Computer, Playback: an application moved to another channel went back to its former line a moment later although its sound had
   moved, and an application that was closed stayed in the list. What PipeWire takes away is now forgotten.
 - A text longer than its field (a key, a search) stays inside it and follows the cursor, instead of running over the page.
