@@ -160,7 +160,10 @@ impl OutputKind {
     /// Recording is the stereo mix the console writes; separate tracks do not follow this output.
     pub fn purpose(self) -> String {
         match self {
-            OutputKind::Headphones(n) => tr!("Heard by the person on headphones {number}.", number = n),
+            OutputKind::Headphones(n) => tr!(
+                "What comes out of headphone socket {number} of the console, not of headphones connected to the computer.",
+                number = n
+            ),
             OutputKind::Monitor => tr!("Heard in the room, through the speakers."),
             OutputKind::Recording => tr!("The stereo mix that the console records on its card."),
             OutputKind::Bluetooth => tr!("Heard by the phone connected over Bluetooth, so by a caller."),
@@ -1549,8 +1552,14 @@ mod tests {
         );
         assert_eq!(OutputKind::from_index(20).plain_name(), "Output 21");
         let purposes: Vec<String> = (0..OUTPUTS).map(|i| OutputKind::from_index(i).purpose()).collect();
-        assert_eq!(purposes[0], "Heard by the person on headphones 1.");
-        assert_eq!(purposes[3], "Heard by the person on headphones 4.");
+        assert_eq!(
+            purposes[0],
+            "What comes out of headphone socket 1 of the console, not of headphones connected to the computer."
+        );
+        assert_eq!(
+            purposes[3],
+            "What comes out of headphone socket 4 of the console, not of headphones connected to the computer."
+        );
         assert_eq!(purposes[4], "Heard in the room, through the speakers.");
         assert_eq!(purposes[5], "The stereo mix that the console records on its card.");
         assert_eq!(purposes[12], "Heard by the guest of call 3.");

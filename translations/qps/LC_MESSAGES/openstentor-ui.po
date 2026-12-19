@@ -19087,8 +19087,8 @@ msgstr "[Öütpüt {number} ñöñöé]"
 
 #: crates/device/src/mixes.rs
 #, rust-format
-msgid "Heard by the person on headphones {number}."
-msgstr "[Héárd bý thé péršöñ öñ héádphöñéš {number}. ñöñöé ñöÿñö ñöéñ]"
+msgid "What comes out of headphone socket {number} of the console, not of headphones connected to the computer."
+msgstr "[Whát çöméš öüt öf héádphöñé šöçkét {number} öf thé çöñšölé, ñöt öf héádphöñéš çöññéçtéd tö thé çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
 
 #: crates/device/src/mixes.rs
 #, rust-format

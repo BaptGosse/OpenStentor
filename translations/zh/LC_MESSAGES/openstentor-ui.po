@@ -19014,8 +19014,8 @@ msgstr "输出 {number}"
 
 #: crates/device/src/mixes.rs
 #, rust-format
-msgid "Heard by the person on headphones {number}."
-msgstr "耳机{number}上的人听到的内容。"
+msgid "What comes out of headphone socket {number} of the console, not of headphones connected to the computer."
+msgstr "从调音台的耳机插孔 {number} 输出的声音，而不是连接到电脑的耳机。"
 
 #: crates/device/src/mixes.rs
 #, rust-format
@@ -21484,6 +21484,10 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "Heard by the person on headphones {number}."
+#~ msgstr "耳机{number}上的人听到的内容。"
 
 #~ msgid "One fader alone"
 #~ msgstr "只有一个推子"

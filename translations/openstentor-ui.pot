@@ -19083,7 +19083,7 @@ msgstr ""
 
 #: crates/device/src/mixes.rs
 #, rust-format
-msgid "Heard by the person on headphones {number}."
+msgid "What comes out of headphone socket {number} of the console, not of headphones connected to the computer."
 msgstr ""
 
 #: crates/device/src/mixes.rs

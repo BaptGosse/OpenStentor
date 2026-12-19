@@ -19087,8 +19087,8 @@ msgstr "Sortie {number}"
 
 #: crates/device/src/mixes.rs
 #, rust-format
-msgid "Heard by the person on headphones {number}."
-msgstr "Ce qu’entend la personne au casque {number}."
+msgid "What comes out of headphone socket {number} of the console, not of headphones connected to the computer."
+msgstr "Ce qui sort de la prise casque {number} de la console, pas d’un casque branché à l’ordinateur."
 
 #: crates/device/src/mixes.rs
 #, rust-format
@@ -21557,6 +21557,10 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Heard by the person on headphones {number}."
+#~ msgstr "Ce qu’entend la personne au casque {number}."
 
 #~ msgid "One fader alone"
 #~ msgstr "Un fader seul"
