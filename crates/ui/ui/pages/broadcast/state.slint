@@ -2,6 +2,8 @@
 /// the pan in hundredths, the meter from 0 to 1000.
 export struct DeskStrip {
     index: int,
+    /// The text of its key, as in the bar above the pages: "1", "V1".
+    label: string,
     name: string,
     colour: color,
     in-mix: bool,

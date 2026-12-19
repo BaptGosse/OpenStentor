@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use openstentor_app::pages::{Editor, settings};
-use openstentor_app::{AppWindow, BroadcastPage, SettingsPage};
+use openstentor_app::{AppWindow, BroadcastPage, SettingsPage, Ui};
 use slint::{ComponentHandle, Model};
 use std::sync::{Mutex, MutexGuard};
 
@@ -145,6 +145,51 @@ fn the_mute_and_the_in_the_mix_keys_of_a_strip_edit_the_mix() {
     assert!(!mix.strips[2].in_mix);
     assert!(page.get_desk_strips().row_data(1).expect("strip").mute);
     assert!(!page.get_desk_strips().row_data(2).expect("strip").in_mix);
+}
+
+#[test]
+fn the_key_of_a_strip_takes_its_channel_out_of_the_mix_and_back() {
+    let _alone = alone();
+    let ui = desk_window();
+    let id = fresh_mix(&ui, "Desk channel key");
+    let page = ui.global::<BroadcastPage>();
+    let name = page.get_desk_strips().row_data(0).expect("strip").name;
+    let label = format!("{name} in the mix");
+    let key = || ElementHandle::find_by_accessible_label(&*ui, &label).next().expect("the key of the strip");
+    assert_eq!(key().accessible_checked(), Some(true));
+    key().invoke_accessible_default_action();
+    assert!(!openstentor_app::softmix::shared().get(id).expect("live").mix().strips[0].in_mix);
+    assert!(!page.get_desk_strips().row_data(0).expect("strip").in_mix);
+    assert_eq!(key().accessible_checked(), Some(false));
+    key().invoke_accessible_default_action();
+    assert!(page.get_desk_strips().row_data(0).expect("strip").in_mix);
+}
+
+#[test]
+fn the_effects_and_the_whole_mix_are_named_in_advanced_mode_only() {
+    let _alone = alone();
+    let ui = desk_window();
+    fresh_mix(&ui, "Desk advanced");
+    let name = ui.global::<BroadcastPage>().get_desk_strips().row_data(0).expect("strip").name;
+    let pan = format!("Pan of {name}");
+    for label in ["Gain before the effects", "Limiter", "Delay (ms)", pan.as_str()] {
+        assert!(!shown(&ui, label), "{label} in simple mode");
+    }
+    ui.global::<Ui>().invoke_set_advanced(true);
+    for label in [
+        "Gain before the effects",
+        "Low",
+        "Middle",
+        "High",
+        "High-pass filter",
+        "Compressor",
+        "Limiter",
+        "Delay (ms)",
+        "Compare with",
+    ] {
+        assert!(shown(&ui, label), "{label} in advanced mode");
+    }
+    assert!(shown(&ui, &pan));
 }
 
 #[test]

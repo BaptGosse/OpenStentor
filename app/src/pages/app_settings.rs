@@ -124,6 +124,19 @@ struct DeskModels {
     channels: Rc<VecModel<SharedString>>,
 }
 
+/// The key of each channel in the bar above the pages, by the name it shows there: its text ("1",
+/// "V1") and its colour, so that a strip of the desk looks like the same channel everywhere.
+fn console_keys(ui: &AppWindow) -> std::collections::HashMap<String, (SharedString, Option<slint::Color>)> {
+    let mut keys = std::collections::HashMap::new();
+    for model in [ui.get_physical_strips(), ui.get_virtual_strips()] {
+        for strip in model.iter() {
+            keys.entry(strip.name.to_string())
+                .or_insert_with(|| (strip.label.clone(), strip.has_colour.then_some(strip.colour)));
+        }
+    }
+    keys
+}
+
 /// Makes `model` hold `wanted`, touching it only when it differs.
 fn keep_strings(model: &VecModel<SharedString>, wanted: Vec<String>) {
     let same = model.row_count() == wanted.len()
@@ -347,6 +360,7 @@ fn kernel_list(list: &str) -> String {
 
 /// Puts the page in a state named on the command line, for screenshots: `section=N`,
 /// `search=TEXT`, `editor`, `report`, and `mixes-tab=N` for the tab of the Mixes page and `broadcast-tab=N` for the one of the Broadcast page.
+/// `desk-mix` adds a mix when there is none, for pictures of the mixing desk.
 pub fn apply_state(ui: &AppWindow, states: &[String]) {
     let page = ui.global::<crate::SettingsPage>();
     let prefs = ui.global::<PrefsPage>();
@@ -369,11 +383,27 @@ pub fn apply_state(ui: &AppWindow, states: &[String]) {
                 prefs.set_tray_ok(true);
                 prefs.set_tray_state(tr!("Icon shown in the notification area").into());
             }
+            _ if state == "desk-mix" => desk_mix(ui.as_weak(), 50),
             _ if state == "editor" => prefs.invoke_binding_new(),
             _ if state == "report" => prefs.invoke_report_requested(),
             _ => {}
         }
     }
+}
+
+/// Adds a mix once the folder of the console is known, unless there is one already.
+fn desk_mix(ui: slint::Weak<AppWindow>, tries: u32) {
+    slint::Timer::single_shot(Duration::from_millis(100), move || {
+        let registry = crate::softmix::shared();
+        if registry.folder().is_none() && tries > 0 {
+            return desk_mix(ui, tries - 1);
+        }
+        if let Some(ui) = ui.upgrade()
+            && registry.list().is_empty()
+        {
+            ui.global::<crate::BroadcastPage>().invoke_desk_pressed("mix.new".into());
+        }
+    });
 }
 
 /// Shows the diagnostics report that was asked for, so that it can be read before it is copied.
@@ -674,29 +704,35 @@ impl Shared {
             .map_or(0, |p| p as i32 + 1);
         let line =
             chips::on_air_line(&uses, &|id| registry.get(id).map(|live| live.mix().name).unwrap_or_default());
+        let keys = self.windows.borrow().iter().find_map(slint::Weak::upgrade).map(|ui| console_keys(&ui));
         let columns: Vec<crate::DeskStrip> = shown
             .columns
             .iter()
-            .map(|c| crate::DeskStrip {
-                index: c.index as i32,
-                name: c.name.as_str().into(),
-                colour: slint::Color::from_rgb_u8(
-                    (c.colour >> 16) as u8,
-                    (c.colour >> 8) as u8,
-                    c.colour as u8,
-                ),
-                in_mix: c.in_mix,
-                mute: c.mute,
-                level: c.level,
-                level_text: c.level_text.as_str().into(),
-                pan: c.pan,
-                trim: c.trim,
-                hpf: c.hpf,
-                low: c.low,
-                mid: c.mid,
-                high: c.high,
-                comp: c.comp,
-                meter: c.meter,
+            .map(|c| {
+                let own =
+                    slint::Color::from_rgb_u8((c.colour >> 16) as u8, (c.colour >> 8) as u8, c.colour as u8);
+                let (label, colour) = match keys.as_ref().and_then(|k| k.get(&c.name)) {
+                    Some((label, colour)) => (label.clone(), colour.unwrap_or(own)),
+                    None => (desk::initial(&c.name).into(), own),
+                };
+                crate::DeskStrip {
+                    index: c.index as i32,
+                    label,
+                    name: c.name.as_str().into(),
+                    colour,
+                    in_mix: c.in_mix,
+                    mute: c.mute,
+                    level: c.level,
+                    level_text: c.level_text.as_str().into(),
+                    pan: c.pan,
+                    trim: c.trim,
+                    hpf: c.hpf,
+                    low: c.low,
+                    mid: c.mid,
+                    high: c.high,
+                    comp: c.comp,
+                    meter: c.meter,
+                }
             })
             .collect();
         let strips = &self.desk.strips;

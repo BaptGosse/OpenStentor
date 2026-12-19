@@ -156,8 +156,12 @@ nothing is written to the console, the mixes only exist on this computer. Code: 
 
 A mix has a name, a mono or stereo output, an optional limiter at -1 dBFS and, for every channel of the console (named as
 the application shows them: the given name of a fader, else its source), an "in the mix" switch, a level from off to +10 dB,
-a mute and a pan. Simple mode shows "in the mix" and the level of each channel, with a meter on the channel and on the mix;
-Advanced adds the mute, the pan, the exact level typed in dB, mono or stereo, the limiter and the offer to other software.
+a mute and a pan. The desk draws each channel as a strip of the Mixes page, one fixed width each, scrolling sideways: its
+key in the colour and with the number of the bar above the pages, lit while the channel is in the mix (pressing it takes the
+channel out or puts it back), its name, its fader with a meter beside the slot, its reading and its mute key. The master
+follows after a gap, with its fader and meter. Simple mode stops there. Advanced adds the pan under each key, the limiter
+on the master, the effects of one channel (gain before the effects, low, middle and high in dB, high-pass filter,
+compressor), and the whole mix in named lines: mono or stereo, delay, offer to other software, presets, comparison.
 
 Where each output takes it: "What is sent" of the HTTP stream, the RTP stream and the VBAN intercom lists the console's sets
 first, then the mixes ("Radio mix (mix on this computer)"), and radio streaming has its own choice (docs/streaming.md). A

@@ -436,31 +436,6 @@ msgid "Choose a video pad"
 msgstr "Vælg en videopad"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Level of {}"
-msgstr "Niveau for {}"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/computer/lanes.slint
-#: crates/ui/ui/pages/console/display.slint
-msgid "Mute {}"
-msgstr "Mute {}"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/compositions/catalogue.rs
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "In the mix"
-msgstr "I mixet"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "{} in the mix"
-msgstr "{} i mixet"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Pan of {}"
-msgstr "Panorering for {}"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Centre"
@@ -473,6 +448,51 @@ msgstr "V {}"
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "R {}"
 msgstr "H {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Level of {}"
+msgstr "Niveau for {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/display.slint
+msgid "Mute {}"
+msgstr "Mute {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "{} in the mix"
+msgstr "{} i mixet"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Take {} out of the mix"
+msgstr "Tag {} ud af mixet"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Put {} back in the mix"
+msgstr "Sæt {} tilbage i mixet"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Pan of {}"
+msgstr "Panorering for {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Master"
+msgstr "Master"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Master level of the mix"
+msgstr "Hovedniveau for mixet"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Limiter"
+msgstr "Limiter"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "{} dB"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
@@ -518,38 +538,36 @@ msgid "Mixing desk"
 msgstr "Mixerpult"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Master"
-msgstr "Master"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Master level of the mix"
-msgstr "Hovedniveau for mixet"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Limiter"
-msgstr "Limiter"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Channel effects"
 msgstr "Kanaleffekter"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/compositions/catalogue.rs
-#: app/src/pages/midi_bindings.rs
+msgid "Channel whose effects are shown"
+msgstr "Kanal hvis effekter vises"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/processors.slint
+#: crates/ui/ui/pages/console/detail.slint
 #, rust-format
-msgid "Channel"
-msgstr "Kanal"
+msgid "Gain"
+msgstr "Gain"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Gain before the effects"
 msgstr "Forstærkning før effekterne"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/guide.slint
-msgid "{} dB"
-msgstr "{} dB"
+msgid "Low"
+msgstr "Bas"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Middle"
+msgstr "Mellem"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgctxt "Equaliser"
+msgid "High"
+msgstr "Diskant"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/device/src/processing.rs
@@ -566,26 +584,8 @@ msgid "Compressor"
 msgstr "Kompressor"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Low"
-msgstr "Bas"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Middle"
-msgstr "Mellem"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "High"
-msgstr "Høj"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 msgid "The whole mix"
 msgstr "Hele mixet"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Delay (ms)"
-msgstr "Forsinkelse (ms)"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/mixes/check.slint
@@ -609,10 +609,28 @@ msgid "Mono"
 msgstr "Mono"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Delay (ms)"
+msgstr "Forsinkelse (ms)"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Offer to other software"
 msgstr "Tilbyd til andre programmer"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "On"
+msgstr "Til"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "Off"
+msgstr "Fra"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -740,20 +758,6 @@ msgstr "Flere browsere afspiller lyd. Vælg den, der har dit link."
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "No application has sound yet. Start your call: it appears here."
 msgstr "Intet program afspiller lyd endnu. Start dit opkald: det vises her."
-
-#: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#, rust-format
-msgid "On"
-msgstr "Til"
-
-#: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#, rust-format
-msgid "Off"
-msgstr "Fra"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
 msgid "A password is set"
@@ -1776,13 +1780,6 @@ msgstr "Indsæt {}"
 #: crates/ui/ui/pages/channels/processors.slint
 msgid "Frequency"
 msgstr "Frekvens"
-
-#: crates/ui/ui/pages/channels/processors.slint
-#: crates/ui/ui/pages/console/detail.slint
-#: crates/ui/ui/pages/pads/trim.slint
-#, rust-format
-msgid "Gain"
-msgstr "Gain"
 
 #: crates/ui/ui/pages/channels/processors.slint
 msgid "Q"
@@ -8672,6 +8669,12 @@ msgid "Not muted"
 msgstr "Ikke mutet"
 
 #: app/src/compositions/catalogue.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr "I mixet"
+
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Out of the mix"
 msgstr "Ikke i mixet"
@@ -8713,6 +8716,12 @@ msgstr "VBAN-samtaleanlæg, modtag"
 #, rust-format
 msgid "Scene"
 msgstr "Scene"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Channel"
+msgstr "Kanal"
 
 #: app/src/compositions/catalogue.rs
 #, rust-format
@@ -9964,6 +9973,11 @@ msgstr "Del lyden på det lokale netværk"
 #, rust-format
 msgid "Quality"
 msgstr "Kvalitet"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr "Høj"
 
 #: app/src/lan/rows.rs
 #, rust-format

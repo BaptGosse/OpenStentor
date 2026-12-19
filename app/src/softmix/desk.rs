@@ -24,6 +24,12 @@ pub fn colour_of(source: Source) -> u32 {
     }
 }
 
+/// The text of the key of a channel that has no key in the bar above the pages: the first letter of
+/// its name, such as "M" for the main mix.
+pub fn initial(name: &str) -> String {
+    name.trim().chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default()
+}
+
 /// `base` made different from every name in `taken`: "NDI", then "NDI 2", "NDI 3"…
 pub fn unique_name(taken: &[String], base: &str) -> String {
     let base = super::model::clean_name(base);
@@ -191,6 +197,13 @@ mod tests {
         let name = unique_name(std::slice::from_ref(&long), &long);
         assert_eq!(name.chars().count(), LONGEST_NAME);
         assert!(name.ends_with(" 2"));
+    }
+
+    #[test]
+    fn a_channel_without_a_key_shows_the_first_letter_of_its_name() {
+        assert_eq!(initial("main mix"), "M");
+        assert_eq!(initial(" écho"), "É");
+        assert_eq!(initial(""), "");
     }
 
     #[test]

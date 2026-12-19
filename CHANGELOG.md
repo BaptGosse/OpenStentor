@@ -6,6 +6,16 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The mixing desk of Broadcast, Mixes no longer piles its strips on top of each other. Each channel is a strip of the
+  Mixes page at the same width, scrolling sideways: its key in the colour and number of the bar above the pages, lit
+  while the channel is in the mix and pressed to take it out, its name cut inside the strip with the whole name in a
+  tip, a meter beside the fader and the mute key; Advanced adds the pan as a small knob with its value under it. The master stands
+  after a gap with its meter, and "Limiter" sits on one line beside its switch. The effects of a channel are named
+  knobs (gain, low, middle, high, with their dB) beside the high-pass filter and the compressor, and the settings of
+  the whole mix are named lines as in Settings. `--state desk-mix` adds a mix for pictures of the desk.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added

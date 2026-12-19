@@ -436,31 +436,6 @@ msgid "Choose a video pad"
 msgstr "选择视频音效垫"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Level of {}"
-msgstr "{} 的电平"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/computer/lanes.slint
-#: crates/ui/ui/pages/console/display.slint
-msgid "Mute {}"
-msgstr "静音 {}"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/compositions/catalogue.rs
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "In the mix"
-msgstr "加入混音"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "{} in the mix"
-msgstr "{} 在混音中"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Pan of {}"
-msgstr "{} 的声像"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Centre"
@@ -473,6 +448,51 @@ msgstr "左 {}"
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "R {}"
 msgstr "右 {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Level of {}"
+msgstr "{} 的电平"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/display.slint
+msgid "Mute {}"
+msgstr "静音 {}"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "{} in the mix"
+msgstr "{} 在混音中"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Take {} out of the mix"
+msgstr "将 {} 移出混音"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Put {} back in the mix"
+msgstr "将 {} 放回混音"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Pan of {}"
+msgstr "{} 的声像"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Master"
+msgstr "主控"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Master level of the mix"
+msgstr "混音总电平"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Limiter"
+msgstr "限幅器"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "{} dB"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
@@ -518,38 +538,36 @@ msgid "Mixing desk"
 msgstr "调音台"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Master"
-msgstr "主控"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Master level of the mix"
-msgstr "混音总电平"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Limiter"
-msgstr "限幅器"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Channel effects"
 msgstr "通道效果"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/compositions/catalogue.rs
-#: app/src/pages/midi_bindings.rs
+msgid "Channel whose effects are shown"
+msgstr "显示其效果的通道"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/processors.slint
+#: crates/ui/ui/pages/console/detail.slint
 #, rust-format
-msgid "Channel"
-msgstr "通道"
+msgid "Gain"
+msgstr "增益"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Gain before the effects"
 msgstr "效果前增益"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/guide.slint
-msgid "{} dB"
-msgstr "{} dB"
+msgid "Low"
+msgstr "低频"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Middle"
+msgstr "中频"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgctxt "Equaliser"
+msgid "High"
+msgstr "高频"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/device/src/processing.rs
@@ -566,26 +584,8 @@ msgid "Compressor"
 msgstr "压缩器"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Low"
-msgstr "低频"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Middle"
-msgstr "中频"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "High"
-msgstr "高"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 msgid "The whole mix"
 msgstr "整个混音"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Delay (ms)"
-msgstr "延迟（毫秒）"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/mixes/check.slint
@@ -609,10 +609,28 @@ msgid "Mono"
 msgstr "单声道"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Delay (ms)"
+msgstr "延迟（毫秒）"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Offer to other software"
 msgstr "提供给其他软件"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "On"
+msgstr "开"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "Off"
+msgstr "关闭"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -740,20 +758,6 @@ msgstr "有多个浏览器在发出声音。请选择带有你链接的那个。
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "No application has sound yet. Start your call: it appears here."
 msgstr "还没有应用发出声音。请开始通话：它会出现在这里。"
-
-#: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#, rust-format
-msgid "On"
-msgstr "开"
-
-#: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#, rust-format
-msgid "Off"
-msgstr "关闭"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
 msgid "A password is set"
@@ -1776,13 +1780,6 @@ msgstr "粘贴 {}"
 #: crates/ui/ui/pages/channels/processors.slint
 msgid "Frequency"
 msgstr "频率"
-
-#: crates/ui/ui/pages/channels/processors.slint
-#: crates/ui/ui/pages/console/detail.slint
-#: crates/ui/ui/pages/pads/trim.slint
-#, rust-format
-msgid "Gain"
-msgstr "增益"
 
 #: crates/ui/ui/pages/channels/processors.slint
 msgid "Q"
@@ -8656,6 +8653,12 @@ msgid "Not muted"
 msgstr "未静音"
 
 #: app/src/compositions/catalogue.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr "加入混音"
+
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Out of the mix"
 msgstr "不在混音中"
@@ -8697,6 +8700,12 @@ msgstr "VBAN 对讲，接收"
 #, rust-format
 msgid "Scene"
 msgstr "场景"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Channel"
+msgstr "通道"
 
 #: app/src/compositions/catalogue.rs
 #, rust-format
@@ -9946,6 +9955,11 @@ msgstr "在局域网中共享声音"
 #, rust-format
 msgid "Quality"
 msgstr "音质"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr "高"
 
 #: app/src/lan/rows.rs
 #, rust-format

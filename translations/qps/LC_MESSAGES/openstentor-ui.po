@@ -436,31 +436,6 @@ msgid "Choose a video pad"
 msgstr "[Çhööšé á vídéö pád ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Level of {}"
-msgstr "[Lévél öf {} ñöñöé ñ]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/computer/lanes.slint
-#: crates/ui/ui/pages/console/display.slint
-msgid "Mute {}"
-msgstr "[Müté {} ñöñ]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/compositions/catalogue.rs
-#: app/src/softmix/rows.rs
-#, rust-format
-msgid "In the mix"
-msgstr "[Íñ thé míx ñöñöé ñ]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "{} in the mix"
-msgstr "[{} íñ thé míx ñöñöé ñ]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Pan of {}"
-msgstr "[Páñ öf {} ñöñö]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Centre"
@@ -473,6 +448,51 @@ msgstr "[L {} ñö]"
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "R {}"
 msgstr "[R {} ñö]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Level of {}"
+msgstr "[Lévél öf {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/display.slint
+msgid "Mute {}"
+msgstr "[Müté {} ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "{} in the mix"
+msgstr "[{} íñ thé míx ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Take {} out of the mix"
+msgstr "[Táké {} öüt öf thé míx ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Put {} back in the mix"
+msgstr "[Püt {} báçk íñ thé míx ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Pan of {}"
+msgstr "[Páñ öf {} ñöñö]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Master"
+msgstr "[Máštér ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Master level of the mix"
+msgstr "[Máštér lévél öf thé míx ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Limiter"
+msgstr "[Límítér ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "[{} dB ñö]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
@@ -518,38 +538,36 @@ msgid "Mixing desk"
 msgstr "[Míxíñg déšk ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Master"
-msgstr "[Máštér ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Master level of the mix"
-msgstr "[Máštér lévél öf thé míx ñöñöé ñöÿ]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Limiter"
-msgstr "[Límítér ñöñöé ñ]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Channel effects"
 msgstr "[Çháññél éfféçtš ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/compositions/catalogue.rs
-#: app/src/pages/midi_bindings.rs
+msgid "Channel whose effects are shown"
+msgstr "[Çháññél whöšé éfféçtš áré šhöwñ ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/processors.slint
+#: crates/ui/ui/pages/console/detail.slint
 #, rust-format
-msgid "Channel"
-msgstr "[Çháññél ñöñöé ñ]"
+msgid "Gain"
+msgstr "[Gáíñ ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 msgid "Gain before the effects"
 msgstr "[Gáíñ béföré thé éfféçtš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-#: crates/ui/ui/pages/guide.slint
-msgid "{} dB"
-msgstr "[{} dB ñö]"
+msgid "Low"
+msgstr "[Löw ñö]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Middle"
+msgstr "[Míddlé ñöñöé]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgctxt "Equaliser"
+msgid "High"
+msgstr "[Hígh ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/device/src/processing.rs
@@ -566,26 +584,8 @@ msgid "Compressor"
 msgstr "[Çömpréššör ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Low"
-msgstr "[Löw ñö]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Middle"
-msgstr "[Míddlé ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "High"
-msgstr "[Hígh ñöñ]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
 msgid "The whole mix"
 msgstr "[Thé whölé míx ñöñö]"
-
-#: crates/ui/ui/pages/broadcast/desk.slint
-msgid "Delay (ms)"
-msgstr "[Déláý (mš) ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/mixes/check.slint
@@ -609,10 +609,28 @@ msgid "Mono"
 msgstr "[Möñö ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Delay (ms)"
+msgstr "[Déláý (mš) ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Offer to other software"
 msgstr "[Öffér tö öthér šöftwáré ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "On"
+msgstr "[Öñ ñö]"
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "Off"
+msgstr "[Öff ñö]"
 
 #: crates/ui/ui/pages/broadcast/desk.slint
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -740,20 +758,6 @@ msgstr "[Šévérál bröwšérš hávé šöüñd. Çhööšé thé öñé thá
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "No application has sound yet. Start your call: it appears here."
 msgstr "[Ñö ápplíçátíöñ háš šöüñd ýét. Štárt ýöür çáll: ít áppéárš héré. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
-
-#: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#, rust-format
-msgid "On"
-msgstr "[Öñ ñö]"
-
-#: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/broadcast/obs.slint
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#, rust-format
-msgid "Off"
-msgstr "[Öff ñö]"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
 msgid "A password is set"
@@ -1776,13 +1780,6 @@ msgstr "[Pášté {} ñöñö]"
 #: crates/ui/ui/pages/channels/processors.slint
 msgid "Frequency"
 msgstr "[Fréqüéñçý ñöñöé ñö]"
-
-#: crates/ui/ui/pages/channels/processors.slint
-#: crates/ui/ui/pages/console/detail.slint
-#: crates/ui/ui/pages/pads/trim.slint
-#, rust-format
-msgid "Gain"
-msgstr "[Gáíñ ñöñ]"
 
 #: crates/ui/ui/pages/channels/processors.slint
 msgid "Q"
@@ -8672,6 +8669,12 @@ msgid "Not muted"
 msgstr "[Ñöt mütéd ñöñöé ñ]"
 
 #: app/src/compositions/catalogue.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr "[Íñ thé míx ñöñöé ñ]"
+
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Out of the mix"
 msgstr "[Öüt öf thé míx ñöñö]"
@@ -8713,6 +8716,12 @@ msgstr "[VBÁÑ íñtérçöm, réçéívé ñöñöé ñöÿ]"
 #, rust-format
 msgid "Scene"
 msgstr "[Šçéñé ñöñö]"
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Channel"
+msgstr "[Çháññél ñöñöé ñ]"
 
 #: app/src/compositions/catalogue.rs
 #, rust-format
@@ -9964,6 +9973,11 @@ msgstr "[Šháré thé šöüñd öñ thé löçál ñétwörk ñöñöé ñöÿ
 #, rust-format
 msgid "Quality"
 msgstr "[Qüálítý ñöñöé ñ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr "[Hígh ñöñ]"
 
 #: app/src/lan/rows.rs
 #, rust-format

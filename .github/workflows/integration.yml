@@ -67,7 +67,7 @@ jobs:
         run: |
           test -x target/fast/openstentor || { echo "nothing was built"; exit 0; }
           sudo apt-get install -y libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb
-          mkdir -p pictures xdg/config xdg/data xdg/cache
+          mkdir -p pictures xdg/config xdg/data xdg/cache xdg/desk
           export XDG_CONFIG_HOME="$PWD/xdg/config" XDG_DATA_HOME="$PWD/xdg/data" XDG_CACHE_HOME="$PWD/xdg/cache"
           Xvfb :99 -screen 0 1920x2000x24 & xvfb=$!
           export DISPLAY=:99
@@ -100,6 +100,10 @@ jobs:
             shot "$theme-broadcast-network" --theme "$theme" --page=broadcast --size=1280x800 --advanced --state broadcast-tab=1
             shot "$theme-broadcast-obs" --theme "$theme" --page=broadcast --size=1280x800 --advanced --state broadcast-tab=3
             shot "$theme-broadcast-guests" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=4
+            for size in 1280x800 900x600 1630x930; do
+              XDG_CONFIG_HOME="$PWD/xdg/desk" shot "$theme-broadcast-desk-${size%%x*}" --theme "$theme" --page=broadcast --size="$size" --state broadcast-tab=2 --state desk-mix
+              XDG_CONFIG_HOME="$PWD/xdg/desk" shot "$theme-broadcast-desk-${size%%x*}-adv" --theme "$theme" --page=broadcast --size="$size" --advanced --state broadcast-tab=2 --state desk-mix
+            done
             shot "$theme-settings-appearance" --theme "$theme" --page=settings --size=1280x800 --state section=8
             shot "$theme-settings-remote" --theme "$theme" --page=settings --size=1280x800 --advanced --state section=10
             shot "$theme-settings-binding" --theme "$theme" --page=settings --size=1280x800 --state section=11 --state editor
