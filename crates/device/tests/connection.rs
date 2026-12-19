@@ -202,7 +202,10 @@ fn switching_usb_mode_keeps_the_identity_and_changes_the_mode() {
     assert_eq!(after.key(), before.key());
     assert_eq!(after.port, before.port);
     assert!(drain_until_error(&mut s, Duration::from_secs(1)).is_some(), "the old session is dead");
-    assert!(matches!(diff(&[before.clone()], &[after.clone()]).as_slice(), [Presence::ModeChanged { .. }]));
+    assert!(matches!(
+        diff(std::slice::from_ref(&before), std::slice::from_ref(&after)).as_slice(),
+        [Presence::ModeChanged { .. }]
+    ));
     let mut again = session(&bus, &after);
     assert!(again.drain(WAIT).is_ok());
 }

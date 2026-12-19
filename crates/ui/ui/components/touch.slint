@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { Keyboard } from "../state.slint";
 
 /// Keyboard focus mark, drawn outside its parent. On a light desk it has a white halo, so that it also
 /// shows on the drawn console, which stays black.
@@ -10,17 +11,17 @@ export component FocusRing inherits Rectangle {
         width: root.width + 8px;
         height: root.height + 8px;
         border-radius: root.radius + 4px;
-        border-width: 2px;
+        border-width: Theme.focus-width;
         border-color: Theme.focus;
     }
 
-    if Theme.light: Rectangle {
-        x: -6px;
-        y: -6px;
-        width: root.width + 12px;
-        height: root.height + 12px;
-        border-radius: root.radius + 6px;
-        border-width: 2px;
+    if Theme.light || Theme.hc: Rectangle {
+        x: -4px - Theme.focus-width;
+        y: -4px - Theme.focus-width;
+        width: root.width + 8px + 2 * Theme.focus-width;
+        height: root.height + 8px + 2 * Theme.focus-width;
+        border-radius: root.radius + 4px + Theme.focus-width;
+        border-width: Theme.focus-width;
         border-color: Theme.focus-halo;
     }
 }
@@ -52,18 +53,41 @@ export component Touchable inherits Rectangle {
     /// The whole text, set by a control that had to cut it with "…": it comes first in the tooltip.
     in property <string> cut-text;
     in property <length> ring-radius: Theme.radius;
+    /// False for one of several keys that share a single stop of the Tab key, such as the options of a
+    /// choice: the others are reached with the arrows.
+    in property <bool> tab-stop: true;
+    /// Where the tooltip is shown for the keyboard: below the element, or above it.
+    in property <bool> tip-above;
+    /// False for an element that must not count as where the focus was before, such as the keys of a message.
+    in property <bool> remember: true;
     property <string> shown-tip: root.cut-text == "" ? root.tip : root.tip == "" ? root.cut-text : root.cut-text + ": " + root.tip;
     out property <bool> hovered: touch.has-hover && root.enabled;
     out property <bool> pressed: (touch.pressed || root.held) && root.enabled;
     out property <bool> focused: scope.has-focus;
+    /// Focus that came from the Tab key or the arrows, not from a click.
+    property <bool> by-keyboard;
     callback clicked();
+    /// The focus arrived on this element.
+    callback focused-in();
     /// Right button, with the position of the pointer in this element.
     callback secondary-clicked(length, length);
     property <bool> held;
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            scope.focus();
+        }
+    }
     forward-focus: scope;
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
+    accessible-description: root.shown-tip;
     accessible-action-default => {
         if root.enabled {
             root.clicked();
@@ -72,9 +96,21 @@ export component Touchable inherits Rectangle {
     scope := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
+        focus-on-tab-navigation: root.tab-stop;
+        focus-gained(reason) => {
+            root.by-keyboard = reason == FocusReason.tab-navigation || reason == FocusReason.programmatic;
+            if root.remember {
+                Keyboard.last = root.number;
+            }
+            root.focused-in();
+        }
         key-pressed(event) => {
             if event.text == " " || event.text == Key.Return {
                 root.held = true;
+                return accept;
+            }
+            if (event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift)) && !event.repeat {
+                root.secondary-clicked(root.width / 2, root.height / 2);
                 return accept;
             }
             reject
@@ -82,6 +118,7 @@ export component Touchable inherits Rectangle {
         key-released(event) => {
             if (event.text == " " || event.text == Key.Return) && root.held {
                 root.held = false;
+                Keyboard.opener = root.number;
                 root.clicked();
                 return accept;
             }
@@ -89,7 +126,13 @@ export component Touchable inherits Rectangle {
         }
         focus-lost => {
             root.held = false;
+            root.by-keyboard = false;
         }
+    }
+
+    /// Gives the keyboard focus to this element.
+    public function focus-now() {
+        scope.focus();
     }
 
     touch := TouchArea {
@@ -99,6 +142,9 @@ export component Touchable inherits Rectangle {
             root.clicked();
         }
         pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                Keyboard.opener = 0;
+            }
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
                 root.secondary-clicked(touch.mouse-x, touch.mouse-y);
             }
@@ -116,5 +162,11 @@ export component Touchable inherits Rectangle {
                 text: root.shown-tip;
             }
         }
+    }
+    if root.focused && root.by-keyboard && root.shown-tip != "": Tip {
+        x: 0px;
+        y: root.tip-above ? -self.preferred-height - 8px : root.height + 8px;
+        width: min(self.preferred-width, 300px);
+        text: root.shown-tip;
     }
 }

@@ -57,10 +57,10 @@ pub fn element(ui: &AppWindow, label: &str) -> ElementHandle {
         .unwrap_or_else(|| panic!("no element labelled {label}"))
 }
 
-/// A box to tick: channels have the same names in the meter bridge.
+/// A box or a switch to tick: channels have the same names in the meter bridge.
 pub fn checkbox(ui: &AppWindow, label: &str) -> Option<ElementHandle> {
     ElementHandle::find_by_accessible_label(&**ui, label)
-        .find(|e| e.accessible_role() == Some(AccessibleRole::Checkbox))
+        .find(|e| matches!(e.accessible_role(), Some(AccessibleRole::Checkbox | AccessibleRole::Switch)))
 }
 
 pub fn tick(ui: &AppWindow, label: &str) {

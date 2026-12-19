@@ -184,14 +184,18 @@ impl CombinedSourceRecipe {
         let list = |channels: &[CaptureChannel]| {
             channels.iter().map(|c| c.display_name()).collect::<Vec<_>>().join(", ")
         };
-        let mut text = format!("Source \"{}\": microphones {}", self.description, list(&self.microphones));
+        let mut parts = vec![tr!(
+            "Source \"{name}\": microphones {list}",
+            name = self.description,
+            list = list(&self.microphones)
+        )];
         if self.noise_reduction.is_on() {
-            text.push_str(", noise reduction on the microphones");
+            parts.push(tr!("noise reduction on the microphones"));
         }
         if !self.pads.is_empty() {
-            let _ = write!(text, ", then pads {} added without filtering", list(&self.pads));
+            parts.push(tr!("then pads {list} added without filtering", list = list(&self.pads)));
         }
-        text
+        parts.join(", ")
     }
 
     /// Where users pick the source.
@@ -863,10 +867,9 @@ mod tests {
     #[test]
     fn dry_run_mentions_path_and_restart() {
         let r = recipe("/p.so".into());
-        let text = r.dry_run(Path::new("/home/u/.config/pipewire/pipewire.conf.d")).unwrap();
-        assert!(
-            text.contains("/home/u/.config/pipewire/pipewire.conf.d/60-openstentor-clean-mics-pads.conf")
-        );
+        let dir = Path::new("/home/u/.config/pipewire/pipewire.conf.d");
+        let text = r.dry_run(dir).unwrap();
+        assert!(text.contains(&dir.join("60-openstentor-clean-mics-pads.conf").display().to_string()));
         assert!(text.contains("after PipeWire restarts"));
         assert!(text.contains("choose \"Clean microphones + pads\" as the microphone"));
     }

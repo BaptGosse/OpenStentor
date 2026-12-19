@@ -2,6 +2,7 @@
 name = "openstentor"
 description = "Unofficial desktop companion for RØDECaster Pro II consoles"
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -26,11 +27,18 @@ base64.workspace = true
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
 clap_complete = "4"
 clap_mangen = "0.2"
+getrandom = "0.4"
 jiff = "0.2"
+# Noise reduction (RNNoise) in Rust alone; its default features are a command line and its WAV files.
+nnnoiseless = { version = "0.5.2", default-features = false }
 png = "0.18"
+rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
 serde.workspace = true
+sha2 = { version = "0.10", default-features = false }
 serde_json.workspace = true
 slint.workspace = true
+i-slint-core = { version = "=1.18.1", default-features = false, features = ["std"] }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 zip.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -57,6 +65,11 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 [target.'cfg(all(unix, not(target_os = "linux")))'.dependencies]
 nix = { version = "0.31", default-features = false, features = ["socket", "user"] }
 
+# Global shortcuts and pressed keys where there is no portal: Windows, macOS and X11 desktops.
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
+enigo = { version = "0.6", default-features = false, features = ["x11rb"] }
+global-hotkey = "0.11"
+
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 cpal = { version = "0.18", default-features = false }
 midir = { version = "0.11", default-features = false }
@@ -64,10 +77,9 @@ rfd = { version = "0.18", default-features = false }
 trash = { version = "5.4", default-features = false, features = ["coinit_apartmentthreaded"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-getrandom = "0.4"
 interprocess = { version = "2.4", default-features = false }
 widestring = "1"
-windows = { version = "0.62", features = ["ApplicationModel", "Foundation", "Storage"] }
+windows = { version = "0.62", features = ["ApplicationModel", "Foundation", "Foundation_Collections", "Media_Control", "Storage"] }
 windows-registry = "0.6"
 
 [target.'cfg(windows)'.build-dependencies]
@@ -75,7 +87,6 @@ winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"
-i-slint-core = { version = "=1.18.1", default-features = false }
 openstentor-ui = { workspace = true, features = ["test-ids"] }
 tempfile = "3"
 

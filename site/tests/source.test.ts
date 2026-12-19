@@ -35,6 +35,7 @@ test('the structured data and the build command name the repository only when it
 	expect(sameAs(PRIVATE)).toEqual({});
 	expect(sameAs(PUBLIC)).toEqual({ sameAs: ['https://github.com/BaptGosse/OpenStentor'] });
 	expect(fromSource('fedora', PRIVATE)).toBeNull();
+	expect(fromSource('fedora', PUBLIC, 'windows')).toMatch(/^cargo install --locked --git \S+ openstentor$/);
 	expect(fromSource('fedora', PUBLIC)).toContain('cargo install --locked --git https://github.com/BaptGosse/OpenStentor openstentor');
 });
 

@@ -2,13 +2,14 @@
 //! through the running application when there is one, or on a console opened by the command
 //! itself.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use clap::error::ErrorKind;
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
 
-use crate::api::types::{ChannelRef, Command, SubscribeParams, Topic};
+use crate::api::types::{ChannelRef, Command, Pick, SubscribeParams, Topic};
 use crate::gui;
 use crate::worker::Source;
 
@@ -16,17 +17,28 @@ const EXAMPLES: &str = "\
 Examples:
   openstentor                          Open the application
   openstentor info                     Show the console and its channels
-  openstentor channel 3 mute           Mute channel 3 (a number or a name such as V1)
+  openstentor channel 3 mute           Mute channel 3 (a number, a label such as V1, or the name you gave it)
+  openstentor channel Alice mute       Mute the channel named Alice
   openstentor channel V2 level 80%     Move a virtual fader
   openstentor pad press 1 4            Press pad 4 of bank 1
   openstentor pad save 1 4 --cut       Save the sound of pad 4 of bank 1, cut at its limits
+  openstentor sound play Airhorn       Play the tile Airhorn of the soundboard of this computer
+  openstentor sound stop               Stop every sound of this computer
+  openstentor composition run Pause    Run the composition Pause
+  openstentor virtual create microphones --name Voices --offer
+                                       Make a virtual channel of your microphones, cleaned, for other programs
+  openstentor virtual effect Voices noise-reduction on strength=80
+                                       Set an effect of a virtual channel
   openstentor record start             Start recording
   openstentor record toggle            Start recording, or stop it when one runs
+  openstentor recording play 2         Play recording 2 of the console (numbers: openstentor recordings)
   openstentor mute-all                 Mute every channel at once
   openstentor watch --topic pad        Print pad events as they happen
   openstentor consoles                 List the consoles that are connected
   openstentor --console studio info    Choose one of them by name, number or key
   openstentor --json state             Machine-readable state (also: --json on any command)
+  openstentor guest invite             Make a room for a remote guest: prints their link, opens yours
+  openstentor check-update             Say whether a newer version is out (also: --check-update)
   openstentor completions bash         Shell completions
 
 When the application is running, commands go through it; otherwise they open the console
@@ -115,10 +127,14 @@ pub struct Cli {
     /// Light the lamps of the demo console, for screenshots
     #[arg(long, hide = true, requires = "demo")]
     pub busy: bool,
-    /// Settings page state for screenshots: section=N, search=TEXT, editor, report
+    /// Settings page state for screenshots: section=N, search=TEXT, editor, report; guide=N opens the setup
+    /// guide at step N, guide-absent shows its second step for a console that is refused
     #[arg(long, hide = true, value_name = "NAME")]
     pub state: Vec<String>,
-    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools
+    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools, with mics,
+    /// checks or virtual for a tab, virtual-new and virtual-effect for a virtual channel; on
+    /// Channels, `arrange` opens the arrangement of the faders with changes pending, `arrange-layouts` adds its saved
+    /// list, `arrange-question` the question asked before a source is heard at once
     #[arg(long, hide = true, requires = "demo", value_name = "NAME")]
     pub computer_state: Option<String>,
     /// Bring the Shows page of the demo console to a state, for screenshots
@@ -139,9 +155,13 @@ pub enum Page {
     Settings,
     Recordings,
     Computer,
+    Broadcast,
+    Obs,
     /// Every component in every state, for screenshots
     #[value(hide = true)]
     Gallery,
+    /// The setup guide, as on a first start
+    Guide,
 }
 
 impl Page {
@@ -156,7 +176,10 @@ impl Page {
             Page::Settings => 6,
             Page::Recordings => 7,
             Page::Computer => 8,
+            Page::Broadcast => 9,
+            Page::Obs => 10,
             Page::Gallery => 100,
+            Page::Guide => 101,
         }
     }
 
@@ -194,11 +217,19 @@ pub enum Cmd {
     },
     /// Press a pad
     Pad(PadArgs),
+    /// The soundboard of this computer: play, stop or list its tiles
+    Sound(SoundArgs),
+    /// The compositions of this computer: list them, run one or stop the one that runs
+    Composition(CompositionArgs),
+    /// The virtual channels of this computer: list them, make one, choose its channels and its effects
+    Virtual(VirtualArgs),
     /// Choose the pad bank shown on the console
     Bank(BankArgs),
     /// Control the recorder
     #[command(alias = "recorder")]
     Record(RecordArgs),
+    /// Play, pause, move around in or delete a recording of the console (numbers are in `recordings`)
+    Recording(RecordingArgs),
     /// Saved shows
     Show(ShowArgs),
     /// Documented named parameters
@@ -209,6 +240,8 @@ pub enum Cmd {
     Midi(MidiArgs),
     /// Bring the application window to the front
     Raise,
+    /// Remote guests: invite someone to the show from a link
+    Guest(GuestArgs),
     /// Play a WAV file on this computer and quit when it ends
     #[command(name = crate::platform::PLAY_COMMAND, hide = true)]
     PlayFile {
@@ -217,6 +250,9 @@ pub enum Cmd {
         #[arg(long, default_value_t = 0.0)]
         from: f64,
     },
+    /// Look once for a newer version and say so; nothing is downloaded or installed
+    #[command(name = "check-update", long_flag = "check-update")]
+    CheckUpdate,
     /// Print shell completions
     Completions {
         /// Shell to generate completions for
@@ -237,8 +273,24 @@ pub struct SaveArgs {
 }
 
 #[derive(Args, Debug)]
+pub struct GuestArgs {
+    #[command(subcommand)]
+    pub action: GuestAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum GuestAction {
+    /// Make a VDO.Ninja room, print the link for the guest and open the host's link in the browser
+    Invite {
+        /// Only print the links, do not open the browser
+        #[arg(long)]
+        no_open: bool,
+    },
+}
+
+#[derive(Args, Debug)]
 pub struct WatchArgs {
-    /// Only these topics: connection, channel, pad, bank, recorder, meters (repeatable)
+    /// Only these topics: connection, channel, pad, bank, recorder, meters, obs, streaming, lan, mixes (repeatable; the last four only when asked for)
     #[arg(long = "topic", short, value_name = "TOPIC", value_parser = parse_topic)]
     pub topics: Vec<Topic>,
     /// Only events about these channels (repeatable)
@@ -258,7 +310,7 @@ pub enum Switch {
 
 #[derive(Args, Debug)]
 pub struct ChannelArgs {
-    /// Channel number (1 to 9) or name (V1, Combo 1...)
+    /// Channel number (1 to 9), label (V1), the name given to the channel (Alice) or its source (Combo 1)
     pub channel: String,
     #[command(subcommand)]
     pub action: ChannelAction,
@@ -304,6 +356,146 @@ pub enum PadAction {
         /// Folder to save into; by default Music/OpenStentor/Pad sounds
         #[arg(long, value_name = "DIR")]
         output: Option<PathBuf>,
+    },
+}
+
+#[derive(Args, Debug)]
+pub struct SoundArgs {
+    #[command(subcommand)]
+    pub action: SoundAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum SoundAction {
+    /// Press a tile of the soundboard by its name, whatever the case; a tile that plays while held plays
+    /// to its end
+    Play {
+        /// The name of the tile; several words are one name
+        #[arg(required = true, num_args = 1..)]
+        name: Vec<String>,
+    },
+    /// Stop a tile, or every sound of this computer without a name
+    Stop {
+        /// The name of the tile
+        name: Vec<String>,
+    },
+    /// List the tiles page by page
+    List,
+}
+
+#[derive(Args, Debug)]
+pub struct CompositionArgs {
+    #[command(subcommand)]
+    pub action: CompositionAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum CompositionAction {
+    /// List the compositions, and say which one runs
+    List,
+    /// Run a composition by its name, whatever the case
+    Run {
+        /// The name of the composition; several words are one name
+        #[arg(required = true, num_args = 1..)]
+        name: Vec<String>,
+    },
+    /// Stop the composition that runs, after its current step
+    Stop,
+}
+
+#[derive(Args, Debug)]
+pub struct VirtualArgs {
+    #[command(subcommand)]
+    pub action: VirtualAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum VirtualAction {
+    /// List the virtual channels with what goes in, their effects and where they come out
+    List,
+    /// Make a virtual channel
+    Create {
+        /// What it starts from: microphones, microphones-and-pads, everything or empty
+        #[arg(default_value = "microphones")]
+        start: String,
+        /// Its name (default: the name of what it starts from)
+        #[arg(long)]
+        name: Option<String>,
+        /// Make it a microphone for other programs at once
+        #[arg(long)]
+        offer: bool,
+    },
+    /// Choose the channels that go in; the others are taken out
+    Channels {
+        /// The virtual channel, by its number or its name
+        channel: String,
+        /// Positions, sources (fader-1, virtual-2) or names; none empties it
+        inputs: Vec<String>,
+    },
+    /// Switch an effect on or off, change its settings or its place
+    Effect {
+        /// The virtual channel, by its number or its name
+        channel: String,
+        /// low-cut, noise-reduction, gate, de-esser, equaliser, compressor, gain or limiter
+        effect: String,
+        /// `on` or `off`, and settings such as strength=80
+        changes: Vec<String>,
+        /// Its place in the chain, from 1
+        #[arg(long)]
+        place: Option<u32>,
+    },
+    /// Make it a microphone for other programs, or stop
+    Offer {
+        /// The virtual channel, by its number or its name
+        channel: String,
+        #[arg(value_enum, default_value_t = Switch::On)]
+        state: Switch,
+    },
+}
+
+#[derive(Args, Debug)]
+pub struct RecordingArgs {
+    #[command(subcommand)]
+    pub action: RecordingAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum RecordingAction {
+    /// Play a recording of the console, or resume it when it is paused
+    Play {
+        /// Its number, as `openstentor recordings` lists it
+        uid: i64,
+    },
+    /// Pause what the console plays
+    Pause {
+        /// Only when the console plays this recording
+        uid: Option<i64>,
+    },
+    /// Resume what the console paused
+    Resume {
+        /// Only when the console has this recording
+        uid: Option<i64>,
+    },
+    /// Stop the player
+    Stop {
+        /// Only when the console has this recording
+        uid: Option<i64>,
+    },
+    /// Move to a moment of the recording that is loaded
+    Seek {
+        /// The recording the console has loaded
+        uid: i64,
+        /// Seconds from the start; the start itself without it
+        seconds: Option<f64>,
+    },
+    /// Delete recordings from the console, which cannot be undone
+    Delete {
+        /// Their numbers
+        #[arg(required = true)]
+        uids: Vec<i64>,
+        /// Confirm that you have a copy and want them gone
+        #[arg(long, short)]
+        yes: bool,
     },
 }
 
@@ -496,6 +688,16 @@ pub enum Action {
         file: PathBuf,
         from: f64,
     },
+    /// Looks for a newer version; with `--demo` the look is simulated.
+    CheckUpdate {
+        simulation: Option<crate::update::Simulation>,
+        json: bool,
+    },
+    /// Makes a room for a remote guest.
+    GuestInvite {
+        open: bool,
+        json: bool,
+    },
     Completions(Shell),
     Man,
 }
@@ -508,10 +710,62 @@ fn window_size(text: &str) -> Result<(u32, u32), String> {
     gui::parse_size(text).ok_or_else(|| "expected WIDTHxHEIGHT".into())
 }
 
+/// `on`, `off` and `setting=value` as the changes of an effect.
+fn parse_effect(changes: &[String]) -> Result<(Option<bool>, BTreeMap<String, f32>), clap::Error> {
+    let (mut on, mut settings) = (None, BTreeMap::new());
+    for change in changes {
+        match (change.as_str(), change.split_once('=')) {
+            ("on", _) => on = Some(true),
+            ("off", _) => on = Some(false),
+            (_, Some((key, value))) => {
+                let number: f32 = value.trim().parse().map_err(|_| {
+                    Cli::command()
+                        .error(ErrorKind::InvalidValue, format!("{change}: the value must be a number"))
+                })?;
+                settings.insert(key.trim().to_owned(), number);
+            }
+            _ => {
+                return Err(Cli::command().error(
+                    ErrorKind::InvalidValue,
+                    format!("{change}: expected on, off or a setting such as strength=80"),
+                ));
+            }
+        }
+    }
+    Ok((on, settings))
+}
+
+fn virtual_command(action: VirtualAction) -> Result<Command, clap::Error> {
+    Ok(match action {
+        VirtualAction::List => Command::Mixes,
+        VirtualAction::Create { start, name, offer } => {
+            Command::MixCreate { start: Some(start), name, offer: offer.then_some(true) }
+        }
+        VirtualAction::Channels { channel, inputs } => Command::MixChannels {
+            mix: Pick::from(channel.as_str()),
+            channels: inputs.iter().map(|i| ChannelRef::from(i.as_str())).collect(),
+        },
+        VirtualAction::Effect { channel, effect, changes, place } => {
+            let (on, settings) = parse_effect(&changes)?;
+            Command::MixEffect { mix: Pick::from(channel.as_str()), effect, on, settings, place }
+        }
+        VirtualAction::Offer { channel, state } => {
+            let on = match state {
+                Switch::On => true,
+                Switch::Off => false,
+                Switch::Toggle => {
+                    return Err(Cli::command().error(ErrorKind::InvalidValue, "offer takes on or off"));
+                }
+            };
+            Command::MixOffer { mix: Pick::from(channel.as_str()), on }
+        }
+    })
+}
+
 fn parse_level(text: &str) -> Result<f32, clap::Error> {
     let text = text.trim();
-    let (number, scale) = text.strip_suffix('%').map_or((text, 1.0), |n| (n, 0.01));
-    number.trim().parse::<f32>().ok().filter(|n| n.is_finite()).map(|n| n * scale).ok_or_else(|| {
+    let (number, divisor) = text.strip_suffix('%').map_or((text, 1.0), |n| (n, 100.0));
+    number.trim().parse::<f32>().ok().filter(|n| n.is_finite()).map(|n| n / divisor).ok_or_else(|| {
         usage_error(format!("\"{text}\" is not a level; use 0 to 1 or a percentage such as 80%"))
     })
 }
@@ -606,6 +860,21 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
         Cmd::Pad(PadArgs { action: PadAction::Save { bank, pad, cut, output } }) => {
             call(Command::PadSave { bank, pad, cut, output })
         }
+        Cmd::Sound(SoundArgs { action }) => call(match action {
+            SoundAction::Play { name } => Command::SoundPlay { name: name.join(" ") },
+            SoundAction::Stop { name } => {
+                Command::SoundStop { name: (!name.is_empty()).then(|| name.join(" ")) }
+            }
+            SoundAction::List => Command::Sounds,
+        }),
+        Cmd::Composition(CompositionArgs { action }) => call(match action {
+            CompositionAction::List => Command::Compositions,
+            CompositionAction::Run { name } => {
+                Command::CompositionRun { id: None, name: Some(name.join(" ")) }
+            }
+            CompositionAction::Stop => Command::CompositionStop,
+        }),
+        Cmd::Virtual(VirtualArgs { action }) => call(virtual_command(action)?),
         Cmd::Bank(BankArgs { action }) => call(match action {
             BankAction::Select { bank } => Command::BankSelect { bank },
             BankAction::Next => Command::BankStep { step: 1 },
@@ -618,6 +887,16 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             RecordAction::Resume => Command::RecorderResume,
             RecordAction::Stop => Command::RecorderStop,
             RecordAction::Marker => Command::RecorderMarker,
+        }),
+        Cmd::Recording(RecordingArgs { action }) => call(match action {
+            RecordingAction::Play { uid } => Command::RecordingPlay { uid },
+            RecordingAction::Pause { uid } => Command::RecordingPause { uid },
+            RecordingAction::Resume { uid } => Command::RecordingResume { uid },
+            RecordingAction::Stop { uid } => Command::RecordingStop { uid },
+            RecordingAction::Seek { uid, seconds } => {
+                Command::RecordingSeek { uid: Some(uid), seconds: seconds.unwrap_or(0.0) }
+            }
+            RecordingAction::Delete { uids, yes } => Command::RecordingDelete { uids, confirm: yes },
         }),
         Cmd::Show(ShowArgs { action: ShowAction::List }) => call(Command::Shows),
         Cmd::Param(ParamArgs { action }) => call(match action {
@@ -646,7 +925,9 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             }
         },
         Cmd::Raise => call(Command::AppShow),
-        Cmd::Completions { .. } | Cmd::Man | Cmd::PlayFile { .. } => Ok(None),
+        Cmd::Completions { .. } | Cmd::Man | Cmd::PlayFile { .. } | Cmd::CheckUpdate | Cmd::Guest(_) => {
+            Ok(None)
+        }
     }
 }
 
@@ -712,7 +993,14 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
     match command {
         Cmd::Completions { shell } => Ok(Action::Completions(shell)),
         Cmd::Man => Ok(Action::Man),
+        Cmd::CheckUpdate => Ok(Action::CheckUpdate {
+            simulation: (!demo.is_empty()).then(|| crate::update::Simulation::from_states(&state)),
+            json,
+        }),
         Cmd::PlayFile { file, from } => Ok(Action::Play { file, from }),
+        Cmd::Guest(GuestArgs { action: GuestAction::Invite { no_open } }) => {
+            Ok(Action::GuestInvite { open: !no_open, json })
+        }
         other => match task(other)? {
             Some(task) => Ok(Action::Run(Run { demo, console, json, task })),
             None => Err(usage_error("this command needs a subcommand; try --help")),
@@ -747,6 +1035,38 @@ mod tests {
         assert_eq!((asked.demo.as_slice(), asked.console.as_deref()), (&both[..], Some("2")));
         assert_eq!(run(&["consoles"]).task, Task::Call(Command::Consoles));
         assert_eq!(run(&["info"]).console, None);
+    }
+
+    #[test]
+    fn the_look_for_a_new_version_is_a_command_and_a_flag_and_is_simulated_in_a_demo() {
+        use crate::update::Simulation;
+        let plain = Action::CheckUpdate { simulation: None, json: false };
+        assert_eq!(parse(&["check-update"]).expect("parse"), plain);
+        assert_eq!(parse(&["--check-update"]).expect("parse"), plain);
+        assert_eq!(
+            parse(&["--json", "check-update"]).expect("parse"),
+            Action::CheckUpdate { simulation: None, json: true }
+        );
+        assert_eq!(
+            parse(&["--demo", "--state", "update=new", "check-update"]).expect("parse"),
+            Action::CheckUpdate { simulation: Some(Simulation::Newer), json: false }
+        );
+        assert_eq!(
+            parse(&["--demo", "check-update"]).expect("parse"),
+            Action::CheckUpdate { simulation: Some(Simulation::Latest), json: false }
+        );
+    }
+
+    #[test]
+    fn inviting_a_guest_is_a_command_that_opens_the_browser_unless_told_not_to() {
+        assert_eq!(
+            parse(&["guest", "invite"]).expect("parse"),
+            Action::GuestInvite { open: true, json: false }
+        );
+        assert_eq!(
+            parse(&["--json", "guest", "invite", "--no-open"]).expect("parse"),
+            Action::GuestInvite { open: false, json: true }
+        );
     }
 
     #[test]
@@ -822,7 +1142,7 @@ mod tests {
         assert_eq!(run(&["recordings"]).task, Task::Call(Command::Recordings));
         assert_eq!(run(&["pads"]).task, Task::Call(Command::Pads));
         assert_eq!(run(&["realign", "--demo"]).task, Task::Realign);
-        assert_eq!(run(&["--json", "watch"]).json, true);
+        assert!(run(&["--json", "watch"]).json);
         assert!(matches!(parse(&["--help"]), Err(e) if e.kind() == ErrorKind::DisplayHelp));
         assert!(matches!(parse(&["save-show", "-V"]), Err(e) if e.kind() == ErrorKind::DisplayVersion));
     }
@@ -866,12 +1186,108 @@ mod tests {
         assert!(parse(&["pad", "save", "1"]).is_err());
         assert_eq!(run(&["bank", "previous"]).task, Task::Call(Command::BankStep { step: -1 }));
         assert_eq!(run(&["record", "marker"]).task, Task::Call(Command::RecorderMarker));
+        assert_eq!(run(&["recording", "play", "2"]).task, Task::Call(Command::RecordingPlay { uid: 2 }));
+        assert_eq!(run(&["recording", "pause"]).task, Task::Call(Command::RecordingPause { uid: None }));
+        assert_eq!(
+            run(&["recording", "resume", "2"]).task,
+            Task::Call(Command::RecordingResume { uid: Some(2) })
+        );
+        assert_eq!(run(&["recording", "stop"]).task, Task::Call(Command::RecordingStop { uid: None }));
+        assert_eq!(
+            run(&["recording", "seek", "2", "75.5"]).task,
+            Task::Call(Command::RecordingSeek { uid: Some(2), seconds: 75.5 })
+        );
+        assert_eq!(
+            run(&["recording", "seek", "2"]).task,
+            Task::Call(Command::RecordingSeek { uid: Some(2), seconds: 0.0 })
+        );
+        assert!(parse(&["recording", "play"]).is_err());
+        assert!(parse(&["recording", "seek"]).is_err());
+        assert_eq!(
+            run(&["recording", "delete", "3", "1"]).task,
+            Task::Call(Command::RecordingDelete { uids: vec![3, 1], confirm: false })
+        );
+        assert_eq!(
+            run(&["recording", "delete", "--yes", "3"]).task,
+            Task::Call(Command::RecordingDelete { uids: vec![3], confirm: true })
+        );
+        assert!(parse(&["recording", "delete"]).is_err());
+        assert_eq!(run(&["recordings"]).task, Task::Call(Command::Recordings), "the list keeps its name");
         assert_eq!(run(&["show", "list"]).task, Task::Call(Command::Shows));
         assert_eq!(
             run(&["show", "save", "--include-credentials"]).task,
             Task::Call(Command::ShowSave { include_credentials: true, output: None })
         );
         assert_eq!(run(&["raise"]).task, Task::Call(Command::AppShow));
+    }
+
+    #[test]
+    fn the_virtual_channels_are_made_and_set_from_the_command_line() {
+        let call = |args: &[&str]| run(args).task;
+        assert_eq!(call(&["virtual", "list"]), Task::Call(Command::Mixes));
+        assert_eq!(
+            call(&["virtual", "create", "microphones", "--name", "Voices", "--offer"]),
+            Task::Call(Command::MixCreate {
+                start: Some("microphones".into()),
+                name: Some("Voices".into()),
+                offer: Some(true),
+            })
+        );
+        assert_eq!(
+            call(&["virtual", "channels", "Voices", "fader-1", "2"]),
+            Task::Call(Command::MixChannels {
+                mix: Pick::Name("Voices".into()),
+                channels: vec![ChannelRef::Name("fader-1".into()), ChannelRef::Number(2)],
+            })
+        );
+        assert_eq!(
+            call(&["virtual", "effect", "1", "gate", "on", "threshold=-45", "--place", "2"]),
+            Task::Call(Command::MixEffect {
+                mix: Pick::Number(1),
+                effect: "gate".into(),
+                on: Some(true),
+                settings: BTreeMap::from([("threshold".to_string(), -45.0)]),
+                place: Some(2),
+            })
+        );
+        assert_eq!(
+            call(&["virtual", "offer", "Voices", "off"]),
+            Task::Call(Command::MixOffer { mix: Pick::Name("Voices".into()), on: false })
+        );
+        for wrong in [
+            ["virtual", "effect", "1", "gate", "threshold=low"],
+            ["virtual", "effect", "1", "gate", "maybe"],
+            ["virtual", "offer", "1", "toggle", ""],
+        ] {
+            let args: Vec<&str> = wrong.into_iter().filter(|a| !a.is_empty()).collect();
+            assert!(parse(&args).is_err(), "{args:?}");
+        }
+    }
+
+    #[test]
+    fn the_soundboard_plays_stops_and_lists() {
+        assert_eq!(
+            run(&["sound", "play", "Airhorn"]).task,
+            Task::Call(Command::SoundPlay { name: "Airhorn".into() })
+        );
+        assert_eq!(
+            run(&["sound", "play", "Sad", "trombone"]).task,
+            Task::Call(Command::SoundPlay { name: "Sad trombone".into() })
+        );
+        assert_eq!(run(&["sound", "stop"]).task, Task::Call(Command::SoundStop { name: None }));
+        assert_eq!(
+            run(&["sound", "stop", "Airhorn"]).task,
+            Task::Call(Command::SoundStop { name: Some("Airhorn".into()) })
+        );
+        assert_eq!(run(&["sound", "list"]).task, Task::Call(Command::Sounds));
+        assert_eq!(
+            run(&["composition", "run", "Be", "right", "back"]).task,
+            Task::Call(Command::CompositionRun { id: None, name: Some("Be right back".into()) })
+        );
+        assert_eq!(run(&["composition", "list"]).task, Task::Call(Command::Compositions));
+        assert_eq!(run(&["composition", "stop"]).task, Task::Call(Command::CompositionStop));
+        assert!(parse(&["composition", "run"]).is_err());
+        assert!(parse(&["sound", "play"]).is_err());
     }
 
     #[test]

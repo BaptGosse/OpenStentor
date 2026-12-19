@@ -85,7 +85,8 @@ const write: Write = (publisher, held, source) => {
 					{
 						p: `Det, du skriver til projektet ${mail ? `på e-mail, bliver mellem dig og udgiveren, som bruger det til at svare dig og forbedre programmet, ud fra sin legitime interesse i at holde projektet i live. For at se det, rette det, få det slettet eller gøre indsigelse mod denne brug skal du skrive til ${mailto(mail)}. Du behøver ingen konto.` : 'bruges til at svare dig og forbedre programmet, ud fra udgiverens legitime interesse i at holde projektet i live.'}${source.issues ? ' Det, du skriver på GitHub, er offentligt og vises under navnet på din konto; du kan redigere dine beskeder eller bede om, at en fjernes.' : ''}`
 					},
-					{ p: 'Programmet kører på din computer. Det sender hverken brugsstatistik eller fejlrapporter til udgiveren.' }
+					{ p: 'Programmet kører på din computer. Det sender hverken brugsstatistik eller fejlrapporter til udgiveren.' },
+					{ p: 'Programmet kontakter kun webstedet, når du beder det om det: knappen »Søg efter en ny version« gør det én gang, og kontakten »Søg én gang om dagen«, som er slået fra, til du slår den til, gør det højst én gang om dagen, mens programmet kører. En søgning er én almindelig forespørgsel til openstentor.baptgosse.eu efter filen `version.json`, som nævner den nyeste version. Den bærer navnet OpenStentor og intet andet: ingen version, intet system, intet id. Som ethvert besøg på webstedet efterlader den hostingudbyderens spor, som er beskrevet ovenfor, din IP-adresse i GitHubs logfiler. Der hentes og installeres ingenting.' }
 				]
 			},
 			{

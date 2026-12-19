@@ -1,5 +1,5 @@
 import { Hardware, Theme } from "../theme.slint";
-import { ToastKind } from "../state.slint";
+import { ToastKind, Keyboard } from "../state.slint";
 import { Icon, Icons, Glyph } from "icons.slint";
 import { Button, ButtonKind, IconButton } from "buttons.slint";
 
@@ -18,12 +18,28 @@ export component Dialog inherits Rectangle {
     callback accepted();
     callback cancelled();
     background: Theme.scrim;
+    /// The element that opened the question with a key, kept apart from the keys of the question itself.
+    property <int> origin;
     init => {
-        scope.focus();
+        root.origin = Keyboard.opener;
+        if Keyboard.opener != 0 {
+            cancel.focus-now();
+        } else {
+            scope.focus();
+        }
+    }
+    function leave() {
+        Keyboard.opener = root.origin;
+        Keyboard.close-question();
     }
     scope := FocusScope {
+        focus-on-tab-navigation: false;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        accessible-description: root.message;
         key-pressed(event) => {
             if event.text == Key.Escape {
+                root.leave();
                 root.cancelled();
                 return accept;
             }
@@ -36,9 +52,23 @@ export component Dialog inherits Rectangle {
             height: box.preferred-height;
             background: Theme.sheet;
             border-radius: Theme.radius-dialog;
-            accessible-role: groupbox;
-            accessible-label: root.title;
-            accessible-description: root.message;
+            guard-first := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-on-tab-navigation: !scope.has-focus;
+                accessible-role: groupbox;
+                accessible-label: root.title;
+                accessible-description: root.message;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        if root.confirm-enabled {
+                            confirm.focus-now();
+                        } else {
+                            cancel.focus-now();
+                        }
+                    }
+                }
+            }
             box := VerticalLayout {
                 padding: Theme.s6;
                 spacing: Theme.s3;
@@ -61,21 +91,32 @@ export component Dialog inherits Rectangle {
                     padding-top: Theme.s3;
                     spacing: Theme.s2;
                     alignment: end;
-                    Button {
+                    cancel := Button {
                         text: root.cancel-text;
                         clicked => {
+                            root.leave();
                             root.cancelled();
                         }
                     }
 
-                    Button {
+                    confirm := Button {
                         text: root.confirm-text;
                         label: root.confirm-label;
                         enabled: root.confirm-enabled;
                         kind: root.danger ? ButtonKind.danger : ButtonKind.main;
                         clicked => {
+                            root.leave();
                             root.accepted();
                         }
+                    }
+                }
+            }
+            guard-last := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        guard-first.focus();
                     }
                 }
             }
@@ -93,6 +134,19 @@ export component SideSheet inherits Rectangle {
     visible: self.reveal > 0;
     property <float> reveal: root.open ? 1 : 0;
     animate reveal { duration: Theme.normal; easing: ease-out; }
+    /// The element that opened the sheet with a key, kept apart from the keys of the sheet itself.
+    property <int> origin;
+    changed open => {
+        if root.open {
+            root.origin = Keyboard.opener;
+        }
+        if root.open && Keyboard.opener != 0 {
+            closer.focus-now();
+        } else if !root.open {
+            Keyboard.opener = root.origin;
+            Keyboard.close-question();
+        }
+    }
     TouchArea {
         clicked => {
             root.closed();
@@ -113,31 +167,66 @@ export component SideSheet inherits Rectangle {
             background: Theme.seam;
         }
 
-        VerticalLayout {
-            padding: Theme.s4;
-            spacing: Theme.s3;
-            HorizontalLayout {
-                spacing: Theme.s2;
-                Text {
-                    text: root.title;
-                    color: Theme.legend;
-                    font-size: Theme.text-head;
-                    font-weight: Theme.bold;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    overflow: elide;
+        sheet-scope := FocusScope {
+            focus-on-tab-navigation: false;
+            key-pressed(event) => {
+                if event.text == Key.Escape && root.open {
+                    root.closed();
+                    return accept;
                 }
-
-                IconButton {
-                    icon: Icons.close;
-                    label: @tr("Close");
-                    clicked => {
-                        root.closed();
+                reject
+            }
+            guard-first := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        guard-last.focus();
                     }
                 }
             }
+            VerticalLayout {
+                padding: Theme.s4;
+                spacing: Theme.s3;
+                HorizontalLayout {
+                    spacing: Theme.s2;
+                    Text {
+                        text: root.title;
+                        color: Theme.legend;
+                        font-size: Theme.text-head;
+                        font-weight: Theme.bold;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
 
-            @children
+                    closer := IconButton {
+                        icon: Icons.close;
+                        label: @tr("Close");
+                        clicked => {
+                            root.closed();
+                        }
+                    }
+                }
+
+                @children
+            }
+            guard-last := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        closer.focus-now();
+                    }
+                }
+                key-pressed(event) => {
+                    if event.text == Key.Tab {
+                        closer.focus-now();
+                        return accept;
+                    }
+                    reject
+                }
+            }
         }
     }
 }
@@ -164,6 +253,10 @@ export component Toast inherits Rectangle {
     in property <ToastKind> kind;
     in property <string> text;
     in property <string> action;
+    /// The focus is on one of its keys.
+    out property <bool> has-focus: root.action-focused || root.dismiss-focused;
+    property <bool> action-focused;
+    property <bool> dismiss-focused;
     callback activated();
     callback dismissed();
     background: Theme.menu;
@@ -171,7 +264,8 @@ export component Toast inherits Rectangle {
     border-width: 1px;
     border-color: Theme.toast-edge;
     accessible-role: AccessibleRole.text;
-    accessible-label: root.text;
+    accessible-label: root.kind == ToastKind.error ? @tr("Error: {}", root.text) : root.kind == ToastKind.warning ? @tr("Warning: {}", root.text) : root.text;
+    accessible-live-region: root.kind == ToastKind.error ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
     HorizontalLayout {
         padding: Theme.s2;
         padding-left: Theme.s3;
@@ -184,6 +278,7 @@ export component Toast inherits Rectangle {
         }
 
         Text {
+            accessible-role: none;
             text: root.text;
             color: Theme.legend;
             font-size: Theme.text-body;
@@ -198,6 +293,10 @@ export component Toast inherits Rectangle {
             Button {
                 text: root.action;
                 small: true;
+                remember: false;
+                changed focused => {
+                    root.action-focused = self.focused;
+                }
                 clicked => {
                     root.activated();
                 }
@@ -209,6 +308,10 @@ export component Toast inherits Rectangle {
                 small: true;
                 icon: Icons.close;
                 label: @tr("Dismiss");
+                remember: false;
+                changed focused => {
+                    root.dismiss-focused = self.focused;
+                }
                 clicked => {
                     root.dismissed();
                 }
@@ -221,18 +324,20 @@ export component Toast inherits Rectangle {
 export component Banner inherits Rectangle {
     in property <ToastKind> kind;
     in property <string> text;
-    min-height: 40px;
+    min-height: max(40px, body.preferred-height);
+    preferred-height: max(40px, body.preferred-height);
     vertical-stretch: 0;
     background: root.kind == ToastKind.error ? Theme.error-ground : root.kind == ToastKind.warning ? Theme.warning-ground : root.kind == ToastKind.success ? Theme.success-ground : Theme.notice;
     accessible-role: AccessibleRole.text;
-    accessible-label: root.text;
+    accessible-label: root.kind == ToastKind.error ? @tr("Error: {}", root.text) : root.kind == ToastKind.warning ? @tr("Warning: {}", root.text) : root.text;
+    accessible-live-region: AccessibleLiveness.polite;
     Rectangle {
         y: parent.height - 1px;
         height: 1px;
         background: Theme.seam;
     }
 
-    HorizontalLayout {
+    body := HorizontalLayout {
         padding-left: Theme.s6;
         padding-right: Theme.s3;
         padding-top: 6px;
@@ -246,6 +351,7 @@ export component Banner inherits Rectangle {
         }
 
         Text {
+            accessible-role: none;
             text: root.text;
             color: Theme.legend;
             font-size: Theme.text-body;

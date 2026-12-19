@@ -27,7 +27,7 @@ E15-25 to E15-30, in that order: they tell whether the console is safe there.
 | E15-17 | e2e | RISC-V board or QEMU machine with a desktop: `openstentor --demo` | opens | to run |
 | E15-18 | e2e | Alpine desktop: `linux-musl` archive, `openstentor --demo` | opens, fonts visible | to run |
 | E15-19 | e2e | Debian 12 32-bit x86: `.deb`, `openstentor --demo` | opens | to run |
-| E15-20 | e2e | FreeBSD: `cargo build -p openstentor`, `openstentor --demo`, then without `--demo` | the demo works; without it the page says that the console is not reachable on this system | to run |
+| E15-20 | e2e | FreeBSD: `cargo build -p openstentor`, `openstentor --demo`, then without `--demo` and without a console | the demo works; without it the page says that no console was found | to run |
 | E15-21 | e2e | Windows and macOS: start OpenStentor twice | the first window comes to the front, no second one | to run |
 | E15-22 | e2e | Windows: from another account of the same computer, `openstentor --demo info` with `OPENSTENTOR_SOCKET` set to the pipe of the first account | access denied | to run |
 | E15-23 | e2e | Windows and macOS: Computer page | says what the system allows; its button opens the sound settings | to run |
@@ -38,6 +38,21 @@ E15-25 to E15-30, in that order: they tell whether the console is safe there.
 | E15-51 | e2e | Windows and macOS: open each file dialog (sound, several sounds, folder of sounds, board, show, voice preset, folder of the recordings) | the dialog of the system, with the right kinds of files; cancelling changes nothing | to run |
 | E15-52 | e2e | Windows and macOS: Recordings page, `On this computer`; play a recording from the middle, then try to record the console's sound | plays from there and stops at once; the page says that recording on the computer is for Linux only | to run |
 | E15-53 | e2e | Every system: Settings, start at login, on then off, with a restart of the session in between; then the same with `--demo` | starts with the session, then no longer; the demonstration never changes it | to run |
+| E15-57 | unit | `cargo test -p openstentor --lib portable` | the name `-portable.exe` in any case, or a folder `OpenStentor-data` beside the program, turns the mode on; `bin` follows the program above on Windows only; a place that cannot be written is refused with its reason; a file that is not found counts as missing only while the portable folder is there | to run |
+| E15-58 | unit | `cargo test -p openstentor --lib paths` | the folders of the portable mode are named after their use and keep `demo` apart | to run |
+| E15-59 | static | `actionlint .github/workflows/builds.yml .github/workflows/windows-proof.yml` | no error | to run |
+| E15-60 | e2e | Windows 11: Windows proof workflow with `only` set to `portable` | the portable program opens from a folder of its own; `OpenStentor-data` appears beside it; nothing new in `%APPDATA%`, `%LOCALAPPDATA%` or the registry; picture `portable-01-folder-beside` | to run |
+| E15-61 | e2e | Windows: unpack the `.zip`, start `OpenStentor.exe` with `--demo`, then create `OpenStentor-data` beside it and start again; run `bin\openstentor.exe --demo info` | the first start writes in `%APPDATA%\openstentor`, the second in `OpenStentor-data`, and the command line program uses the same folder | to run |
+| E15-62 | e2e | Windows: put the portable program in a folder where you have no right to write (read-only drive, or Program Files) and start it | a warning says that it cannot write there and why; the usual folders are used; nothing is lost | to run |
+| E15-63 | e2e | Windows: portable program, Settings | the folders show `Portable folder` and its button opens it; one sentence says that everything is kept beside the program; Start at login is off, unavailable, and says why | to run |
+| E15-64 | e2e | Windows: portable program, make a notification appear (lose the demo console, or a copy ends) | the notification appears under the name of Windows PowerShell; no key is made in `HKCU\Software\Classes\AppUserModelId` | to run |
+| E15-81 | unit | `cargo test -p openstentor shows::tests::what_the_portable_folder` and `cargo test -p openstentor api::socket::tests::the_copy_that_answers` | what lies in the portable folder goes to its `Trash`, the rest to the trash of the desktop; the copy that answers is named when it keeps its files elsewhere, an older one by its version | to run |
+| E15-82 | e2e | Windows: the portable program on a USB stick; delete a show and a recording; make more than 20 automatic backups (connect a console or open the demo again and again, with a change each time) | both are in `OpenStentor-data\Trash` and the questions say so; no message says that the automatic backup failed, and 20 backups stay | to run |
+| E15-83 | e2e | Windows: leave an installed OpenStentor running with its window closed, then start the portable program; then a folder `OpenStentor-data` beside `OpenStentor.exe` of the `.zip`, and `bin\openstentor.exe channels` | the window of the installed copy opens and a message names the copy that runs, the folder of the portable one and how to quit the other; the command names the copy that answers on its error output, and its answer is unchanged | to run |
+| E15-84 | e2e | Windows: portable program on a USB stick with tiles on the soundboard and a kept arrangement; pull the stick out before opening the Pads page, open it, put the stick back, add a tile | the page says that the file cannot be read and is left alone; after a restart the former tiles and arrangements are all there | to run |
+| E15-65 | e2e | Windows: MSI wizard to the progress page, in each of the nine languages | the line "Status: Creating shortcuts" and its label are whole, the bar is under them | to run |
+| E15-66 | e2e | Windows: read the table `Control` of the final MSI for `ProgressDlg` (`WindowsInstaller.Installer`, then install in French) | `ActionText` and `StatusLabel` are 15 high, `ProgressBar` is at 118 or lower, and the French transform still applies | to run |
+| E15-67 | unit | `bun test` in `site/` | `tests/downloads.test.ts` passes: the portable program and the `.zip` are found for x86-64, ARM64 and 32-bit x86, and never offered in place of an installer | to run |
 
 ## Windows and macOS with a console
 
@@ -84,3 +99,23 @@ with a build whose `TRIED_WITH_SEVERAL` is `true` for that system, and publish t
 |----|------|-------|----------|--------|
 | E15-42 | hardware | Raspberry Pi 4 or 5 with the `.deb`: E15-25 to E15-28, then E15-34 | same as on x86-64; note the processor use while the meters move | to run |
 | E15-43 | hardware | Alpine with the udev rule installed: E15-25 to E15-28 | same | to run |
+
+## BSD, tried in a virtual machine, without a console
+
+The virtual machines of `.github/workflows/bsd.yml` do E15-70 to E15-80 that need no console. The lines with a
+console need a computer with FreeBSD 14.2 or later, or 15, and nothing has been tried yet: see
+[platforms.md](../platforms.md#bsd).
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E15-70 | static | `actionlint .github/workflows/bsd.yml .github/workflows/builds.yml`, then `shellcheck -s sh packaging/bsd/*.sh packaging/freebsd/stage.sh packaging/freebsd/pkg.sh packaging/freebsd/openstentor-hidraw-access` | no warning | to run |
+| E15-71 | unit | `cargo test -p openstentor-device bsd`, `cargo test -p openstentor-device volumes`, `cargo test -p openstentor-device remedy` | the device tree of FreeBSD read from samples, a device with two HID interfaces refused, refused writes told apart from an unplugging, disks and mounts of FreeBSD read, the steps of the remedy | to run |
+| E15-72 | hardware | **care** FreeBSD 14 and 15, console plugged in: `kldload hidraw`, join the group, start OpenStentor, open a session, quit OpenStentor, wait a minute, start it again | the console keeps answering the faders and pads all along; if it freezes after OpenStentor quits, say so, the remedy is to keep OpenStentor running | to run |
+| E15-73 | hardware | FreeBSD: with the console in each USB mode, `sysctl dev.hidraw dev.hidbus dev.usbhid` and `usbconfig -d ugenN.M dump_all_config_desc` | one HID interface of vendor `19f7` for each USB device, and whether it has an interrupt output endpoint | to run |
+| E15-74 | hardware | **care** FreeBSD: `openstentor info` against the console, the first write of every session | the answer comes; if FreeBSD refuses the write, OpenStentor says "FreeBSD refused to write to the console" and the console is not disturbed | to run |
+| E15-75 | hardware | FreeBSD: unplug the console while OpenStentor runs, plug it back | disconnected within two seconds, then connected again by itself, the console answering | to run |
+| E15-76 | hardware | FreeBSD: `ls -l /dev/hidraw*` before and after plugging the console, with the package installed and the rule active | the node of the console is group `openstentor`, mode 0660; the other HID nodes are unchanged. Again after the three commands of the page "OpenStentor is not allowed to open the console", a restart of the computer and a replug | to run |
+| E15-77 | hardware | **care** FreeBSD: mount the pad storage by hand, send a sound to a spare pad, let OpenStentor give it back. Undo: clear the pad | the volume is used, `umount` works or OpenStentor says to unmount by hand, nothing is formatted | to run |
+| E15-78 | e2e | Start `bsd.yml` by hand on every system | a `.pkg` for FreeBSD 14 and 15 on x86-64, one for ARM64, an archive for each of the three others, and the pictures of the pages | to run |
+| E15-79 | e2e | Each virtual machine: install, `--version`, the pages, update, remove | all pass; OpenBSD, NetBSD and DragonFly may fail without stopping the others | to run |
+| E15-80 | e2e | OpenBSD, NetBSD, DragonFly: `openstentor --demo`, then without `--demo` | the demo works; without it the page says "This system cannot reach the console yet." | to run |

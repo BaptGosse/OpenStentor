@@ -197,6 +197,11 @@ impl Registry {
         }
     }
 
+    /// How many consoles were met on this computer.
+    pub fn count(&self) -> usize {
+        self.lock().consoles.len()
+    }
+
     /// The name the user gave to a console, if any.
     pub fn given_name(&self, key: ConsoleKey) -> Option<String> {
         self.lock().consoles.get(&key.to_hex()).map(|e| e.name.clone()).filter(|n| !n.is_empty())
@@ -263,6 +268,7 @@ mod tests {
         again.set_last(new.key());
         assert_eq!(again.meet(&old), home, "and that does not change with the console used last");
         assert_eq!(again.meet(&new), other);
+        assert_eq!(again.count(), 2);
     }
 
     #[test]

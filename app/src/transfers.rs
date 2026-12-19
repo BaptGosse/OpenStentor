@@ -60,11 +60,16 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 /// Time the console has to remove the effects of an effect pad by itself.
 const EFFECTS_GONE: Duration = Duration::from_millis(1500);
 /// Why a transfer ends with the link to its console.
-pub(crate) const CLOSED: &str = "the connection was closed during the transfer";
+pub(crate) fn closed() -> String {
+    tr!("the connection was closed during the transfer")
+}
 /// Why no transfer starts while the console records, paused or not: its storage is being written
 /// to, and its own controls do not answer while it lends a volume.
-pub const RECORDING: &str =
-    "the console is recording, and its controls stop while it lends its storage. Stop the recording first";
+pub fn recording() -> String {
+    tr!(
+        "the console is recording, and its controls stop while it lends its storage. Stop the recording first"
+    )
+}
 
 /// Failure messages that carry advice, by their text: the advice does not depend on the language of
 /// the message. The oldest are forgotten.
@@ -90,7 +95,7 @@ pub fn failure_text(error: &transfer::Error) -> String {
 
 /// The advice remembered for a failure message, or the one the console's recording asks for.
 pub fn advice_for(text: &str) -> Option<transfer::Advice> {
-    if text == RECORDING {
+    if text == recording() {
         return Some(transfer::Advice::TryAgain);
     }
     ADVICE
@@ -550,7 +555,7 @@ fn copy_here(from: &Path, to: &Path) -> std::io::Result<()> {
     let expected = std::fs::metadata(from)?.len();
     match std::fs::copy(from, to)? {
         copied if copied == expected => Ok(()),
-        _ => Err(std::io::Error::other("the copy is incomplete")),
+        _ => Err(std::io::Error::other(tr!("the copy is incomplete"))),
     }
 }
 
@@ -571,7 +576,7 @@ fn carry_out<T: Transport>(
         };
     }
     let Some(tree) = backend.tree() else {
-        return Ok(Err(tr!("the console state is not available yet").into()));
+        return Ok(Err(tr!("the console state is not available yet")));
     };
     match plan.writes(tree, placed) {
         Ok(writes) => send_all(backend, writes.changes.clone()).map(|()| Ok(writes)),
@@ -599,7 +604,7 @@ fn carried<T: Transport>(
 /// Ends a batch that was not carried out to the end; a lost connection is for the caller as well.
 fn give_up(notify: &dyn Fn(Update), id: BatchId, e: SessionError) -> Result<(), SessionError> {
     if e.is_loss() {
-        finish_batch(notify, failed_report(id, CLOSED));
+        finish_batch(notify, failed_report(id, closed()));
         return Err(e);
     }
     finish_batch(notify, failed_report(id, e.to_string()));
@@ -736,6 +741,52 @@ impl Transfers {
         Ok(())
     }
 
+    /// Reads what this computer knows of the lent SD card, unless a copy has the storage.
+    pub(crate) fn inspect_card<T: Transport>(
+        &self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let lent = backend.tree().and_then(transfer::transfer_mode).and_then(VolumeKind::of_mode);
+        let facts = if self.active.is_none() && lent == Some(VolumeKind::SdCard) {
+            let mut card = storage(VolumeKind::SdCard, true);
+            connection::listening_while(backend, move || card.inspect()).flatten()
+        } else {
+            None
+        };
+        notify(Update::CardFacts(facts));
+    }
+
+    /// The user asked to eject the SD card: refused while a copy runs.
+    pub(crate) fn eject_card<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        if self.active.is_some() {
+            notify(Update::CardEjected(Err(tr!(
+                "A copy is running. Wait for it to end, then eject the card."
+            ))));
+            return Ok(());
+        }
+        self.answered = true;
+        match connection::eject_card(backend, self.marker.as_ref(), storage)? {
+            Err(why) => notify(Update::CardEjected(Err(why))),
+            Ok(None) => {
+                self.lent = None;
+                notify(Update::CardEjected(Ok(())));
+            }
+            Ok(Some(lent)) => {
+                let why = lent.question();
+                self.lent = Some(lent);
+                notify(Update::CardEjected(Err(why)));
+            }
+        }
+        Ok(())
+    }
+
     fn give_back<T: Transport>(
         &mut self,
         backend: &mut Backend<T>,
@@ -767,11 +818,11 @@ impl Transfers {
                 index,
                 kind,
                 Stage::Failed,
-                &advised(tr!("another sound file is being sent"), Some(transfer::Advice::WaitForTransfer)),
+                advised(tr!("another sound file is being sent"), Some(transfer::Advice::WaitForTransfer)),
             );
         }
         let Some(tree) = backend.tree() else {
-            return report(notify, index, kind, Stage::Failed, "the console state is not available yet");
+            return report(notify, index, kind, Stage::Failed, tr!("the console state is not available yet"));
         };
         if let Err(e) = transfer::check_target(tree, index) {
             return report(notify, index, kind, Stage::Failed, e.to_string());
@@ -801,16 +852,20 @@ impl Transfers {
                 Some(transfer::Advice::WaitForTransfer),
             ));
         }
-        let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
-        let Some(pad) = pads::find_pad(tree, pad_index) else { return failed("this pad does not exist") };
+        let Some(tree) = backend.tree() else {
+            return failed(&tr!("the console state is not available yet"));
+        };
+        let Some(pad) = pads::find_pad(tree, pad_index) else {
+            return failed(&tr!("this pad does not exist"));
+        };
         if pad.kind != PadType::Sound || pad.file_path.is_empty() {
-            return failed("this pad has no sound file");
+            return failed(&tr!("this pad has no sound file"));
         }
         let dir = ctx.convert_dir();
         let Some(local) = audio_cache::find(&dir, pad_index, &pad.file_path) else {
-            return failed(
-                "there is no copy of this sound on this computer: load the waveform from the console first",
-            );
+            return failed(&tr!(
+                "there is no copy of this sound on this computer: load the waveform from the console first"
+            ));
         };
         let loudness = audio_cache::lookup(&dir, pad_index).and_then(|e| e.loudness);
         let item = Item::Send(SendItem {
@@ -850,13 +905,17 @@ impl Transfers {
                 Some(transfer::Advice::WaitForTransfer),
             ));
         }
-        let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
-        let Some(pad) = pads::find_pad(tree, pad_index) else { return failed("this pad does not exist") };
+        let Some(tree) = backend.tree() else {
+            return failed(&tr!("the console state is not available yet"));
+        };
+        let Some(pad) = pads::find_pad(tree, pad_index) else {
+            return failed(&tr!("this pad does not exist"));
+        };
         if pad.kind != PadType::Sound || pad.file_path.is_empty() {
-            return failed("this pad has no sound file");
+            return failed(&tr!("this pad has no sound file"));
         }
         if transfer::volume_file(Path::new("/"), &pad.file_path).is_none() {
-            return failed("the pad's sound file is not in the console's pad storage");
+            return failed(&tr!("the pad's sound file is not in the console's pad storage"));
         }
         report(notify, pad_index, kind, Stage::Preparing, "");
         let item = Item::Fetch { pad_index, console_path: pad.file_path };
@@ -906,14 +965,14 @@ impl Transfers {
             ));
         }
         if items.is_empty() {
-            return fail("there is nothing to do");
+            return fail(&tr!("there is nothing to do"));
         }
-        let Some(tree) = backend.tree() else { return fail("the console state is not available yet") };
+        let Some(tree) = backend.tree() else { return fail(&tr!("the console state is not available yet")) };
         if transfer::transfer_mode(tree).is_some_and(|m| m != transfer::TRANSFER_OFF) {
-            return fail("the console is already lending its storage to a computer");
+            return fail(&tr!("the console is already lending its storage to a computer"));
         }
         if recordings::is_recording(tree) {
-            return fail(RECORDING);
+            return fail(&recording());
         }
         let referenced = pads::referenced_paths(tree);
         let (pre_failed, names) = validate(tree, volume, &items, &referenced);
@@ -983,7 +1042,7 @@ impl Transfers {
             return give_up(notify, id, e);
         }
         let Some(tree) = backend.tree() else {
-            finish_batch(notify, failed_report(id, "the console state is not available yet"));
+            finish_batch(notify, failed_report(id, tr!("the console state is not available yet")));
             return Ok(());
         };
         let plan = match ops::plan(tree, &operation) {
@@ -1011,6 +1070,7 @@ impl Transfers {
 
     /// Exports `scope` to `destination`: sounds the cache holds are used from there, the others are
     /// read from the console in one session, then the file is written off the connection thread.
+    #[allow(clippy::too_many_arguments)] // one call site, every argument is a distinct input of the export
     pub(crate) fn export_board<T: Transport>(
         &mut self,
         backend: &Backend<T>,
@@ -1023,7 +1083,7 @@ impl Transfers {
     ) {
         let failed = |why: String| notify(Update::Board(BoardUpdate::Exported { id, result: Err(why) }));
         let Some(tree) = backend.tree() else {
-            return failed(tr!("the console state is not available yet").into());
+            return failed(tr!("the console state is not available yet"));
         };
         let staging = ctx.home.cache.join(BOARD_DIR).join("export");
         let plan = match board::plan_export(tree, scope, &ctx.convert_dir(), &staging) {
@@ -1031,7 +1091,7 @@ impl Transfers {
             Err(e) => return failed(e.to_string()),
         };
         if plan.pad_count() == 0 {
-            return failed(tr!("there is no pad to export").into());
+            return failed(tr!("there is no pad to export"));
         }
         if let Err(e) = std::fs::create_dir_all(&staging) {
             return failed(tr!("cannot create {file}: {error}", file = staging.display(), error = e));
@@ -1064,7 +1124,7 @@ impl Transfers {
         let id = request.id;
         let failed = |why: String| notify(Update::Board(BoardUpdate::PadsSaved { id, result: Err(why) }));
         let Some(tree) = backend.tree() else {
-            return failed(tr!("the console state is not available yet").into());
+            return failed(tr!("the console state is not available yet"));
         };
         let plan = match pad_save::plan(tree, &request, &ctx.convert_dir()) {
             Ok(plan) => plan,
@@ -1113,7 +1173,7 @@ impl Transfers {
         notify: &dyn Fn(Update),
     ) {
         let Some(tree) = backend.tree().cloned() else {
-            return finish_batch(notify, failed_report(id, "the console state is not available yet"));
+            return finish_batch(notify, failed_report(id, tr!("the console state is not available yet")));
         };
         let staging = ctx.home.cache.join(BOARD_DIR).join("import");
         let jobs = ctx.jobs.clone();
@@ -1176,7 +1236,7 @@ impl Transfers {
         }
         let Some(active) = self.active.as_mut() else {
             if let JobMessage::Enter(reply) = message {
-                let _ = reply.send(Err(tr!("the transfer was stopped").into()));
+                let _ = reply.send(Err(tr!("the transfer was stopped")));
             }
             return Ok(());
         };
@@ -1210,7 +1270,7 @@ impl Transfers {
                 let writes = backend
                     .tree()
                     .ok_or_else(|| tr!("the console state is not available"))
-                    .and_then(|t| if recordings::is_recording(t) { Err(RECORDING.into()) } else { Ok(t) })
+                    .and_then(|t| if recordings::is_recording(t) { Err(recording()) } else { Ok(t) })
                     .and_then(|t| {
                         if active.sends.is_empty() {
                             transfer::enter_volume_writes(t, active.volume)
@@ -1235,7 +1295,7 @@ impl Transfers {
                         let _ = reply.send(Err(e));
                     }
                     (Ok(_), None) => {
-                        let _ = reply.send(Err(tr!("the console state is not available").into()));
+                        let _ = reply.send(Err(tr!("the console state is not available")));
                     }
                 }
             }
@@ -1243,7 +1303,7 @@ impl Transfers {
                 let Some(active) = self.active.take() else { return Ok(()) };
                 if let Err(e) = self.finish(backend, active, outcome, storage, notify) {
                     if legacy {
-                        report(notify, index, kind, Stage::Failed, CLOSED);
+                        report(notify, index, kind, Stage::Failed, closed());
                     }
                     return give_up(notify, id, e);
                 }
@@ -1280,7 +1340,7 @@ impl Transfers {
     ) -> Result<(), SessionError> {
         let Outcome { mut status, mut items, mut warning } = outcome;
         if active.overdue && status == BatchStatus::Cancelled {
-            status = BatchStatus::Failed(tr!("the transfer stopped moving").into());
+            status = BatchStatus::Failed(tr!("the transfer stopped moving"));
         }
         let (mut applied, mut skipped, mut inverse) = (Vec::new(), Vec::new(), None);
         let sure = match backend.be_sure() {
@@ -1482,7 +1542,7 @@ impl Drop for Finisher {
     fn drop(&mut self) {
         if !self.sent {
             self.finish(Outcome {
-                status: BatchStatus::Failed(tr!("the transfer stopped unexpectedly").into()),
+                status: BatchStatus::Failed(tr!("the transfer stopped unexpectedly")),
                 items: Vec::new(),
                 warning: None,
             });
@@ -1685,7 +1745,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
             }
             Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() < deadline => {}
             Err(_) => {
-                run.fail_pending("the console did not answer");
+                run.fail_pending(&tr!("the console did not answer"));
                 return run.outcome(None);
             }
         }
@@ -1721,9 +1781,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
                 }
             }
         }
-        None if needed > 0 => {
-            warning = Some(tr!("the free space of the console's storage is unknown").into())
-        }
+        None if needed > 0 => warning = Some(tr!("the free space of the console's storage is unknown")),
         _ => {}
     }
 
@@ -1988,7 +2046,7 @@ fn verify_written(
         run.set(i, ItemState::Verifying);
         let result = volume.root().and_then(|root| {
             let target = transfer::volume_file(root, &placed.console_path)
-                .ok_or_else(|| transfer::Error::Verify(tr!("the written file has no path").into()))?;
+                .ok_or_else(|| transfer::Error::Verify(tr!("the written file has no path")))?;
             transfer::verify_copy(source, &target)
         });
         match result {
@@ -2108,7 +2166,7 @@ mod tests {
             let backend =
                 Backend::connect(SimulatedConsole::realistic(), None, CONNECT_TIMEOUT).expect("connect");
             let (jobs, rx) = mpsc::channel();
-            let ctx = Context { home: home(dir.path(), dir.path()), jobs };
+            let ctx = Context { home: home(dir.path(), dir.path()), jobs, names: Default::default() };
             Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir }
         }
 
@@ -2230,7 +2288,7 @@ mod tests {
         let backend = Backend::connect(console, None, CONNECT_TIMEOUT).expect("connect");
         let (jobs, rx) = mpsc::channel();
         let cache = dir.path().join("cache");
-        let ctx = Context { home: home(dir.path(), &cache), jobs };
+        let ctx = Context { home: home(dir.path(), &cache), jobs, names: Default::default() };
         let mut bench =
             Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir };
         let tree = bench.backend.tree().expect("tree");
@@ -2342,7 +2400,11 @@ mod tests {
             let backend = Backend::connect(console.with_volume(volume.clone()), None, CONNECT_TIMEOUT)
                 .expect("connect");
             let (jobs, rx) = mpsc::channel();
-            let ctx = Context { home: home(dir.path(), &dir.path().join("cache")), jobs };
+            let ctx = Context {
+                home: home(dir.path(), &dir.path().join("cache")),
+                jobs,
+                names: Default::default(),
+            };
             Harness {
                 backend,
                 rx,
@@ -3138,7 +3200,7 @@ mod tests {
             assert!(h.transfers.active.is_none(), "state {state}");
             let failures = h.failures();
             assert!(failures.len() >= 8, "{failures:?}");
-            assert!(failures.iter().all(|why| why == RECORDING), "{failures:?}");
+            assert!(failures.iter().all(|why| *why == recording()), "{failures:?}");
             assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
             assert_eq!(h.stages(Stage::Entering), 0);
         }
@@ -3155,7 +3217,7 @@ mod tests {
         assert!(h.transfers.is_busy());
         h.record_state(2);
         h.pump_until(|h| h.finished(95).is_some());
-        assert_eq!(h.finished(95).expect("report").status, BatchStatus::Failed(RECORDING.into()));
+        assert_eq!(h.finished(95).expect("report").status, BatchStatus::Failed(recording()));
         assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
         assert!(h.pad(20).is_none(), "no pad was made for the sound");
         h.record_state(0);
@@ -3194,7 +3256,7 @@ mod tests {
         let (notify, factory) = (h.notify(), h.factory());
         h.transfers.save_pad_sounds(&h.backend, ask(120, false), &h.ctx, &factory, &notify);
         assert!(!h.transfers.is_busy());
-        assert_eq!(h.finished(120).expect("report").status, BatchStatus::Failed(RECORDING.into()));
+        assert_eq!(h.finished(120).expect("report").status, BatchStatus::Failed(recording()));
         assert!(!folder.exists(), "nothing was written");
         assert_eq!((h.mode(), h.stages(Stage::Entering)), (Some(transfer::TRANSFER_OFF), 0));
         h.record_state(0);

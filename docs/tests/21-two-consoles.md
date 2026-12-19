@@ -52,6 +52,8 @@ No second console was available. Everything about two of them rests on one Pro I
 | E21-25 | unit | `cargo test -p openstentor --test two_consoles a_console_back_on_another_port_or_in_another_usb_mode_keeps_its_session` | same session, name and undo | to run |
 | E21-26 | unit | `cargo test -p openstentor --test two_consoles the_first_console_takes_the_vacant_seat_and_the_second_gets_its_own` | two sessions, none vacant | to run |
 | E21-27 | unit | `cargo test -p openstentor --test api` | a command that cannot be taken back is refused without a name when two consoles are connected; events name their console | to run |
+| E21-101 | unit | `cargo test -p openstentor --test api a_command_line_that_reads_then_writes_stays_on_the_console_it_read` | the write reaches the console that was read; the one shown meanwhile is untouched | to run |
+| E21-102 | unit | `cargo test -p openstentor --test api a_shortcut_acts_on_the_console_it_was_pressed_for_even_after_a_switch` | the channel changes on the first console only; the recorder is still refused without a name | to run |
 
 ## Windows
 
@@ -71,6 +73,9 @@ No second console was available. Everything about two of them rests on one Pro I
 | E21-55 | unit | `cargo test -p openstentor --test two_windows leaving_a_name_by_the_keyboard_never_renames_the_show_of_the_other` | no show changes its name | to run |
 | E21-56 | unit | `cargo test -p openstentor --test two_windows the_history_of_the_channels_belongs_to_one_console` | a change made on one is taken back on it only, also after a switch and after the link of the other was lost | to run |
 | E21-57 | unit | `cargo test -p openstentor --test two_windows the_question_before_an_undo_stays_with_its_console` | the other console opens in its own window | to run |
+| E21-103 | unit | `cargo test -p openstentor --test two_windows the_copy_offered_by_a_notification_is_the_one_of_the_console_it_names` | the console named comes in, on its recordings, with its copy open; the other has none | to run |
+| E21-104 | unit | `cargo test -p openstentor --test two_windows a_restore_and_its_undo_name_the_console_they_go_to` | the title of the restore, the line beside its key and the question before an undo name the console of the window | to run |
+| E21-105 | unit | `cargo test -p openstentor --test two_windows what_the_settings_connect_still_answers_after_a_switch` | the editor of what a pad runs on this computer answers; levels are still read in decibels | to run |
 | E21-51 | unit | `cargo test -p openstentor --test two_windows` | all pass | to run |
 | E21-52 | e2e | `openstentor --demo pro-ii --demo duo --size 900x600`, narrow window | both consoles readable, nothing cut, the number and the lamp of each | to run |
 | E21-53 | e2e | `openstentor --demo --demo`, then rename one "Studio" and open it in its own window | the title, the navigation and the messages say "Studio"; quitting and starting again opens both windows | to run |
@@ -91,5 +96,7 @@ Two consoles are needed from E21-91 on. Save the show of both and turn the monit
 | E21-96 | hardware | Change the USB mode of B on its screen | same session, same name | to run |
 | E21-97 | hardware | Play a sound on one console only | the levels move on that one only | to run |
 | E21-98 | hardware | A pad of B that sends a MIDI note bound to "mute channel 1" | channel 1 of B is muted, not the one of A | to run |
+| E21-106 | hardware | Settings, MIDI bindings: learn a message with A shown, switch to B before pressing, then press a pad of A that sends a MIDI note | the binding answers that pad of A, never the same pad of B | to run |
 | E21-100 | hardware | **Care.** A Pro II and a Duo on a computer without the guard: run the command OpenStentor shows, restart, then start OpenStentor | `/sys/module/usbhid/parameters/quirks` holds two entries of each, both consoles connect, and neither advice asks to replace the parameter again | to run |
 | E21-99 | hardware | Quit OpenStentor with both connected | neither console freezes; both answer on their screen | to run |
+| E21-107 | hardware | On Windows, with two consoles, open the second in a window of its own, mute a channel there, quit and start again | the mute reaches the second console only; the second window opens again at the next start (the two automatic tests of this are skipped on Windows, where showing a second window hangs in the testing backend) | to run |

@@ -16,6 +16,9 @@ test-ids = []
 
 [lib]
 doctest = false
+# Generated code with no test of its own: building it a second time as a test target took most of
+# the memory and the time of the test machines.
+test = false
 
 [dependencies]
 slint.workspace = true

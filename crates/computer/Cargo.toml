@@ -2,6 +2,7 @@
 name = "openstentor-computer"
 description = "Computer audio integration for RØDECaster Pro II consoles: PipeWire graph, routing and combined sources"
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

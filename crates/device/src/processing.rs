@@ -391,8 +391,16 @@ pub static PARAMS: &[Param] = &[
     value("channelSparkle", S::Simple, PERCENT, Unit::Percent, 0, 0.6, D),
     value("channelPunch", S::Simple, PERCENT, Unit::Percent, 0, 0.6, D),
     flag("hpfOn", S::Hpf, true, C),
-    value("hpfFrequency", S::Hpf, Curve::Square { min: 20.0, max: 200.0 }, Unit::Hz, 0, 0.527_046, C)
-        .on("hpfOn"),
+    value(
+        "hpfFrequency",
+        S::Hpf,
+        Curve::Square { min: 20.0, max: 200.0 },
+        Unit::Hz,
+        0,
+        0.527_046_276_694_729_9,
+        C,
+    )
+    .on("hpfOn"),
     value(
         "hpfSlope",
         S::Hpf,

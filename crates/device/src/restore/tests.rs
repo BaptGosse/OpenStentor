@@ -239,6 +239,16 @@ fn physical_faders_are_reported_and_virtual_faders_written() {
 }
 
 #[test]
+fn a_physical_fader_without_a_source_is_not_to_be_moved_by_hand() {
+    let tree = live();
+    let mut saved = tree.clone();
+    set(&mut saved, "CHANNEL", 0, "channelInputSource", Value::Int(-1));
+    let plan =
+        plan_with(&tree, &show_of(&saved), None, &Options::allowing(Danger::Louder), &Selection::all());
+    assert!(plan.faders.is_empty(), "nothing says where it stood: {:#?}", plan.faders);
+}
+
+#[test]
 fn the_offset_strip_targets_what_was_heard() {
     let tree = live();
     let strip = controls::strips(&tree)[4].clone();
@@ -299,7 +309,7 @@ fn a_different_layout_restores_what_both_share_and_says_what_it_skipped() {
 
     let mut other = tree.clone();
     other.name = "Duo".into();
-    assert!(super::plan(&tree, &show_of(&other), None).not_restorable.iter().any(|n| n.what == "Show"));
+    assert!(super::plan(&tree, &show_of(&other), None).not_restorable.iter().any(|n| n.what == "The show"));
 }
 
 #[test]

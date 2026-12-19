@@ -1,0 +1,43 @@
+{
+	"name": "companion-module-openstentor-rodecaster",
+	"version": "0.1.0",
+	"main": "dist/main.js",
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"format": "prettier -w .",
+		"package": "npm run build && companion-module-build",
+		"build": "rimraf dist && npm run build:main",
+		"build:main": "tsc -p tsconfig.build.json",
+		"dev": "tsc -p tsconfig.build.json --watch",
+		"check": "companion-module-check",
+		"lint": "eslint .",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"test": "vitest run"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/BaptGosse/OpenStentor.git",
+		"directory": "integrations/companion"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"dependencies": {
+		"@companion-module/base": "~2.2.2",
+		"ws": "^8.23.4"
+	},
+	"devDependencies": {
+		"@companion-module/tools": "^3.2.2",
+		"@types/node": "^24.0.0",
+		"@types/ws": "^8.18.1",
+		"eslint": "^10.12.0",
+		"prettier": "^3.9.9",
+		"rimraf": "^6.1.3",
+		"typescript": "~6.0.3",
+		"typescript-eslint": "^8.71.0",
+		"vitest": "^4.0.0"
+	},
+	"prettier": "@companion-module/tools/.prettierrc.json"
+}

@@ -28,6 +28,9 @@ The messages of the console are in formats of [JUCE](https://juce.com), the fram
   License 1.1.
 - [Rust](https://www.rust-lang.org) and the crates linked into the programs. Each one is named, with its licence, in
   `THIRD-PARTY-NOTICES.txt`, which comes with every package.
+- [RNNoise](https://gitlab.xiph.org/xiph/rnnoise) by Jean-Marc Valin and the Xiph.Org Foundation, in its Rust version
+  [nnnoiseless](https://github.com/jneem/nnnoiseless) by Joe Neeman, under the BSD-3-Clause licence: the noise reduction
+  of the virtual channels.
 - [PipeWire](https://pipewire.org), [FFmpeg](https://ffmpeg.org) and [UDisks](https://github.com/storaged-project/udisks),
   which OpenStentor calls on Linux for sound, conversion and cards.
 

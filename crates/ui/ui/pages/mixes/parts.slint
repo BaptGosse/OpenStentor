@@ -1,4 +1,4 @@
-import { Theme, Ui, Icons, Icon, Glyph, SourceIcons, Touchable, Lamp, Legend, IconButton, Button, ButtonKind } from "../../components.slint";
+import { Theme, Ui, Icons, Icon, Glyph, SourceIcons, Touchable, Lamp, Legend, IconButton, Button, ButtonKind, Banner, ToastKind } from "../../components.slint";
 import { MixesPage } from "state.slint";
 
 export component Unreported inherits Legend {
@@ -24,32 +24,23 @@ export component EmergencyLamp inherits Touchable {
     }
 }
 
-/// One calm line: the listen mode is on, and the headphones or the speakers may play the listened
-/// channels instead of the mix. The key turns the listen mode of these channels off.
-export component ListenNotice inherits HorizontalLayout {
+/// A warning: the listen mode is on, so the headphones play the listened channels instead of the mix,
+/// and the speakers may. The key turns the listen mode of these channels off.
+export component ListenNotice inherits Banner {
     /// 1 headphones, 2 the speakers.
-    in property <int> kind;
-    spacing: Theme.s3;
-    height: Ui.compact ? 36px : 40px;
-    Text {
-        text: MixesPage.listen-sentence(root.kind, MixesPage.listen-count);
-        color: Theme.legend-soft;
-        font-size: Ui.compact ? Theme.text-small : Theme.text-body;
-        vertical-alignment: center;
-        wrap: word-wrap;
-        horizontal-stretch: 1;
-        min-width: 0px;
-        accessible-role: text;
-    }
+    in property <int> whose;
+    kind: ToastKind.warning;
+    text: MixesPage.listen-sentence(root.whose, MixesPage.listen-count);
     VerticalLayout {
         alignment: center;
-        horizontal-stretch: 0;
         Button {
             small: true;
             text: @tr("Turn listening off");
             label: @tr("Turn listening off for these channels");
             tip: @tr("Takes only the channels in listen mode out of it. Nothing else changes, and Undo puts them back.");
-            clicked => { MixesPage.stop-listening(); }
+            clicked => {
+                MixesPage.stop-listening();
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 import { COLOURS } from './colours.ts';
 import { KNOBS } from './model.ts';
-import { narrowKeys, REACH, type Key, type Layout, type Size } from './narrow.ts';
+import { fill, narrowKeys, REACH, rim, spread, WHOLE, type Key, type Layout, type Size } from './narrow.ts';
 import { SCENES, type Scene } from './scenes.ts';
 import { squareKeys } from './square.ts';
 import { STILL, type Shot } from './shot.ts';
@@ -35,6 +35,10 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 	const dark = { display: 0, keys: 1, pads: 1, rings: 0, encoder: 0, record: 0, switches: 0 };
 	const bright = { display: 1, rings: 1, encoder: 1, record: 1, switches: 1 };
 	const knob = { ringX: KNOBS[2]?.x ?? 0, ringY: 223, ringLift: 1.5, ringTilt: 0, ringTurn: 0 };
+	/* The whole console and the whole ring around it, under the words: the larger the ring, the further the camera. */
+	const sent = rooms.everywhere ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
+	const box = { left: sent.left + w * 0.04, top: sent.top + 8, width: sent.width - w * 0.08, height: Math.max(80, sent.height - 16) };
+	const out = (azimuth: number, elevation: number, around: number) => fill({ x: 901, y: 728, lift: 0, elevation, azimuth, lens: 20 }, [...WHOLE, ...rim(around)], box, { w, h }, [0.5, 0.5]);
 	return {
 		opening: [
 			[0, { ...STILL, ringLeft: left, ringTop: top, ringRadius: radius, ringLines: Math.min(1, Math.max(0, (radius - 130) / 60)), ringAlpha: 1, x: 901, y: 20, zoom: near, left: middle, top: h * edge }],
@@ -44,7 +48,7 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 			[0.8, { x: 700, y: 820, zoom: whole * 1.06, top: h * 0.62, elevation: 50, azimuth: -14, ringLaid: 1 }]
 		],
 		voice: [
-			[0, { x: 420, y: 760, lift: 0, zoom: 0.92 * s, left: middle + 40 * s, top: h * 0.8, elevation: 27, azimuth: -12, lens: 14, ringAlpha: 0, sound: 0 }],
+			[0, { x: 420, y: 760, lift: 0, zoom: 0.92 * s, left: middle + 40 * s, top: h * 0.835, elevation: 27, azimuth: -12, lens: 14, ringAlpha: 0, sound: 0 }],
 			[0.24, { sound: 1 }],
 			[0.62, { azimuth: -4, sweep: 20 }],
 			[0.8, { x: 280, y: 960, lift: 40, zoom: 1.9 * s, azimuth: 30, elevation: 16, sound: 0 }]
@@ -62,20 +66,20 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 			[0.8, { x: 1430, y: 640, zoom: 1.8 * s, azimuth: 24, elevation: 19, ringAlpha: 0 }]
 		],
 		pads: [
-			[0, { x: 1445, y: 960, lift: 8, zoom: 2.35 * s, top: h * 0.83, elevation: 14, azimuth: 34, lens: 33, studio: 0.9, pads: 0.8, sweep: 40 }],
+			[0, { x: 1445, y: 960, lift: 8, zoom: 2.25 * s, top: h * 0.875, elevation: 14, azimuth: 34, lens: 33, studio: 0.9, pads: 0.8, sweep: 40 }],
 			[0.22, { azimuth: 28, elevation: 15, studio: 0.6, pads: 0.72 }],
-			[0.62, { zoom: 2.45 * s, azimuth: 8, elevation: 18, studio: 0.6, pads: 0.72 }],
+			[0.62, { zoom: 2.35 * s, azimuth: 8, elevation: 18, studio: 0.6, pads: 0.72 }],
 			[0.82, { x: 800, y: 700, zoom: 1.5 * s, azimuth: -10, elevation: 26, studio: 0.9, pads: 1 }]
 		],
 		record: [
-			[0, { x: 250, y: 410, lift: 8, zoom: 3.6 * s, top: h * 0.8, left: middle - 60 * s, elevation: 14, azimuth: -34, lens: 27, studio: 1, sweep: -20 }],
-			[0.6, { zoom: 3.8 * s, azimuth: -20, elevation: 16, sweep: 20 }],
+			[0, { x: 250, y: 410, lift: 8, zoom: 2.9 * s, top: h * 0.86, left: middle - 60 * s, elevation: 14, azimuth: -34, lens: 27, studio: 1, sweep: -20 }],
+			[0.6, { zoom: 3 * s, azimuth: -20, elevation: 16, sweep: 20 }],
 			[0.8, { x: 560, y: 330, zoom: 1.8 * s, left: middle, top: h * 0.7, elevation: 40, azimuth: -6, lens: 22 }]
 		],
 		app: [
-			[0, { x: 705, y: 317, lift: 36, zoom: 1.3 * s, top: h * 0.76, elevation: 50, azimuth: -4, lens: 17, sweep: 0 }],
-			[0.3, { elevation: 54, azimuth: 0 }],
-			[0.78, { elevation: 60 }],
+			[0, { x: 705, y: 317, lift: 61, zoom: 1.3 * s, top: h * 0.76, elevation: 54, azimuth: -4, lens: 17, sweep: 0 }],
+			[0.3, { elevation: 66, azimuth: 0 }],
+			[0.78, { elevation: 74 }],
 			[0.9, { x: 901, y: 728, zoom: whole * 0.85, top: h * 0.72 }]
 		],
 		setup: [
@@ -86,16 +90,22 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 			[0.84, { x: 900, y: 760, zoom: whole * 1.9, azimuth: 24, elevation: 24 }]
 		],
 		apps: [
-			[0, { x: 790, y: 800, lift: 14, zoom: 1.7 * s, top: h * 0.9, elevation: 20, azimuth: 26, lens: 24, sweep: 24, names: 0 }],
+			[0, { x: 790, y: 800, lift: 14, zoom: 1.6 * s, top: h * 0.955, elevation: 20, azimuth: 26, lens: 24, sweep: 24, names: 0 }],
 			[0.18, { names: 1 }],
-			[0.6, { x: 800, zoom: 1.85 * s, azimuth: 10, elevation: 21, sweep: -20 }],
+			[0.6, { x: 800, zoom: 1.7 * s, azimuth: 10, elevation: 21, sweep: -20 }],
 			[0.72, { names: 0 }],
-			[0.97, { ...gone, lift: 0, elevation: 30, azimuth: 0, zoom: last.zoom * 1.3 }]
+			[0.9, { ...out(16, 34, 760), sweep: 0 }]
+		],
+		everywhere: [
+			[0, { ...out(12, 32, 760), ...spread(760), ringAlpha: 0 }],
+			[0.2, { ringAlpha: 1 }],
+			[0.66, { ...out(-6, 28, 1050), ...spread(1050) }],
+			[0.97, { ...gone, lift: 0, elevation: 30, azimuth: 0, zoom: last.zoom * 1.3, ringAlpha: 0 }]
 		],
 		download: [
 			[0, { ...gone, ...last, ...dark }],
 			[0.49, {}],
-			[0.62, { top: Math.max(h * 0.66, (rooms.download?.top ?? 0) + h * 0.06) }],
+			[0.62, { top: Math.max(h * 0.69, (rooms.download?.top ?? 0) + h * 0.09) }],
 			[0.63, {}],
 			[0.7, bright],
 			[END.held, {}],

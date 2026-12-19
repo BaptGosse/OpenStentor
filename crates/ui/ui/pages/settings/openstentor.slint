@@ -1,7 +1,11 @@
-import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
-import { PrefsPage, BindingRow, FolderRow } from "state.slint";
+import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, Slider, Meter, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
+import { PrefsPage, UpdatePage, BindingRow, FolderRow, LanRow } from "state.slint";
+import { UpdateLook } from "update.slint";
+import { BroadcastPage } from "../broadcast/state.slint";
+import { ObsPage } from "../broadcast/obs.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
-import { UnderTest } from "../../state.slint";
+import { UnderTest, Keyboard } from "../../state.slint";
+import { GuidePage } from "../guide/state.slint";
 
 /// How OpenStentor looks and speaks. Both follow the computer until something else is chosen here.
 export component AppearanceSection inherits VerticalLayout {
@@ -20,6 +24,34 @@ export component AppearanceSection inherits VerticalLayout {
             current: PrefsPage.theme;
             selected(i) => {
                 PrefsPage.theme-selected(i);
+            }
+        }
+    }
+
+    Row {
+        key: "app-contrast";
+        label: @tr("More contrast");
+        tip: @tr("Firmer text, edges and focus mark. System follows the setting of this computer.");
+        Segmented {
+            label: @tr("More contrast");
+            options: PrefsPage.contrast-choices;
+            current: PrefsPage.contrast;
+            selected(i) => {
+                PrefsPage.contrast-selected(i);
+            }
+        }
+    }
+
+    Row {
+        key: "app-size";
+        label: @tr("Size of the interface");
+        tip: @tr("Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere.");
+        Segmented {
+            label: @tr("Size of the interface");
+            options: PrefsPage.size-choices;
+            current: PrefsPage.size;
+            selected(i) => {
+                PrefsPage.size-selected(i);
             }
         }
     }
@@ -53,6 +85,18 @@ export component AppearanceSection inherits VerticalLayout {
             }
         }
     }
+
+    Row {
+        key: "setup-guide";
+        label: @tr("Setup guide");
+        tip: @tr("A walk through the language, the console, the microphones, the headphones and the faders. Nothing is changed unless you choose it.");
+        Button {
+            text: @tr("Open the setup guide");
+            clicked => {
+                GuidePage.begin();
+            }
+        }
+    }
 }
 
 export component GeneralSection inherits VerticalLayout {
@@ -62,6 +106,7 @@ export component GeneralSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "auto-backup";
         text: @tr("Automatic backups");
         checked: PrefsPage.auto-backup;
@@ -117,6 +162,17 @@ export component GeneralSection inherits VerticalLayout {
             }
         }
     }
+
+    if PrefsPage.portable-note != "": Row {
+        label: @tr("Portable program");
+        Text {
+            text: PrefsPage.portable-note;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
 }
 
 export component BackgroundSection inherits VerticalLayout {
@@ -126,6 +182,7 @@ export component BackgroundSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "keep-background";
         text: @tr("Keep running in the background");
         checked: PrefsPage.keep-background;
@@ -146,6 +203,7 @@ export component BackgroundSection inherits VerticalLayout {
         }
     }
     ToggleRow {
+        aligned: true;
         key: "start-hidden";
         text: @tr("Start hidden");
         checked: PrefsPage.start-hidden;
@@ -158,9 +216,12 @@ export component BackgroundSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "autostart";
         text: @tr("Start at login");
         checked: PrefsPage.autostart;
+        enabled: !PrefsPage.portable;
+        note: PrefsPage.portable ? @tr("A portable program leaves nothing in the system, so it cannot start with the session") : "";
         toggled(on) => {
             PrefsPage.autostart-toggled(on);
         }
@@ -245,8 +306,62 @@ export component NotificationsSection inherits VerticalLayout {
     }
 }
 
-/// Keys that work whatever program is in front. The desktop keeps them: the person chooses them in
-/// its dialog, and none is set at first.
+/// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
+component ShortcutKey inherits FocusScope {
+    in property <int> index;
+    in property <string> keys;
+    property <bool> recording: PrefsPage.shortcut-recording == root.index;
+    height: Theme.control;
+    changed recording => {
+        if root.recording {
+            root.focus();
+        }
+    }
+    key-pressed(event) => {
+        if !root.recording {
+            return reject;
+        }
+        if event.text == Key.Escape {
+            PrefsPage.shortcut-recording = -1;
+            return accept;
+        }
+        if event.repeat {
+            return accept;
+        }
+        PrefsPage.shortcut-key-recorded(root.index, event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+        return accept;
+    }
+    changed has-focus => {
+        if !root.has-focus && root.recording {
+            PrefsPage.shortcut-recording = -1;
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        ToggleButton {
+            text: root.recording ? @tr("Press the keys…") : root.keys == "" ? @tr("Record the keys") : root.keys;
+            label: @tr("Keyboard shortcut");
+            checked: root.recording;
+            tip: root.recording ? @tr("Press the keys, or Escape to stop.") : "";
+            min-width: 190px;
+            clicked => {
+                PrefsPage.shortcut-recording = root.recording ? -1 : root.index;
+            }
+        }
+
+        if root.keys != "": Button {
+            text: @tr("Clear");
+            kind: ButtonKind.quiet;
+            clicked => {
+                PrefsPage.shortcut-key-clear(root.index);
+            }
+        }
+    }
+}
+
+/// Keys that work whatever program is in front. The desktop keeps them where it has a portal: the person
+/// chooses them in its dialog. Elsewhere they are chosen here, row by row. None is set at first.
 export component ShortcutsSection inherits VerticalLayout {
     spacing: 0px;
     SectionTitle {
@@ -273,7 +388,7 @@ export component ShortcutsSection inherits VerticalLayout {
         }
     }
 
-    if PrefsPage.keys-portal: Row {
+    if PrefsPage.keys-portal && !PrefsPage.keys-own: Row {
         label: @tr("Keys");
         Button {
             text: PrefsPage.keys-ok ? @tr("Change the keys") : @tr("Choose the keys");
@@ -284,10 +399,14 @@ export component ShortcutsSection inherits VerticalLayout {
     }
     if PrefsPage.keys-portal: VerticalLayout {
         spacing: 0px;
-        for shortcut in PrefsPage.shortcuts: Row {
+        for shortcut[row] in PrefsPage.shortcuts: Row {
             label: shortcut.name;
             row-height: 40px;
-            Text {
+            if PrefsPage.keys-own: ShortcutKey {
+                index: row;
+                keys: shortcut.key;
+            }
+            if !PrefsPage.keys-own: Text {
                 text: shortcut.key != "" ? shortcut.key : @tr("No key");
                 color: shortcut.key != "" ? Theme.legend : Theme.legend-soft;
                 font-size: Theme.text-body;
@@ -337,6 +456,30 @@ export component ShortcutsSection inherits VerticalLayout {
                         Ui.notify(ToastKind.success, @tr("Copied"));
                     }
                 }
+            }
+        }
+    }
+}
+
+/// A section whose content moved to the first tab of the Broadcast page or of the OBS page.
+export component MovedSection inherits VerticalLayout {
+    in property <string> title;
+    in property <string> pointer;
+    in property <int> page;
+    spacing: 0px;
+    SectionTitle {
+        text: root.title;
+    }
+
+    Row {
+        key: "moved-" + root.page;
+        label: root.pointer;
+        Button {
+            text: root.page == Pages.obs ? @tr("Open the OBS page") : @tr("Open Broadcast");
+            clicked => {
+                BroadcastPage.tab = 0;
+                ObsPage.tab = 0;
+                Ui.page = root.page;
             }
         }
     }
@@ -614,6 +757,115 @@ export component RemoteSection inherits VerticalLayout {
         }
     }
 
+    Row {
+        key: "remote";
+        label: @tr("Remote control from a phone or tablet");
+        tip: @tr("Serves a small page that a phone or tablet on your network opens to move the faders, press the pads and record. Off until you turn it on.");
+        Switch {
+            label: @tr("Remote control from a phone or tablet");
+            text: PrefsPage.remote-enabled ? (PrefsPage.remote-running ? @tr("On") : @tr("On, not listening")) : @tr("Off");
+            checked: PrefsPage.remote-enabled;
+            toggled(on) => {
+                PrefsPage.remote-toggled(on);
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            NumberField {
+                label: @tr("Remote control port");
+                minimum: 1024;
+                maximum: 65535;
+                step: 1;
+                value: PrefsPage.remote-port;
+                committed(v) => {
+                    PrefsPage.remote-port-changed(round(v));
+                }
+            }
+        }
+    }
+
+    if PrefsPage.remote-enabled: HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            color: Theme.red-text;
+            text: @tr("Devices on the same network can reach this page. Only a device paired with the code below can control the console.");
+        }
+    }
+    if PrefsPage.remote-enabled: Row {
+        key: "remote-pairing";
+        label: @tr("Pairing code");
+        tip: @tr("Type this code on the phone. It works once and for 10 minutes.");
+        VerticalLayout {
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            HorizontalLayout {
+                spacing: Theme.s3;
+                Text {
+                    text: PrefsPage.remote-code;
+                    color: Theme.legend;
+                    font-size: Theme.text-section;
+                    font-weight: Theme.heavy;
+                    vertical-alignment: center;
+                }
+
+                Button {
+                    text: @tr("New code");
+                    icon: Icons.refresh;
+                    clicked => {
+                        PrefsPage.remote-new-code();
+                    }
+                }
+            }
+
+            if PrefsPage.remote-address != "": Text {
+                text: PrefsPage.remote-address;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if PrefsPage.remote-enabled: Row {
+        key: "remote-devices";
+        label: @tr("Paired devices");
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            Text {
+                text: PrefsPage.remote-devices;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+
+            Button {
+                text: @tr("Forget the paired devices");
+                icon: Icons.trash;
+                enabled: PrefsPage.remote-has-devices;
+                clicked => {
+                    PrefsPage.remote-forget();
+                }
+            }
+        }
+    }
+
+    Row {
+        key: "broadcast-moved";
+        label: @tr("Sharing on the local network and the software mixes moved to the Broadcast page.");
+        Button {
+            text: @tr("Open Broadcast");
+            clicked => {
+                BroadcastPage.tab = 1;
+                Ui.page = Pages.broadcast;
+            }
+        }
+    }
+
     Rectangle {
         height: 0px;
         clip: true;
@@ -632,6 +884,12 @@ component BindingLine inherits HorizontalLayout {
     height: 64px;
     padding-left: Theme.s3;
     padding-right: Theme.s2;
+    init => {
+        if PrefsPage.binding-focus == root.index {
+            PrefsPage.binding-focus = -1;
+            edit.focus-now();
+        }
+    }
     VerticalLayout {
         alignment: center;
         horizontal-stretch: 1;
@@ -653,7 +911,7 @@ component BindingLine inherits HorizontalLayout {
 
     VerticalLayout {
         alignment: center;
-        IconButton {
+        edit := IconButton {
             icon: Icons.edit;
             label: @tr("Edit {}", root.binding.name != "" ? root.binding.name : root.binding.action);
             clicked => {
@@ -668,6 +926,10 @@ component BindingLine inherits HorizontalLayout {
             icon: Icons.trash;
             label: @tr("Delete {}", root.binding.name != "" ? root.binding.name : root.binding.action);
             clicked => {
+                if Keyboard.opener != 0 {
+                    let left = PrefsPage.bindings.length - 1;
+                    PrefsPage.binding-focus = left <= 0 ? -2 : root.index < left ? root.index : left - 1;
+                }
                 PrefsPage.binding-deleted(root.index);
             }
         }
@@ -676,6 +938,24 @@ component BindingLine inherits HorizontalLayout {
 
 export component MidiSection inherits VerticalLayout {
     spacing: 0px;
+    property <int> pending: PrefsPage.binding-focus;
+    changed pending => {
+        if root.pending != -1 {
+            settle.running = true;
+        }
+    }
+    settle := Timer {
+        interval: 150ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if PrefsPage.binding-focus == -2 {
+                add.focus-now();
+            }
+            PrefsPage.binding-focus = -1;
+        }
+    }
+
     SectionTitle {
         text: @tr("MIDI bindings");
     }
@@ -715,7 +995,7 @@ export component MidiSection inherits VerticalLayout {
         padding-top: Theme.s2;
         spacing: Theme.s3;
         alignment: start;
-        Button {
+        add := Button {
             text: @tr("New binding");
             icon: Icons.plus;
             tip: @tr("Set a pad of the console to send a MIDI note, then press Learn in the editor and press that pad. The port can be used by one program at a time.");
@@ -762,10 +1042,10 @@ export component BindingEditor inherits SideSheet {
 
         HorizontalLayout {
             spacing: Theme.s2;
-            Button {
+            ToggleButton {
                 text: PrefsPage.learning ? @tr("Press a pad on the console") : @tr("Learn");
                 icon: Icons.pads;
-                on: PrefsPage.learning;
+                checked: PrefsPage.learning;
                 clicked => {
                     if PrefsPage.learning {
                         PrefsPage.learn-cancelled();
@@ -776,8 +1056,12 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("Kind of message");
                 options: PrefsPage.kind-choices;
-                current <=> PrefsPage.e-kind;
+                current: PrefsPage.e-kind;
+                selected(i) => {
+                    PrefsPage.e-kind = i;
+                }
             }
         }
 
@@ -795,8 +1079,12 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("MIDI channel");
                 options: PrefsPage.channel-choices;
-                current <=> PrefsPage.e-channel;
+                current: PrefsPage.e-channel;
+                selected(i) => {
+                    PrefsPage.e-channel = i;
+                }
             }
         }
 
@@ -826,6 +1114,7 @@ export component BindingEditor inherits SideSheet {
         }
 
         Select {
+            accessible-label: @tr("Action to run");
             options: PrefsPage.action-choices;
             current: PrefsPage.e-action;
             enabled: !PrefsPage.e-custom;
@@ -835,8 +1124,12 @@ export component BindingEditor inherits SideSheet {
             }
         }
 
-        if PrefsPage.e-custom: Legend {
+        if PrefsPage.e-custom && !PrefsPage.e-from-pad: Legend {
             text: @tr("A custom command written in the preferences file. It is kept as it is.");
+            wrap: word-wrap;
+        }
+        if PrefsPage.e-from-pad: Legend {
+            text: @tr("This action is set from its pad, on the Pads page. It is kept as it is here.");
             wrap: word-wrap;
         }
         if PrefsPage.e-p1-label != "": HorizontalLayout {
@@ -889,7 +1182,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Legend {
-                text: @tr("Started without a shell. For quotes or pipes, write a script and run it.");
+                text: @tr("Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it.");
                 wrap: word-wrap;
             }
         }
@@ -898,6 +1191,7 @@ export component BindingEditor inherits SideSheet {
             color: Theme.red-text;
             font-size: Theme.text-body;
             wrap: word-wrap;
+            accessible-live-region: AccessibleLiveness.assertive;
         }
         HorizontalLayout {
             spacing: Theme.s2;
@@ -1050,6 +1344,44 @@ export component UnderTestSection inherits VerticalLayout {
             text: @tr("These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing.");
         }
     }
+
+    ToggleRow {
+        key: "voice-effects";
+        text: @tr("Reverb size and robot voice");
+        checked: UnderTest.voice-effects;
+        lamp: Theme.red;
+        toggled(on) => {
+            UnderTest.voice-effects-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-top: Theme.s2;
+        Warning {
+            color: Theme.orange-text;
+            text: @tr("This switch only covers choosing the reverb size and the robot voice of an effect pad, which has never been tried on a real console. Try it on a pad you do not mind changing, and note what you hear.");
+        }
+    }
+
+    ToggleRow {
+        key: "clock-display";
+        text: @tr("Clock format and home screen clock");
+        checked: UnderTest.clock-display;
+        lamp: Theme.red;
+        toggled(on) => {
+            UnderTest.clock-display-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-top: Theme.s2;
+        Warning {
+            color: Theme.orange-text;
+            text: @tr("The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see.");
+        }
+    }
 }
 
 export component DiagnosticsSection inherits VerticalLayout {
@@ -1148,6 +1480,31 @@ export component AboutSection inherits VerticalLayout {
             color: Theme.legend;
             font-size: Theme.text-value;
             vertical-alignment: center;
+        }
+    }
+
+    Row {
+        key: "update-look";
+        label: @tr("Updates");
+        UpdateLook { }
+    }
+
+    ToggleRow {
+        aligned: true;
+        key: "update-daily";
+        text: @tr("Look once a day");
+        checked: UpdatePage.daily && UpdatePage.can-look;
+        enabled: UpdatePage.can-look;
+        toggled(on) => {
+            UpdatePage.daily-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            text: UpdatePage.daily-note;
         }
     }
 

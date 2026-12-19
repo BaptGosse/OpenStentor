@@ -27,3 +27,4 @@ channel (copy on a processor or the whole channel, paste on the other).
 | E06-30 | hardware | move the EQ points while speaking (**care**: levels change on air) | the console screen shows the same frequency and gain | to run |
 | E06-31 | hardware | hold "Before" on a channel with processing | the sound loses its processing and returns on release; the console shows the bypass lamp | to run |
 | E06-32 | hardware | apply Depth, Sparkle and Punch at 0 and 100 % | the console's own simple editor reads the same values | to run |
+| E06-33 | unit | `cargo test -p openstentor --test channels_page the_chain_of_processors` | in advanced mode, at 1280 and 900, the glass is at least as high as the chain of processors and its header on each of the ten stages | to run |

@@ -300,7 +300,7 @@ pub fn export(
     mix: bool,
 ) -> Result<(), Error> {
     if inputs.is_empty() {
-        return Err(Error::Refused(tr!("there is nothing to export").into()));
+        return Err(Error::Refused(tr!("there is nothing to export")));
     }
     if output.exists() {
         return Err(Error::Refused(tr!("{file} already exists", file = output.display())));
@@ -458,7 +458,10 @@ mod tests {
         fs::write(&a, demo_sound(2)).expect("wav");
         export(None, std::slice::from_ref(&a), &out, Format::Wav, false).expect("copy");
         assert_eq!(fs::read(&a).expect("a"), fs::read(&out).expect("out"));
-        assert!(matches!(export(None, &[a.clone()], &out, Format::Wav, false), Err(Error::Refused(_))));
+        assert!(matches!(
+            export(None, std::slice::from_ref(&a), &out, Format::Wav, false),
+            Err(Error::Refused(_))
+        ));
         let other = dir.path().join("o.mp3");
         assert!(matches!(export(None, &[a], &other, Format::Mp3, false), Err(Error::MissingTool { .. })));
     }

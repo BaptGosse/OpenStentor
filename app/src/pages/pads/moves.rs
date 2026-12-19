@@ -92,7 +92,7 @@ pub fn free_in_bank(tree: &Node, bank: usize) -> Vec<i32> {
     free_from(tree, Grid::of(tree).pad_index(bank, 0).unwrap_or(-1))
 }
 
-fn accepts_sound(tree: &Node, target: i32) -> Result<(), String> {
+pub fn accepts_sound(tree: &Node, target: i32) -> Result<(), String> {
     match ops::capture(tree, target).map(|c| c.kind()) {
         None | Some(PadType::Empty | PadType::Sound) => Ok(()),
         Some(other) => Err(tr!(
@@ -148,7 +148,7 @@ fn pad_on_pad(tree: &Node, from: i32, to: i32, copy: bool) -> Result<Option<Plan
 /// A pad dropped on a bank: it goes to the first free pad of that bank.
 pub fn pad_on_bank(tree: &Node, from: i32, bank: usize, copy: bool) -> Result<Option<Plan>, String> {
     if bank >= BANKS {
-        return Err(tr!("There is no such bank.").into());
+        return Err(tr!("There is no such bank."));
     }
     if Grid::of(tree).slot_of(from).is_some_and(|(b, _)| b == bank) && !copy {
         return Ok(None);
@@ -183,7 +183,7 @@ pub fn on_pad(
             }
             let sends: Vec<(i32, PathBuf)> = free.into_iter().zip(waiting.iter().cloned()).collect();
             if sends.is_empty() {
-                return Err(tr!("There are no waiting sounds.").into());
+                return Err(tr!("There are no waiting sounds."));
             }
             Ok(Some(Plan::Send { sends, from_tray: true }))
         }
@@ -198,7 +198,7 @@ pub fn tray_to_bank(tree: &Node, bank: usize, waiting: &[PathBuf]) -> Result<Pla
     }
     let sends: Vec<(i32, PathBuf)> = free.into_iter().zip(waiting.iter().cloned()).collect();
     if sends.is_empty() {
-        return Err(tr!("There are no waiting sounds.").into());
+        return Err(tr!("There are no waiting sounds."));
     }
     Ok(Plan::Send { sends, from_tray: true })
 }
@@ -268,8 +268,10 @@ mod tests {
     fn the_tray_fills_the_free_pads_that_follow() {
         let t = tree();
         let waiting: Vec<PathBuf> = (0..20).map(|i| PathBuf::from(format!("/s/{i}.wav"))).collect();
-        let Ok(Some(Plan::Send { sends, from_tray })) = on_pad(&t, &Payload::Tray, 0, false, &waiting) else {
-            panic!("a plan");
+        let target = (0..64).find(|i| is_free(&t, *i)).expect("a free pad");
+        let planned = on_pad(&t, &Payload::Tray, target, false, &waiting);
+        let Ok(Some(Plan::Send { sends, from_tray })) = planned else {
+            panic!("a plan, got {planned:?}");
         };
         assert!(from_tray && sends.len() <= 8);
         assert!(sends.windows(2).all(|w| w[0].0 < w[1].0));

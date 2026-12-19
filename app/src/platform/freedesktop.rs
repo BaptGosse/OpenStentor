@@ -71,7 +71,7 @@ pub fn trash_into(path: &Path, trash: &Path) -> io::Result<()> {
     let name = absolute
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr!("no file name")))?
         .to_string();
     let date = Zoned::now().strftime("%Y-%m-%dT%H:%M:%S").to_string();
     let record = format!("[Trash Info]\nPath={}\nDeletionDate={date}\n", percent_encode(&absolute));
@@ -90,7 +90,7 @@ pub fn trash_into(path: &Path, trash: &Path) -> io::Result<()> {
         record_file.write_all(record.as_bytes())?;
         return fs::rename(&absolute, &target);
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "the trash holds too many files with this name"))
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, tr!("the trash holds too many files with this name")))
 }
 
 /// A file dialog run as a separate program.
@@ -189,6 +189,39 @@ pub fn reduced_motion() -> bool {
             .is_ok_and(|text| text.lines().any(|l| l.trim() == "AnimationDurationFactor=0"))
 }
 
+/// Whether the desktop asks for more contrast: the `contrast` setting of the appearance portal, where 1
+/// means more. It is read with `gdbus`, as the other settings of the desktop are read here. Portals
+/// older than 1.15 have no `ReadOne`, only `Read`.
+pub fn increased_contrast() -> bool {
+    ["org.freedesktop.portal.Settings.ReadOne", "org.freedesktop.portal.Settings.Read"]
+        .iter()
+        .find_map(|method| {
+            answer(
+                "gdbus",
+                &[
+                    "call",
+                    "--session",
+                    "--timeout",
+                    "2",
+                    "--dest",
+                    "org.freedesktop.portal.Desktop",
+                    "--object-path",
+                    "/org/freedesktop/portal/desktop",
+                    "--method",
+                    method,
+                    "org.freedesktop.appearance",
+                    "contrast",
+                ],
+            )
+        })
+        .is_some_and(|text| wants_more_contrast(&text))
+}
+
+/// The answer of the portal is printed as `(<uint32 1>,)`, and as `(<<uint32 1>>,)` by `Read`.
+fn wants_more_contrast(answer: &str) -> bool {
+    answer.contains("uint32 1>")
+}
+
 /// Language of the user as a BCP 47 tag.
 pub fn language() -> Option<String> {
     ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
@@ -275,16 +308,41 @@ pub fn player_arguments(_program: &Path) -> &'static [&'static str] {
     &[]
 }
 
+/// Whether the volume of a sound played for a pad can be set.
+pub const SOUND_VOLUME: bool = true;
+
+/// Whether the output of a sound played for a pad can be chosen.
+pub const SOUND_OUTPUT: bool = true;
+
+/// What to give [`player`], after [`player_arguments`] and before the name of the file, to play at
+/// `volume` (0 to 1) on the output named `output`, the usual one when none.
+pub fn sound_arguments(volume: f32, output: Option<&str>) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> =
+        vec!["--volume".into(), format!("{:.2}", volume.clamp(0.0, 1.0)).into()];
+    if let Some(name) = output {
+        args.extend(["--target".into(), name.into()]);
+    }
+    args
+}
+
 /// Plays a sound file from its start and returns when it ends.
 pub fn play(file: &Path, _seconds: f64) -> io::Result<()> {
-    let program = player().ok_or_else(|| super::unavailable("Playing sounds without pw-play"))?;
+    let program = player().ok_or_else(|| super::unavailable(&tr!("Playing sounds without pw-play")))?;
     let status = Command::new(program).arg(file).stdin(Stdio::null()).status()?;
-    if status.success() { Ok(()) } else { Err(io::Error::other("pw-play could not play the file")) }
+    if status.success() { Ok(()) } else { Err(io::Error::other(tr!("pw-play could not play the file"))) }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_portal_asks_for_more_contrast_with_a_one() {
+        assert!(wants_more_contrast("(<uint32 1>,)"));
+        assert!(!wants_more_contrast("(<uint32 0>,)"));
+        assert!(!wants_more_contrast("(<uint32 10>,)"));
+        assert!(!wants_more_contrast(""));
+    }
 
     #[test]
     fn programs_are_quoted_only_when_needed() {
