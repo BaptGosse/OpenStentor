@@ -35,7 +35,7 @@ fn connected() -> (AppWindow, Console) {
 }
 
 fn refresh(ui: &AppWindow, backend: &Console) {
-    while backend.borrow_mut().pump(Duration::from_millis(5)).expect("pump") {}
+    while backend.borrow_mut().pump(Duration::from_millis(50)).expect("pump") {}
     page::apply_in(ui, backend.borrow().tree().expect("tree"), &TimeZone::UTC);
 }
 
