@@ -20,6 +20,7 @@ component OutputCell inherits Touchable {
     property <float> knob: root.output.index <= 3 && root.output.index < MixesPage.headphones.length ? MixesPage.headphones[root.output.index].knob : -1;
     height: root.disc + 52px;
     label: @tr("{}, {}", root.output.name, root.output.status);
+    tip: root.output.status;
     accessible-checkable: true;
     accessible-checked: root.selected;
     ring-radius: 10px;
@@ -42,7 +43,7 @@ component OutputCell inherits Touchable {
                 pointer: max(0, root.knob);
                 marks: false;
             }
-            if root.output.index > 3 && root.output.index != 5: Rectangle {
+            if root.output.index > 3: Rectangle {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 width: root.disc;
@@ -62,38 +63,6 @@ component OutputCell inherits Touchable {
                         glyph: OutputLook.glyph(root.output.index);
                         size: root.disc * 0.5;
                         tint: Hardware.print;
-                    }
-                }
-            }
-            if root.output.index == 5: Rectangle {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: root.disc;
-                height: root.disc;
-                border-radius: root.disc / 2;
-                background: Hardware.ring-ground;
-                Rectangle {
-                    x: root.disc * 0.055;
-                    y: root.disc * 0.055;
-                    width: root.disc * 0.89;
-                    height: root.disc * 0.89;
-                    border-radius: self.width / 2;
-                    background: Hardware.red-lit;
-                    Rectangle {
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
-                        width: root.disc * 0.62;
-                        height: root.disc * 0.62;
-                        border-radius: self.width / 2;
-                        background: Hardware.pit;
-                        Text {
-                            text: @tr("REC");
-                            color: Hardware.rec;
-                            font-size: Theme.text-small;
-                            font-weight: Theme.heavy;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
                     }
                 }
             }
@@ -199,18 +168,33 @@ export component OutputBar inherits VerticalLayout {
 /// What one output hears: the way it plays, then one strip per source.
 export component OutputsBody inherits VerticalLayout {
     spacing: Theme.s3;
+    property <bool> minus: MixesPage.current.mix-minus;
+    property <string> echo: MixesPage.echo-name;
+    property <string> mode-sentence: MixesPage.current.mode == 0 ? @tr("It plays the main mix: each source at the level of its fader on the console.")
+        : MixesPage.current.mode == 1 ? (root.echo != "" ? @tr("It plays the main mix without {}, so that they do not hear themselves.", root.echo) : @tr("It plays the main mix without the source that comes from the same place, so that nobody hears themselves."))
+        : MixesPage.current.mode == 2 ? @tr("It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console.", MixesPage.current.name)
+        : "";
+    if MixesPage.current.purpose != "" || root.mode-sentence != "": Text {
+        text: MixesPage.current.purpose != "" && root.mode-sentence != "" ? MixesPage.current.purpose + " " + root.mode-sentence : MixesPage.current.purpose + root.mode-sentence;
+        color: Theme.legend-soft;
+        font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+        wrap: word-wrap;
+        accessible-role: text;
+    }
     HorizontalLayout {
         spacing: Theme.s3;
         Segmented {
             label: @tr("What {} hears", MixesPage.current.name);
-            options: [@tr("Everything"), @tr("Everything except itself"), @tr("My own choice")];
-            item-labels: [@tr("Everything"), @tr("Everything except itself, to avoid echo"), @tr("My own choice")];
-            item-enabled: [true, MixesPage.current.mix-minus, true];
-            item-tips: ["", @tr("Only an output that leads to someone or something that is also a source can leave it out."), ""];
+            options: root.minus ? [@tr("Everything"), root.echo != "" ? @tr("Everything except {}", root.echo) : @tr("Everything except itself"), @tr("My own choice")]
+                : [@tr("Everything"), @tr("My own choice")];
+            item-labels: root.minus ? [@tr("Everything"), root.echo != "" ? @tr("Everything except {}, to avoid echo", root.echo) : @tr("Everything except itself, to avoid echo"), @tr("My own choice")]
+                : [@tr("Everything"), @tr("My own choice")];
+            item-enabled: root.minus ? [true, true, true] : [true, true];
+            item-tips: root.minus ? ["", @tr("Only an output that leads to someone or something that is also a source can leave it out."), ""] : ["", ""];
             small: Ui.compact;
-            current: MixesPage.current.mode;
+            current: root.minus || MixesPage.current.mode != 2 ? MixesPage.current.mode : 1;
             selected(i) => {
-                MixesPage.set-mode(MixesPage.current.index, i);
+                MixesPage.set-mode(MixesPage.current.index, root.minus || i == 0 ? i : 2);
             }
         }
 
@@ -218,6 +202,7 @@ export component OutputsBody inherits VerticalLayout {
             alignment: center;
             horizontal-stretch: 0;
             Button {
+                min-width: self.preferred-width;
                 text: @tr("Profiles");
                 tip: @tr("Keep the mix of this output under a name, and bring it back later or on another output");
                 clicked => {
@@ -228,19 +213,6 @@ export component OutputsBody inherits VerticalLayout {
 
         Rectangle {
             horizontal-stretch: 1;
-        }
-
-        Text {
-            text: MixesPage.current.mode == 1 && MixesPage.echo-name != "" ? @tr("Leaves out {}, so that nobody hears their own voice back.", MixesPage.echo-name)
-                : Ui.compact ? @tr("Outlined: follows its fader. White: set here.")
-                : @tr("An outlined cap follows its fader. A white one is set here.");
-            color: Theme.legend-soft;
-            font-size: Ui.compact ? Theme.text-small : Theme.text-body;
-            vertical-alignment: center;
-            horizontal-alignment: right;
-            wrap: word-wrap;
-            horizontal-stretch: 0;
-            max-width: Ui.compact ? 300px : 420px;
         }
 
         if MixesPage.hidden-sources > 0 || MixesPage.show-all-sources: AllSources { }
@@ -266,7 +238,7 @@ export component OutputsBody inherits VerticalLayout {
             fader-enabled: strip.on;
             fader-label: @tr("{} level in {}", strip.name, MixesPage.current.name);
             level: true;
-            reading: strip.state == 2 ? @tr("Off") : strip.level-text;
+            reading: strip.state == 2 ? @tr("Off here") : strip.level-text;
             faint: strip.state == 2;
             has-follow: strip.state == 1;
             follow: strip.fader;
@@ -276,7 +248,9 @@ export component OutputsBody inherits VerticalLayout {
             has-why: !strip.heard && strip.on;
             why-label: @tr("Why is {} silent on {}", strip.name, MixesPage.current.name);
             mute-on: !strip.on;
-            mute-label: @tr("{} off on {}", strip.name, MixesPage.current.name);
+            mute-label: @tr("Take {} out of {} only. The channel stays on everywhere else.", strip.name, MixesPage.current.name);
+            mute-tip: @tr("Take {} out of {} only. The channel stays on everywhere else.", strip.name, MixesPage.current.name);
+            fader-tip: strip.state != 1 && strip.on ? @tr("Move it to give {} its own level for {}.", MixesPage.current.name, strip.name) : "";
             moved(v) => {
                 MixesPage.level(strip.source, MixesPage.current.index, v);
             }

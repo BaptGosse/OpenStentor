@@ -3219,16 +3219,28 @@ msgid "{}, {}"
 msgstr "{}, {}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "REC"
-msgstr "REC"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "{}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
 msgstr "Звонящие"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix: each source at the level of its fader on the console."
+msgstr "Он играет основной микс: каждый источник на уровне своего фейдера на консоли."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without {}, so that they do not hear themselves."
+msgstr "Он играет основной микс без {}, чтобы человек не слышал себя."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without the source that comes from the same place, so that nobody hears themselves."
+msgstr "Он играет основной микс без источника, который идёт из того же места, чтобы никто не слышал себя."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console."
+msgstr "У него свои уровни. Белая ручка: уровень только для {}. Ручка-контур: тот же уровень, что и на консоли."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "What {} hears"
@@ -3239,12 +3251,20 @@ msgid "Everything"
 msgstr "Всё"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}"
+msgstr "Всё, кроме {}"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself"
 msgstr "Всё, кроме себя"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "My own choice"
 msgstr "Мой выбор"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}, to avoid echo"
+msgstr "Всё, кроме {}, чтобы избежать эха"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself, to avoid echo"
@@ -3265,22 +3285,15 @@ msgid "Keep the mix of this output under a name, and bring it back later or on a
 msgstr "Сохраните микс этого выхода под именем и верните его позже или на другом выходе"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "Leaves out {}, so that nobody hears their own voice back."
-msgstr "Исключает {}, чтобы никто не слышал свой голос обратно."
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "Outlined: follows its fader. White: set here."
-msgstr "Контур: следует за фейдером. Белый: задан здесь."
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "An outlined cap follows its fader. A white one is set here."
-msgstr "Колпачок с контуром следует за фейдером. Белый задан здесь."
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{} level in {}"
 msgstr "Уровень {} в {}"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Off here"
+msgstr "Здесь выключено"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Follow the fader again for {}"
@@ -3293,8 +3306,13 @@ msgstr "Почему {} молчит на {}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
-msgid "{} off on {}"
-msgstr "{} выкл. на {}"
+msgid "Take {} out of {} only. The channel stays on everywhere else."
+msgstr "Убрать {} только из {}. Канал остаётся включённым везде в других местах."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "Move it to give {} its own level for {}."
+msgstr "Сдвиньте её, чтобы дать {} собственный уровень для {}."
 
 #: crates/ui/ui/pages/mixes/parts.slint
 #: app/src/pages/mixes.rs
@@ -3592,6 +3610,14 @@ msgid "Stored values"
 msgstr "Сохранённые значения"
 
 #: crates/ui/ui/pages/mixes/sources.slint
+msgid "Outlined: as on the console. White: set for this output only."
+msgstr "Контур: как на консоли. Белая: задан только для этого выхода."
+
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "An outlined cap is the same level as on the console. A white cap is a level set for that output only."
+msgstr "Ручка-контур имеет тот же уровень, что и на консоли. Белая ручка — уровень, заданный только для этого выхода."
+
+#: crates/ui/ui/pages/mixes/sources.slint
 msgid "Level of {} in {}"
 msgstr "Уровень {} в {}"
 
@@ -3648,29 +3674,32 @@ msgid "Its mixes appear here once it is connected."
 msgstr "Её миксы появятся здесь после подключения."
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
+msgstr "Фейдеры консоли образуют основной микс. Каждый выход играет его как есть или со своими уровнями, заданными здесь. Изменение здесь затрагивает только выбранный выход и никогда не двигает фейдер консоли."
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Understood"
+msgstr "Понятно"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "Отменить: {}"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Outputs"
-msgstr "Выходы"
+msgid "By output"
+msgstr "По выходам"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Sources"
-msgstr "Источники"
+msgid "By source"
+msgstr "По источникам"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Check"
-msgstr "Проверка"
+msgid "Missing sound"
+msgstr "Нет звука"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Settings"
-msgstr "Настройки"
+msgid "Output settings"
+msgstr "Настройки выходов"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
@@ -7739,6 +7768,13 @@ msgstr "Шоу"
 msgctxt "Sidebar page"
 msgid "Broadcast"
 msgstr "Вещание"
+
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/pages/app_settings.rs
+#: crates/device/src/restore.rs
+#, rust-format
+msgid "Settings"
+msgstr "Настройки"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -13127,8 +13163,8 @@ msgstr "Здесь это действие создать нельзя"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "У {output} теперь собственный выбор источников. Отмена вернёт прежний."
+msgid "{output} now has its own mix. The other sources still follow the console. Undo brings it back."
+msgstr "У выхода {output} теперь свой микс. Остальные источники по-прежнему следуют консоли. «Отменить» вернёт всё обратно."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -18467,6 +18503,46 @@ msgstr "Выход {number}"
 
 #: crates/device/src/mixes.rs
 #, rust-format
+msgid "Heard by the person on headphones {number}."
+msgstr "Что слышит человек в наушниках {number}."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard in the room, through the speakers."
+msgstr "Что слышно в комнате через колонки."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "The stereo mix that the console records on its card."
+msgstr "Стереомикс, который консоль записывает на свою карту."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the phone connected over Bluetooth, so by a caller."
+msgstr "Что слышит телефон, подключённый по Bluetooth, то есть звонящий."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 1: what OBS, a stream or a recorder there receives."
+msgstr "Отправляется на компьютер по USB 1: то, что получают там OBS, трансляция или рекордер."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the call program on the computer: what your remote guest hears."
+msgstr "Отправляется в программу звонков на компьютере: то, что слышит ваш гость на другом конце."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 2."
+msgstr "Отправляется на компьютер по USB 2."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the guest of call {number}."
+msgstr "Что слышит гость звонка {number}."
+
+#: crates/device/src/mixes.rs
+#, rust-format
 msgctxt "under an output key"
 msgid "Recording"
 msgstr "Запись"
@@ -18849,6 +18925,11 @@ msgstr "Пресеты Streamer X"
 #, rust-format
 msgid "Streamer X mixes"
 msgstr "Миксы Streamer X"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Outputs"
+msgstr "Выходы"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -20228,11 +20309,6 @@ msgstr "Здесь заглушено"
 
 #: crates/device/src/signal.rs
 #, rust-format
-msgid "Off here"
-msgstr "Здесь выключено"
-
-#: crates/device/src/signal.rs
-#, rust-format
 msgid "Own level at zero"
 msgstr "Свой уровень на нуле"
 
@@ -20873,6 +20949,31 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "REC"
+#~ msgstr "REC"
+
+#~ msgid "Leaves out {}, so that nobody hears their own voice back."
+#~ msgstr "Исключает {}, чтобы никто не слышал свой голос обратно."
+
+#~ msgid "Outlined: follows its fader. White: set here."
+#~ msgstr "Контур: следует за фейдером. Белый: задан здесь."
+
+#~ msgid "An outlined cap follows its fader. A white one is set here."
+#~ msgstr "Колпачок с контуром следует за фейдером. Белый задан здесь."
+
+#~ msgid "{} off on {}"
+#~ msgstr "{} выкл. на {}"
+
+#~ msgid "Sources"
+#~ msgstr "Источники"
+
+#~ msgid "Check"
+#~ msgstr "Проверка"
+
+#, rust-format
+#~ msgid "{output} now has its own choice of sources. Undo brings it back."
+#~ msgstr "У {output} теперь собственный выбор источников. Отмена вернёт прежний."
 
 #~ msgid "Before"
 #~ msgstr "До"

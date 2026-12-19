@@ -88,6 +88,8 @@ pub struct Preferences {
     pub clock_display: bool,
     /// The setup guide was shown: it never opens by itself again.
     pub guide_seen: bool,
+    /// The first-visit note of the Mixes page was dismissed.
+    pub mixes_intro_seen: bool,
     /// Looks for a newer version once a day while the application runs. Off until chosen.
     pub update_daily: bool,
     /// Offers each channel of the console to other software as a microphone of its own. Off until chosen.
@@ -139,6 +141,7 @@ impl Default for Preferences {
             voice_effects: false,
             clock_display: false,
             guide_seen: false,
+            mixes_intro_seen: false,
             update_daily: false,
             offer_channels: false,
             computer_source: String::new(),
@@ -282,6 +285,9 @@ mod tests {
         assert!(!loaded.guide_seen);
         let seen: Preferences = serde_json::from_str(r#"{ "guide_seen": true }"#).expect("parse");
         assert!(seen.guide_seen);
+        assert!(!Preferences::default().mixes_intro_seen);
+        let intro: Preferences = serde_json::from_str(r#"{ "mixes_intro_seen": true }"#).expect("parse");
+        assert!(intro.mixes_intro_seen && !intro.guide_seen);
     }
 
     #[test]

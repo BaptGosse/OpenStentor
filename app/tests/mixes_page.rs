@@ -866,16 +866,16 @@ fn im7_a_mix_that_was_not_sent_is_not_announced() {
     page::apply(&ui, &tree);
     let g = ui.global::<MixesPage>();
     g.invoke_level(0, 4, 0.3);
-    assert!(!toast(&ui).contains("its own choice"), "nothing is sent yet");
+    assert!(!toast(&ui).contains("its own mix"), "nothing is sent yet");
     for edit in queue.borrow_mut().drain(..) {
         (edit.make)(&tree);
     }
     page::apply(&ui, &tree);
-    assert!(!toast(&ui).contains("its own choice"), "it was given up: {}", toast(&ui));
+    assert!(!toast(&ui).contains("its own mix"), "it was given up: {}", toast(&ui));
     g.invoke_level(0, 4, 0.3);
     carry_out(&queue, &mut tree);
     page::apply(&ui, &tree);
-    assert!(toast(&ui).contains("Speakers now has its own choice"), "{}", toast(&ui));
+    assert!(toast(&ui).contains("Speakers now has its own mix"), "{}", toast(&ui));
     ui.global::<Ui>().set_toast_text("".into());
     g.invoke_level(0, 4, 0.2);
     carry_out(&queue, &mut tree);

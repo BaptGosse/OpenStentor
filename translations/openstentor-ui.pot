@@ -3215,15 +3215,27 @@ msgid "{}, {}"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "REC"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix: each source at the level of its fader on the console."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without {}, so that they do not hear themselves."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without the source that comes from the same place, so that nobody hears themselves."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console."
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
@@ -3235,11 +3247,19 @@ msgid "Everything"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "My own choice"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}, to avoid echo"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
@@ -3261,21 +3281,14 @@ msgid "Keep the mix of this output under a name, and bring it back later or on a
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "Leaves out {}, so that nobody hears their own voice back."
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "Outlined: follows its fader. White: set here."
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "An outlined cap follows its fader. A white one is set here."
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{} level in {}"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Off here"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
@@ -3289,7 +3302,12 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
-msgid "{} off on {}"
+msgid "Take {} out of {} only. The channel stays on everywhere else."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "Move it to give {} its own level for {}."
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/parts.slint
@@ -3588,6 +3606,14 @@ msgid "Stored values"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/sources.slint
+msgid "Outlined: as on the console. White: set for this output only."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "An outlined cap is the same level as on the console. A white cap is a level set for that output only."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/sources.slint
 msgid "Level of {} in {}"
 msgstr ""
 
@@ -3642,28 +3668,31 @@ msgid "Its mixes appear here once it is connected."
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Understood"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Outputs"
+msgid "By output"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Sources"
+msgid "By source"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Check"
+msgid "Missing sound"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Settings"
+msgid "Output settings"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
@@ -7723,6 +7752,13 @@ msgstr ""
 #: crates/ui/ui/shell/navigation.slint
 msgctxt "Sidebar page"
 msgid "Broadcast"
+msgstr ""
+
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/pages/app_settings.rs
+#: crates/device/src/restore.rs
+#, rust-format
+msgid "Settings"
 msgstr ""
 
 #: crates/ui/ui/shell/navigation.slint
@@ -13088,7 +13124,7 @@ msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
+msgid "{output} now has its own mix. The other sources still follow the console. Undo brings it back."
 msgstr ""
 
 #: app/src/pages/mixes.rs
@@ -18393,6 +18429,46 @@ msgstr ""
 
 #: crates/device/src/mixes.rs
 #, rust-format
+msgid "Heard by the person on headphones {number}."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard in the room, through the speakers."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "The stereo mix that the console records on its card."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the phone connected over Bluetooth, so by a caller."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 1: what OBS, a stream or a recorder there receives."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the call program on the computer: what your remote guest hears."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 2."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the guest of call {number}."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
 msgctxt "under an output key"
 msgid "Recording"
 msgstr ""
@@ -18774,6 +18850,11 @@ msgstr ""
 #: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Streamer X mixes"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Outputs"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -20150,11 +20231,6 @@ msgstr ""
 #: crates/device/src/signal.rs
 #, rust-format
 msgid "Cut here"
-msgstr ""
-
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Off here"
 msgstr ""
 
 #: crates/device/src/signal.rs

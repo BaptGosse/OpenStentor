@@ -1,4 +1,4 @@
-import { SoundColours, Theme, Hardware, Ui, Icons, CapFader, LampKey, IconButton, Button, ButtonKind, Meter } from "../components.slint";
+import { SoundColours, Theme, Hardware, Ui, Icons, CapFader, LampKey, IconButton, Button, ButtonKind, Meter, Tip } from "../components.slint";
 
 /// A strip of the console seen from the front, between two printed lines: what it is at the top
 /// (the children), a fader with the cap of the console, its reading, and a mute key. Mixes,
@@ -33,6 +33,9 @@ export component FaderStrip inherits Rectangle {
     in property <bool> has-mute: true;
     in property <bool> mute-on;
     in property <string> mute-label;
+    in property <string> mute-tip;
+    /// Tooltip of the fader; empty for none.
+    in property <string> fader-tip;
     in property <bool> mute-enabled: true;
     /// The strip under the pointer of a drag.
     in property <bool> lit;
@@ -87,6 +90,14 @@ export component FaderStrip inherits Rectangle {
             tint: root.tint;
             moved(v) => {
                 root.moved(v);
+            }
+
+            if root.fader-tip != "": Rectangle {
+                Tooltip {
+                    Tip {
+                        text: root.fader-tip;
+                    }
+                }
             }
 
             if root.meter >= 0: Meter {
@@ -163,6 +174,7 @@ export component FaderStrip inherits Rectangle {
                 unlit-drawing: Theme.mute-off-drawing;
                 icon: Icons.muted;
                 label: root.mute-label;
+                tip: root.mute-tip;
                 enabled: root.mute-enabled;
                 clicked => {
                     root.mute-pressed();

@@ -3213,16 +3213,28 @@ msgid "{}, {}"
 msgstr "{}，{}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "REC"
-msgstr "REC"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "{}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
 msgstr "通话者"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix: each source at the level of its fader on the console."
+msgstr "它播放主混音：每个音源都按其在调音台上的推子电平。"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without {}, so that they do not hear themselves."
+msgstr "它播放不含{}的主混音，这样他们听不到自己的声音。"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without the source that comes from the same place, so that nobody hears themselves."
+msgstr "它播放不含来自同一处音源的主混音，这样没有人会听到自己的声音。"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console."
+msgstr "它有自己的电平。白色推钮：仅为{}设定的电平。轮廓推钮：与调音台上相同的电平。"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "What {} hears"
@@ -3233,12 +3245,20 @@ msgid "Everything"
 msgstr "全部"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}"
+msgstr "除{}外全部"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself"
 msgstr "除自身外的全部"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "My own choice"
 msgstr "我自己选"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}, to avoid echo"
+msgstr "除{}外全部，避免回声"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself, to avoid echo"
@@ -3259,22 +3279,15 @@ msgid "Keep the mix of this output under a name, and bring it back later or on a
 msgstr "用一个名字保存这个输出的混音，之后可在此输出或其他输出上恢复"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "Leaves out {}, so that nobody hears their own voice back."
-msgstr "排除 {}，这样没有人会听到自己的声音传回来。"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "Outlined: follows its fader. White: set here."
-msgstr "带轮廓：跟随它的推子。白色：在这里设置。"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "An outlined cap follows its fader. A white one is set here."
-msgstr "带轮廓的旋钮帽跟随它的推子。白色的是在这里设置的。"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{} level in {}"
 msgstr "{} 在 {} 中的电平"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Off here"
+msgstr "在这里关闭"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Follow the fader again for {}"
@@ -3287,8 +3300,13 @@ msgstr "为什么 {} 在 {} 上没有声音"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
-msgid "{} off on {}"
-msgstr "{} 在 {} 上已关闭"
+msgid "Take {} out of {} only. The channel stays on everywhere else."
+msgstr "仅把{}从{}中移除。该通道在其他地方仍然开启。"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "Move it to give {} its own level for {}."
+msgstr "移动它，即可为{}单独设定{}的电平。"
 
 #: crates/ui/ui/pages/mixes/parts.slint
 #: app/src/pages/mixes.rs
@@ -3586,6 +3604,14 @@ msgid "Stored values"
 msgstr "已存储的值"
 
 #: crates/ui/ui/pages/mixes/sources.slint
+msgid "Outlined: as on the console. White: set for this output only."
+msgstr "轮廓：与调音台相同。白色：仅为此输出设定。"
+
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "An outlined cap is the same level as on the console. A white cap is a level set for that output only."
+msgstr "轮廓推钮与调音台上的电平相同。白色推钮是仅为此输出设定的电平。"
+
+#: crates/ui/ui/pages/mixes/sources.slint
 msgid "Level of {} in {}"
 msgstr "{} 在 {} 中的电平"
 
@@ -3638,29 +3664,32 @@ msgid "Its mixes appear here once it is connected."
 msgstr "连接后，它的混音会出现在这里。"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
+msgstr "调音台的推子构成主混音。每个输出按原样播放它，或使用在此设定的专属电平。此处的更改只影响你所选的输出，绝不会移动调音台的推子。"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Understood"
+msgstr "知道了"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "撤销 {}"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Outputs"
-msgstr "输出"
+msgid "By output"
+msgstr "按输出"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Sources"
-msgstr "来源"
+msgid "By source"
+msgstr "按音源"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Check"
-msgstr "检查"
+msgid "Missing sound"
+msgstr "缺失的声音"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Settings"
-msgstr "设置"
+msgid "Output settings"
+msgstr "输出设置"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
@@ -7711,6 +7740,13 @@ msgstr "Show"
 msgctxt "Sidebar page"
 msgid "Broadcast"
 msgstr "广播"
+
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/pages/app_settings.rs
+#: crates/device/src/restore.rs
+#, rust-format
+msgid "Settings"
+msgstr "设置"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -13051,8 +13087,8 @@ msgstr "这里不能创建这个动作"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
+msgid "{output} now has its own mix. The other sources still follow the console. Undo brings it back."
+msgstr "{output}现在有了自己的混音。其他音源仍然跟随调音台。撤销可恢复。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -18327,6 +18363,46 @@ msgstr "输出 {number}"
 
 #: crates/device/src/mixes.rs
 #, rust-format
+msgid "Heard by the person on headphones {number}."
+msgstr "耳机{number}上的人听到的内容。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard in the room, through the speakers."
+msgstr "房间里通过音箱听到的内容。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "The stereo mix that the console records on its card."
+msgstr "调音台录制到其存储卡上的立体声混音。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the phone connected over Bluetooth, so by a caller."
+msgstr "通过蓝牙连接的手机听到的内容，也就是来电者。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 1: what OBS, a stream or a recorder there receives."
+msgstr "发送到USB 1上的电脑：OBS、直播或录音软件在那里收到的内容。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the call program on the computer: what your remote guest hears."
+msgstr "发送到电脑上的通话软件：你的远程嘉宾听到的内容。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 2."
+msgstr "发送到USB 2上的电脑。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the guest of call {number}."
+msgstr "通话{number}的嘉宾听到的内容。"
+
+#: crates/device/src/mixes.rs
+#, rust-format
 msgctxt "under an output key"
 msgid "Recording"
 msgstr "录音"
@@ -18709,6 +18785,11 @@ msgstr "Streamer X 预设"
 #, rust-format
 msgid "Streamer X mixes"
 msgstr "Streamer X 混音"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Outputs"
+msgstr "输出"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -20088,11 +20169,6 @@ msgstr "在此处被静音"
 
 #: crates/device/src/signal.rs
 #, rust-format
-msgid "Off here"
-msgstr "在这里关闭"
-
-#: crates/device/src/signal.rs
-#, rust-format
 msgid "Own level at zero"
 msgstr "独立电平为零"
 
@@ -20733,6 +20809,31 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "REC"
+#~ msgstr "REC"
+
+#~ msgid "Leaves out {}, so that nobody hears their own voice back."
+#~ msgstr "排除 {}，这样没有人会听到自己的声音传回来。"
+
+#~ msgid "Outlined: follows its fader. White: set here."
+#~ msgstr "带轮廓：跟随它的推子。白色：在这里设置。"
+
+#~ msgid "An outlined cap follows its fader. A white one is set here."
+#~ msgstr "带轮廓的旋钮帽跟随它的推子。白色的是在这里设置的。"
+
+#~ msgid "{} off on {}"
+#~ msgstr "{} 在 {} 上已关闭"
+
+#~ msgid "Sources"
+#~ msgstr "来源"
+
+#~ msgid "Check"
+#~ msgstr "检查"
+
+#, rust-format
+#~ msgid "{output} now has its own choice of sources. Undo brings it back."
+#~ msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
 
 #~ msgid "Before"
 #~ msgstr "处理前"

@@ -3216,16 +3216,28 @@ msgid "{}, {}"
 msgstr "{}, {}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "REC"
-msgstr "REC"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "{}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
 msgstr "Anrufer"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix: each source at the level of its fader on the console."
+msgstr "Sie spielt den Hauptmix: jede Quelle in der Lautstärke ihres Faders an der Konsole."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without {}, so that they do not hear themselves."
+msgstr "Sie spielt den Hauptmix ohne {}, damit man sich nicht selbst hört."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without the source that comes from the same place, so that nobody hears themselves."
+msgstr "Sie spielt den Hauptmix ohne die Quelle, die vom selben Ort kommt, damit sich niemand selbst hört."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console."
+msgstr "Sie hat eigene Pegel. Weiße Kappe: ein Pegel nur für {}. Kappe als Umriss: derselbe Pegel wie an der Konsole."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "What {} hears"
@@ -3236,12 +3248,20 @@ msgid "Everything"
 msgstr "Alles"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}"
+msgstr "Alles außer {}"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself"
 msgstr "Alles außer sich selbst"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "My own choice"
 msgstr "Meine eigene Wahl"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}, to avoid echo"
+msgstr "Alles außer {}, gegen Echo"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself, to avoid echo"
@@ -3262,22 +3282,15 @@ msgid "Keep the mix of this output under a name, and bring it back later or on a
 msgstr "Den Mix dieses Ausgangs unter einem Namen speichern und später oder an einem anderen Ausgang wiederherstellen"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "Leaves out {}, so that nobody hears their own voice back."
-msgstr "Lässt {} aus, damit niemand die eigene Stimme zurückhört."
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "Outlined: follows its fader. White: set here."
-msgstr "Umrandet: folgt seinem Fader. Weiß: hier eingestellt."
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "An outlined cap follows its fader. A white one is set here."
-msgstr "Eine umrandete Kappe folgt ihrem Fader. Eine weiße ist hier eingestellt."
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{} level in {}"
 msgstr "Pegel von {} in {}"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Off here"
+msgstr "Hier aus"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Follow the fader again for {}"
@@ -3290,8 +3303,13 @@ msgstr "Warum ist {} auf {} still"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
-msgid "{} off on {}"
-msgstr "{} aus auf {}"
+msgid "Take {} out of {} only. The channel stays on everywhere else."
+msgstr "{} nur aus {} herausnehmen. Der Kanal bleibt überall sonst an."
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "Move it to give {} its own level for {}."
+msgstr "Verschieben Sie ihn, um {} einen eigenen Pegel für {} zu geben."
 
 #: crates/ui/ui/pages/mixes/parts.slint
 #: app/src/pages/mixes.rs
@@ -3589,6 +3607,14 @@ msgid "Stored values"
 msgstr "Gespeicherte Werte"
 
 #: crates/ui/ui/pages/mixes/sources.slint
+msgid "Outlined: as on the console. White: set for this output only."
+msgstr "Umriss: wie an der Konsole. Weiß: nur für diesen Ausgang eingestellt."
+
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "An outlined cap is the same level as on the console. A white cap is a level set for that output only."
+msgstr "Eine Kappe als Umriss hat denselben Pegel wie an der Konsole. Eine weiße Kappe ist ein nur für diesen Ausgang eingestellter Pegel."
+
+#: crates/ui/ui/pages/mixes/sources.slint
 msgid "Level of {} in {}"
 msgstr "Pegel von {} in {}"
 
@@ -3643,29 +3669,32 @@ msgid "Its mixes appear here once it is connected."
 msgstr "Ihre Mixe erscheinen hier, sobald sie verbunden ist."
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
+msgstr "Die Fader der Konsole bilden den Hauptmix. Jeder Ausgang spielt ihn unverändert oder mit eigenen Pegeln, die hier eingestellt werden. Eine Änderung hier betrifft nur den gewählten Ausgang und bewegt nie einen Fader der Konsole."
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Understood"
+msgstr "Verstanden"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "{} rückgängig"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Outputs"
-msgstr "Ausgänge"
+msgid "By output"
+msgstr "Nach Ausgang"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Sources"
-msgstr "Quellen"
+msgid "By source"
+msgstr "Nach Quelle"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Check"
-msgstr "Prüfen"
+msgid "Missing sound"
+msgstr "Fehlender Ton"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Settings"
-msgstr "Einstellungen"
+msgid "Output settings"
+msgstr "Ausgangseinstellungen"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
@@ -7725,6 +7754,13 @@ msgstr "Shows"
 msgctxt "Sidebar page"
 msgid "Broadcast"
 msgstr "Übertragung"
+
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/pages/app_settings.rs
+#: crates/device/src/restore.rs
+#, rust-format
+msgid "Settings"
+msgstr "Einstellungen"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -13089,8 +13125,8 @@ msgstr "Diese Aktion kann hier nicht erstellt werden"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} hat jetzt eine eigene Quellenwahl. Mit „Rückgängig“ ist sie wieder weg."
+msgid "{output} now has its own mix. The other sources still follow the console. Undo brings it back."
+msgstr "{output} hat jetzt einen eigenen Mix. Die anderen Quellen folgen weiterhin der Konsole. Rückgängig macht es rückgängig."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -18397,6 +18433,46 @@ msgstr "Ausgang {number}"
 
 #: crates/device/src/mixes.rs
 #, rust-format
+msgid "Heard by the person on headphones {number}."
+msgstr "Das hört die Person an Kopfhörer {number}."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard in the room, through the speakers."
+msgstr "Das hört man im Raum über die Lautsprecher."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "The stereo mix that the console records on its card."
+msgstr "Der Stereomix, den die Konsole auf ihrer Karte aufnimmt."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the phone connected over Bluetooth, so by a caller."
+msgstr "Das hört das per Bluetooth verbundene Telefon, also ein Anrufer."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 1: what OBS, a stream or a recorder there receives."
+msgstr "An den Computer an USB 1 gesendet: was OBS, ein Stream oder ein Rekorder dort empfängt."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the call program on the computer: what your remote guest hears."
+msgstr "An die Anrufsoftware des Computers gesendet: was Ihr Gast aus der Ferne hört."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 2."
+msgstr "An den Computer an USB 2 gesendet."
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the guest of call {number}."
+msgstr "Das hört der Gast von Anruf {number}."
+
+#: crates/device/src/mixes.rs
+#, rust-format
 msgctxt "under an output key"
 msgid "Recording"
 msgstr "Aufnahme"
@@ -18779,6 +18855,11 @@ msgstr "Streamer-X-Presets"
 #, rust-format
 msgid "Streamer X mixes"
 msgstr "Streamer-X-Mixe"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Outputs"
+msgstr "Ausgänge"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -20158,11 +20239,6 @@ msgstr "Hier stummgeschaltet"
 
 #: crates/device/src/signal.rs
 #, rust-format
-msgid "Off here"
-msgstr "Hier aus"
-
-#: crates/device/src/signal.rs
-#, rust-format
 msgid "Own level at zero"
 msgstr "Eigener Pegel auf null"
 
@@ -20803,6 +20879,31 @@ msgstr "Dez"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "REC"
+#~ msgstr "REC"
+
+#~ msgid "Leaves out {}, so that nobody hears their own voice back."
+#~ msgstr "Lässt {} aus, damit niemand die eigene Stimme zurückhört."
+
+#~ msgid "Outlined: follows its fader. White: set here."
+#~ msgstr "Umrandet: folgt seinem Fader. Weiß: hier eingestellt."
+
+#~ msgid "An outlined cap follows its fader. A white one is set here."
+#~ msgstr "Eine umrandete Kappe folgt ihrem Fader. Eine weiße ist hier eingestellt."
+
+#~ msgid "{} off on {}"
+#~ msgstr "{} aus auf {}"
+
+#~ msgid "Sources"
+#~ msgstr "Quellen"
+
+#~ msgid "Check"
+#~ msgstr "Prüfen"
+
+#, rust-format
+#~ msgid "{output} now has its own choice of sources. Undo brings it back."
+#~ msgstr "{output} hat jetzt eine eigene Quellenwahl. Mit „Rückgängig“ ist sie wieder weg."
 
 #~ msgid "Before"
 #~ msgstr "Davor"

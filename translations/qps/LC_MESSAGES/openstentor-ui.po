@@ -3216,16 +3216,28 @@ msgid "{}, {}"
 msgstr "[{}, {} ñö]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "REC"
-msgstr "[RÉÇ ñö]"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "[{} ñö]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
 msgstr "[Çállérš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix: each source at the level of its fader on the console."
+msgstr "[Ít pláýš thé máíñ míx: éáçh šöürçé át thé lévél öf ítš fádér öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without {}, so that they do not hear themselves."
+msgstr "[Ít pláýš thé máíñ míx wíthöüt {}, šö thát théý dö ñöt héár thémšélvéš. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without the source that comes from the same place, so that nobody hears themselves."
+msgstr "[Ít pláýš thé máíñ míx wíthöüt thé šöürçé thát çöméš fröm thé šámé pláçé, šö thát ñöbödý héárš thémšélvéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console."
+msgstr "[Ít háš ítš öwñ lévélš. Whíté çáp: á lévél för {} öñlý. Öütlíñéd çáp: thé šámé lévél áš öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "What {} hears"
@@ -3236,12 +3248,20 @@ msgid "Everything"
 msgstr "[Évérýthíñg ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}"
+msgstr "[Évérýthíñg éxçépt {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself"
 msgstr "[Évérýthíñg éxçépt ítšélf ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "My own choice"
 msgstr "[Mý öwñ çhöíçé ñöñö]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}, to avoid echo"
+msgstr "[Évérýthíñg éxçépt {}, tö ávöíd éçhö ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Everything except itself, to avoid echo"
@@ -3262,22 +3282,15 @@ msgid "Keep the mix of this output under a name, and bring it back later or on a
 msgstr "[Kéép thé míx öf thíš öütpüt üñdér á ñámé, áñd bríñg ít báçk látér ör öñ áñöthér öütpüt ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "Leaves out {}, so that nobody hears their own voice back."
-msgstr "[Léávéš öüt {}, šö thát ñöbödý héárš théír öwñ vöíçé báçk. ñöñöé ñöÿñö ñöéñö ÿñ]"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "Outlined: follows its fader. White: set here."
-msgstr "[Öütlíñéd: föllöwš ítš fádér. Whíté: šét héré. ñöñöé ñöÿñö ñöéñ]"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "An outlined cap follows its fader. A white one is set here."
-msgstr "[Áñ öütlíñéd çáp föllöwš ítš fádér. Á whíté öñé íš šét héré. ñöñöé ñöÿñö ñöéñö ÿñö]"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{} level in {}"
 msgstr "[{} lévél íñ {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Off here"
+msgstr "[Öff héré ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Follow the fader again for {}"
@@ -3290,8 +3303,13 @@ msgstr "[Whý íš {} šíléñt öñ {} ñöñöé]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
-msgid "{} off on {}"
-msgstr "[{} öff öñ {} ñöñö]"
+msgid "Take {} out of {} only. The channel stays on everywhere else."
+msgstr "[Táké {} öüt öf {} öñlý. Thé çháññél štáýš öñ évérýwhéré élšé. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "Move it to give {} its own level for {}."
+msgstr "[Mövé ít tö gívé {} ítš öwñ lévél för {}. ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/mixes/parts.slint
 #: app/src/pages/mixes.rs
@@ -3589,6 +3607,14 @@ msgid "Stored values"
 msgstr "[Štöréd válüéš ñöñöé]"
 
 #: crates/ui/ui/pages/mixes/sources.slint
+msgid "Outlined: as on the console. White: set for this output only."
+msgstr "[Öütlíñéd: áš öñ thé çöñšölé. Whíté: šét för thíš öütpüt öñlý. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "An outlined cap is the same level as on the console. A white cap is a level set for that output only."
+msgstr "[Áñ öütlíñéd çáp íš thé šámé lévél áš öñ thé çöñšölé. Á whíté çáp íš á lévél šét för thát öütpüt öñlý. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ ö]"
+
+#: crates/ui/ui/pages/mixes/sources.slint
 msgid "Level of {} in {}"
 msgstr "[Lévél öf {} íñ {} ñöñöé ñö]"
 
@@ -3643,29 +3669,32 @@ msgid "Its mixes appear here once it is connected."
 msgstr "[Ítš míxéš áppéár héré öñçé ít íš çöññéçtéd. ñöñöé ñöÿñö ñöéñ]"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
+msgstr "[Thé fádérš öf thé çöñšölé máké thé máíñ míx. Éáçh öütpüt pláýš ít áš ít íš, ör wíth lévélš öf ítš öwñ šét héré. Á çháñgé héré öñlý çháñgéš thé öütpüt ýöü çhöšé áñd ñévér mövéš á fádér öf thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Understood"
+msgstr "[Üñdérštööd ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "[Üñdö {} ñöñ]"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Outputs"
-msgstr "[Öütpütš ñöñöé ñ]"
+msgid "By output"
+msgstr "[Bý öütpüt ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Sources"
-msgstr "[Šöürçéš ñöñöé ñ]"
+msgid "By source"
+msgstr "[Bý šöürçé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes.slint
-msgid "Check"
-msgstr "[Çhéçk ñöñö]"
+msgid "Missing sound"
+msgstr "[Míššíñg šöüñd ñöñöé]"
 
 #: crates/ui/ui/pages/mixes.slint
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Settings"
-msgstr "[Šéttíñgš ñöñöé ñ]"
+msgid "Output settings"
+msgstr "[Öütpüt šéttíñgš ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
@@ -7725,6 +7754,13 @@ msgstr "[Šhöwš ñöñö]"
 msgctxt "Sidebar page"
 msgid "Broadcast"
 msgstr "[Bröádçášt ñöñöé ñö]"
+
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/pages/app_settings.rs
+#: crates/device/src/restore.rs
+#, rust-format
+msgid "Settings"
+msgstr "[Šéttíñgš ñöñöé ñ]"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Interface"
@@ -13089,8 +13125,8 @@ msgstr "[Thíš áçtíöñ çáññöt bé çréátéd héré ñöñöé ñöÿ
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "[{output} ñöw háš ítš öwñ çhöíçé öf šöürçéš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+msgid "{output} now has its own mix. The other sources still follow the console. Undo brings it back."
+msgstr "[{output} ñöw háš ítš öwñ míx. Thé öthér šöürçéš štíll föllöw thé çöñšölé. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -18397,6 +18433,46 @@ msgstr "[Öütpüt {number} ñöñöé]"
 
 #: crates/device/src/mixes.rs
 #, rust-format
+msgid "Heard by the person on headphones {number}."
+msgstr "[Héárd bý thé péršöñ öñ héádphöñéš {number}. ñöñöé ñöÿñö ñöéñ]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard in the room, through the speakers."
+msgstr "[Héárd íñ thé rööm, thröügh thé špéákérš. ñöñöé ñöÿñö ñöé]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "The stereo mix that the console records on its card."
+msgstr "[Thé štéréö míx thát thé çöñšölé réçördš öñ ítš çárd. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the phone connected over Bluetooth, so by a caller."
+msgstr "[Héárd bý thé phöñé çöññéçtéd övér Blüétööth, šö bý á çállér. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 1: what OBS, a stream or a recorder there receives."
+msgstr "[Šéñt tö thé çömpütér öñ ÜŠB 1: whát ÖBŠ, á štréám ör á réçördér théré réçéívéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the call program on the computer: what your remote guest hears."
+msgstr "[Šéñt tö thé çáll prögrám öñ thé çömpütér: whát ýöür rémöté güéšt héárš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 2."
+msgstr "[Šéñt tö thé çömpütér öñ ÜŠB 2. ñöñöé ñöÿñ]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the guest of call {number}."
+msgstr "[Héárd bý thé güéšt öf çáll {number}. ñöñöé ñöÿñö ñ]"
+
+#: crates/device/src/mixes.rs
+#, rust-format
 msgctxt "under an output key"
 msgid "Recording"
 msgstr "[Réçördíñg ñöñöé ñö]"
@@ -18781,6 +18857,11 @@ msgstr "[Štréámér X préšétš ñöñöé ñ]"
 #, rust-format
 msgid "Streamer X mixes"
 msgstr "[Štréámér X míxéš ñöñöé ñ]"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Outputs"
+msgstr "[Öütpütš ñöñöé ñ]"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -20157,11 +20238,6 @@ msgstr "[Lévél bélöw žérö ñöñöé ñ]"
 #, rust-format
 msgid "Cut here"
 msgstr "[Çüt héré ñöñöé ñ]"
-
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Off here"
-msgstr "[Öff héré ñöñöé ñ]"
 
 #: crates/device/src/signal.rs
 #, rust-format
