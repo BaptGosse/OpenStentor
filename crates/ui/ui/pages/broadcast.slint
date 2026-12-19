@@ -27,31 +27,32 @@ export component BroadcastView inherits Rectangle {
         padding-top: Ui.compact ? 14px : 22px;
         padding-bottom: Ui.compact ? 12px : 24px;
         spacing: Theme.s3;
-        HorizontalLayout {
-            spacing: Theme.s3;
+        Rectangle {
             height: Ui.compact ? 40px : 52px;
             vertical-stretch: 0;
-            Text {
-                text: BroadcastPage.tab == 0 ? @tr("Where does the sound go on the radio?") : BroadcastPage.tab == 1 ? @tr("What does the network see?") : BroadcastPage.tab == 2 ? @tr("Which mixes does this computer make?") : BroadcastPage.tab == 3 ? @tr("What does OBS follow?") : BroadcastPage.tab == 4 ? @tr("Who is on the call?") : @tr("What does one press do?");
-                color: Theme.legend;
-                font-size: root.title-size;
-                font-weight: Theme.heavy;
-                letter-spacing: Theme.tracking-title * root.title-size;
-                vertical-alignment: center;
-                overflow: elide;
-                horizontal-stretch: 1;
-                accessible-role: text;
+            HorizontalLayout {
+                Text {
+                    text: BroadcastPage.tab == 0 ? @tr("Where does the sound go on the radio?") : BroadcastPage.tab == 1 ? @tr("What does the network see?") : BroadcastPage.tab == 2 ? @tr("Which mixes does this computer make?") : BroadcastPage.tab == 3 ? @tr("What does OBS follow?") : BroadcastPage.tab == 4 ? @tr("Who is on the call?") : @tr("What does one press do?");
+                    color: Theme.legend;
+                    font-size: root.title-size;
+                    font-weight: Theme.heavy;
+                    letter-spacing: Theme.tracking-title * root.title-size;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    accessible-role: text;
+                }
             }
+        }
 
-            VerticalLayout {
-                alignment: end;
-                horizontal-stretch: 0;
-                Tabs {
-                    options: [@tr("Radio"), @tr("Local network"), @tr("Mixes"), @tr("OBS"), @tr("Guests"), @tr("Compositions")];
-                    current: BroadcastPage.tab;
-                    selected(i) => {
-                        BroadcastPage.tab = i;
-                    }
+        HorizontalLayout {
+            vertical-stretch: 0;
+            alignment: start;
+            Tabs {
+                options: [@tr("Radio"), @tr("Local network"), @tr("Mixes"), @tr("OBS"), @tr("Guests"), @tr("Compositions")];
+                current: BroadcastPage.tab;
+                selected(i) => {
+                    BroadcastPage.tab = i;
                 }
             }
         }
