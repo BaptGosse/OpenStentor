@@ -2,6 +2,7 @@ import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, 
 import { PrefsPage, UpdatePage, BindingRow, FolderRow, LanRow } from "state.slint";
 import { UpdateLook } from "update.slint";
 import { BroadcastPage } from "../broadcast/state.slint";
+import { ObsPage } from "../broadcast/obs.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
 import { UnderTest, Keyboard } from "../../state.slint";
 import { GuidePage } from "../guide/state.slint";
@@ -460,24 +461,25 @@ export component ShortcutsSection inherits VerticalLayout {
     }
 }
 
-/// A section whose content moved to a tab of the Broadcast page.
+/// A section whose content moved to the first tab of the Broadcast page or of the OBS page.
 export component MovedSection inherits VerticalLayout {
     in property <string> title;
     in property <string> pointer;
-    in property <int> tab;
+    in property <int> page;
     spacing: 0px;
     SectionTitle {
         text: root.title;
     }
 
     Row {
-        key: "broadcast-moved-" + root.tab;
+        key: "moved-" + root.page;
         label: root.pointer;
         Button {
-            text: @tr("Open Broadcast");
+            text: root.page == Pages.obs ? @tr("Open the OBS page") : @tr("Open Broadcast");
             clicked => {
-                BroadcastPage.tab = root.tab;
-                Ui.page = Pages.broadcast;
+                BroadcastPage.tab = 0;
+                ObsPage.tab = 0;
+                Ui.page = root.page;
             }
         }
     }

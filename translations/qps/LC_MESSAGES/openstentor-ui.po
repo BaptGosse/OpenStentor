@@ -1346,21 +1346,8 @@ msgid "Mixes"
 msgstr "[Míxéš ñöñö]"
 
 #: crates/ui/ui/pages/broadcast.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/compositions/catalogue.rs
-#, rust-format
-msgid "OBS"
-msgstr "[ÖBŠ ñö]"
-
-#: crates/ui/ui/pages/broadcast.slint
 msgid "Guests"
 msgstr "[Güéštš ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast.slint
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Compositions"
-msgstr "[Çömpöšítíöñš ñöñöé]"
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Send your show to an internet radio. Give the server your radio gave you once, then go on air with one press."
@@ -1375,16 +1362,8 @@ msgid "Make a mix of only some channels on this computer, to send something othe
 msgstr "[Máké á míx öf öñlý šömé çháññélš öñ thíš çömpütér, tö šéñd šöméthíñg öthér tháñ thé máíñ míx tö áñ öütpüt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
 
 #: crates/ui/ui/pages/broadcast.slint
-msgid "Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows."
-msgstr "[Šwítçh thé šçéñéš öf ÖBŠ fröm thé pádš öf thé çöñšölé, áñd šéé öñ thé pádš whát ÖBŠ šhöwš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
-
-#: crates/ui/ui/pages/broadcast.slint
 msgid "Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves."
 msgstr "[Bríñg á güéšt whö íš fár áwáý íñtö ýöür šhöw: théý áré héárd öñ thé çöñšölé áñd héár évérýöñé büt thémšélvéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ]"
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Run several actions with one press: switch the scene, unmute a guest, start the recording."
-msgstr "[Rüñ šévérál áçtíöñš wíth öñé préšš: šwítçh thé šçéñé, üñmüté á güéšt, štárt thé réçördíñg. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
 
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
@@ -4076,6 +4055,32 @@ msgstr "[Délété pröfílé ñöñöé]"
 msgid "Keep profile"
 msgstr "[Kéép pröfílé ñöñö]"
 
+#: crates/ui/ui/pages/obs.slint
+msgid "OBS is connected"
+msgstr "[ÖBŠ íš çöññéçtéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/obs.slint
+msgid "OBS is not connected"
+msgstr "[ÖBŠ íš ñöt çöññéçtéd ñöñöé ñö]"
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Scenes and pads"
+msgstr "[Šçéñéš áñd pádš ñöñöé]"
+
+#: crates/ui/ui/pages/obs.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr "[Çömpöšítíöñš ñöñöé]"
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows."
+msgstr "[Šwítçh thé šçéñéš öf ÖBŠ fröm thé pádš öf thé çöñšölé, áñd šéé öñ thé pádš whát ÖBŠ šhöwš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Run several actions with one press: switch the scene, unmute a guest, start the recording."
+msgstr "[Rüñ šévérál áçtíöñš wíth öñé préšš: šwítçh thé šçéñé, üñmüté á güéšt, štárt thé réçördíñg. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -4371,8 +4376,8 @@ msgid "Hide"
 msgstr "[Hídé ñöñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
-msgstr "[ÖBŠ háš tö bé öpéñ, wíth ítš WébŠöçkét šérvér öñ. Thé áddréšš áñd thé páššwörd áré íñ Bröádçášt, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are on the OBS page."
+msgstr "[ÖBŠ háš tö bé öpéñ, wíth ítš WébŠöçkét šérvér öñ. Thé áddréšš áñd thé páššwörd áré öñ thé ÖBŠ págé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ ö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
@@ -4389,8 +4394,8 @@ msgid "Choose a composition"
 msgstr "[Çhööšé á çömpöšítíöñ ñöñöé ñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "No composition yet. Make one in Broadcast, Compositions."
-msgstr "[Ñö çömpöšítíöñ ýét. Máké öñé íñ Bröádçášt, Çömpöšítíöñš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+msgid "No composition yet. Make one in OBS, Compositions."
+msgstr "[Ñö çömpöšítíöñ ýét. Máké öñé íñ ÖBŠ, Çömpöšítíöñš. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the compositions"
@@ -6904,6 +6909,10 @@ msgid "Copied"
 msgstr "[Çöpíéd ñöñöé]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open the OBS page"
+msgstr "[Öpéñ thé ÖBŠ págé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/api/remote.rs
 #, rust-format
@@ -7321,6 +7330,13 @@ msgid "OpenStentor"
 msgstr "[ÖpéñŠtéñtör ñöñö]"
 
 #: crates/ui/ui/pages/settings.slint
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "OBS"
+msgstr "[ÖBŠ ñö]"
+
+#: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Streaming"
@@ -7335,8 +7351,8 @@ msgid "Open the settings of OpenStentor"
 msgstr "[Öpéñ thé šéttíñgš öf ÖpéñŠtéñtör ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/settings.slint
-msgid "Scene switching and tally moved to the OBS tab of the Broadcast page."
-msgstr "[Šçéñé šwítçhíñg áñd tállý mövéd tö thé ÖBŠ táb öf thé Bröádçášt págé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+msgid "Scene switching and tally moved to the OBS page."
+msgstr "[Šçéñé šwítçhíñg áñd tállý mövéd tö thé ÖBŠ págé. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/settings.slint
 msgid "Radio streaming moved to the Radio tab of the Broadcast page."
@@ -8211,13 +8227,13 @@ msgstr "[ÖBŠ íš ñöt áñšwéríñg át {address}. Íñ ÖBŠ, Töölš, W
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS asks for a password. Enter it in Broadcast, OBS."
-msgstr "[ÖBŠ áškš för á páššwörd. Éñtér ít íñ Bröádçášt, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿ]"
+msgid "OBS asks for a password. Enter it on the OBS page."
+msgstr "[ÖBŠ áškš för á páššwörd. Éñtér ít öñ thé ÖBŠ págé. ñöñöé ñöÿñö ñöéñö]"
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS refused the password. Check it in Broadcast, OBS."
-msgstr "[ÖBŠ réfüšéd thé páššwörd. Çhéçk ít íñ Bröádçášt, ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñ]"
+msgid "OBS refused the password. Check it on the OBS page."
+msgstr "[ÖBŠ réfüšéd thé páššwörd. Çhéçk ít öñ thé ÖBŠ págé. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: app/src/api/obs.rs
 #, rust-format
@@ -9513,8 +9529,8 @@ msgstr "[Gö öñ? ñöñ]"
 
 #: app/src/compositions/run.rs
 #, rust-format
-msgid "{name} asks: {question} Answer in Broadcast, Compositions."
-msgstr "[{name} áškš: {question} Áñšwér íñ Bröádçášt, Çömpöšítíöñš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+msgid "{name} asks: {question} Answer in OBS, Compositions."
+msgstr "[{name} áškš: {question} Áñšwér íñ ÖBŠ, Çömpöšítíöñš. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: app/src/computer/snapshot.rs
 #, rust-format

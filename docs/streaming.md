@@ -108,5 +108,8 @@ On 18 December 2026, against Icecast 2.4.4 (the libretime/icecast container) wit
 `403 Forbidden` with the body `Mountpoint in use`; a wrong password gets `401 Authentication Required`; the older
 `SOURCE` method is answered `200 OK`; `/admin/metadata?mount=…&mode=updinfo&song=…` with the source user's credentials
 is answered `200`. The AzuraCast station list was compared with the public demo's `GET /api/stations`: `frontend`,
-`mounts[].path`, `format`, `bitrate` and `is_default` are where the parser reads them. SHOUTcast 1 and 2 have not been
-tried against a real DNAS yet.
+`mounts[].path`, `format`, `bitrate` and `is_default` are where the parser reads them. SHOUTcast 2 was tried on 19
+December 2026 with DNAS 2.6.1.777 for Linux: it takes the legacy source on the listener port plus 1, shows the name, the
+genre, the site and the title, and players read the stream at 128 and 320 kbit/s. The same server refuses or cuts an MP3
+stream that starts with an ID3 tag or a Xing header ("Unable to sync to the stream"), which is why OpenStentor writes
+neither. SHOUTcast 1 has not been tried against a real DNAS yet.

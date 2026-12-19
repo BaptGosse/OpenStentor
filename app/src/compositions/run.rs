@@ -334,7 +334,7 @@ impl Runner {
                     running.asking = Some(question.clone());
                 }
                 crate::desktop::say(tr!(
-                    "{name} asks: {question} Answer in Broadcast, Compositions.",
+                    "{name} asks: {question} Answer in OBS, Compositions.",
                     name = composition.name,
                     question = question
                 ));

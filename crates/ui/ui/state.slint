@@ -168,6 +168,7 @@ export global Pages {
     out property <int> recordings: 7;
     out property <int> computer: 8;
     out property <int> broadcast: 9;
+    out property <int> obs: 10;
     out property <int> gallery: 100;
     /// The setup guide: not in the navigation, opened by itself once and from Settings and About.
     out property <int> guide: 101;
@@ -189,6 +190,8 @@ export global Ui {
 
     /// Set by the window: the navigation shows icons only.
     in-out property <bool> compact;
+    /// Set by the window: it is too low for the navigation at its full height.
+    in-out property <bool> low;
     /// Set by the window: section names have their own column.
     in-out property <bool> wide: true;
 

@@ -60,3 +60,6 @@ results:
   - id: E50-23
     result: passed
     note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build: the stream announced by SAP is found and plays well, as reported by the owner. The delay was not measured."
+  - id: E49-31
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build, DNAS 2.6.1.777 (linux x64) in a container on the same computer: the main mix of the console went on air in MP3, 320 kbit/s, 44.1 kHz; the page of the server showed the name, the genre, the site and the show name as the title, and played it."

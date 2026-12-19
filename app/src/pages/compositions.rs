@@ -1,4 +1,4 @@
-//! The Compositions tab of the Broadcast page: the list, the steps of the one that is open, the
+//! The Compositions tab of the OBS page: the list, the steps of the one that is open, the
 //! editor of a step and where the composition runs from. What a step can be is in
 //! [`crate::compositions::catalogue`]; what is kept is in [`crate::compositions`].
 

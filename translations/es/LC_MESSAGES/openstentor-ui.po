@@ -1346,21 +1346,8 @@ msgid "Mixes"
 msgstr "Mezclas"
 
 #: crates/ui/ui/pages/broadcast.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/compositions/catalogue.rs
-#, rust-format
-msgid "OBS"
-msgstr "OBS"
-
-#: crates/ui/ui/pages/broadcast.slint
 msgid "Guests"
 msgstr "Invitados"
-
-#: crates/ui/ui/pages/broadcast.slint
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Compositions"
-msgstr "Composiciones"
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Send your show to an internet radio. Give the server your radio gave you once, then go on air with one press."
@@ -1375,16 +1362,8 @@ msgid "Make a mix of only some channels on this computer, to send something othe
 msgstr "Haz en este ordenador una mezcla con solo algunos canales, para enviar a una salida algo distinto de la mezcla principal."
 
 #: crates/ui/ui/pages/broadcast.slint
-msgid "Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows."
-msgstr "Cambia las escenas de OBS desde los pads de la consola y ve en los pads lo que muestra OBS."
-
-#: crates/ui/ui/pages/broadcast.slint
 msgid "Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves."
 msgstr "Trae a tu programa a un invitado que está lejos: se le oye en la consola y oye a todos menos a sí mismo."
-
-#: crates/ui/ui/pages/broadcast.slint
-msgid "Run several actions with one press: switch the scene, unmute a guest, start the recording."
-msgstr "Ejecuta varias acciones con una sola pulsación: cambiar de escena, reactivar el sonido de un invitado, empezar a grabar."
 
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
@@ -4076,6 +4055,32 @@ msgstr "Eliminar perfil"
 msgid "Keep profile"
 msgstr "Conservar perfil"
 
+#: crates/ui/ui/pages/obs.slint
+msgid "OBS is connected"
+msgstr "OBS está conectado"
+
+#: crates/ui/ui/pages/obs.slint
+msgid "OBS is not connected"
+msgstr "OBS no está conectado"
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Scenes and pads"
+msgstr "Escenas y pads"
+
+#: crates/ui/ui/pages/obs.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr "Composiciones"
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows."
+msgstr "Cambia las escenas de OBS desde los pads de la consola y ve en los pads lo que muestra OBS."
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Run several actions with one press: switch the scene, unmute a guest, start the recording."
+msgstr "Ejecuta varias acciones con una sola pulsación: cambiar de escena, reactivar el sonido de un invitado, empezar a grabar."
+
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -4371,8 +4376,8 @@ msgid "Hide"
 msgstr "Ocultar"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
-msgstr "OBS debe estar abierto, con su servidor WebSocket activado. La dirección y la contraseña están en Emisión, OBS."
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are on the OBS page."
+msgstr "OBS debe estar abierto, con su servidor WebSocket activado. La dirección y la contraseña están en la página OBS."
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the OBS settings"
@@ -4389,8 +4394,8 @@ msgid "Choose a composition"
 msgstr "Elegir una composición"
 
 #: crates/ui/ui/pages/pads/computer.slint
-msgid "No composition yet. Make one in Broadcast, Compositions."
-msgstr "Aún no hay ninguna composición. Crea una en Emisión, Composiciones."
+msgid "No composition yet. Make one in OBS, Compositions."
+msgstr "Aún no hay ninguna composición. Crea una en OBS, Composiciones."
 
 #: crates/ui/ui/pages/pads/computer.slint
 msgid "Open the compositions"
@@ -6904,6 +6909,10 @@ msgid "Copied"
 msgstr "Copiado"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open the OBS page"
+msgstr "Abrir la página OBS"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/api/remote.rs
 #, rust-format
@@ -7321,6 +7330,13 @@ msgid "OpenStentor"
 msgstr "OpenStentor"
 
 #: crates/ui/ui/pages/settings.slint
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "OBS"
+msgstr "OBS"
+
+#: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Streaming"
@@ -7335,8 +7351,8 @@ msgid "Open the settings of OpenStentor"
 msgstr "Abrir los ajustes de OpenStentor"
 
 #: crates/ui/ui/pages/settings.slint
-msgid "Scene switching and tally moved to the OBS tab of the Broadcast page."
-msgstr "El cambio de escena y el piloto están ahora en la pestaña OBS de la página Emisión."
+msgid "Scene switching and tally moved to the OBS page."
+msgstr "El cambio de escena y el piloto están ahora en la página OBS."
 
 #: crates/ui/ui/pages/settings.slint
 msgid "Radio streaming moved to the Radio tab of the Broadcast page."
@@ -8211,13 +8227,13 @@ msgstr "OBS no responde en {address}. En OBS, Herramientas, Ajustes del servidor
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS asks for a password. Enter it in Broadcast, OBS."
-msgstr "OBS pide una contraseña. Introdúzcala en Emisión, OBS."
+msgid "OBS asks for a password. Enter it on the OBS page."
+msgstr "OBS pide una contraseña. Introdúzcala en la página OBS."
 
 #: app/src/api/obs.rs
 #, rust-format
-msgid "OBS refused the password. Check it in Broadcast, OBS."
-msgstr "OBS rechazó la contraseña. Compruébela en Emisión, OBS."
+msgid "OBS refused the password. Check it on the OBS page."
+msgstr "OBS rechazó la contraseña. Compruébela en la página OBS."
 
 #: app/src/api/obs.rs
 #, rust-format
@@ -9513,8 +9529,8 @@ msgstr "¿Seguir?"
 
 #: app/src/compositions/run.rs
 #, rust-format
-msgid "{name} asks: {question} Answer in Broadcast, Compositions."
-msgstr "{name} pregunta: {question} Responde en Emisión, Composiciones."
+msgid "{name} asks: {question} Answer in OBS, Compositions."
+msgstr "{name} pregunta: {question} Responde en OBS, Composiciones."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -21580,6 +21596,27 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS."
+#~ msgstr "OBS debe estar abierto, con su servidor WebSocket activado. La dirección y la contraseña están en Emisión, OBS."
+
+#~ msgid "No composition yet. Make one in Broadcast, Compositions."
+#~ msgstr "Aún no hay ninguna composición. Crea una en Emisión, Composiciones."
+
+#~ msgid "Scene switching and tally moved to the OBS tab of the Broadcast page."
+#~ msgstr "El cambio de escena y el piloto están ahora en la pestaña OBS de la página Emisión."
+
+#, rust-format
+#~ msgid "OBS asks for a password. Enter it in Broadcast, OBS."
+#~ msgstr "OBS pide una contraseña. Introdúzcala en Emisión, OBS."
+
+#, rust-format
+#~ msgid "OBS refused the password. Check it in Broadcast, OBS."
+#~ msgstr "OBS rechazó la contraseña. Compruébela en Emisión, OBS."
+
+#, rust-format
+#~ msgid "{name} asks: {question} Answer in Broadcast, Compositions."
+#~ msgstr "{name} pregunta: {question} Responde en Emisión, Composiciones."
 
 #, rust-format
 #~ msgid "the mix it sends no longer exists. Choose one in its settings."

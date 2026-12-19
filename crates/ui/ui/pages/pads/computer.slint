@@ -1,7 +1,7 @@
 import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, Icons, Select, Segmented, Slider, TextField, NumberField, Legend, Note, Heading, Field } from "../../components.slint";
 import { PadInfo, PadsPage, PadsComputer } from "model.slint";
 import { SettingsPage } from "../settings/state.slint";
-import { BroadcastPage } from "../broadcast/state.slint";
+import { ObsPage } from "../broadcast/obs.slint";
 
 /// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
 component KeyRecorder inherits FocusScope {
@@ -564,7 +564,7 @@ export component ComputerActions inherits VerticalLayout {
             }
         }
         Legend {
-            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are in Broadcast, OBS.");
+            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are on the OBS page.");
             wrap: word-wrap;
         }
 
@@ -575,9 +575,9 @@ export component ComputerActions inherits VerticalLayout {
                 kind: ButtonKind.quiet;
                 text: @tr("Open the OBS settings");
                 clicked => {
-                    BroadcastPage.tab = 3;
+                    ObsPage.tab = 0;
                     SettingsPage.highlight = "obs-address";
-                    Ui.page = Pages.broadcast;
+                    Ui.page = Pages.obs;
                 }
             }
         }
@@ -604,7 +604,7 @@ export component ComputerActions inherits VerticalLayout {
         }
 
         if PadsComputer.compositions.length == 0: Legend {
-            text: @tr("No composition yet. Make one in Broadcast, Compositions.");
+            text: @tr("No composition yet. Make one in OBS, Compositions.");
             wrap: word-wrap;
         }
         HorizontalLayout {
@@ -614,8 +614,8 @@ export component ComputerActions inherits VerticalLayout {
                 kind: ButtonKind.quiet;
                 text: @tr("Open the compositions");
                 clicked => {
-                    BroadcastPage.tab = 5;
-                    Ui.page = Pages.broadcast;
+                    ObsPage.tab = 1;
+                    Ui.page = Pages.obs;
                 }
             }
         }

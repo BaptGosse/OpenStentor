@@ -18,12 +18,13 @@ independent project, not made by RØDE. Details: [README](https://github.com/Bap
 
 0.6.0 was never released on its own: everything of it is in 0.7.0.
 
-- **A Broadcast page**, after Computer, for everything that leaves the computer, in tabs:
+- **A Broadcast page**, after Computer, for the sound that leaves the computer, in tabs:
   - **Radio**: streaming to Icecast, SHOUTcast and AzuraCast.
   - **Local network**: sharing the sound by HTTP, RTP announced by SAP, RTSP and NDI, and a VBAN intercom both ways, with protection.
   - **Mixes**: a mixing desk with several mixes, one per output.
-  - **OBS**: scenes, studio mode and tally, and the video pads of the console driving OBS.
   - **Guests**: with VDO.Ninja.
+- **An OBS page**, right after it, in two tabs:
+  - **Scenes and pads**: scenes, studio mode and tally, and the video pads of the console driving OBS.
   - **Compositions**: a named list of steps that one press runs, from a pad, a shortcut, the phone, Companion, the command line or the API.
 - **Virtual channels** (Computer, Virtual channels): a microphone made of the channels you choose, with eight effects in
   the order you like, noise reduction among them, for Discord, OBS or a call. On Windows and macOS it needs a virtual
@@ -118,10 +119,11 @@ OpenStentor est une application libre et gratuite pour la RØDECaster Pro II. C�
 
 Ce qui change (la 0.6.0 n’est jamais sortie seule : tout est dans la 0.7.0) :
 
-- **une page Diffusion (Broadcast)**, après Ordinateur, pour tout ce qui sort de l’ordinateur : la radio (Icecast,
+- **une page Diffusion (Broadcast)**, après Ordinateur, pour le son qui sort de l’ordinateur : la radio (Icecast,
   SHOUTcast, AzuraCast), le partage sur le réseau local (HTTP, RTP annoncé par SAP, RTSP, NDI, interphone VBAN, avec
-  protection), une table de mixage avec plusieurs mixes, un par sortie, OBS (scènes, mode studio, tally, pads vidéo de
-  la console qui pilotent OBS), les invités avec VDO.Ninja, et des compositions, listes d’étapes qu’une pression lance ;
+  protection), une table de mixage avec plusieurs mixes, un par sortie, et les invités avec VDO.Ninja ;
+- **une page OBS**, juste après : les scènes, le mode studio, le tally, les pads vidéo de la console qui pilotent OBS, et
+  des compositions, listes d’étapes qu’une pression lance ;
 - **des canaux virtuels** (Ordinateur, Canaux virtuels) : un micro fait des voies que vous choisissez, avec huit effets
   dans l’ordre que vous voulez, dont la réduction de bruit, pour Discord, OBS ou un appel. Sous Windows et macOS, il
   faut un câble virtuel (VB-CABLE, BlackHole) ;

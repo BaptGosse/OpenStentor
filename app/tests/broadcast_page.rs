@@ -4,7 +4,7 @@ use std::rc::Rc;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use openstentor_app::pages::{Editor, settings};
 use openstentor_app::{
-    AppWindow, BroadcastPage, CompositionRow, CompositionsPage, ComputerPage, OnAirItem, PrefsPage,
+    AppWindow, BroadcastPage, CompositionRow, CompositionsPage, ComputerPage, ObsPage, OnAirItem, PrefsPage,
     SettingsPage, StreamRow, StreamingPage, Ui,
 };
 use slint::{ComponentHandle, Model, VecModel};
@@ -23,6 +23,7 @@ fn alone() -> MutexGuard<'static, ()> {
 }
 
 const BROADCAST: i32 = 9;
+const OBS: i32 = 10;
 
 fn window() -> AppWindow {
     i_slint_backend_testing::init_no_event_loop();
@@ -46,7 +47,7 @@ fn the_radio_tab_holds_the_stream_and_the_others_do_not() {
     assert!(shown(&ui, "Go on air"));
     page.set_tab(3);
     assert!(!shown(&ui, "Go on air"));
-    page.set_tab(4);
+    ui.set_page(OBS);
     assert!(!shown(&ui, "Go on air"));
 }
 
@@ -54,20 +55,56 @@ fn the_radio_tab_holds_the_stream_and_the_others_do_not() {
 fn the_tabs_are_named_for_the_screen_reader() {
     let ui = window();
     ui.set_page(BROADCAST);
-    for name in ["Radio", "Local network", "Mixes", "OBS", "Guests", "Compositions"] {
+    for name in ["Radio", "Local network", "Guests"] {
+        assert!(shown(&ui, name), "{name}");
+    }
+    assert!(!shown(&ui, "Compositions"), "the page is about the sound");
+    ui.set_page(OBS);
+    for name in ["Scenes and pads", "Compositions"] {
         assert!(shown(&ui, name), "{name}");
     }
 }
 
 #[test]
-fn the_moved_sections_of_settings_lead_to_the_broadcast_page() {
+fn the_control_of_obs_has_its_own_page_in_the_menu() {
+    let ui = window();
+    named(&ui, "OBS", AccessibleRole::Button).invoke_accessible_default_action();
+    assert_eq!(ui.get_page(), OBS);
+    assert!(shown(&ui, "Control OBS") && shown(&ui, "OBS is not connected"));
+    ui.global::<ObsPage>().set_tab(1);
+    assert!(!shown(&ui, "Control OBS"));
+    ui.set_page(BROADCAST);
+    for tab in 0..4 {
+        ui.global::<BroadcastPage>().set_tab(tab);
+        assert!(!shown(&ui, "Control OBS"), "{tab}");
+    }
+}
+
+#[test]
+fn the_whole_menu_fits_in_the_smallest_window() {
+    let ui = window();
+    ui.window().set_size(slint::LogicalSize::new(900.0, 600.0));
+    ui.global::<Ui>().set_compact(true);
+    ui.global::<Ui>().set_low(true);
+    for name in ["OBS", "Settings", "About", "Advanced interface", "No console"] {
+        let bottom = ElementHandle::find_by_accessible_label(&*ui, name)
+            .filter(|e| e.absolute_position().x < 72.0)
+            .map(|e| e.absolute_position().y + e.size().height)
+            .fold(0.0, f32::max);
+        assert!(bottom > 0.0 && bottom <= 600.0, "{name} ends at {bottom}");
+    }
+}
+
+#[test]
+fn the_moved_section_of_obs_leads_to_its_page() {
     let ui = window();
     ui.set_page(6);
     ui.global::<SettingsPage>().set_section(15);
-    let button = ElementHandle::find_by_accessible_label(&*ui, "Open Broadcast").next().expect("the pointer");
+    let button =
+        ElementHandle::find_by_accessible_label(&*ui, "Open the OBS page").next().expect("the pointer");
     button.invoke_accessible_default_action();
-    assert_eq!(ui.get_page(), BROADCAST);
-    assert_eq!(ui.global::<BroadcastPage>().get_tab(), 3);
+    assert_eq!(ui.get_page(), OBS);
+    assert_eq!(ui.global::<ObsPage>().get_tab(), 0);
 }
 
 #[test]
@@ -346,8 +383,8 @@ fn the_radio_tab_lists_the_servers_and_opens_the_editor_on_demand() {
 #[test]
 fn a_composition_runs_from_its_line_and_its_editor_opens_on_demand() {
     let ui = window();
-    ui.set_page(BROADCAST);
-    ui.global::<BroadcastPage>().set_tab(5);
+    ui.set_page(OBS);
+    ui.global::<ObsPage>().set_tab(1);
     let page = ui.global::<CompositionsPage>();
     let line = CompositionRow { name: "Opening".into(), ..CompositionRow::default() };
     page.set_rows(Rc::new(VecModel::from(vec![line])).into());
@@ -367,7 +404,7 @@ fn a_composition_runs_from_its_line_and_its_editor_opens_on_demand() {
 fn the_two_ways_to_invite_a_guest_are_two_choices() {
     let ui = window();
     ui.set_page(BROADCAST);
-    ui.global::<BroadcastPage>().set_tab(4);
+    ui.global::<BroadcastPage>().set_tab(3);
     assert!(shown(&ui, "Invite a guest"));
     named(&ui, "Call them with your own application", AccessibleRole::RadioButton)
         .invoke_accessible_default_action();

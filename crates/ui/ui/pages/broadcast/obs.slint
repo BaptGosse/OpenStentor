@@ -32,6 +32,8 @@ export struct ObsVideoRow {
 
 /// What the OBS section shows and asks.
 export global ObsPage {
+    /// Which tab of the OBS page is open: 0 Scenes and pads, 1 Compositions.
+    in-out property <int> tab;
     in property <bool> control;
     in property <string> status;
     in property <bool> connected;

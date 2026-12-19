@@ -402,7 +402,8 @@ fn kernel_list(list: &str) -> String {
 }
 
 /// Puts the page in a state named on the command line, for screenshots: `section=N`,
-/// `search=TEXT`, `editor`, `report`, and `mixes-tab=N` for the tab of the Mixes page and `broadcast-tab=N` for the one of the Broadcast page.
+/// `search=TEXT`, `editor`, `report`, and `mixes-tab=N` for the tab of the Mixes page and `broadcast-tab=N`
+/// and `obs-tab=N` for those of the Broadcast and OBS pages.
 /// `desk-mix` adds a mix when there is none, for pictures of the mixing desk; `lan-sample` shows invented
 /// outputs of the local network that run, and `lan-open=KEY` opens the settings of one (`http.on`).
 pub fn apply_state(ui: &AppWindow, states: &[String]) {
@@ -412,6 +413,7 @@ pub fn apply_state(ui: &AppWindow, states: &[String]) {
         match state.split_once('=') {
             Some(("section", n)) => page.set_section(n.parse().unwrap_or(0)),
             Some(("broadcast-tab", n)) => ui.global::<crate::BroadcastPage>().set_tab(n.parse().unwrap_or(0)),
+            Some(("obs-tab", n)) => ui.global::<crate::ObsPage>().set_tab(n.parse().unwrap_or(0)),
             Some(("mixes-tab", n)) => ui.global::<crate::MixesPage>().set_tab(n.parse().unwrap_or(0)),
             Some(("search", text)) => {
                 page.set_query(text.into());

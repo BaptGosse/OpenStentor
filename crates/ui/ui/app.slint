@@ -15,7 +15,8 @@ import { StreamingPage, StreamRow } from "pages/broadcast/streaming.slint";
 import { RecordingsPage, RecordingsView } from "pages/recordings.slint";
 import { ShowsView, ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad } from "pages/shows.slint";
 import { ComputerView, ComputerPage, VirtualChannels } from "pages/computer.slint";
-import { BroadcastView, BroadcastPage, CompositionsPage } from "pages/broadcast.slint";
+import { BroadcastView, BroadcastPage } from "pages/broadcast.slint";
+import { ObsView, CompositionsPage } from "pages/obs.slint";
 import { AboutPage } from "pages/about.slint";
 import { GalleryPage } from "pages/gallery.slint";
 import { GuideView, GuidePage, GuideInput } from "pages/guide.slint";
@@ -85,6 +86,7 @@ export component AppWindow inherits Window {
 
     property <bool> narrow: self.width < 1100px;
     property <bool> roomy: self.width >= 960px;
+    property <bool> low: self.height < 660px;
     property <ThemeChoice> theme-choice: Theme.choice;
     property <bool> light: Theme.light;
     property <bool> about: Ui.page == Pages.about;
@@ -104,6 +106,7 @@ export component AppWindow inherits Window {
     init => {
         Ui.compact = root.narrow;
         Ui.wide = root.roomy;
+        Ui.low = root.low;
         keys.focus();
     }
     changed theme-choice => {
@@ -121,6 +124,9 @@ export component AppWindow inherits Window {
     }
     changed roomy => {
         Ui.wide = root.roomy;
+    }
+    changed low => {
+        Ui.low = root.low;
     }
 
     /// Ends the edition of a field, as a click elsewhere does.
@@ -212,7 +218,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.guide && Ui.page != Pages.computer && Ui.page != Pages.broadcast: Banner {
+                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.guide && Ui.page != Pages.computer && Ui.page != Pages.broadcast && Ui.page != Pages.obs: Banner {
                     kind: Ui.status == Status.searching || Ui.status == Status.connecting || Ui.status == Status.resyncing ? ToastKind.warning : ToastKind.error;
                     text: Ui.status == Status.resyncing ? (Connection.reason != "" ? Connection.reason + " " + @tr("Reading it again, the controls are paused.") : @tr("Reading the console again, the controls are paused."))
                         : Ui.status == Status.connecting ? @tr("Reading the console…")
@@ -371,6 +377,9 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                 }
                 if Ui.page == Pages.broadcast: BroadcastView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.obs: ObsView {
                     vertical-stretch: 1;
                 }
                 if Ui.page == Pages.about: AboutPage {

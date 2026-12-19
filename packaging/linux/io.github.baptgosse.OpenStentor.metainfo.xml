@@ -69,7 +69,7 @@
   <releases>
     <release version="0.7.0" date="2026-12-19">
       <description>
-        <p>A Broadcast page for the radio (Icecast, SHOUTcast, AzuraCast), sharing on the local network, software mixes, OBS and guests, and compositions that run a list of steps with one press. Also: each channel offered to other software, a player for the console recordings, global shortcuts on Windows, macOS and X11, the health of the card and a safe eject, and a Companion module for the Stream Deck.</p>
+        <p>A Broadcast page for the radio (Icecast, SHOUTcast, AzuraCast), sharing on the local network, software mixes and guests. An OBS page for its scenes, the video pads of the console, and compositions that run a list of steps with one press. Also: each channel offered to other software, a player for the console recordings, global shortcuts on Windows, macOS and X11, the health of the card and a safe eject, and a Companion module for the Stream Deck.</p>
       </description>
     </release>
     <release version="0.5.0" date="2026-12-18">

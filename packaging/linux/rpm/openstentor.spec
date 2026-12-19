@@ -123,7 +123,7 @@ fi
 
 %changelog
 * Sat Dec 19 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.7.0-1
-- The Broadcast page (radio, network outputs, software mixes, OBS, guests, compositions), the console player and global shortcuts
+- The Broadcast page (radio, network outputs, software mixes, guests), the OBS page (scenes, compositions), the console player and global shortcuts
 
 * Fri Dec 18 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.5.0-1
 - A notice of new versions, the size of the interface, more contrast and the keyboard alone

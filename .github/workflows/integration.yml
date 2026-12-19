@@ -77,7 +77,7 @@ jobs:
             timeout 60 target/fast/openstentor "--demo=${MODEL:-pro-ii}" "$@" --screenshot "pictures/$name.png" || echo "no picture: $name"
           }
           for theme in light dark; do
-            for page in console channels pads mixes recordings shows computer broadcast settings about; do
+            for page in console channels pads mixes recordings shows computer broadcast obs settings about; do
               for size in 1280x800 900x600; do
                 name="$theme-$page-${size%%x*}"
                 shot "$name" --theme "$theme" --page="$page" --size="$size"
@@ -101,9 +101,9 @@ jobs:
             shot "$theme-broadcast-radio-900" --theme "$theme" --page=broadcast --size=900x600 --advanced --state broadcast-tab=0
             shot "$theme-broadcast-network-on" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=1 --state lan-sample --state lan-open=http.on
             shot "$theme-broadcast-network-900" --theme "$theme" --page=broadcast --size=900x600 --state broadcast-tab=1 --state lan-sample
-            shot "$theme-broadcast-compositions" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=5
-            shot "$theme-broadcast-obs" --theme "$theme" --page=broadcast --size=1280x800 --advanced --state broadcast-tab=3
-            shot "$theme-broadcast-guests" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=4
+            shot "$theme-obs-compositions" --theme "$theme" --page=obs --size=1280x800 --state obs-tab=1
+            shot "$theme-obs-scenes" --theme "$theme" --page=obs --size=1280x800 --advanced --state obs-tab=0
+            shot "$theme-broadcast-guests" --theme "$theme" --page=broadcast --size=1280x800 --state broadcast-tab=3
             for size in 1280x800 900x600 1630x930; do
               XDG_CONFIG_HOME="$PWD/xdg/desk" shot "$theme-broadcast-desk-${size%%x*}" --theme "$theme" --page=broadcast --size="$size" --state broadcast-tab=2 --state desk-mix
               XDG_CONFIG_HOME="$PWD/xdg/desk" shot "$theme-broadcast-desk-${size%%x*}-adv" --theme "$theme" --page=broadcast --size="$size" --advanced --state broadcast-tab=2 --state desk-mix
