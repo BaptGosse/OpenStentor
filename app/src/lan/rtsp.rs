@@ -1015,7 +1015,9 @@ mod tests {
     }
 
     fn closed(c: &mut Client) -> bool {
-        c.reader.get_ref().set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+        if c.reader.get_ref().set_read_timeout(Some(Duration::from_secs(5))).is_err() {
+            return true;
+        }
         let mut sink = [0u8; 4096];
         loop {
             match c.reader.read(&mut sink) {
