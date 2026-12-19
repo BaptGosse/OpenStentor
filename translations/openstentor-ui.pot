@@ -989,8 +989,8 @@ msgid "The volume of this virtual fader moves the volume of the input of OBS. A 
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast/parts.slint
+#: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Settings"
 msgstr ""
@@ -1327,6 +1327,10 @@ msgstr ""
 #: app/src/softmix/chips.rs
 #, rust-format
 msgid "Nothing is on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Open the settings of this output"
 msgstr ""
 
 #: crates/ui/ui/pages/broadcast.slint
@@ -4037,6 +4041,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Its mixes appear here once it is connected."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "A change here changes only the output you chose, never a fader of the console."
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
@@ -10204,6 +10212,11 @@ msgstr ""
 msgid "OBS: add a Media Source, turn off Local File and paste the address."
 msgstr ""
 
+#: app/src/lan/mod.rs
+#, rust-format
+msgid "The mix it sends does not exist any more: choose one in its settings"
+msgstr ""
+
 #: app/src/lan/ndi.rs
 #, rust-format
 msgid "GStreamer is not installed. NDI needs GStreamer, its NDI plugin and the NDI runtime from ndi.video"
@@ -10396,11 +10409,6 @@ msgstr ""
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Starting"
-msgstr ""
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "the mix it sends no longer exists. Choose one in its settings."
 msgstr ""
 
 #: app/src/lan/rows.rs
@@ -10828,6 +10836,11 @@ msgstr ""
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Low latency"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{output}: not running. {why}"
 msgstr ""
 
 #: app/src/lan/rows.rs
@@ -17754,6 +17767,11 @@ msgstr ""
 #: app/src/streaming/engine.rs
 #, rust-format
 msgid "No console is sending audio to this computer."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The mix chosen for the radio does not exist any more: choose another one."
 msgstr ""
 
 #: app/src/streaming/engine.rs

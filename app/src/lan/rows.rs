@@ -275,24 +275,6 @@ fn status(on: bool, state: &State, on_words: impl FnOnce() -> String) -> (Tone, 
     }
 }
 
-/// Whether `set` is a mix of this computer that is not among `mixes`.
-fn lost_mix(set: &str, mixes: &[(u16, String)]) -> bool {
-    set.strip_prefix("mix-").is_some_and(|id| !mixes.iter().any(|(known, _)| known.to_string() == id))
-}
-
-/// `state`, or what is wrong when the mix that the output sends is gone: its server runs, and has nothing
-/// to send. The mixes are known once a console is there.
-fn with_mix(set: &str, state: State) -> State {
-    if crate::softmix::shared().folder().is_none() || !lost_mix(set, &mixes()) {
-        return state;
-    }
-    State {
-        starting: false,
-        text: tr!("the mix it sends no longer exists. Choose one in its settings."),
-        ..state
-    }
-}
-
 /// The "What is sent" choice of the outputs that cannot take another list of channels.
 fn set_row(key: &'static str, slug: &str) -> Row {
     Row::choice(
@@ -670,13 +652,13 @@ fn grouped(group: &'static str, mut rows: Vec<Row>) -> Vec<Row> {
 /// The rows of the page, from the most common need to the most specialised: each output has its
 /// line, then its settings. `advanced` keeps every value; `state` gives what each output is doing.
 pub fn rows(p: &LanPrefs, secrets: &Secrets, advanced: bool, state: &dyn Fn(&str) -> State) -> Vec<Row> {
-    let http = with_mix(&p.http_set, state("http"));
+    let http = state("http");
     let mut out = grouped("http.on", http_rows(p, secrets, &http));
-    out.extend(grouped("rtsp.on", rtsp_rows(p, secrets, &with_mix(&p.rtsp_set, state("rtsp")))));
-    out.extend(grouped("ndi.on", ndi_rows(p, &with_mix(&p.ndi_set, state("ndi")))));
-    out.extend(grouped("vban.send.on", vban_send_rows(p, &with_mix(&p.vban_set, state("vban-send")))));
+    out.extend(grouped("rtsp.on", rtsp_rows(p, secrets, &state("rtsp"))));
+    out.extend(grouped("ndi.on", ndi_rows(p, &state("ndi"))));
+    out.extend(grouped("vban.send.on", vban_send_rows(p, &state("vban-send"))));
     out.extend(grouped("vban.recv.on", vban_receive_rows(p, &state("vban-receive"))));
-    out.extend(grouped("rtp.on", rtp_rows(p, &with_mix(&p.rtp_set, state("rtp")), &http)));
+    out.extend(grouped("rtp.on", rtp_rows(p, &state("rtp"), &http)));
     out.push(Row::new("ndi.trademark", Kind::Note, tr!("NDI® is a registered trademark of Vizrt NDI AB")));
     if !advanced {
         out.retain(|row| !row.advanced);
@@ -710,7 +692,37 @@ pub fn on_air(p: &LanPrefs, state: &dyn Fn(&str) -> State) -> Vec<OnAir> {
         key,
         name,
         set: set.clone(),
-        tone: status(true, &with_mix(set, state(id)), String::new).0,
+        tone: status(true, &state(id), String::new).0,
+    })
+    .collect()
+}
+
+/// An output that is on and does not run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failed {
+    /// The key of its switch.
+    pub key: &'static str,
+    /// Which one it is and why, in words.
+    pub text: String,
+}
+
+/// The outputs of the network that are on and do not run, in the order of the page.
+pub fn failed(p: &LanPrefs, state: &dyn Fn(&str) -> State) -> Vec<Failed> {
+    [
+        ("http.on", "http", tr!("Browser and VLC"), p.http_on),
+        ("rtsp.on", "rtsp", tr!("VLC and OBS"), p.rtsp_on),
+        ("ndi.on", "ndi", tr!("Video software"), p.ndi_on),
+        ("vban.send.on", "vban-send", tr!("Intercom"), p.vban_send_on),
+        ("vban.recv.on", "vban-receive", tr!("Intercom"), p.vban_recv_on),
+        ("rtp.on", "rtp", tr!("Low latency"), p.rtp_on),
+    ]
+    .into_iter()
+    .filter(|(_, _, _, on)| *on)
+    .filter_map(|(key, id, name, _)| {
+        let now = state(id);
+        let failed = matches!(status(true, &now, String::new).0, Tone::Problem);
+        failed
+            .then(|| Failed { key, text: tr!("{output}: not running. {why}", output = name, why = now.text) })
     })
     .collect()
 }
@@ -944,18 +956,6 @@ mod tests {
 
     fn row<'a>(rows: &'a [Row], key: &str) -> &'a Row {
         rows.iter().find(|r| r.key == key).unwrap_or_else(|| panic!("no row {key}"))
-    }
-
-    #[test]
-    fn a_mix_that_is_gone_is_told_apart_from_the_other_sources() {
-        let mixes = [(1, "Radio".to_string()), (12, "Guests".to_string())];
-        for kept in ["main", "chat-send", "main,fader-1", "mix-1", "mix-12"] {
-            assert!(!lost_mix(kept, &mixes), "{kept}");
-        }
-        for gone in ["mix-2", "mix-11", "mix-"] {
-            assert!(lost_mix(gone, &mixes), "{gone}");
-        }
-        assert!(lost_mix("mix-1", &[]));
     }
 
     #[test]

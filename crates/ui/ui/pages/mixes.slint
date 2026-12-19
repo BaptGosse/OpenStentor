@@ -57,7 +57,7 @@ export component MixesView inherits Rectangle {
         }
         if MixesPage.has-data && root.shown == 0 && !MixesPage.intro-seen: Banner {
             kind: ToastKind.info;
-            text: @tr("The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console.");
+            text: Ui.compact ? @tr("A change here changes only the output you chose, never a fader of the console.") : @tr("The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console.");
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;

@@ -100,6 +100,8 @@ pub struct Shared {
     update: updates::State,
     /// The row of the local network settings whose last change was refused, and why.
     lan_error: RefCell<(String, String)>,
+    /// What was said last about the outputs that are on and do not run.
+    lan_alert: RefCell<String>,
     /// The lines of the mixes made on this computer, kept in place so that a meter moving does not
     /// rebuild the page.
     mix_model: Rc<VecModel<LanRow>>,
@@ -735,6 +737,35 @@ impl Shared {
         let now = items.iter().any(|item| item.tone == Tone::On.code());
         self.everywhere(|ui| ui.global::<crate::BroadcastPage>().set_on_air_now(now));
         keep_rows(&self.desk.on_air, items, |a, b| a.key == b.key);
+        self.show_alert();
+    }
+
+    /// Stops the outputs whose mix went away, starts them again once it is back, and warns about the
+    /// ones that do not run.
+    fn watch_outputs(&self) {
+        let lost = crate::lan::lost_outputs(&self.prefs.borrow().lan);
+        let changed = self.service.borrow().as_ref().is_some_and(|s| s.lan().lost() != lost.as_slice());
+        if changed {
+            self.reconfigure();
+        }
+        self.show_alert();
+    }
+
+    /// The outputs that are on and do not run: a warning on the Broadcast page, and a notice the first
+    /// time when another page is shown.
+    fn show_alert(&self) {
+        let failed = crate::lan::rows::failed(&self.lan_prefs(), &|id: &str| self.lan_state(id));
+        let text = failed.iter().map(|f| f.text.as_str()).collect::<Vec<_>>().join("\n");
+        let key = failed.first().map_or("", |f| f.key);
+        self.everywhere(|ui| {
+            let page = ui.global::<crate::BroadcastPage>();
+            page.set_alert(text.as_str().into());
+            page.set_alert_key(key.into());
+        });
+        let before = self.lan_alert.replace(text.clone());
+        if before != text && !text.is_empty() && self.broadcast_tabs().is_empty() {
+            self.bad_input(&text);
+        }
     }
 
     /// The lines of the mixes made on this computer, as the page draws them.
@@ -787,6 +818,7 @@ impl Shared {
         let ticks = self.ticks.get().wrapping_add(1);
         self.ticks.set(ticks);
         if ticks.is_multiple_of(4) {
+            self.watch_outputs();
             let tabs = self.broadcast_tabs();
             if !tabs.is_empty() {
                 self.show_on_air();
@@ -1473,6 +1505,7 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         windows: RefCell::default(),
         update: updates::State::new(),
         lan_error: RefCell::default(),
+        lan_alert: RefCell::default(),
         mix_model: Rc::new(VecModel::default()),
         lan_model: Rc::new(VecModel::default()),
         ticks: Cell::new(0),

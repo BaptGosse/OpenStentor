@@ -324,7 +324,7 @@ export component Toast inherits Rectangle {
 export component Banner inherits Rectangle {
     in property <ToastKind> kind;
     in property <string> text;
-    min-height: 40px;
+    min-height: max(40px, body.preferred-height);
     preferred-height: max(40px, body.preferred-height);
     vertical-stretch: 0;
     background: root.kind == ToastKind.error ? Theme.error-ground : root.kind == ToastKind.warning ? Theme.warning-ground : root.kind == ToastKind.success ? Theme.success-ground : Theme.notice;

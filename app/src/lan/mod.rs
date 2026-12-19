@@ -206,6 +206,30 @@ pub trait Output: Send {
     fn stop(&mut self);
 }
 
+/// The outputs that are on and send a mix of this computer that is not among `mixes`: they have
+/// nothing to send.
+fn without_mix(p: &LanPrefs, mixes: &[(u16, String)]) -> Vec<&'static str> {
+    let known = |id: &str| mixes.iter().any(|(mix, _)| mix.to_string() == id);
+    [
+        ("http", p.http_on, &p.http_set),
+        ("rtp", p.rtp_on, &p.rtp_set),
+        ("rtsp", p.rtsp_on, &p.rtsp_set),
+        ("ndi", p.ndi_on, &p.ndi_set),
+        ("vban-send", p.vban_send_on, &p.vban_set),
+    ]
+    .into_iter()
+    .filter(|(_, on, set)| *on && set.strip_prefix("mix-").is_some_and(|id| !known(id)))
+    .map(|(output, _, _)| output)
+    .collect()
+}
+
+/// The outputs that are on and whose mix does not exist for the console shown. The mixes are not known
+/// before a console is there.
+pub fn lost_outputs(p: &LanPrefs) -> Vec<&'static str> {
+    let registry = crate::softmix::shared();
+    if registry.folder().is_none() { Vec::new() } else { without_mix(p, &registry.list()) }
+}
+
 /// The host name of this computer.
 pub fn host_name() -> String {
     ["HOSTNAME", "COMPUTERNAME"]
@@ -222,6 +246,8 @@ pub struct Lan {
     buses: Arc<Buses>,
     outputs: Vec<Box<dyn Output>>,
     errors: HashMap<&'static str, String>,
+    /// The outputs that were not started because their mix does not exist.
+    lost: Vec<&'static str>,
     secrets_path: PathBuf,
     failures: Arc<Failures>,
     sdp: rtp::Published,
@@ -244,14 +270,20 @@ impl Lan {
                 Box::new(outputs::VbanReceive::default()),
             ],
             errors: HashMap::new(),
+            lost: Vec::new(),
             secrets_path,
             failures: Arc::default(),
             sdp: Arc::default(),
         }
     }
 
-    /// Makes every output match `prefs`.
+    /// Makes every output match `prefs`. One whose settings are wrong does not run.
     pub fn apply(&mut self, prefs: &LanPrefs) {
+        self.apply_without(prefs, lost_outputs(prefs));
+    }
+
+    fn apply_without(&mut self, prefs: &LanPrefs, lost: Vec<&'static str>) {
+        self.lost = lost;
         if !(prefs.http_on
             || prefs.rtp_on
             || prefs.rtsp_on
@@ -274,10 +306,21 @@ impl Lan {
         };
         self.errors.clear();
         for output in &mut self.outputs {
-            if let Err(why) = output.apply(prefs, &ctx) {
+            let applied = if self.lost.contains(&output.id()) {
+                Err(tr!("The mix it sends does not exist any more: choose one in its settings"))
+            } else {
+                output.apply(prefs, &ctx)
+            };
+            if let Err(why) = applied {
+                output.stop();
                 self.errors.insert(output.id(), why);
             }
         }
+    }
+
+    /// The outputs that were not started because their mix does not exist.
+    pub fn lost(&self) -> &[&'static str] {
+        &self.lost
     }
 
     /// The description of the RTP stream running now.
@@ -329,6 +372,38 @@ mod tests {
         assert_eq!(prefs.http_port, 9174);
         let text = serde_json::to_string(&LanPrefs::default()).expect("written");
         assert!(!text.contains("password") && !text.contains("key"));
+    }
+
+    #[test]
+    fn only_the_outputs_that_are_on_need_their_mix() {
+        let prefs = LanPrefs {
+            http_on: true,
+            http_set: "mix-1".into(),
+            rtsp_on: true,
+            rtsp_set: "mix-11".into(),
+            rtp_on: true,
+            ndi_set: "mix-9".into(),
+            ..LanPrefs::default()
+        };
+        assert_eq!(without_mix(&prefs, &[(1, "Radio".into())]), ["rtsp"]);
+        assert_eq!(without_mix(&prefs, &[]), ["http", "rtsp"]);
+        assert!(without_mix(&LanPrefs::default(), &[]).is_empty());
+    }
+
+    #[test]
+    fn an_output_whose_mix_is_gone_does_not_run_until_it_is_back() {
+        let dir = tempfile::tempdir().expect("dir");
+        let mut lan = Lan::new(dir.path().join("secrets"));
+        let prefs = LanPrefs { rtsp_on: true, rtsp_port: 0, rtsp_set: "mix-1".into(), ..LanPrefs::default() };
+        lan.apply_without(&prefs, vec!["rtsp"]);
+        assert!(!lan.state("rtsp").running);
+        assert!(lan.state("rtsp").text.contains("does not exist any more"), "{}", lan.state("rtsp").text);
+        assert_eq!(lan.lost(), ["rtsp"]);
+        lan.apply_without(&prefs, Vec::new());
+        assert!(lan.state("rtsp").running, "{}", lan.state("rtsp").text);
+        lan.apply_without(&prefs, vec!["rtsp"]);
+        assert!(!lan.state("rtsp").running, "the server that ran is stopped");
+        assert_eq!(lan.state("rtsp").address, "");
     }
 
     #[test]

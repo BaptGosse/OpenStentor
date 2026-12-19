@@ -1,4 +1,4 @@
-import { Theme, Ui, Tabs, ScrollArea, Button, ButtonKind, IconButton, Icons } from "../components.slint";
+import { Theme, Ui, Tabs, ScrollArea, Button, ButtonKind, IconButton, Icons, Banner, ToastKind } from "../components.slint";
 import { SettingsPage, PrefsPage } from "settings/state.slint";
 import { BroadcastPage, OnAirItem } from "broadcast/state.slint";
 import { StreamingSection, StreamingPage } from "broadcast/streaming.slint";
@@ -165,6 +165,24 @@ export component BroadcastView inherits Rectangle {
                     if i >= ceil(BroadcastPage.on-air-items.length / 2): OnAirChip {
                         item: item;
                         padding-left: 0px;
+                    }
+                }
+            }
+        }
+
+        if BroadcastPage.alert != "": Banner {
+            kind: ToastKind.warning;
+            text: BroadcastPage.alert;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Button {
+                    small: true;
+                    text: @tr("Settings");
+                    label: @tr("Open the settings of this output");
+                    clicked => {
+                        BroadcastPage.lan-open = BroadcastPage.alert-key;
+                        BroadcastPage.tab = 1;
                     }
                 }
             }

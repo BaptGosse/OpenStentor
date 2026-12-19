@@ -990,8 +990,8 @@ msgid "The volume of this virtual fader moves the volume of the input of OBS. A 
 msgstr "[Thé völümé öf thíš vírtüál fádér mövéš thé völümé öf thé íñpüt öf ÖBŠ. Á fádér öf thé çöñšölé íš ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
 
 #: crates/ui/ui/pages/broadcast/parts.slint
+#: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Settings"
 msgstr "[Šéttíñgš ñöñöé ñ]"
@@ -1329,6 +1329,10 @@ msgstr "[Líšt íñ thé püblíç díréçtörý ñöñöé ñöÿñö]"
 #, rust-format
 msgid "Nothing is on air"
 msgstr "[Ñöthíñg íš öñ áír ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Open the settings of this output"
+msgstr "[Öpéñ thé šéttíñgš öf thíš öütpüt ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Local network"
@@ -4039,6 +4043,10 @@ msgstr "[Wáítíñg för thé çöñšölé ñöñöé ñöÿ]"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Its mixes appear here once it is connected."
 msgstr "[Ítš míxéš áppéár héré öñçé ít íš çöññéçtéd. ñöñöé ñöÿñö ñöéñ]"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "A change here changes only the output you chose, never a fader of the console."
+msgstr "[Á çháñgé héré çháñgéš öñlý thé öütpüt ýöü çhöšé, ñévér á fádér öf thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
@@ -10205,6 +10213,11 @@ msgstr "[Á bröwšér: préšš pláý ábövé, ör pášté thé áddréšš 
 msgid "OBS: add a Media Source, turn off Local File and paste the address."
 msgstr "[ÖBŠ: ádd á Médíá Šöürçé, türñ öff Löçál Fílé áñd pášté thé áddréšš. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
+#: app/src/lan/mod.rs
+#, rust-format
+msgid "The mix it sends does not exist any more: choose one in its settings"
+msgstr "[Thé míx ít šéñdš döéš ñöt éxíšt áñý möré: çhööšé öñé íñ ítš šéttíñgš ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
 #: app/src/lan/ndi.rs
 #, rust-format
 msgid "GStreamer is not installed. NDI needs GStreamer, its NDI plugin and the NDI runtime from ndi.video"
@@ -10398,11 +10411,6 @@ msgstr "[Pröblém: {why} ñöñöé ñöÿ]"
 #, rust-format
 msgid "Starting"
 msgstr "[Štártíñg ñöñöé ñ]"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "the mix it sends no longer exists. Choose one in its settings."
-msgstr "[thé míx ít šéñdš ñö löñgér éxíštš. Çhööšé öñé íñ ítš šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10830,6 +10838,11 @@ msgstr "[Vídéö šöftwáré ñöñöé]"
 #, rust-format
 msgid "Low latency"
 msgstr "[Löw látéñçý ñöñöé ñöÿ]"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{output}: not running. {why}"
+msgstr "[{output}: ñöt rüññíñg. {why} ñöñöé ñöÿ]"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -17759,6 +17772,11 @@ msgstr "[ffmpég díd ñöt áñšwér. ñöñöé ñö]"
 #, rust-format
 msgid "No console is sending audio to this computer."
 msgstr "[Ñö çöñšölé íš šéñdíñg áüdíö tö thíš çömpütér. ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The mix chosen for the radio does not exist any more: choose another one."
+msgstr "[Thé míx çhöšéñ för thé rádíö döéš ñöt éxíšt áñý möré: çhööšé áñöthér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
 
 #: app/src/streaming/engine.rs
 #, rust-format

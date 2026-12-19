@@ -307,6 +307,22 @@ fn what_is_on_air_has_a_key_that_stops_it() {
 }
 
 #[test]
+fn an_output_that_does_not_run_is_told_at_the_top_and_its_settings_are_one_key_away() {
+    let ui = window();
+    ui.set_page(BROADCAST);
+    let page = ui.global::<BroadcastPage>();
+    assert!(!shown(&ui, "Open the settings of this output"));
+    page.set_alert("VLC and OBS: not running. The port 8554 is already used or not allowed".into());
+    page.set_alert_key("rtsp.on".into());
+    assert!(shown(&ui, "Warning: VLC and OBS: not running. The port 8554 is already used or not allowed"));
+    named(&ui, "Open the settings of this output", AccessibleRole::Button).invoke_accessible_default_action();
+    assert_eq!(page.get_tab(), 1);
+    assert_eq!(page.get_lan_open(), "rtsp.on");
+    page.set_alert("".into());
+    assert!(!shown(&ui, "Open the settings of this output"));
+}
+
+#[test]
 fn the_radio_tab_lists_the_servers_and_opens_the_editor_on_demand() {
     let ui = window();
     ui.set_page(BROADCAST);

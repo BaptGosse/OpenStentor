@@ -990,8 +990,8 @@ msgid "The volume of this virtual fader moves the volume of the input of OBS. A 
 msgstr "Громкость этого виртуального фейдера задаёт громкость источника в OBS. Фейдеры консоли никогда не двигаются."
 
 #: crates/ui/ui/pages/broadcast/parts.slint
+#: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Settings"
 msgstr "Настройки"
@@ -1329,6 +1329,10 @@ msgstr "Показывать в публичном каталоге"
 #, rust-format
 msgid "Nothing is on air"
 msgstr "В эфире ничего нет"
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Open the settings of this output"
+msgstr "Открыть настройки этого выхода"
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Local network"
@@ -4045,6 +4049,10 @@ msgstr "Ожидание консоли"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Its mixes appear here once it is connected."
 msgstr "Её миксы появятся здесь после подключения."
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "A change here changes only the output you chose, never a fader of the console."
+msgstr "Изменение здесь касается только выбранного выхода и никогда не двигает фейдер консоли."
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
@@ -10226,6 +10234,11 @@ msgstr "Браузер: нажмите «воспроизвести» выше �
 msgid "OBS: add a Media Source, turn off Local File and paste the address."
 msgstr "OBS: добавьте источник «Источник мультимедиа», отключите «Локальный файл» и вставьте адрес."
 
+#: app/src/lan/mod.rs
+#, rust-format
+msgid "The mix it sends does not exist any more: choose one in its settings"
+msgstr "Микс, который он отправляет, больше не существует: выберите другой в настройках"
+
 #: app/src/lan/ndi.rs
 #, rust-format
 msgid "GStreamer is not installed. NDI needs GStreamer, its NDI plugin and the NDI runtime from ndi.video"
@@ -10419,11 +10432,6 @@ msgstr "Проблема: {why}"
 #, rust-format
 msgid "Starting"
 msgstr "Запускается"
-
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "the mix it sends no longer exists. Choose one in its settings."
-msgstr "микс, который он отправляет, больше не существует. Выберите другой в настройках."
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10851,6 +10859,11 @@ msgstr "Видеопрограммы"
 #, rust-format
 msgid "Low latency"
 msgstr "Малая задержка"
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{output}: not running. {why}"
+msgstr "{output}: не работает. {why}"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -17834,6 +17847,11 @@ msgstr "Ни одна консоль не передаёт звук на это�
 
 #: app/src/streaming/engine.rs
 #, rust-format
+msgid "The mix chosen for the radio does not exist any more: choose another one."
+msgstr "Микс, выбранный для радио, больше не существует: выберите другой."
+
+#: app/src/streaming/engine.rs
+#, rust-format
 msgid "The audio of the console stopped."
 msgstr "Звук консоли прекратился."
 
@@ -21635,6 +21653,10 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "the mix it sends no longer exists. Choose one in its settings."
+#~ msgstr "микс, который он отправляет, больше не существует. Выберите другой в настройках."
 
 #~ msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
 #~ msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."

@@ -35,6 +35,7 @@ pub enum Problem {
     NoFfmpeg,
     FfmpegBroken,
     NoConsole,
+    NoMix,
     SourceLost,
     EncoderStopped,
     NothingToStart,
@@ -48,6 +49,9 @@ impl Problem {
             }
             Problem::FfmpegBroken => tr!("ffmpeg did not answer."),
             Problem::NoConsole => tr!("No console is sending audio to this computer."),
+            Problem::NoMix => {
+                tr!("The mix chosen for the radio does not exist any more: choose another one.")
+            }
             Problem::SourceLost => tr!("The audio of the console stopped."),
             Problem::EncoderStopped => tr!("The encoder (ffmpeg) stopped."),
             Problem::NothingToStart => tr!("No destination is ready to start."),
@@ -234,6 +238,9 @@ fn open_input(input: Input) -> Result<Console, Problem> {
     match input {
         Input::Custom(source) => Ok(Console { source, mix: Mix::new(2, 0, Some(1)), rate: 48_000 }),
         Input::Mix(id) => {
+            if crate::softmix::shared().get(id).is_none() {
+                return Err(Problem::NoMix);
+            }
             let source = crate::softmix::source::stereo_input(id).map_err(|_| Problem::NoConsole)?;
             Ok(Console { source, mix: Mix::new(2, 0, Some(1)), rate: 48_000 })
         }

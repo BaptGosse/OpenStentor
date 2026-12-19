@@ -35,6 +35,9 @@ export global BroadcastPage {
     /// "On air: Icecast (Radio mix), NDI (Stage mix)".
     in property <string> on-air;
     in property <[OnAirItem]> on-air-items;
+    /// The outputs that are on and do not run, with the reason, and the switch of the first one.
+    in property <string> alert;
+    in property <string> alert-key;
     /// At least one of them is heard now.
     in property <bool> on-air-now;
     /// The output of the network whose settings are open, by the key of its switch.
