@@ -6,7 +6,7 @@ export const TESTS: TestsCopy = {
 	description: `Chaque vérification prévue pour ${NAME}, avec le résultat de la dernière campagne de tests sur une console simulée et sur du vrai matériel.`,
 	heading: 'Tests',
 	none: { one: '{count} vérification est écrite et aucune n’a encore été exécutée.', other: '{count} vérifications sont écrites et aucune n’a encore été exécutée.' },
-	overall: { one: '{passed} vérification sur {count} a réussi, {failed} ont échoué et {notRun} n’a pas été exécutée.', other: '{passed} vérifications sur {count} ont réussi, {failed} ont échoué et {notRun} n’ont pas été exécutées.' },
+	overall: { one: 'Sur {count} vérification, réussies : {passed}, en échec : {failed}, pas encore exécutées : {notRun}.', other: 'Sur {count} vérifications, réussies : {passed}, en échec : {failed}, pas encore exécutées : {notRun}.' },
 	last: 'Dernière campagne le {date}, commit {commit}.',
 	log: 'Journal complet',
 	areas: {
