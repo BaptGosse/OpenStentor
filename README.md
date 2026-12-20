@@ -49,6 +49,13 @@ main controls in plain words, and the advanced mode, with every parameter and it
 - **Shows**: save the whole console to a file, compare two shows, keep automatic backups, and restore with a
   preview of every change. A show holds no Wi-Fi password or account unless you ask.
 - **Computer**: which application plays on which console channel, and one click to move it (Linux).
+- **Broadcast**: send the console's mix, or one made on the computer, to an online radio (Icecast, SHOUTcast, AzuraCast)
+  and to the local network (a link for the browser, VBAN, RTSP, NDI®). Bring in a guest with a VDO.Ninja link, and talk to
+  a control room over an intercom.
+- **OBS**: run OBS from the console, with nothing to install in OBS. A pad puts a scene on air and stays lit while it is
+  seen, another one takes the preview, starts the stream or shows a source, and a fader sets the volume of an OBS source.
+  The video pads of the console, made for a RØDECaster Video, can drive OBS instead. A dock shows the scenes and the pads
+  inside OBS.
 - **Settings**: the console menus, the application and its language, desktop notifications, keyboard shortcuts,
   remote control, MIDI bindings, the freeze guard and a diagnostics report without personal data.
 - **About**: version, licences and the independence notice. A setup guide for a console that has just been plugged in
