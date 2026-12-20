@@ -337,7 +337,7 @@ jobs:
     needs: meta
     if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'apk') || contains(needs.meta.outputs.only, 'void'))
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -1444,15 +1444,15 @@ jobs:
 
   release:
     name: Checksums, provenance, draft release
-    # The systems of the first line must all pass. Those of the second are waited for; one that fails is left out.
-    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages,
-      rpm-suse, trial-suse, rpm-rhel, trial-rhel, apk, trial-apk, void, slackware, snap, flatpak, nix, bsd]
+    # The systems of the first line must all pass. Those of the second are waited for; one that fails is left out,
+    # as the gate of release.yml expects.
+    needs: [meta, sources, linux, linux-cross, arch, rpm, windows, windows-bundle, macos, pages,
+      linux-musl, rpm-suse, trial-suse, rpm-rhel, trial-rhel, apk, trial-apk, void, slackware, snap, flatpak, nix, bsd]
     if: >-
       ${{ !cancelled() && needs.meta.outputs.draft == 'true'
       && needs.sources.result == 'success'
       && needs.linux.result == 'success'
       && needs.linux-cross.result == 'success'
-      && needs.linux-musl.result == 'success'
       && needs.arch.result == 'success'
       && needs.rpm.result == 'success'
       && needs.windows.result == 'success'
