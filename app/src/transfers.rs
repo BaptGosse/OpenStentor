@@ -576,7 +576,7 @@ fn carry_out<T: Transport>(
         };
     }
     let Some(tree) = backend.tree() else {
-        return Ok(Err(tr!("the console state is not available yet").into()));
+        return Ok(Err(tr!("the console state is not available yet")));
     };
     match plan.writes(tree, placed) {
         Ok(writes) => send_all(backend, writes.changes.clone()).map(|()| Ok(writes)),
@@ -741,6 +741,52 @@ impl Transfers {
         Ok(())
     }
 
+    /// Reads what this computer knows of the lent SD card, unless a copy has the storage.
+    pub(crate) fn inspect_card<T: Transport>(
+        &self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let lent = backend.tree().and_then(transfer::transfer_mode).and_then(VolumeKind::of_mode);
+        let facts = if self.active.is_none() && lent == Some(VolumeKind::SdCard) {
+            let mut card = storage(VolumeKind::SdCard, true);
+            connection::listening_while(backend, move || card.inspect()).flatten()
+        } else {
+            None
+        };
+        notify(Update::CardFacts(facts));
+    }
+
+    /// The user asked to eject the SD card: refused while a copy runs.
+    pub(crate) fn eject_card<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        if self.active.is_some() {
+            notify(Update::CardEjected(Err(tr!(
+                "A copy is running. Wait for it to end, then eject the card."
+            ))));
+            return Ok(());
+        }
+        self.answered = true;
+        match connection::eject_card(backend, self.marker.as_ref(), storage)? {
+            Err(why) => notify(Update::CardEjected(Err(why))),
+            Ok(None) => {
+                self.lent = None;
+                notify(Update::CardEjected(Ok(())));
+            }
+            Ok(Some(lent)) => {
+                let why = lent.question();
+                self.lent = Some(lent);
+                notify(Update::CardEjected(Err(why)));
+            }
+        }
+        Ok(())
+    }
+
     fn give_back<T: Transport>(
         &mut self,
         backend: &mut Backend<T>,
@@ -772,7 +818,7 @@ impl Transfers {
                 index,
                 kind,
                 Stage::Failed,
-                &advised(tr!("another sound file is being sent"), Some(transfer::Advice::WaitForTransfer)),
+                advised(tr!("another sound file is being sent"), Some(transfer::Advice::WaitForTransfer)),
             );
         }
         let Some(tree) = backend.tree() else {
@@ -1024,6 +1070,7 @@ impl Transfers {
 
     /// Exports `scope` to `destination`: sounds the cache holds are used from there, the others are
     /// read from the console in one session, then the file is written off the connection thread.
+    #[allow(clippy::too_many_arguments)] // one call site, every argument is a distinct input of the export
     pub(crate) fn export_board<T: Transport>(
         &mut self,
         backend: &Backend<T>,
@@ -1036,7 +1083,7 @@ impl Transfers {
     ) {
         let failed = |why: String| notify(Update::Board(BoardUpdate::Exported { id, result: Err(why) }));
         let Some(tree) = backend.tree() else {
-            return failed(tr!("the console state is not available yet").into());
+            return failed(tr!("the console state is not available yet"));
         };
         let staging = ctx.home.cache.join(BOARD_DIR).join("export");
         let plan = match board::plan_export(tree, scope, &ctx.convert_dir(), &staging) {
@@ -1044,7 +1091,7 @@ impl Transfers {
             Err(e) => return failed(e.to_string()),
         };
         if plan.pad_count() == 0 {
-            return failed(tr!("there is no pad to export").into());
+            return failed(tr!("there is no pad to export"));
         }
         if let Err(e) = std::fs::create_dir_all(&staging) {
             return failed(tr!("cannot create {file}: {error}", file = staging.display(), error = e));
@@ -1077,7 +1124,7 @@ impl Transfers {
         let id = request.id;
         let failed = |why: String| notify(Update::Board(BoardUpdate::PadsSaved { id, result: Err(why) }));
         let Some(tree) = backend.tree() else {
-            return failed(tr!("the console state is not available yet").into());
+            return failed(tr!("the console state is not available yet"));
         };
         let plan = match pad_save::plan(tree, &request, &ctx.convert_dir()) {
             Ok(plan) => plan,
@@ -1189,7 +1236,7 @@ impl Transfers {
         }
         let Some(active) = self.active.as_mut() else {
             if let JobMessage::Enter(reply) = message {
-                let _ = reply.send(Err(tr!("the transfer was stopped").into()));
+                let _ = reply.send(Err(tr!("the transfer was stopped")));
             }
             return Ok(());
         };
@@ -1248,7 +1295,7 @@ impl Transfers {
                         let _ = reply.send(Err(e));
                     }
                     (Ok(_), None) => {
-                        let _ = reply.send(Err(tr!("the console state is not available").into()));
+                        let _ = reply.send(Err(tr!("the console state is not available")));
                     }
                 }
             }
@@ -1293,7 +1340,7 @@ impl Transfers {
     ) -> Result<(), SessionError> {
         let Outcome { mut status, mut items, mut warning } = outcome;
         if active.overdue && status == BatchStatus::Cancelled {
-            status = BatchStatus::Failed(tr!("the transfer stopped moving").into());
+            status = BatchStatus::Failed(tr!("the transfer stopped moving"));
         }
         let (mut applied, mut skipped, mut inverse) = (Vec::new(), Vec::new(), None);
         let sure = match backend.be_sure() {
@@ -1495,7 +1542,7 @@ impl Drop for Finisher {
     fn drop(&mut self) {
         if !self.sent {
             self.finish(Outcome {
-                status: BatchStatus::Failed(tr!("the transfer stopped unexpectedly").into()),
+                status: BatchStatus::Failed(tr!("the transfer stopped unexpectedly")),
                 items: Vec::new(),
                 warning: None,
             });
@@ -1734,9 +1781,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
                 }
             }
         }
-        None if needed > 0 => {
-            warning = Some(tr!("the free space of the console's storage is unknown").into())
-        }
+        None if needed > 0 => warning = Some(tr!("the free space of the console's storage is unknown")),
         _ => {}
     }
 
@@ -2001,7 +2046,7 @@ fn verify_written(
         run.set(i, ItemState::Verifying);
         let result = volume.root().and_then(|root| {
             let target = transfer::volume_file(root, &placed.console_path)
-                .ok_or_else(|| transfer::Error::Verify(tr!("the written file has no path").into()))?;
+                .ok_or_else(|| transfer::Error::Verify(tr!("the written file has no path")))?;
             transfer::verify_copy(source, &target)
         });
         match result {

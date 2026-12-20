@@ -53,17 +53,19 @@ float ink(float r, float turn, float px) {
 	float along = clamp(r, 1.02, 1.02 + size);
 	float d = length(vec2(side, r - along));
 	float total = smoothstep(width + px, width - px * 0.2, d);
+	float pull = abs(gather);
+	float away = step(gather, -0.001);
 	for (int k = 0; k < 4; k++) {
 		float f = float(k);
-		float move = fract(f * 0.25 - time * 0.11);
+		float move = fract(f * 0.25 - sign(gather) * time * 0.11);
 		float still = 0.965 - f * 0.055 - 0.02 * level(bar) * (1.0 - f * 0.2);
-		float to = mix(still, mix(0.16, 1.0, move), gather);
-		float strength = mix(0.85 - f * 0.17, sin(move * PI) * 0.9, gather);
+		float to = mix(still, away > 0.5 ? mix(1.04, 1.68, move) : mix(0.16, 1.0, move), pull);
+		float strength = mix(0.85 - f * 0.17, sin(move * PI) * 0.9, pull);
 		float edge = 0.34 * f;
-		float arc = mix(smoothstep(edge - 0.55, edge - 0.3, bar) * smoothstep(${BARS}.0 - 0.45 - edge, ${BARS}.0 - 0.7 - edge, bar), 1.0, gather);
-		total = max(total, line(r, to, 0.0022 + 0.0016 * (1.0 - f * 0.2), px) * strength * arc * lines);
+		float arc = mix(smoothstep(edge - 0.55, edge - 0.3, bar) * smoothstep(${BARS}.0 - 0.45 - edge, ${BARS}.0 - 0.7 - edge, bar), 1.0, pull);
+		total = max(total, line(r, to, (0.0022 + 0.0016 * (1.0 - f * 0.2)) * (1.0 + away * bold), px) * strength * arc * lines);
 	}
-	return total * mix(inside, 1.0, gather);
+	return total * mix(inside, 1.0, pull);
 }
 
 void main() {

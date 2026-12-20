@@ -8,8 +8,8 @@ export component TypeBar inherits Rectangle {
     in property <int> index;
     /// Type of the pad, 1 to 6, or 0 when it has none.
     in property <int> kind;
-    property <[string]> names: [@tr("Sound"), @tr("Effects"), @tr("Mixer"), @tr("MIDI"), @tr("Call"), @tr("Sync")];
-    property <[string]> labels: [@tr("Sound pad"), @tr("Effects pad"), @tr("Mixer pad"), @tr("MIDI trigger pad"), @tr("Call pad"), @tr("Sync pad")];
+    property <[string]> names: [@tr("Sound"), @tr("Effects"), @tr("Mixer"), @tr("MIDI"), @tr("Call"), @tr("Video")];
+    property <[string]> labels: [@tr("Sound pad"), @tr("Effects pad"), @tr("Mixer pad"), @tr("MIDI trigger pad"), @tr("Call pad"), @tr("Video pad")];
     out property <length> natural: row.preferred-width;
     property <length> gutter: Ui.compact ? 7px : 10px;
     height: Ui.compact ? 38px : 42px;

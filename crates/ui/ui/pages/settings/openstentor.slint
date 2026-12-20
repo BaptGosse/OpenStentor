@@ -1,6 +1,8 @@
-import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
-import { PrefsPage, UpdatePage, BindingRow, FolderRow } from "state.slint";
+import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, Slider, Meter, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
+import { PrefsPage, UpdatePage, BindingRow, FolderRow, LanRow } from "state.slint";
 import { UpdateLook } from "update.slint";
+import { BroadcastPage } from "../broadcast/state.slint";
+import { ObsPage } from "../broadcast/obs.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
 import { UnderTest, Keyboard } from "../../state.slint";
 import { GuidePage } from "../guide/state.slint";
@@ -104,6 +106,7 @@ export component GeneralSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "auto-backup";
         text: @tr("Automatic backups");
         checked: PrefsPage.auto-backup;
@@ -179,6 +182,7 @@ export component BackgroundSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "keep-background";
         text: @tr("Keep running in the background");
         checked: PrefsPage.keep-background;
@@ -199,6 +203,7 @@ export component BackgroundSection inherits VerticalLayout {
         }
     }
     ToggleRow {
+        aligned: true;
         key: "start-hidden";
         text: @tr("Start hidden");
         checked: PrefsPage.start-hidden;
@@ -211,6 +216,7 @@ export component BackgroundSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "autostart";
         text: @tr("Start at login");
         checked: PrefsPage.autostart;
@@ -300,8 +306,62 @@ export component NotificationsSection inherits VerticalLayout {
     }
 }
 
-/// Keys that work whatever program is in front. The desktop keeps them: the person chooses them in
-/// its dialog, and none is set at first.
+/// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
+component ShortcutKey inherits FocusScope {
+    in property <int> index;
+    in property <string> keys;
+    property <bool> recording: PrefsPage.shortcut-recording == root.index;
+    height: Theme.control;
+    changed recording => {
+        if root.recording {
+            root.focus();
+        }
+    }
+    key-pressed(event) => {
+        if !root.recording {
+            return reject;
+        }
+        if event.text == Key.Escape {
+            PrefsPage.shortcut-recording = -1;
+            return accept;
+        }
+        if event.repeat {
+            return accept;
+        }
+        PrefsPage.shortcut-key-recorded(root.index, event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+        return accept;
+    }
+    changed has-focus => {
+        if !root.has-focus && root.recording {
+            PrefsPage.shortcut-recording = -1;
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        ToggleButton {
+            text: root.recording ? @tr("Press the keys…") : root.keys == "" ? @tr("Record the keys") : root.keys;
+            label: @tr("Keyboard shortcut");
+            checked: root.recording;
+            tip: root.recording ? @tr("Press the keys, or Escape to stop.") : "";
+            min-width: 190px;
+            clicked => {
+                PrefsPage.shortcut-recording = root.recording ? -1 : root.index;
+            }
+        }
+
+        if root.keys != "": Button {
+            text: @tr("Clear");
+            kind: ButtonKind.quiet;
+            clicked => {
+                PrefsPage.shortcut-key-clear(root.index);
+            }
+        }
+    }
+}
+
+/// Keys that work whatever program is in front. The desktop keeps them where it has a portal: the person
+/// chooses them in its dialog. Elsewhere they are chosen here, row by row. None is set at first.
 export component ShortcutsSection inherits VerticalLayout {
     spacing: 0px;
     SectionTitle {
@@ -328,7 +388,7 @@ export component ShortcutsSection inherits VerticalLayout {
         }
     }
 
-    if PrefsPage.keys-portal: Row {
+    if PrefsPage.keys-portal && !PrefsPage.keys-own: Row {
         label: @tr("Keys");
         Button {
             text: PrefsPage.keys-ok ? @tr("Change the keys") : @tr("Choose the keys");
@@ -339,10 +399,14 @@ export component ShortcutsSection inherits VerticalLayout {
     }
     if PrefsPage.keys-portal: VerticalLayout {
         spacing: 0px;
-        for shortcut in PrefsPage.shortcuts: Row {
+        for shortcut[row] in PrefsPage.shortcuts: Row {
             label: shortcut.name;
             row-height: 40px;
-            Text {
+            if PrefsPage.keys-own: ShortcutKey {
+                index: row;
+                keys: shortcut.key;
+            }
+            if !PrefsPage.keys-own: Text {
                 text: shortcut.key != "" ? shortcut.key : @tr("No key");
                 color: shortcut.key != "" ? Theme.legend : Theme.legend-soft;
                 font-size: Theme.text-body;
@@ -392,6 +456,30 @@ export component ShortcutsSection inherits VerticalLayout {
                         Ui.notify(ToastKind.success, @tr("Copied"));
                     }
                 }
+            }
+        }
+    }
+}
+
+/// A section whose content moved to the first tab of the Broadcast page or of the OBS page.
+export component MovedSection inherits VerticalLayout {
+    in property <string> title;
+    in property <string> pointer;
+    in property <int> page;
+    spacing: 0px;
+    SectionTitle {
+        text: root.title;
+    }
+
+    Row {
+        key: "moved-" + root.page;
+        label: root.pointer;
+        Button {
+            text: root.page == Pages.obs ? @tr("Open the OBS page") : @tr("Open Broadcast");
+            clicked => {
+                BroadcastPage.tab = 0;
+                ObsPage.tab = 0;
+                Ui.page = root.page;
             }
         }
     }
@@ -665,6 +753,115 @@ export component RemoteSection inherits VerticalLayout {
                         PrefsPage.confirm-token = true;
                     }
                 }
+            }
+        }
+    }
+
+    Row {
+        key: "remote";
+        label: @tr("Remote control from a phone or tablet");
+        tip: @tr("Serves a small page that a phone or tablet on your network opens to move the faders, press the pads and record. Off until you turn it on.");
+        Switch {
+            label: @tr("Remote control from a phone or tablet");
+            text: PrefsPage.remote-enabled ? (PrefsPage.remote-running ? @tr("On") : @tr("On, not listening")) : @tr("Off");
+            checked: PrefsPage.remote-enabled;
+            toggled(on) => {
+                PrefsPage.remote-toggled(on);
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            NumberField {
+                label: @tr("Remote control port");
+                minimum: 1024;
+                maximum: 65535;
+                step: 1;
+                value: PrefsPage.remote-port;
+                committed(v) => {
+                    PrefsPage.remote-port-changed(round(v));
+                }
+            }
+        }
+    }
+
+    if PrefsPage.remote-enabled: HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            color: Theme.red-text;
+            text: @tr("Devices on the same network can reach this page. Only a device paired with the code below can control the console.");
+        }
+    }
+    if PrefsPage.remote-enabled: Row {
+        key: "remote-pairing";
+        label: @tr("Pairing code");
+        tip: @tr("Type this code on the phone. It works once and for 10 minutes.");
+        VerticalLayout {
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            HorizontalLayout {
+                spacing: Theme.s3;
+                Text {
+                    text: PrefsPage.remote-code;
+                    color: Theme.legend;
+                    font-size: Theme.text-section;
+                    font-weight: Theme.heavy;
+                    vertical-alignment: center;
+                }
+
+                Button {
+                    text: @tr("New code");
+                    icon: Icons.refresh;
+                    clicked => {
+                        PrefsPage.remote-new-code();
+                    }
+                }
+            }
+
+            if PrefsPage.remote-address != "": Text {
+                text: PrefsPage.remote-address;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if PrefsPage.remote-enabled: Row {
+        key: "remote-devices";
+        label: @tr("Paired devices");
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            Text {
+                text: PrefsPage.remote-devices;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+
+            Button {
+                text: @tr("Forget the paired devices");
+                icon: Icons.trash;
+                enabled: PrefsPage.remote-has-devices;
+                clicked => {
+                    PrefsPage.remote-forget();
+                }
+            }
+        }
+    }
+
+    Row {
+        key: "broadcast-moved";
+        label: @tr("Sharing on the local network and the software mixes moved to the Broadcast page.");
+        Button {
+            text: @tr("Open Broadcast");
+            clicked => {
+                BroadcastPage.tab = 1;
+                Ui.page = Pages.broadcast;
             }
         }
     }
@@ -1293,6 +1490,7 @@ export component AboutSection inherits VerticalLayout {
     }
 
     ToggleRow {
+        aligned: true;
         key: "update-daily";
         text: @tr("Look once a day");
         checked: UpdatePage.daily && UpdatePage.can-look;

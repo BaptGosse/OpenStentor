@@ -17,10 +17,10 @@ const LOANWORDS = new Set(['web', 'tests', 'test', 'guides', 'guide', 'shows', '
 /** Words that one language writes like English, because its speakers do. Each translator keeps their own line. */
 const OWN: Partial<Record<string, readonly string[]>> = {
 	de: ['host', 'system', 'simulator', 'game', 'hosting', 'in', 'unit'],
-	nl: ['violet', 'help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit'],
+	nl: ['violet', 'help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit', 'effect', 'low cut'],
 	da: ['violet', 'processor', 'system', 'simulator', 'host'],
 	it: ['home', 'in', 'area', 'end to end'],
-	fr: ['notes', 'date', 'violet', 'graphite', 'licence', 'documentation'],
+	fr: ['notes', 'date', 'violet', 'graphite', 'licence', 'documentation', 'compositions'],
 	es: ['coral'],
 	ru: [],
 	zh: []
@@ -31,7 +31,7 @@ const isLoan = (code: string, text: string) => {
 };
 
 /** Names printed on the console, which no language changes. */
-const PRINTED = new Set(['System, Chat, Game, Music, Virtual A, Virtual B']);
+const PRINTED = new Set(['System, Chat, Game, Music, Virtual A, Virtual B', 'Noise gate', 'De-esser', 'Limiter', 'Compressor', 'Equalizer']);
 
 const strip = (text: string) => KEPT.filter(Boolean).reduce((rest, word) => rest.replace(new RegExp(`(?<!\\p{L})${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'gu'), ''), text.replaceAll(' ', ' ').replace(/\{\w+\}/g, ''));
 const hasWords = (text: string) => /\p{L}/u.test(strip(text.replace(/`[^`]*`/g, '').replace(/\[[^\]\s]*\.[^\]\s]*\]\(https?:[^)]*\)/g, '')));
@@ -62,7 +62,7 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 
 	test('says which of its pages are not done, and only pages that exist', async () => {
 		const { fallback } = await load(code);
-		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits']).toContain(page);
+		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'tour', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits']).toContain(page);
 		expect(new Set(fallback).size).toBe(fallback.length);
 		if (code === DEFAULT) expect(fallback).toEqual([]);
 		const { messages } = await load(code);
@@ -168,6 +168,7 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 		if (pages.includes('home')) check(messages.home.copy.title, messages.home.copy.description, 'home', entry.script === 'han' ? 140 : 230);
 		if (pages.includes('downloads')) check(messages.downloads.title, messages.downloads.description, 'downloads');
 		if (pages.includes('features')) check(messages.features.title, messages.features.description, 'features');
+		if (pages.includes('tour')) check(messages.tour.title, messages.tour.description, 'tour', Math.min(158, limit.description[1]));
 		if (pages.includes('docs')) {
 			check(messages.docs.title, messages.docs.description, 'docs');
 			for (const [id, { description }] of Object.entries(messages.docs.pages)) check(messages.docs.title, description, `docs ${id}`);
@@ -224,7 +225,7 @@ test('a page is offered in a language when it is written there, and only then', 
 	const { offers } = await import('../src/lib/server/messages.ts');
 	for (const { code } of LANGUAGES) {
 		const written = await done(code);
-		for (const page of ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
+		for (const page of ['home', 'downloads', 'guides', 'features', 'tour', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
 	}
 });
 

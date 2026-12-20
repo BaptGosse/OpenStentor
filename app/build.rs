@@ -32,6 +32,7 @@ const COMMON_PARTS: &[(&str, &[&str])] = &[
             "toast-open",
             "level-text",
             "level-number",
+            "level-db",
             "parse-level",
         ],
     ),

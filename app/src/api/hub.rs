@@ -40,7 +40,7 @@ pub enum Whose {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Filter {
     /// Bit set of [`Topic::bit`].
-    pub topics: u8,
+    pub topics: u16,
     pub channels: Option<Vec<u8>>,
     pub meters_interval: Duration,
     pub whose: Whose,
@@ -57,8 +57,7 @@ impl Filter {
     }
 
     pub fn all() -> Filter {
-        let topics = Topic::ALL.iter().filter(|t| **t != Topic::Meters).fold(0, |m, t| m | t.bit());
-        Filter { topics, ..Filter::none() }
+        Filter { topics: Topic::default_bits(), ..Filter::none() }
     }
 
     pub fn wants(&self, event: &Event) -> bool {
@@ -162,6 +161,24 @@ impl Feed {
             }
             (s.sink)(&notice)
         });
+    }
+
+    /// Whether anyone listens to the topic `topic`.
+    pub fn wanted(&self, topic: Topic) -> bool {
+        lock(&self.subscribers).iter().any(|s| s.filter.topics & topic.bit() != 0)
+    }
+
+    /// Sends an event about the application, not about a console, to those who want its topic,
+    /// whichever console they follow.
+    pub fn emit_application(&self, event: Event) {
+        let mut subscribers = lock(&self.subscribers);
+        if !subscribers.iter().any(|s| s.filter.wants(&event)) {
+            return;
+        }
+        let params = serde_json::to_value(&event).unwrap_or_default();
+        let body = json!({ "jsonrpc": "2.0", "method": "event", "params": params });
+        let notice = Arc::new(Notice { json: body.to_string().into(), event, console: String::new() });
+        subscribers.retain_mut(|s| !s.filter.wants(&notice.event) || (s.sink)(&notice));
     }
 
     pub fn subscribe(&self, filter: Filter, sink: Sink) -> u64 {
@@ -283,13 +300,15 @@ impl Hub {
             | Update::Batch(_)
             | Update::Board(_)
             | Update::Refused(_)
+            | Update::CardFacts(_)
+            | Update::CardEjected(_)
             | Update::Connection(_)
             | Update::Diagnostics(_) => {}
         }
     }
 
     fn has_listeners(&self) -> bool {
-        self.feed.any(self.id, |f| f.topics != 0)
+        self.feed.any(self.id, |f| f.topics & Topic::console_bits() != 0)
     }
 
     fn wants_meters(&self) -> bool {
@@ -373,14 +392,17 @@ pub fn summarize(state: &ConsoleState) -> Summary {
         pads: tree
             .map(|t| {
                 let grid = pads::Grid::of(t);
+                let shown = Some(state.bank);
+                let held: Vec<usize> =
+                    pads::pad_buttons(t).into_iter().filter(|b| b.pressed).map(|b| b.index).collect();
                 pads::pads(t)
                     .into_iter()
                     .filter_map(|p| {
-                        let key = (
-                            u8::try_from(p.bank_in(grid)? + 1).ok()?,
-                            u8::try_from(p.slot_in(grid)? + 1).ok()?,
-                        );
-                        Some((key, (p.name, p.active)))
+                        let (bank, slot) = (p.bank_in(grid)?, p.slot_in(grid)?);
+                        let key = (u8::try_from(bank + 1).ok()?, u8::try_from(slot + 1).ok()?);
+                        let pressed =
+                            p.kind == pads::PadType::Video && shown == Some(bank) && held.contains(&slot);
+                        Some((key, (p.name, p.active || pressed)))
                     })
                     .collect()
             })

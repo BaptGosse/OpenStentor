@@ -203,7 +203,7 @@ fn a_sound_that_does_not_match_its_hash_is_never_sent() {
     board_zip(&path, &manifest, &[(&format!("audio/{claimed}.wav"), &bytes)]);
     let board = board::read(&path).expect("manifest is fine");
     let error =
-        board.import(&tree(), &ImportOptions::default(), &dir.path().join("staging")).err().expect("refused");
+        board.import(&tree(), &ImportOptions::default(), &dir.path().join("staging")).expect_err("refused");
     assert!(error.to_string().contains("damaged"), "{error}");
 }
 

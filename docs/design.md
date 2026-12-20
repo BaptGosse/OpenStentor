@@ -287,6 +287,10 @@ The pages are drawn from what people do, counted in actions (press, key, drag) f
 | Know what changed since a show | 3 | shows, the show, "What changed since" |
 | Put a source on another fader | 3 | channels, "Arrange the channels", drag the source onto the fader (or press it, then the fader), "Apply" |
 | Change who hears what | 2 | mixes, the cell of the source and the output |
+| Go on air on the radio | 2 | broadcast, "Go on air"; the server is given once |
+| Let the house listen | 3 | broadcast, "Local network", the switch of the output, "Copy the address" |
+| Stop one thing on air | 1 on the page | broadcast, the stop key beside its name at the top |
+| Run a composition | 3 | OBS, "Compositions", the key before its name; 1 with a pad |
 | Hear why headphones play something else than their mix | 1 | mixes, the line under the title when listen mode is on, "Turn listening off" |
 
 Rules that follow:
@@ -527,6 +531,10 @@ GainDial {
 The dial costs nothing while the level moves: its unlit bars and its zone are two constant paths and the
 lit bars one path picked by index in a table made at build time. Give it no more than one level source.
 
+Something that can be turned on is a `StateLine` (`pages/broadcast/parts.slint`): the switch, the name, one plain sentence that says
+what turning it on does and for whom, the state in words with its lamp, the one key that matters, and "Settings", which opens
+the rest in place below it. Technical names are the small letters beside the name.
+
 A display, a curve or a waveform sits on black glass, a list on a `Tray`. `Glass` is exactly the size you give it (the
 bezel is drawn outside, 3 px), so align the glass with the margins of the page:
 
@@ -537,7 +545,7 @@ Glass {
 }
 ```
 
-A fader strip of Mixes and Computer (a vertical fader with the cap of the console), with its lit mute key:
+A fader strip of Mixes (a vertical fader with the cap of the console), with its lit mute key:
 
 ```slint
 VerticalLayout {
@@ -546,6 +554,14 @@ VerticalLayout {
     LampKey { u: 1px; width: 44px; height: 38px; on: root.off; lit: Hardware.mute; unlit: Theme.mute-off; unlit-drawing: Theme.mute-off-drawing; icon: Icons.muted; clicked => { root.mute(); } }
 }
 ```
+
+The Computer page, Playback tab, does not use strips: one band per console channel, stacked, in a scroll
+area at most `content-width` wide. The head of a band (160 px column, above the lines under 600 px) holds the
+`ChannelKey`, the name and the fader; each application is a 44 px line, 8 px apart: key 36 px (the handle for
+dragging and the menu), name with "Playing" and a lamp, a horizontal `LineSlider` (0 to 150 % in both modes, a mark
+at 100 %, Simple stops there), the reading in 52 px, the mute `LampKey` 36 px. Playing applications come first and
+more than two silent ones fold behind a `FoldRow`; the rule lives in `openstentor_computer::fold` and `FoldRow`
+(`computer/parts.slint`), for any list of applications.
 
 Rules for the parts you draw yourself: nothing under 13 px; grey text only where losing it costs nothing,
 never below `legend-faint` on the deck; a state is never told by colour alone (an icon, a word, a ring);

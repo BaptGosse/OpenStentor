@@ -51,13 +51,16 @@ not supported.
 | Plugging and unplugging | told by the system | looked up every second | looked up every second | FreeBSD: looked up every two seconds. The others: no |
 | Freeze protection | guard or kernel, checked before opening | see [below](#freeze-protection) | see below | FreeBSD: see below. The others: no console |
 | Several consoles | yes | yes, storage refused while two are connected | same as Windows | FreeBSD: yes, storage refused while two are connected. The others: no |
-| Pad storage and SD card | udisks | written | written | FreeBSD: the pad storage when it is mounted, not the card. The others: no |
+| Pad storage and SD card; eject of the SD card | udisks | written | written | FreeBSD: the pad storage when it is mounted, not the card. The others: no |
 | Level meters | PipeWire | WASAPI, written | Core Audio, written | no |
-| Recording the console's sound on the computer | PipeWire | no | no | no |
+| Recording the console's sound on the computer (Recordings page, pads, every channel in its own file) | `pw-record` | the shared `cpal` stream, written | the same through Core Audio, written | no |
+| Recording what the computer plays (pads) | `pw-record`, the monitor of the default output | WASAPI loopback of any output through `cpal` (the default one first), no permission asked; converted to stereo 48 kHz | macOS 14.6 and later: a process tap on the default output through `cpal`, with the "System Audio Recording Only" permission (System Settings, Privacy & Security, Screen & System Audio Recording); virtual loopback devices (BlackHole, Loopback, Soundflower, recognised by name) are offered too, and are the way before 14.6 (they are inputs, so the microphone permission applies). The pad panel lists each source and remembers the last one chosen | no |
 | Playing recordings | `pw-play` | the application itself | the application itself | `pw-play` when installed |
 | Previews | `pw-play` | the application itself | `afplay` | `pw-play` when installed |
 | Moving applications between console channels | yes | Windows settings only | not offered by macOS | no |
 | Combined sources | yes | no | no | no |
+| Virtual channels: levels, effects, noise reduction | yes | written | written | where PipeWire is |
+| A virtual channel as a microphone of other software | a source made with `pw-cat` | played into a virtual cable the user installed (VB-CABLE), written | the same (BlackHole, Loopback, Soundflower), written | where PipeWire is |
 | MIDI bindings | ALSA | WinMM, written | Core MIDI, written | no |
 | Automation socket, single instance | Unix socket | named pipe | Unix socket | Unix socket |
 | WebSocket and OSC | yes | yes | yes | yes |
@@ -66,10 +69,13 @@ not supported.
 | Start at login | desktop entry | registry `Run` key, the startup task of the package in an MSIX | launch agent | desktop entry |
 | Icon in the notification area, to stay open without a window | yes | no | no | no |
 | Desktop notifications | the service of the desktop | a toast made by PowerShell, no button | `osascript`, no button | the service of the desktop |
-| Global keyboard shortcuts | the GlobalShortcuts portal, where the desktop has it | none: the page gives the command to bind | none: the page gives the command to bind | the GlobalShortcuts portal, where the desktop has it |
+| Global keyboard shortcuts | the GlobalShortcuts portal, where the desktop has it; else keys chosen in OpenStentor on X11; none on Wayland without the portal (the page gives the command to bind) | keys chosen in OpenStentor | keys chosen in OpenStentor | the GlobalShortcuts portal, where the desktop has it |
 | Sounds played by a pad | `pw-play`, on the usual output or a console channel | the application itself | `afplay` | `pw-play` when installed |
-| Keyboard shortcuts pressed by a pad | the RemoteDesktop portal, where the desktop has it | none: the page says so | none: the page says so | the RemoteDesktop portal, where the desktop has it |
+| Keyboard shortcuts pressed by a pad | the RemoteDesktop portal, where the desktop has it; else the X server on X11; none on Wayland without the portal | `enigo`, nothing to allow | `enigo`, with the Accessibility permission | the RemoteDesktop portal, where the desktop has it |
 | Sound conversion | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
+| Sharing the mix on the local network (HTTP, RTP, VBAN) | `pw-record`; ffmpeg for MP3, Opus, AAC, FLAC | the console's sound devices through `cpal` (WASAPI), one stream for all outputs; 48 kHz only | the same through Core Audio; the microphone permission; 48 kHz only | `pw-record`, where PipeWire is |
+| Playing the VBAN intercom into the console | `pw-cat` | `cpal` output device whose name carries the channel's name | the same | `pw-cat` where PipeWire is |
+| Radio streaming and software mixes read the console | `pw-record` | the shared `cpal` stream | the same | `pw-record`, where PipeWire is |
 
 ## Freeze protection
 
@@ -121,6 +127,29 @@ writable for the other programs during a copy, and OpenStentor only reads it.
 With two consoles connected, Windows and macOS refuse any storage until it has been tried there: see
 [architecture/consoles.md](architecture/consoles.md#what-each-system-provides).
 
+### Ejecting the SD card
+
+When the card is lent to the computer and no copy runs, the Recordings page offers "Eject the card". Only the SD
+card can be ejected: it comes through its own USB card reader. The pad storage never is, for the reason above.
+
+- Linux: `udisksctl unmount`, then `udisksctl power-off` on the whole disk that holds the card (`/dev/sdb` for
+  `/dev/sdb1`). When the system answers "busy", OpenStentor names the programs that have a file or their working
+  folder on the card, read from `/proc`, and changes nothing.
+- macOS: `diskutil eject` on the whole disk. The program that refuses, when `diskutil` names it, is told.
+- Windows: the Shell "Eject" verb of the drive, then a wait of ten seconds for the drive to go. A drive that stays
+  is reported as used by a program.
+
+Then the card is given back to the console as after a copy. Nothing is ever written to the card.
+
+### Card health
+
+The line above the recordings says how much room is left and, when the computer has the card, what it can read
+without writing: the file system, the size of its partition, the lock switch, and the "not closed properly" and
+"errors" flags of the FAT or exFAT boot sector. The boot sector is read only when the system lets this user
+read the disk and no program has the card mounted for writing, because Linux sets the flag itself while it
+writes; most desktops give the user no access, and the line then rests on what the console reports. The size seen by
+the computer is compared with the console's with a tolerance of 15 %.
+
 ## Level meters
 
 On Linux the sound card gives the USB product id and the channel layout. Windows and macOS only give a
@@ -140,6 +169,57 @@ macOS asks the user before an application may listen to a sound device.
 
 `openstentor_computer::system::ROUTING` holds these explanations, the steps and the address of the settings
 page, for the Computer page to show.
+
+## Channels offered to other software
+
+On Windows and macOS RØDE's driver gives the console's channels to other software, one device each in the
+expanded mode (firmware 1.3.4). On Linux PipeWire shows the multitrack as one input whose ports are called `AUX0`
+to `AUX19`, so a recorder or a DAW lists "Line 3" and not the name of the guest.
+
+The switch "Offer each channel to other software" (Computer page, at the foot of Virtual channels, off by default and remembered)
+makes a virtual microphone for each channel that carries something:
+
+- the main mix, and each fader that has a source on it. A fader with nothing on it is silence and is left out.
+  Pro II: main mix on channels 0 and 1, faders 1 to 6, virtual faders 1 to 3, each pair after the other. Duo: the
+  same twenty channels with four faders then five virtual ones. In the stereo modes only the main mix exists.
+  The older 16-channel layout gives mono inputs as one-channel microphones;
+- `node.description` is what the page shows for the channel: "RØDECaster: Alice", "RØDECaster: Main mix". It follows
+  renames and the arrangement of the faders within a few seconds. With two consoles the model comes first
+  ("RØDECaster Duo: Alice");
+- `node.name` is `openstentor.<console>.<channel>` (`openstentor.pro-ii.fader-1`, `openstentor.duo.virtual-fader-2`):
+  it follows the place of the channel and never changes when a name does. With two consoles the console part also
+  holds the USB device.
+
+How: one `pw-loopback` process for each source, a child of the application. Its capture side asks for the channel's
+own ports by name (`audio.position = [ AUX2 AUX3 ]`, `stream.dont-remix`) from the console's node and from no other
+(`node.dont-fallback`); its playback side is the `Audio/Source`. One process each, rather than a filter chain or a
+module loaded with `pw-cli`, because a source can be renamed or removed alone, a crash takes one source and not the
+others, the process and its PipeWire client die with the application, and nothing has to be written: no file is
+created under `~/.config/pipewire`, no stream is moved, no default is changed.
+
+Every three seconds the application looks at the console's multitrack node. A source whose name changed is restarted
+alone; one that stopped comes back after five seconds; all of them are stopped when the console goes away, when the
+switch is turned off and when the application quits, and they come back with the same `node.name` when the console
+does. A run that was killed leaves its `pw-loopback` processes: the next time the switch is turned on, those that own a
+node starting with `openstentor.` and are not ours are stopped. Without `pw-loopback` (package `pipewire-utils` on
+Fedora, `pipewire-bin` on Debian and Ubuntu, `pipewire` on Arch) the page says so.
+
+On this computer's PipeWire (1.6.12) the console's card already splits the multitrack into sources called "RODECaster
+Pro II Fader 1" and so on, in the order of the faders and not of what they carry; the 20-channel node
+`alsa_input.hw_II_1` also exists. The sources offered here read that 20-channel node, which is the one the level
+meters use. Checks E12-94 to E12-104 are written and not yet run, so the behaviour of the sources in OBS and a DAW
+is unconfirmed.
+
+### Virtual channels
+
+A [virtual channel](virtual-channels.md) that asks for it is a source of its own, whatever the switch above says: one
+`pw-cat` that plays the mix as an `Audio/Source` called "RØDECaster: name", with the node
+`openstentor.<console>.mix-<number>`. With two consoles, only the mixes of the console that is shown are offered.
+
+Windows and macOS let only a driver add a microphone, and OpenStentor installs none. Every two seconds it looks at the
+sound outputs for a virtual cable, recognised by name ("CABLE Input", "BlackHole", "Loopback Audio", "Soundflower"), and
+plays each offered channel into one, in order. The other program then chooses the other side of the cable ("CABLE Output",
+"BlackHole 2ch"). The cable has to run at 48 kHz. This was written without a Windows or macOS computer and never tried.
 
 ## Drawing the window
 

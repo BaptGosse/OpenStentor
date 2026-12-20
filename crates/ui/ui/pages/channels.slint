@@ -155,10 +155,6 @@ export component ChannelsView inherits Rectangle {
             space-right: 12px;
             space-below: 24px;
             spacing: 24px;
-            if ChannelsPage.has-input && ChannelsPage.has-processing: AdvancedPanel {
-                tint: root.tint;
-                glass-min: 360px;
-            }
             if root.has-dial: HorizontalLayout {
                 alignment: start;
                 GainBlock {
@@ -169,6 +165,10 @@ export component ChannelsView inherits Rectangle {
                     half-gap: 36px;
                     key-drop: 113px;
                 }
+            }
+            if ChannelsPage.has-input && ChannelsPage.has-processing: AdvancedPanel {
+                tint: root.tint;
+                glass-min: 360px;
             }
             InputColumn {
                 tint: root.tint;

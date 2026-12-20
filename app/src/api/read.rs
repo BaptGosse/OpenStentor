@@ -73,6 +73,8 @@ pub fn pad_bank(state: &ConsoleState) -> PadBankInfo {
                 name: p.label.clone(),
                 assigned: p.assigned,
                 active: p.active,
+                colour: p.colour,
+                hold: p.hold,
             })
             .collect(),
     }

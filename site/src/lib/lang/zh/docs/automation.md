@@ -99,6 +99,14 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 
 `recorder.start` 要求录音器处于空闲状态，`pause` 要求正在录音，`resume` 要求已暂停，`stop` 和 `marker` 要求正在运行；其他情况都会返回 `wrong_state`（它不是一个开关，不会去做和你本意相反的事）。录音器的命令模拟的是调音台上按下录音键的动作；它们在真实调音台上的效果还没有验证过。
 
+### OBS、直播、网络和混音
+
+这些方法针对应用本身，而不是某台调音台：它们不带 `console`，连接两台调音台时回答相同，应用没有运行时命令行回答 `not_running`。`obs.scene`、`obs.transition` 和 `obs.studio` 通过 OBS 的 WebSocket 服务器向 OBS 发出请求，使用“OBS”页“场景和音效垫”标签页里的地址和密码；`obs.state` 和主题 `obs` 在“控制 OBS”打开期间说明应用所知道的 OBS 状态。`streaming.state`、`streaming.start` 和 `streaming.stop` 像“电台”标签页的按键一样控制电台目标。`lan.state`、`lan.share` 和 `lan.output` 是“本地网络”标签页的开关，检查也相同。`mixes.list`、`mix.strip`、`mix.create`、`mix.channels`、`mix.effect` 和 `mix.offer` 读取和修改“混音”标签页的混音，也就是“电脑”页的虚拟通道；它们从不写入调音台，也没有一个会删除混音。完整的示例见[英文页面](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md)。
+
+### 组合
+
+组合是一串有名字的步骤，按一下就能运行。`compositions.list` 列出它们，`composition.run` 接受 `id` 或 `name`，`composition.stop` 在当前步骤之后结束正在运行的组合，`composition.answer` 回答“继续前先询问”步骤提出的问题。主题 `compositions` 发送 `started`、`step`、`waiting`、`failed`、`done`、`stopped` 和 `declined` 这些状态。命令行：`openstentor composition list`、`composition run Pause`、`composition stop`。
+
 ### 多台调音台
 
 每个涉及某台调音台的方法，除了自己的参数之外，还接受 `console`：可以是应用里显示的名称（不区分大小写）、`consoles.list` 里的编号、密钥（key）的前几个字符（至少 4 个），或者名称里其他调音台没有的某个词（比如 `duo`）。`param.set` 带上 `"console": "studio"`，就只作用于那一台，不管窗口当前显示的是哪一台。
@@ -227,6 +235,10 @@ def script_load(settings):
 - 最简单的办法：用 **System, Open** 动作，执行 `openstentor channel 3 mute toggle` 或 `openstentor pad press 1 4`。每按一次，就会启动一条很短的命令，去和正在运行的应用通信。
 - 如果需要反馈（让按键显示静音状态）：用 Bitfocus Companion，建立一个通用的 OSC 或 WebSocket 连接，使用下面的地址和消息。
 
+### Stream Deck 和控制面板（Companion）
+
+`integrations/companion/` 里有一个 [Bitfocus Companion](https://bitfocus.io/companion) 模块，可以把 Stream Deck（以及其他控制面板）变成调音台的控制面板。它连接应用的 WebSocket（设置，远程控制；端口 9171，令牌在 `~/.config/openstentor/api-token`）。动作：静音、虚拟推子、音效垫、组、录音机、音效板、OBS、直播、网络共享和混音里的通道。另外还有反馈、变量和预设；API 没有提供的内容不能做成按键。详情见 `integrations/companion/README.md`。
+
 ## WebSocket
 
 默认关闭。在偏好设置里打开它（`websocket_enabled`）；它监听 `bridge_listen`（默认 `127.0.0.1`）和 `websocket_port`（默认 9171）。
@@ -235,6 +247,14 @@ def script_load(settings):
 - **必须使用令牌**：`ws://127.0.0.1:9171/?token=...` 或者 `Authorization: Bearer ...`。令牌只创建一次，只有你自己能读取，保存在 `~/.config/openstentor/api-token`；要更换令牌，删掉这个文件并重启。
 - 带有 `Origin` 请求头的请求（来自网页）会被拒绝，除非主机是 `localhost`、`127.0.0.1` 或 `[::1]`，或者这个来源列在 `websocket_origins` 里。
 - 不能通过网络使用的有：`raw.*`、带 `output` 的 `show.save`，以及回答中的文件路径。
+
+## 用手机远程控制
+
+应用为同一网络里的手机或平板提供的一个页面，不需要安装任何东西。默认关闭：在“设置”的“远程控制”里打开“用手机或平板远程控制”；页面随后位于 `http://<这台电脑的地址>:9173/remote`。配对需要设置里显示的 6 位代码（只能用一次，10 分钟内有效，最多试 5 次），并给手机一个 256 位的令牌；电脑只保存它的指纹，最多 16 台设备，“忘记已配对的设备”会把它们清除。已配对的令牌只能调用一份固定的方法列表（状态、通道、音效垫、录音机、直播）。流量是普通的 HTTP：请使用你信任的网络。
+
+## 在局域网里共享声音
+
+调音台的混音可以在局域网里作为 HTTP、RTP 或 VBAN 流提供：“广播”页的“本地网络”标签页，以及上面的 `lan.state`、`lan.share` 和 `lan.output` 方法。见 [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md)。
 
 ## OSC
 
@@ -312,6 +332,14 @@ OpenStentor 没有运行时，这一切都不起作用：绑定由应用执行�
 选择某项绝不会打开“运行绑定”：它关闭时，音效垫会说明自己什么也不做，以及另外会有多少条绑定运行，并提供一个按键来打开它。不完整的选择会保留音效垫原来的动作，页面会说明那是什么。“无”会移除绑定，页面上可以撤销。按下或松开音效垫所运行的其他任何绑定也会列出：只属于这个音效垫的可以在那里移除；适用于任何通道、控制器的任何值，或在有多台调音台时适用于任何调音台的，只能在“设置”里更改。
 
 两个音效垫发送相同的消息，或某个音效垫发送录音键的消息（通道 1 上的控制器 17，先 1 后 0）时，编辑器会说明，并提供没有其他东西发送的最小编号。使用它会写入该音效垫的 `padTriggerCustom` 和 `padTriggerControl`，写入方式与“自有消息”和“控制器”两行相同。音效垫的消息在编辑器里改变时，它的绑定会跟着改变，除非另一个音效垫发送旧消息或新消息，或新消息已经有绑定：那时它会留在旧消息上，页面会说明，并提供一个按键来移除它。
+
+### 从音效垫切换 OBS 场景
+
+一个音效垫可以切换 OBS Studio 的场景，或者开始和停止它的录制或直播。OpenStentor 连接 OBS 28 及以后版本的 WebSocket 服务器（工具，WebSocket 服务器设置；端口 4455）。在音效垫的编辑器里，“控制 OBS”提供“切换 OBS 场景”以及开始或停止录制和直播；对应的绑定是 `obs_scene`、`obs_recording` 和 `obs_streaming`。密码保存在“OBS”页“场景和音效垫”标签页对应的文件里，只有你能读取，也绝不会写进日志。问题只提示一次，而且这一切只有在 OpenStentor 运行时才起作用。
+
+### 用 OBS 做一场节目
+
+“OBS”页的“场景和音效垫”标签页把调音台变成一个小型视频切换台：“控制 OBS”保持一个连接，跟踪场景、演播室模式、录制、直播和音频输入。调音台的视频音效垫可以控制 OBS，一组音效垫也可以当场景切换器用（绑定 `obs_switch` 和 `obs_take`，转场为切换或淡入淡出）。Tally 把播出场景的音效垫点亮为红色，预览的为绿色。其他动作有 `obs_source`、`obs_mute`、`obs_replay`、`obs_screenshot`、`obs_virtual_cam`；虚拟推子可以让一个输入的音量在 -100 到 +26 dB 之间跟随它。每个请求的细节见[英文页面](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md)。
 
 ## 这台电脑的音效板
 

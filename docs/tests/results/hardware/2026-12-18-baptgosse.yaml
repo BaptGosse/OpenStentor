@@ -1,0 +1,65 @@
+date: 2026-12-18
+tester: BaptGosse
+console: RØDECaster Pro II
+firmware: 1.7.7
+results:
+  - id: E14-29
+    result: passed
+    note: After a restart with the kernel parameter, `openstentor info` says "active (kernel parameter)".
+  - id: E09-30
+    result: passed
+    note: 495 ms, identical state.
+  - id: E13-30
+    result: passed
+    note: "`info` and `channels` match the console: nine faders, their sources, mutes and listening."
+  - id: E13-31
+    result: passed
+    note: Channel 3 muted then unmuted; `channels` follows both.
+  - id: E13-32
+    result: passed
+    note: V2 from 0.693 to 0.504, then back to 0.693.
+  - id: E13-33
+    result: passed
+    note: Refused with "only virtual faders (channels 7 to 9) can be moved by a program"; channel 1 unchanged.
+  - id: E13-34
+    result: passed
+    note: Bank 1, pad 2 (Applause) played; `watch --topic pad` printed active, then idle.
+  - id: E07-116
+    result: passed
+    note: "`padActive` became true while the sound played and false after it. `padProgress` was not printed by `watch`."
+  - id: E13-36
+    result: skipped
+    note: "Half done: `midi devices` finds the port of the console (/dev/snd/midiC0D0); `midi monitor` with a pad sending a note was not run."
+  - id: E17-08
+    result: failed
+    note: "OpenStentor 0.4.1, 47 minutes after start: PSS 163 MB (72 MB its own, 89 MB shared libraries and fonts), 0.7 % of one core. The processor is fine; the memory is above the aim."
+  - id: E13-35
+    result: passed
+    note: "Started, marker dropped after 3 s, stopped after 5 s: Recording 10 appeared on the SD card, 00:06 long. `record status` and `watch` said elapsed 00:00 during the recording. Whether the marker is in the file was not checked."
+  - id: E12-101
+    result: passed
+    note: "Checked by hand with the same pw-loopback arguments as the application, for the main mix: an Audio/Source named \"RØDECaster: Mix principal (essai)\" appeared, its capture linked only capture_AUX0 and capture_AUX1 of alsa_input.hw_II_1, the default source stayed the same, and nothing was left after the process ended."
+  - id: E08-144
+    result: passed
+    note: "Recording 11 (9 s, a test recording made the same day): played, then seek to 6 s after 2 s; the position went from 2.03 s to 6.09 s and played to the end, where the player went back to state 0."
+  - id: E08-145
+    result: passed
+    note: "Recording 10 (6 s, a test recording made the same day) deleted from the CLI: answer \"1 recording deleted.\", absent from the list afterwards, recordings 1 to 9 and 11 still there."
+  - id: E45-33
+    result: passed
+    note: "19 Dec 2026, firmware 1.7.7, no RØDECaster Video: presses of the video pads of bank 8 come as padButtonPressed true then false on PADBUTTON 35 to 42; nothing else changes. Editing a video pad on the console writes padRCVSyncPadType, padName (\"Overlay D\", \"Cut\") and padColourIndex (7 for an overlay, -1 for a control)."
+  - id: E50-79
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build, RTP on (239.255.74.1:5004, L16 48 kHz stereo, main mix): VLC played it from an SDP file with the stream's description. rtp://@239.255.74.1:5004 alone does not work in VLC (dynamic payload 96 needs the SDP)."
+  - id: E52-22
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build: a software mix named RTSP sent to the RTSP output; a channel muted on the desk was gone from the stream heard in VLC. The desk's layout is broken (overlapping strips and labels) and is being redrawn; the mixing itself works."
+  - id: E10-130
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build, firmware 1.7.7, heard by the owner on headphone socket 1: with every listen key off the own level of Music is heard. With listening on (six channels) it had no effect. Moving the fader afterwards was not reported."
+  - id: E50-23
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build: the stream announced by SAP is found and plays well, as reported by the owner. The delay was not measured."
+  - id: E49-31
+    result: passed
+    note: "19 Dec 2026, Fedora 44, OpenStentor 0.7.0 build, DNAS 2.6.1.777 (linux x64) in a container on the same computer: the main mix of the console went on air in MP3, 320 kbit/s, 44.1 kHz; the page of the server showed the name, the genre, the site and the show name as the title, and played it."

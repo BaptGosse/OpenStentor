@@ -5,6 +5,7 @@ import type { DocId } from '#lib/docs.ts';
 import type { Bsd, Family, Processor, System } from '#lib/downloads.ts';
 import type { FeatureState } from '#lib/parity.ts';
 import type { Picture } from '#lib/screenshots.ts';
+import type { ExtraId, TourId } from '#lib/screens.ts';
 import type { ColourId, RoleId } from '#lib/identity/colours.ts';
 import type { Scene } from '#lib/studio/scenes.ts';
 import type { Library, Words } from '#lib/guides/types.ts';
@@ -16,7 +17,7 @@ import type { WorkId, WorkKind } from '#lib/credits.ts';
 export type { Library, Words };
 
 /** Every page that a language can offer. A page is offered in a language when its texts are done. */
-export const PAGES = ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits'] as const;
+export const PAGES = ['home', 'downloads', 'guides', 'features', 'tour', 'docs', 'tests', 'brand', 'legal', 'licence', 'credits'] as const;
 export type PageId = (typeof PAGES)[number];
 
 /** A page needs the texts of the pages it shows a part of. */
@@ -25,6 +26,8 @@ export const NEEDS: Partial<Record<PageId, PageId>> = { downloads: 'home' };
 /** The words around every page: navigation, footer, language menu, errors, and the text of the picture shown with a link. */
 export interface Chrome {
 	features: string;
+	/** The link to the tour of the application. */
+	tour: string;
 	docs: string;
 	guides: string;
 	linux: string;
@@ -95,6 +98,8 @@ export interface HomeCopy {
 	/** The controls of the console for the keyboard and for screen readers. */
 	controls: { record: string; fader: string; pad: string };
 	scenes: Record<Scene, Chapter>;
+	/** Under the words of the scene that sends the sound everywhere: what it works with, the notice of a mark it names, the link to the guides. */
+	everywhere: { with: string; notice: string; guides: string };
 	/** Names of the six channels that have a fader. */
 	channels: string[];
 }
@@ -172,6 +177,22 @@ export interface DownloadsPage {
 }
 
 export type LookId = Exclude<Picture, 'channels' | 'channels-advanced'>;
+
+export interface TourCopy {
+	title: string;
+	description: string;
+	heading: string;
+	lead: string;
+	/** Titles above a picture: the application as it opens, then in advanced mode. */
+	simple: string;
+	advanced: string;
+	/** Said once under the title of the advanced picture: what that mode adds on any page. */
+	advancedNote: string;
+	/** One page of the application each: its name, two sentences, and what its picture shows. */
+	pages: Record<TourId, { title: string; text: string; alt: string }>;
+	/** More pictures of one page, each with its title, a sentence and what it shows. */
+	extras: Record<ExtraId, { title: string; text: string; alt: string }>;
+}
 
 export interface FeaturesCopy {
 	title: string;
@@ -348,6 +369,7 @@ export interface Messages {
 	downloads: DownloadsPage;
 	guides: GuidesBundle;
 	features: FeaturesCopy;
+	tour: TourCopy;
 	docs: DocsCopy;
 	tests: TestsCopy;
 	brand: BrandCopy;

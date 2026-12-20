@@ -13,7 +13,9 @@ name: Builds
 # update from the previous release when it has the same kind of file, remove. Start them alone with the system
 # "more".
 #
-# A push to the assembly branch only compiles for Windows and macOS, on Linux machines.
+# A push to the assembly branch only compiles for Linux, Windows and macOS.
+#
+# release.yml calls this workflow (workflow_call, same inputs) to build, prove and draft the release of a new version.
 on:
   push:
     tags: ["v*"]
@@ -25,7 +27,7 @@ on:
         required: false
         type: string
       systems:
-        description: "Systems to build ('checks others' only compiles, on Linux machines: the cheapest)"
+        description: "Systems to build ('checks others' only compiles: the cheapest)"
         type: choice
         default: checks others
         options:
@@ -78,6 +80,38 @@ on:
         required: false
         type: string
 
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ""
+      systems:
+        type: string
+        default: checks others
+      only:
+        type: string
+        default: ""
+      draft:
+        type: boolean
+        default: false
+      proof:
+        type: boolean
+        default: false
+      proof_only:
+        type: string
+        default: ""
+      proof_run:
+        type: string
+        default: ""
+      winget:
+        type: string
+        default: none
+      chocolatey:
+        type: string
+        default: none
+      programs_run:
+        type: string
+        default: ""
 permissions:
   contents: read
   actions: read
@@ -130,7 +164,7 @@ jobs:
             version=${REF_NAME#v}
             systems="linux windows macos others"
             draft=true
-          elif [ "$EVENT" = push ]; then
+          elif [ "$EVENT" = push ] && [ -z "$INPUT_SYSTEMS" ]; then
             systems=checks
           fi
           case "$version" in
@@ -200,9 +234,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Add swap, the interface needs more memory than the machine has
+        run: packaging/bsd/linux-swap.sh
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-linux-${{ matrix.arch }}
+          # A release builds rarely and its caches filled the repository's 10 GB, which pushed out
+          # the caches of the tests: it reads them but keeps none.
+          save-if: false
       - name: Install build libraries
         run: |
           sudo apt-get update
@@ -246,6 +285,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Add swap, the interface needs more memory than the machine has
+        run: packaging/bsd/linux-swap.sh
       - name: Install the cross compiler and libraries
         env:
           DEB_ARCH: ${{ matrix.deb_arch }}
@@ -260,6 +301,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-linux-${{ matrix.arch }}
+          save-if: false
       - name: Build
         env:
           TARGET: ${{ matrix.target }}
@@ -363,8 +405,7 @@ jobs:
     needs: [meta, sources]
     if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'fedora'))
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    container: registry.fedoraproject.org/fedora:44
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -374,11 +415,12 @@ jobs:
           - arch: aarch64
             runner: ubuntu-22.04-arm
     steps:
-      - name: Install tools
-        run: dnf install -y git rpm-build cargo rust gcc pkgconfig fontconfig-devel libxkbcommon-devel desktop-file-utils libappstream-glib systemd-rpm-macros tar gzip python3
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A job that runs in a container cannot add swap: the machine adds it, then starts the container.
+      - name: Add swap, the interface needs more memory than the machine has
+        run: packaging/bsd/linux-swap.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-sources
@@ -386,14 +428,11 @@ jobs:
       - name: Build
         env:
           VERSION: ${{ needs.meta.outputs.version }}
-          # A container job gets no swap: one crate at a time keeps the interface within the memory.
           CARGO_BUILD_JOBS: "1"
+          IMAGE: registry.fedoraproject.org/fedora:44
         run: |
-          mkdir -p "$HOME/rpmbuild/SOURCES" "$HOME/rpmbuild/SPECS" dist
-          cp -n "sources/openstentor-$VERSION.tar.gz" "sources/openstentor-$VERSION-vendor.tar.gz" "$HOME/rpmbuild/SOURCES/"
-          sed "s/^Version:.*/Version:        $VERSION/" packaging/linux/rpm/openstentor.spec > "$HOME/rpmbuild/SPECS/openstentor.spec"
-          rpmbuild -bb "$HOME/rpmbuild/SPECS/openstentor.spec"
-          cp -n "$HOME"/rpmbuild/RPMS/*/openstentor-*.rpm dist/
+          mkdir -p dist
+          docker run --rm -v "$PWD:/work" -w /work -e VERSION -e CARGO_BUILD_JOBS "$IMAGE" sh packaging/linux/rpm/container-build.sh fedora
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-rpm-${{ matrix.arch }}
@@ -966,7 +1005,14 @@ jobs:
         if: ${{ inputs.programs_run == '' }}
         with:
           shared-key: builds-windows-${{ matrix.arch }}
+          save-if: false
           cache-on-failure: true
+      - name: Add a page file, the interface needs more memory than the machine has
+        if: ${{ inputs.programs_run == '' }}
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
       - name: Build
         if: ${{ inputs.programs_run == '' }}
         env:
@@ -1184,6 +1230,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-macos-${{ matrix.target }}
+          save-if: false
       - name: Build
         env:
           TARGET: ${{ matrix.target }}
@@ -1274,6 +1321,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-others-${{ matrix.target }}
+          save-if: false
       - name: Add swap, the interface needs more memory than the machine has
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
@@ -1292,36 +1340,51 @@ jobs:
     name: Compiles for ${{ matrix.target }}
     needs: meta
     if: contains(needs.meta.outputs.systems, 'checks')
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-unknown-linux-gnu, features: "" }
-          - { target: x86_64-pc-windows-msvc, features: openstentor/desktop-executable }
-          - { target: aarch64-apple-darwin, features: "" }
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest, features: "" }
+          # ring needs the C tools of Microsoft, which a Linux machine does not have.
+          - { target: x86_64-pc-windows-msvc, os: windows-2025, features: openstentor/desktop-executable }
+          - { target: aarch64-apple-darwin, os: ubuntu-latest, features: "" }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the toolchain and libraries
-        env:
-          TARGET: ${{ matrix.target }}
+      - name: Install the libraries
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev libxkbcommon-dev pkg-config
+      - name: Install the toolchain
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
           rustup toolchain install stable --profile minimal --target "$TARGET"
           rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: builds-checks-${{ matrix.target }}
+          save-if: false
       - name: Add swap, the interface needs more memory than the machine has
+        if: runner.os == 'Linux'
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
           size=$(( free / 2 > 10 ? 10 : free / 2 ))
           sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
           sudo mkswap /more-swap && sudo swapon /more-swap
+      - name: Add page file, the interface needs more memory than the machine has
+        if: runner.os == 'Windows'
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
       - name: Check
         env:
           TARGET: ${{ matrix.target }}
@@ -1332,10 +1395,15 @@ jobs:
           SDKROOT: /tmp
         run: cargo check -j 1 --workspace --all-targets --locked --keep-going --color never --target "$TARGET" --features "$FEATURES"
       - name: Collect the notices of the third-party code
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         env:
           TARGET: ${{ matrix.target }}
-        run: packaging/third-party-notices.py "$RUNNER_TEMP/notices.txt" "$TARGET"
+        run: |
+          packaging/third-party-notices.py "$RUNNER_TEMP/notices.txt" "$TARGET"
+          if [ "$TARGET" = x86_64-unknown-linux-gnu ]; then
+            cargo fetch --locked
+            packaging/third-party-notices.py "$RUNNER_TEMP/notices-windows.txt" x86_64-pc-windows-msvc
+          fi
 
   pages:
     name: Every page, without a graphics card

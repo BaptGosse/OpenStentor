@@ -135,7 +135,7 @@ export component SourcesBody inherits VerticalLayout {
         }
 
         Text {
-            text: Ui.compact ? @tr("Outlined: follows its fader. White: set here.") : @tr("An outlined cap follows its fader. A white one is set here.");
+            text: Ui.compact ? @tr("Outlined: as on the console. White: set for this output only.") : @tr("An outlined cap is the same level as on the console. A white cap is a level set for that output only.");
             color: Theme.legend-soft;
             font-size: Ui.compact ? Theme.text-small : Theme.text-body;
             vertical-alignment: center;
@@ -165,7 +165,7 @@ export component SourcesBody inherits VerticalLayout {
             fader-enabled: hearer.on;
             fader-label: @tr("Level of {} in {}", MixesPage.current-source.name, hearer.name);
             level: true;
-            reading: hearer.state == 2 ? @tr("Off") : hearer.level-text;
+            reading: hearer.state == 2 ? @tr("Off here") : hearer.level-text;
             faint: hearer.state == 2;
             has-follow: hearer.state == 1;
             follow: hearer.fader;
@@ -175,7 +175,9 @@ export component SourcesBody inherits VerticalLayout {
             has-why: !hearer.heard && hearer.on;
             why-label: @tr("Why is {} silent on {}", MixesPage.current-source.name, hearer.name);
             mute-on: !hearer.on;
-            mute-label: @tr("{} off on {}", MixesPage.current-source.name, hearer.name);
+            mute-label: @tr("Take {} out of {} only. The channel stays on everywhere else.", MixesPage.current-source.name, hearer.name);
+            mute-tip: @tr("Take {} out of {} only. The channel stays on everywhere else.", MixesPage.current-source.name, hearer.name);
+            fader-tip: hearer.state != 1 && hearer.on ? @tr("Move it to give {} its own level for {}.", hearer.name, MixesPage.current-source.name) : "";
             moved(v) => {
                 MixesPage.level(MixesPage.current-source.source, hearer.output, v);
             }

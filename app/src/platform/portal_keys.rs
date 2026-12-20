@@ -16,7 +16,7 @@ use openstentor_i18n::tr;
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{OwnedObjectPath, Value};
 
-use super::shortcuts::{ANSWER, CHOICE, DESTINATION, NoAnswer, PATH, ask, connect, token, wrong};
+use super::portal_shortcuts::{ANSWER, CHOICE, DESTINATION, NoAnswer, PATH, ask, connect, token, wrong};
 use crate::{paths, platform};
 
 const INTERFACE: &str = "org.freedesktop.portal.RemoteDesktop";

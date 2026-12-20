@@ -97,12 +97,14 @@ fn settings_page_reads_and_writes_safely() {
     let dir = tempfile::tempdir().expect("temp dir");
     let ui = AppWindow::new().expect("window");
     gui::prepare(&ui, dir.path());
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
 
     let queued: Rc<RefCell<Vec<EditFn>>> = Rc::default();
     let sink = queued.clone();
     let editor: Editor = Rc::new(move |edit| sink.borrow_mut().push(edit));
     settings::wire(&ui, editor);
     ui.set_page(6);
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
 
     let mut tree = console();
     settings::apply(&ui, &tree);
@@ -117,6 +119,7 @@ fn settings_page_reads_and_writes_safely() {
     assert_eq!(page.get_volumes().row_count(), 1);
     let firmware = rows_text(page.get_firmware_rows());
     assert!(firmware.contains("Installed=1.7.7|") && firmware.contains("Up to date"));
+    assert_eq!(page.get_updater_app_available(), cfg!(any(target_os = "windows", target_os = "macos")));
     assert!(rows_text(page.get_system_rows()).contains("Studio desk"));
     assert!(
         rows_text(page.get_behaviour_rows())
@@ -235,12 +238,13 @@ fn wired_window(width: f32, height: f32) -> AppWindow {
     let editor: Editor = Rc::new(|_| {});
     settings::wire(&ui, editor);
     ui.set_page(6);
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     ui
 }
 
 #[test]
 fn the_first_result_of_the_search_opens_its_section() {
-    let ui = wired_window(1280.0, 800.0);
+    let ui = wired_window(1280.0, 3000.0);
     let page = ui.global::<SettingsPage>();
     let field = ElementHandle::find_by_accessible_label(&*ui, "Search settings")
         .find(|e| e.accessible_role() == Some(AccessibleRole::TextInput));
@@ -260,7 +264,7 @@ fn the_first_result_of_the_search_opens_its_section() {
 
 #[test]
 fn only_the_group_of_the_open_section_lists_its_sections() {
-    let ui = wired_window(1280.0, 800.0);
+    let ui = wired_window(1280.0, 3000.0);
     let page = ui.global::<SettingsPage>();
     page.set_section(13);
     assert!(listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
@@ -270,20 +274,20 @@ fn only_the_group_of_the_open_section_lists_its_sections() {
 
 #[test]
 fn on_a_narrow_window_the_name_of_the_section_opens_the_list() {
-    let ui = wired_window(900.0, 600.0);
+    let ui = wired_window(900.0, 3000.0);
     let page = ui.global::<SettingsPage>();
     page.set_section(13);
     assert!(!listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
     click(&ui, "Section: Remote control");
     assert!(listed(&ui, "Diagnostics"));
     click(&ui, "Diagnostics");
-    assert_eq!(page.get_section(), 16);
+    assert_eq!(page.get_section(), 19);
     assert!(!listed(&ui, "Diagnostics"));
 }
 
 #[test]
 fn the_about_page_says_the_licence_the_independence_and_where_to_ask() {
-    let ui = wired_window(1280.0, 800.0);
+    let ui = wired_window(1280.0, 3000.0);
     ui.set_page(2);
     for label in ["Read the licence", "Project page", "Report a problem"] {
         assert!(ElementHandle::find_by_accessible_label(&*ui, label).next().is_some(), "{label}");
@@ -302,6 +306,7 @@ fn wired_page(queued: Option<Rc<RefCell<Vec<EditFn>>>>) -> AppWindow {
         None => Rc::new(|_| {}),
     };
     settings::wire(&ui, editor);
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
     ui.set_page(6);
     ui
 }
@@ -402,6 +407,13 @@ fn what_the_console_cannot_say_about_its_clock_is_said_instead_of_guessed() {
     tree.children[3].set("systemDateTime24h", Value::Bool(true));
     settings::apply(&ui, &tree);
     let rows = rows_text(ui.global::<SettingsPage>().get_behaviour_rows());
-    assert!(rows.contains("Date and time=The console does not send the date"));
+    assert!(rows.contains("Date and time=Not sent by the console|;"));
+    let note = ui
+        .global::<SettingsPage>()
+        .get_behaviour_rows()
+        .iter()
+        .find(|r| r.label == "Date and time")
+        .map(|r| r.note.to_string());
+    assert_eq!(note.as_deref(), Some("It has no setting that sends them. Read them on the console."));
     assert!(rows.contains("Time zone=Set on the console"));
 }

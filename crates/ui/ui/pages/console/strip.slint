@@ -1,4 +1,4 @@
-import { CutText, Hardware, Theme, Icons, Touchable, Control, Meter, FocusRing, Ui, Pages, ToastKind } from "../../components.slint";
+import { Hardware, Theme, Icons, Touchable, Control, Meter, FocusRing, Ui, Pages, ToastKind } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { Print, LampKey, LitKey, Cap, Plate } from "../../components.slint";
 
@@ -133,15 +133,20 @@ export component HardwareStrip inherits Rectangle {
             }
         }
 
-        CutText {
+        Text {
             x: 6 * root.u;
             y: 78 * root.u;
             width: parent.width - 12 * root.u;
-            height: 36 * root.u;
-            size: max(13px, 22 * root.u);
+            height: max(42 * root.u, 2.4 * self.font-size);
             text: root.strip.name;
-            tint: Hardware.print;
-            align: center;
+            color: Hardware.print;
+            font-size: max(10px, 22 * root.u);
+            font-weight: Theme.regular;
+            horizontal-alignment: center;
+            vertical-alignment: TextVerticalAlignment.top;
+            wrap: word-wrap;
+            overflow: elide;
+            line-height-factor: 1.0;
         }
 
         for k in 11: Rectangle {
@@ -227,11 +232,6 @@ export component HardwareStrip inherits Rectangle {
             label: @tr("Fader {}", root.strip.label);
             accessible-description: root.strip.name;
             level: true;
-            accessible-value-maximum: 100;
-            accessible-value-step: 1;
-            accessible-action-set-value(v) => {
-                self.put(v.to-float() / 100);
-            }
             moved(v) => {
                 root.level-changed(v);
             }
@@ -278,6 +278,7 @@ export component HardwareStrip inherits Rectangle {
             icon: Icons.listen;
             label: @tr("Listen {}", root.strip.label);
             accessible-description: root.strip.name;
+            tip: root.listening ? @tr("Stop listening") : @tr("Listen to {} in the headphones", root.strip.label);
             clicked => {
                 root.listen-toggled();
             }
@@ -296,6 +297,7 @@ export component HardwareStrip inherits Rectangle {
             icon: Icons.muted;
             label: @tr("Mute {}", root.strip.label);
             accessible-description: root.strip.name;
+            tip: root.strip.muted ? @tr("Unmute {}", root.strip.label) : @tr("Mute {}", root.strip.label);
             clicked => {
                 root.mute-toggled();
             }

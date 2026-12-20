@@ -93,6 +93,7 @@ export component ChannelDetail inherits Rectangle {
         }
 
         ScrollArea {
+            more-rule: true;
             spacing: 0px;
             space-below: 8px;
             space-right: 0px;
@@ -101,11 +102,12 @@ export component ChannelDetail inherits Rectangle {
                 padding-right: 20px;
                 spacing: 10px;
                 if root.dial: Rectangle {
-                    height: 250px;
+                    height: 532px * min(0.47, (root.width - 72px) / 600px);
                     GainDial {
                         x: (parent.width - self.width) / 2;
                         y: -3px;
-                        zoom: 0.47;
+                        zoom: min(0.47, (root.width - 72px) / 600px);
+                        label: @tr("Gain of channel {}", root.strip.label);
                         tint: root.tint;
                         value: ChannelsPage.gain;
                         minimum: ChannelsPage.gain-minimum;
@@ -154,7 +156,7 @@ export component ChannelDetail inherits Rectangle {
                     IconButton {
                         kind: ButtonKind.normal;
                         icon: Icons.minus;
-                        label: @tr("Lower the gain");
+                        label: @tr("Lower the gain of channel {}", root.strip.label);
                         width: 44px;
                         enabled: ChannelsPage.gain > ChannelsPage.gain-minimum;
                         clicked => {
@@ -175,7 +177,7 @@ export component ChannelDetail inherits Rectangle {
                     IconButton {
                         kind: ButtonKind.normal;
                         icon: Icons.plus;
-                        label: @tr("Raise the gain");
+                        label: @tr("Raise the gain of channel {}", root.strip.label);
                         width: 44px;
                         enabled: ChannelsPage.gain < ChannelsPage.gain-maximum;
                         clicked => {
@@ -264,6 +266,7 @@ export component ChannelDetail inherits Rectangle {
                     HorizontalLayout {
                         height: 36px;
                         Reading {
+                            label: @tr("Level of channel {}", root.strip.label);
                             width: 110px;
                             alignment: left;
                             level: true;
@@ -329,7 +332,7 @@ export component ChannelDetail inherits Rectangle {
 
                 Select {
                     label: @tr("Source");
-                    accessible-label: @tr("Input source");
+                    accessible-label: @tr("Input source of channel {}", root.strip.label);
                     options: ChannelsPage.sources;
                     current: ChannelsPage.source-index;
                     enabled: ChannelsPage.has-channel;
@@ -346,7 +349,7 @@ export component ChannelDetail inherits Rectangle {
                         min-width: 111px;
                         height: 42px;
                         text: ChannelsPage.phantom ? @tr("48 V on") : @tr("48 V off");
-                        label: @tr("Phantom power");
+                        label: @tr("Phantom power of channel {}", root.strip.label);
                         accessible-role: checkbox;
                         checked: ChannelsPage.phantom;
                         lamp: Hardware.red-lit;
@@ -371,7 +374,7 @@ export component ChannelDetail inherits Rectangle {
                         vertical-alignment: center;
                     }
                     if ChannelsPage.processing-known: Switch {
-                        label: @tr("Voice processing");
+                        label: @tr("Voice processing of channel {}", root.strip.label);
                         checked: !ChannelsPage.bypass;
                         toggled(on) => {
                             ChannelsPage.bypass-changed(root.index, !on);

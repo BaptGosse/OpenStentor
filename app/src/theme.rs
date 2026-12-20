@@ -186,6 +186,7 @@ pub fn keep_frame(ui: &Component) {
     let zoomed = ui.as_weak();
     ui.window().on_winit_window_event(move |window, event| {
         crate::zoom::follow(&zoomed, window, event);
+        crate::external_drop::follow(&zoomed, window, event);
         if matches!(event, slint::winit_030::winit::event::WindowEvent::Focused(true)) {
             ask_system_contrast();
         }

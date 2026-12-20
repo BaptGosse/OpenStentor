@@ -1,6 +1,6 @@
 import { COLOURS } from './colours.ts';
 import { KNOBS } from './model.ts';
-import { narrowKeys, REACH, type Key, type Layout, type Size } from './narrow.ts';
+import { fill, narrowKeys, REACH, rim, spread, WHOLE, type Key, type Layout, type Size } from './narrow.ts';
 import { SCENES, type Scene } from './scenes.ts';
 import { squareKeys } from './square.ts';
 import { STILL, type Shot } from './shot.ts';
@@ -35,6 +35,10 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 	const dark = { display: 0, keys: 1, pads: 1, rings: 0, encoder: 0, record: 0, switches: 0 };
 	const bright = { display: 1, rings: 1, encoder: 1, record: 1, switches: 1 };
 	const knob = { ringX: KNOBS[2]?.x ?? 0, ringY: 223, ringLift: 1.5, ringTilt: 0, ringTurn: 0 };
+	/* The whole console and the whole ring around it, under the words: the larger the ring, the further the camera. */
+	const sent = rooms.everywhere ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
+	const box = { left: sent.left + w * 0.04, top: sent.top + 8, width: sent.width - w * 0.08, height: Math.max(80, sent.height - 16) };
+	const out = (azimuth: number, elevation: number, around: number) => fill({ x: 901, y: 728, lift: 0, elevation, azimuth, lens: 20 }, [...WHOLE, ...rim(around)], box, { w, h }, [0.5, 0.5]);
 	return {
 		opening: [
 			[0, { ...STILL, ringLeft: left, ringTop: top, ringRadius: radius, ringLines: Math.min(1, Math.max(0, (radius - 130) / 60)), ringAlpha: 1, x: 901, y: 20, zoom: near, left: middle, top: h * edge }],
@@ -90,7 +94,13 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 			[0.18, { names: 1 }],
 			[0.6, { x: 800, zoom: 1.7 * s, azimuth: 10, elevation: 21, sweep: -20 }],
 			[0.72, { names: 0 }],
-			[0.97, { ...gone, lift: 0, elevation: 30, azimuth: 0, zoom: last.zoom * 1.3 }]
+			[0.9, { ...out(16, 34, 760), sweep: 0 }]
+		],
+		everywhere: [
+			[0, { ...out(12, 32, 760), ...spread(760), ringAlpha: 0 }],
+			[0.2, { ringAlpha: 1 }],
+			[0.66, { ...out(-6, 28, 1050), ...spread(1050) }],
+			[0.97, { ...gone, lift: 0, elevation: 30, azimuth: 0, zoom: last.zoom * 1.3, ringAlpha: 0 }]
 		],
 		download: [
 			[0, { ...gone, ...last, ...dark }],

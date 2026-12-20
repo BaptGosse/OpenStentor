@@ -29,9 +29,17 @@ export const TESTS: TestsCopy = {
 		'14': 'Linux packages',
 		'15': 'Systems and processors',
 		'16': 'Languages of the application',
+		'17': 'Quality and performance',
 		'19': 'Website and test results',
 		'20': 'RØDECaster Duo',
-		'21': 'Two consoles at the same time'
+		'21': 'Two consoles at the same time',
+		'22': 'Remote control from a phone',
+		'45': 'OBS, the console as a video switcher',
+		'49': 'Streaming to a radio',
+		'50': 'Local network, listen and intercom',
+		'51': 'Companion module for Stream Deck',
+		'52': 'The Broadcast and OBS pages',
+		'53': 'Compositions'
 	},
 	area: 'Area',
 	table: 'Checks by area and kind',

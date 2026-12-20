@@ -15,7 +15,7 @@ What a person comes to the page for, counted in actions from the page itself.
 | Undo a restore I regret | 2 | "Undo…" in the message, the result or the top of the library, then confirm |
 | Switch between two setups | 3 | the other show, "Restore…", "Restore N changes" |
 | Move my setup to a new console | 2 then 3 | "Export…" and "Import a show…" on another computer, then a restore; on the same one, a restore |
-| Know what changed | 2 | the show, "What changed since"; between two shows, "Compare with…" then the other one |
+| Know what changed | 2 | the show, "Compare with now"; between two shows, "Compare with…" then the other one |
 
 ## Unit and integration
 
@@ -68,7 +68,7 @@ Run with `XDG_CACHE_HOME`, `XDG_DATA_HOME` and `XDG_CONFIG_HOME` set to a scratc
 | E09-65 | e2e | Turn the advanced mode on in a restore preview | the raw settings not understood and the pace appear below; nothing that was visible moves, and the next preview opens with its list | to run |
 | E09-66 | e2e | During a restore (`--shows-state running`), open the Console page and mute a channel | a banner says that a restore runs; the channel is muted at once | to run |
 | E09-67 | e2e | Export to a name ending in `.json` a show that holds sounds, then import both | the `.json` one has no sound, the `.osshow` one has them | to run |
-| E09-68 | e2e | Save with no console connected | "Save show", "Restore…" and "What changed since" are off and say why; the rest of the library works | to run |
+| E09-68 | e2e | Save with no console connected | "Save show", "Restore…" and "Compare with now" are off and say why; the rest of the library works | to run |
 | E09-71 | e2e | `--shows-state plan` at 1280x800 | the console of the show on the left at 520 wide, only what changes lit; the dangers in the one orange frame, each with its switch off, what it touches and its reason; "To move by hand" under it; "Restore N changes" at the bottom right, 222 by 56, away from "Close" | to run |
 | E09-72 | e2e | In the preview turn a danger on, then off | the switch is orange while on and the number on the main key grows by what it adds, then goes back | to run |
 | E09-73 | e2e | A preview with more than three dangers | the orange frame scrolls inside, the main key never moves | to run |
@@ -118,7 +118,7 @@ after a lost message.
 | E09-80 | hardware | Step 4 above: `openstentor raw watch` during ten minutes of normal use | no line starts with `LOST:`; otherwise note how many, and what was done at that moment | to run |
 | E09-40 | hardware | `openstentor raw resync --repeat 10`, then the same after five minutes | always the same answer, identical state, about the same time | to run |
 | E09-41 | hardware | At the end of the previous command, move one fader and press one pad while it listens | changes are received, 0 of them twice | to run |
-| E09-42 | hardware | Save a show, then at once "What changed since" on it | no difference at all: nothing to write, nothing held back, nothing left to do by hand | to run |
+| E09-42 | hardware | Save a show, then at once "Compare with now" on it | no difference at all: nothing to write, nothing held back, nothing left to do by hand | to run |
 | E09-43 | hardware | On the console change one gain, one microphone type, one pad type, one custom mix level and one effect preset, then compare with the show saved before | each of the five is named; the gain, the type and the custom level are in the right list (held back when they raise something) | to run |
 | E09-44 | hardware | On the console change the multitrack mode, reconnect, compare | the mode is in "Also different", with the advice to change it on the console | to run |
 | E09-45 | hardware | `openstentor raw watch`: take the SD card out, then put it back | `recordState` is 3 without the card and 0 with it | to run |
@@ -156,3 +156,10 @@ Speakers off, headphones down, and the show also saved on the console itself.
 | E09-57 | hardware | **Care, storage.** Quit during the copy of a long sound to a pad | the volume disappears from the computer before the console leaves transfer mode; the pads still play afterwards | to run |
 | E09-58 | hardware | **Care.** Enter transfer mode from another program, then start OpenStentor | a question is asked and nothing happens until the answer | to run |
 | E09-59 | hardware | **Care, may cut the sound.** One channel on one output in custom mode, its level changed: restore with "Levels of custom mixes" allowed, listening | the level returns; no cut on the other outputs; the undo works too | to run |
+| E09-90 | e2e | Shows with two shows, at 1280 by 800 and 900 by 800 | thumbnails draw no number or letter on the strips (no garbled text over the Voice); the open show's picture shows its channel numbers | to run |
+| E09-91 | e2e | Shows at 1280 by 800 | title, picture and the row "Compare with, Duplicate, Export, Move to trash" are whole; the facts scroll above a printed line; the note and tags stand under the picture | to run |
+| E09-92 | e2e | Shows at 900 by 800 with a long show name | "Compare with now" and "Restore" stand whole on their own line; the title elides first | to run |
+| E09-93 | e2e | Read the open show's keys and sounds line | "Compare with now"; "Add the sounds to the show" | to run |
+| E09-94 | e2e | List, subtitle "was restored on …" and the Advanced "Saved" row | dates read "27 Oct 2026, 20:55" as on Recordings, never 2026-12-19 | to run |
+| E09-95 | e2e | Finish a restore on the Shows page, then on another page | on Shows no toast covers the keys; on another page the toast with "Undo…" still appears; the library banner offers the undo | to run |
+| E09-96 | e2e | `openstentor --demo --page shows --size 900x600` then `1280x800`, English and French, a show with a two-line note | no key under the show is cut (they are on two lines at 900x600); at 1280x800 the two-line note is whole, with a small gap above the printed line | to run |

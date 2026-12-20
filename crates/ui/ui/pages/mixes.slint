@@ -20,6 +20,7 @@ export component MixesView inherits Rectangle {
         : root.shown == 2 ? @tr("Why is a source silent on an output?")
         : root.shown == 3 ? @tr("How are the outputs set?")
         : @tr("Who hears what?");
+    property <[string]> tab-options: Ui.advanced ? [@tr("By output"), @tr("By source"), @tr("Missing sound"), @tr("Output settings"), @tr("Matrix")] : [@tr("By output"), @tr("By source"), @tr("Missing sound"), @tr("Output settings")];
     property <length> title-room;
     property <length> title-fit: probe-full.preferred-width <= root.title-room ? root.title-size
         : probe-mid.preferred-width <= root.title-room ? root.title-size * 0.8
@@ -54,6 +55,22 @@ export component MixesView inherits Rectangle {
             title: @tr("Waiting for the console");
             message: @tr("Its mixes appear here once it is connected.");
         }
+        if MixesPage.has-data && root.shown == 0 && !MixesPage.intro-seen: Banner {
+            kind: ToastKind.info;
+            text: Ui.compact ? @tr("A change here changes only the output you chose, never a fader of the console.") : @tr("The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console.");
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Button {
+                    small: true;
+                    text: @tr("Understood");
+                    clicked => {
+                        MixesPage.intro-seen = true;
+                        MixesPage.intro-understood();
+                    }
+                }
+            }
+        }
         if MixesPage.has-data && root.shown == 0: OutputBar { }
         if MixesPage.has-data && root.shown == 1: SourceBar { }
         if MixesPage.has-data: HorizontalLayout {
@@ -81,6 +98,7 @@ export component MixesView inherits Rectangle {
                 horizontal-stretch: 0;
                 Button {
                     small: true;
+                    min-width: self.preferred-width;
                     text: @tr("Profiles");
                     tip: @tr("Keep the mix of this output under a name, and bring it back later or on another output");
                     clicked => {
@@ -96,11 +114,11 @@ export component MixesView inherits Rectangle {
                     MixesPage.undo();
                 }
             }
-            VerticalLayout {
+            if !Ui.compact: VerticalLayout {
                 alignment: end;
                 horizontal-stretch: 0;
                 Tabs {
-                    options: Ui.advanced ? [@tr("Outputs"), @tr("Sources"), @tr("Check"), @tr("Settings"), @tr("Matrix")] : [@tr("Outputs"), @tr("Sources"), @tr("Check"), @tr("Settings")];
+                    options: root.tab-options;
                     current: root.shown;
                     selected(i) => {
                         MixesPage.tab = i;
@@ -109,8 +127,22 @@ export component MixesView inherits Rectangle {
                 }
             }
         }
+        if MixesPage.has-data && Ui.compact: HorizontalLayout {
+            alignment: start;
+            Tabs {
+                options: root.tab-options;
+                current: root.shown;
+                selected(i) => {
+                    MixesPage.tab = i;
+                    MixesPage.refresh();
+                }
+            }
+        }
         if MixesPage.has-data && root.shown == 0 && MixesPage.listen-count > 0 && MixesPage.listen-kind > 0: ListenNotice {
-            kind: MixesPage.listen-kind;
+            whose: MixesPage.listen-kind;
+        }
+        if MixesPage.has-data && (root.shown == 1 || root.shown == 4) && MixesPage.listen-count > 0: ListenNotice {
+            whose: 1;
         }
         if MixesPage.has-data && root.shown == 0: OutputsBody {
             vertical-stretch: 1;

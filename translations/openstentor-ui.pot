@@ -78,8 +78,8 @@ msgid "A show is being restored. You can still mute channels; everything else wa
 msgstr ""
 
 #: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/library.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Show"
 msgstr ""
@@ -104,8 +104,8 @@ msgid "Microphone gain"
 msgstr ""
 
 #: crates/ui/ui/components/feedback.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
 #: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/gain.slint
 msgid "Cancel"
 msgstr ""
 
@@ -147,8 +147,8 @@ msgid "Colour {}"
 msgstr ""
 
 #: crates/ui/ui/components/fields.slint
+#: crates/ui/ui/pages/broadcast/compositions.slint
 #: crates/ui/ui/pages/console/pads.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr ""
@@ -256,6 +256,1136 @@ msgstr ""
 msgid "Report a problem"
 msgstr ""
 
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step up"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the step down"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Remove the step"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Stop {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Run {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Edit {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pick one"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Waiting for you"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Go on"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Stop here"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No composition yet."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "New composition"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This composition"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+#, rust-format
+msgid "Name"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Run now"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#, rust-format
+msgid "Stop"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Duplicate"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition up"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Move the composition down"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/computer.slint
+#: crates/ui/ui/pages/pads/board.slint
+msgid "Delete"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete {}? Pads and shortcuts that run it will do nothing."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Delete it"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep it"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Go on after a step that fails"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Steps"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No step yet. Add the first one."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a step"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Family"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Action"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "This step was written in a file. It is kept as it is; replace it by choosing an action."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Where it runs"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "A composition is a list of steps that one press runs: switch the OBS scene, unmute a channel, set a mix, start the recording. Assign it to a pad in Pads, to a video pad below, to a keyboard shortcut in Settings, or run it from the phone, Companion or the API."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Pads of the console run it from Pads, Computer, Run a composition."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "No pad runs it yet."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Remove"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Stop running it from {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Add a video pad"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/compositions.slint
+msgid "Choose a video pad"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Centre"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "L {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "R {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Level of {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/lanes.slint
+#: crates/ui/ui/pages/console/display.slint
+msgid "Mute {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "{} in the mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Take {} out of the mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Put {} back in the mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Pan of {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Master"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Master level of the mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Limiter"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Delete this mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Listen here"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "The mix plays on this computer. The microphones are in it: wear headphones."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "No mix yet. Add one to choose what each output sends."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "No output sends this mix yet."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Sent to"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Mixing desk"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Channel effects"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Channel whose effects are shown"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/processors.slint
+#: crates/ui/ui/pages/console/detail.slint
+#, rust-format
+msgid "Gain"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Gain before the effects"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Low"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Middle"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/words.rs
+#, rust-format
+msgctxt "Equaliser"
+msgid "High"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "High-pass filter"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/chain.slint
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Compressor"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "The whole mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+#: crates/ui/ui/pages/mixes/check.slint
+#, rust-format
+msgid "Output"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stereo"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Mono"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Delay (ms)"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Offer to other software"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "On"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#, rust-format
+msgid "Off"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Presets"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Load a preset"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Save as a preset"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Name of the preset"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Compare with"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/desk.slint
+msgid "Switch to the other mix"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays on Chat and listens to USB 1 chat"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Plays sound now"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Not playing now"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use for the call"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/computer.slint
+msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Stop the call with {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Use {} for the call"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Send them a link"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "They open it in a browser and talk: no account, nothing to install. Made with VDO.Ninja."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Call them with your own application"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Discord, Zoom, Jitsi, or a phone connected through Bluetooth: choose the application below. OpenStentor only does the routing; the call itself stays in that application."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Invite a guest"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link for your guest"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Copy"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Link copied"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "New room"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Your own link is open in your browser. Allow its microphone, then send that browser to the console below."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "VDO.Ninja is a free and open source service that puts two browsers in contact. Your guest only needs the link: no account, nothing to install. The voices go from browser to browser, VDO.Ninja's servers only help them find each other. RØDE's CallMe is not used."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The name of the room is the only secret: anyone who has the link can join. Share it only with your guest, and press New room for another one."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Send the call to the console"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No browser has sound yet. Open your link and allow its microphone: the browser appears here."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Several browsers have sound. Choose the one that has your link."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "Not playing now ({})"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "No application has sound yet. Start your call: it appears here."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/guests.slint
+msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+msgid "A password is set"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "No password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/parts.slint
+msgid "Address copied"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pad_actions.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Control OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads switch the scenes of OBS and OpenStentor follows what OBS does. In OBS: Tools, WebSocket Server Settings."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Connection"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS address"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The WebSocket server of OBS. In OBS: Tools, WebSocket Server Settings."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "OBS password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A password is saved"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/gain.slint
+msgid "Apply"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Forget it"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Scenes on the pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bank of the switcher"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pads of this bank switch the scenes of OBS. A pad on air is lit, in studio mode a pad in preview is green."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Takes the preview on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Test"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/broadcast.slint
+#, rust-format
+msgid "On air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+msgid "Preview"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Off air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Take pad"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In studio mode a pad puts a scene in preview, and this pad puts the preview on air."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Transition"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Cut"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Duration of the fade"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Light the pads as the scene on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The pad on air turns red and the one in preview green. The colours come back when you turn this off or quit."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
+#, rust-format
+msgid "Pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Set up the pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make the empty pads trigger pads"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Video pads drive OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, play media, show overlays and take transitions in OBS, as a RØDECaster Video would. Set them in Pads."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Cameras take the first six scenes of OBS. Scene, Media and Overlay keys use the choices below; Control keys fade to black, take the preview or cut. A second press hides an overlay, stops a media, or goes back from black."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Make bank 8 the video bank"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Show the OBS names on the console"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Light the video pads as the scene on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Untested on a console: video pads have no palette colour of their own, and the colours come back when you turn this off or quit."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Name of the source in OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Volumes of OBS on the virtual faders"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/parts.slint
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/shell/navigation.slint
+#, rust-format
+msgid "Settings"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Go on air to {} only"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Remove {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Radio"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "First give the server of your radio below."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What goes out: {}. Where: {}."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "all the servers below"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show name"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Sent to the server as the title, when nothing below gives another one."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "What is playing"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Title to show"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Artist - Title"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Show it"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see: {}"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Listeners see no title."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "What is sent to the radio server: the main mix of the console, or a mix made on this computer from its channels. All the servers listed here get the same mix."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a mix for this"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Go on air when the console starts recording"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Show the name of the sound that plays"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The name of the sound of the soundboard that plays is sent as what is playing, then the show name comes back."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Servers"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Add another server"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Server settings"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Where do you stream?"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "AzuraCast"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Icecast"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "SHOUTcast"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Paste the address you were given"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "For example icecast://source:password@radio.example:8000/live, shoutcast://radio.example:8000 or the address of your AzuraCast station. The fields below are filled in for you."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Fill in"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast address"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "AzuraCast API key"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Made in AzuraCast, under your account, API keys. Kept in a file that only you can read. It lists your stations and nothing more."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A key is saved"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "No key"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Your stations"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Find my stations"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Station"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ account"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "In AzuraCast, open the station, then Streamers/DJs, and add an account. Its name and password go here: AzuraCast does not let anyone read the password back."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the DJ account"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "DJ password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Enter the details by hand"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Server address"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mount point"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "The password the server gives to a source. Kept in a file that only you can read."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Stream number"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "A SHOUTcast 2 server can hold several streams. The first one is number 1."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Test the connection"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Opens the connection to the server and closes it at once. Nothing is broadcast."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Testing…"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Audio format"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "MP3 plays everywhere and every server takes it. Opus sounds better at a low bit rate but only Icecast takes it. AAC needs a server that takes it."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Bit rate"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Source user"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Almost every Icecast server uses “source”."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "How to connect"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Automatic tries the way of Icecast 2.4 and later, then the older one."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Automatic"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast version"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Found out from the server when you test the connection. Choose it here if that fails."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Not known"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Administrator password"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "SHOUTcast 2 keeps it apart from the source password. It is needed to send what is playing. Leave it empty to use the source password."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Name of the server"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Radio name"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Description"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Genre"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "Website"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+msgid "List in the public directory"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+msgid "Save"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "Nothing is on air"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Open the settings of this output"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Local network"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+#, rust-format
+msgid "Mixes"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Guests"
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Send your show to an internet radio. Give the server your radio gave you once, then go on air with one press."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Let computers, phones and video software in your home hear the console, without going through the internet. Turn on only what you need."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Make a mix of only some channels on this computer, to send something other than the main mix to an output."
+msgstr ""
+
+#: crates/ui/ui/pages/broadcast.slint
+msgid "Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves."
+msgstr ""
+
 #: crates/ui/ui/pages/channels/advanced.slint
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
@@ -282,12 +1412,6 @@ msgid "Name of the arrangement"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-msgid "Save"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/arrange.slint
 msgid "As on a new console"
 msgstr ""
 
@@ -301,7 +1425,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 msgid "Delete {}"
 msgstr ""
 
@@ -355,12 +1479,6 @@ msgid "Start again"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/arrange.slint
-#: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-msgid "Apply"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels.slint
 msgid "Some sources may be heard at once"
 msgstr ""
@@ -394,17 +1512,10 @@ msgid "Gate"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
+#: app/src/softmix/words.rs
 #: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "De-esser"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/chain.slint
-#: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "Compressor"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
@@ -422,7 +1533,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: app/src/pages/channels/render.rs
-#: crates/device/src/processing.rs
+#: app/src/softmix/rows.rs
 #, rust-format
 msgid "Pan"
 msgstr ""
@@ -436,20 +1547,13 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
-#: crates/ui/ui/pages/pads/kinds.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #, rust-format
 msgid "Effects"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{} on"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/chain.slint
-#: crates/ui/ui/pages/mixes/matrix.slint
-#: crates/ui/ui/pages/mixes/outputs.slint
-#, rust-format
-msgid "Off"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/colour.slint
@@ -553,7 +1657,7 @@ msgid "Hear the channel before processing"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
-msgid "Before"
+msgid "Unprocessed"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
@@ -572,10 +1676,16 @@ msgid "Channel name"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange"
+msgstr ""
+
+#: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to undo"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/settings.slint
 msgid "Nothing to redo"
 msgstr ""
 
@@ -688,10 +1798,6 @@ msgid "Save the sound of this channel under a name, then apply it to any channel
 msgstr ""
 
 #: crates/ui/ui/pages/channels/presets.slint
-msgid "Name of the preset"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/presets.slint
 msgid "No preset yet"
 msgstr ""
 
@@ -767,13 +1873,6 @@ msgid "Frequency"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/processors.slint
-#: crates/ui/ui/pages/console/detail.slint
-#: crates/ui/ui/pages/pads/trim.slint
-#, rust-format
-msgid "Gain"
-msgstr ""
-
-#: crates/ui/ui/pages/channels/processors.slint
 msgid "Q"
 msgstr ""
 
@@ -787,7 +1886,6 @@ msgid "This effect has no settings."
 msgstr ""
 
 #: crates/ui/ui/pages/channels/voice.slint
-#: crates/ui/ui/pages/console/detail.slint
 msgid "Voice processing"
 msgstr ""
 
@@ -807,6 +1905,18 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/voice.slint
 msgid "The console reports no processing for this channel."
+msgstr ""
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "More processing in Advanced mode: noise gate, compressor, EQ, effects."
+msgstr ""
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "Clean this microphone for calls…"
+msgstr ""
+
+#: crates/ui/ui/pages/channels/voice.slint
+msgid "Takes the background noise away on this computer, for Discord, OBS or a call"
 msgstr ""
 
 #: crates/ui/ui/pages/channels.slint
@@ -882,16 +1992,28 @@ msgid "Undo"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "Remove"
+msgid "For calls"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Remove {}"
+msgid "For streams and recordings"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "One fader alone"
+msgid "Recommended"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/capture.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Virtual channel"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "Just one channel"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/capture.slint
+msgid "The program hears only the key its cable ends on, for example only your microphone."
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
@@ -951,20 +2073,20 @@ msgid "Use the suggested source for {}"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "No application is listening"
+msgid "No program is using a microphone now"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "Calls, streaming and recording software appear here while they run, with the source each one hears."
+msgid "Open your call or streaming program (Discord, Zoom, OBS) and start a test call or a recording: it appears here, with a cable to the source it hears."
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "New combined source"
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make a virtual channel"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/capture.slint
-msgid "A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music."
+msgid "Several channels as one microphone, cleaned of background noise if you like, with or without your pads."
 msgstr ""
 
 #: crates/ui/ui/pages/computer/checks.slint
@@ -972,6 +2094,8 @@ msgid "Fine"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/checks.slint
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Problem"
 msgstr ""
 
@@ -1053,6 +2177,8 @@ msgstr ""
 
 #: crates/ui/ui/pages/computer/checks.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/softmix/words.rs
+#, rust-format
 msgid "Noise reduction"
 msgstr ""
 
@@ -1075,6 +2201,18 @@ msgid "Playing"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "Ignores its rule"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Plays on {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "its own output"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Always here"
 msgstr ""
 
@@ -1087,21 +2225,8 @@ msgid "Volume of {}"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Unmute {}"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/lanes.slint
-#: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
-msgid "Mute {}"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Ignores its rule"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/lanes.slint
-msgid "Own output"
+msgid "Unmute {}"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
@@ -1113,13 +2238,21 @@ msgid "now {}"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
-msgid "Others"
+msgid "Hide the silent applications"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "No fader"
+msgid "{n} silent application"
+msgid_plural "{n} silent applications"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "No match"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Drag an application here"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/lanes.slint
@@ -1128,17 +2261,38 @@ msgstr ""
 msgid "{}: {}"
 msgstr ""
 
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/computer.slint
-msgid "Presets"
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "Applications by fader"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Name of the source"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/offer.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Copy the name"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Copy the name {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/offer.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Name copied"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "Offer each channel to other software"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/offer.slint
+msgid "One microphone for each channel of the console, as it is: nothing is mixed and no effect is added. For a recorder that wants every voice apart. They disappear when you turn this off or quit."
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "A preset sends each kind of application to its own channel. You see the result before anything moves."
-msgstr ""
-
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "Preview"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -1154,6 +2308,7 @@ msgid "Applying moves them now and remembers it: each one goes there every time 
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer/virtual.slint
 #: crates/ui/ui/pages/guide.slint
 msgid "Back"
 msgstr ""
@@ -1164,6 +2319,11 @@ msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Source written"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "New combined source"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -1182,13 +2342,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "Remove background noise from the microphones"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/pages/pads/tiles.slint
-#, rust-format
-msgid "Pads"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
@@ -1250,12 +2403,6 @@ msgid "Command to restart PipeWire"
 msgstr ""
 
 #: crates/ui/ui/pages/computer/sheets.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/shell/connection.slint
-msgid "Copy"
-msgstr ""
-
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Command copied"
 msgstr ""
 
@@ -1263,6 +2410,201 @@ msgstr ""
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/model.slint
 msgid "Done"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Channels of the console"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} goes in"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Take {} out"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Put {} in"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "As it is"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} goes through the effects"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} is added after the effects, as it is"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "What goes in"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Press the keys of the channels that go in."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "{} now takes away {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Close the settings of {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Settings of {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "DeepFilterNet is installed on this computer. It cleans more strongly, in a source that PipeWire makes by itself, without the other effects."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make a DeepFilterNet source"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Earlier"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Move {} earlier"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Later"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Move {} later"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "What happens to it"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The sound goes through the lit keys, from top to bottom."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The effects hold the sound back by {} ms."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The effects add no delay."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Hears this channel"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Hears {}"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Use here"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Make {} hear this channel"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The channel is not ready yet"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Microphone for other programs"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Turn it on, and Discord, OBS or a call can choose this channel as their microphone."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "In the other program, choose this microphone:"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Name of the microphone"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "A program that uses a microphone appears here while it runs, and one key gives it this channel."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Not yet a microphone for other programs"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Windows and macOS let only a driver add a microphone, and OpenStentor installs none."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Install a virtual cable, VB-CABLE on Windows or BlackHole on macOS. OpenStentor finds it, and a switch appears here."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Without it, the outputs of Broadcast still send this channel, and OBS can read them. Recording the console does not change."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Where it comes out"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+#: crates/ui/ui/shell/navigation.slint
+msgctxt "Sidebar page"
+msgid "Broadcast"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "No output sends it. In Broadcast, choose it as the mix of the radio or of an output of the local network."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open Broadcast"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "The channel plays on this computer, with your microphones in it: wear headphones."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Changing it stops the outputs that send this channel for a moment."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Clean {} for calls"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "One key makes it. Then change its channels, its effects and its name as you like."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "New"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "Other ways to make a microphone"
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "A combined source is made by PipeWire itself: it works while OpenStentor is closed, and can use DeepFilterNet, the strongest noise reduction. It has no levels and no other effect, and it appears after PipeWire restarts."
+msgstr ""
+
+#: crates/ui/ui/pages/computer/virtual.slint
+msgid "One microphone made of the channels you choose, cleaned and levelled, for Discord, OBS or a call."
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
@@ -1274,15 +2616,7 @@ msgid "Drag an application to another fader."
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the left"
-msgstr ""
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Show the faders on the right"
-msgstr ""
-
-#: crates/ui/ui/pages/computer.slint
-msgid "Needs the console in dynamic multitrack mode, see the Checks tab"
+msgid "Find an application"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
@@ -1298,11 +2632,19 @@ msgid "Nothing to show"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
+msgid "The Checks tab says how to install it."
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
 msgid "The Checks tab says what to do."
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
 msgid "Open the checks"
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
+msgid "What should the others hear?"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
@@ -1322,11 +2664,31 @@ msgid "Playback"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
+msgid "Virtual channels"
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
 msgid "Details"
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
-msgid "Drag a cable to another source."
+msgid "Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder."
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder. Drag its cable to another source, or pick one in the list under the program."
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Delete {}?"
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
+msgid "It is also the mix that outputs of Broadcast send: they stop until you choose another one. Programs that hear it lose their microphone."
+msgstr ""
+
+#: crates/ui/ui/pages/computer.slint
+msgid "Programs that hear it lose their microphone. Nothing changes on the console."
 msgstr ""
 
 #: crates/ui/ui/pages/computer.slint
@@ -1376,6 +2738,7 @@ msgstr ""
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/strip.slint
 #: crates/ui/ui/pages/pads/record.slint
+#, rust-format
 msgid "Listen"
 msgstr ""
 
@@ -1388,7 +2751,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/pages/settings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Muted"
 msgstr ""
@@ -1398,15 +2761,19 @@ msgid "Close channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
+msgid "Gain of channel {}"
+msgstr ""
+
+#: crates/ui/ui/pages/console/detail.slint
 msgid "Level of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Lower the gain"
+msgid "Lower the gain of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Raise the gain"
+msgid "Raise the gain of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
@@ -1456,11 +2823,15 @@ msgid "Heard at {}, fader at {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Input source"
+msgid "Input source of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
-msgid "Phantom power"
+msgid "Phantom power of channel {}"
+msgstr ""
+
+#: crates/ui/ui/pages/console/detail.slint
+msgid "Voice processing of channel {}"
 msgstr ""
 
 #: crates/ui/ui/pages/console/detail.slint
@@ -1473,6 +2844,8 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#: crates/ui/ui/pages/pads/computer.slint
+#, rust-format
 msgid "Unmute"
 msgstr ""
 
@@ -1524,7 +2897,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/pages/recordings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Ready"
 msgstr ""
@@ -1562,14 +2935,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/knobs.slint
-#: crates/ui/ui/pages/console/pads.slint
-#, rust-format
-msgid "Stop"
-msgstr ""
-
-#: crates/ui/ui/pages/console/display.slint
-#: crates/ui/ui/pages/console/knobs.slint
-#: app/src/pages/midi_bindings.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
 msgid "Drop a marker"
 msgstr ""
@@ -1772,16 +3138,22 @@ msgid "{}, plays while pressed"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Next bank"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Previous bank"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/board.slint
-#: crates/ui/ui/pages/pads/tiles.slint
+#: crates/ui/ui/pages/pads/presentation.slint
 msgid "Bank {}"
 msgstr ""
 
@@ -1810,6 +3182,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/strip.slint
 msgid "Listen {}"
+msgstr ""
+
+#: crates/ui/ui/pages/console/strip.slint
+msgid "Listen to {} in the headphones"
 msgstr ""
 
 #: crates/ui/ui/pages/console/strip.slint
@@ -1846,7 +3222,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/build.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Theme"
 msgstr ""
@@ -1938,10 +3314,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/guide.slint
 msgid "48 V powers condenser microphones. It stays off until you turn it on here, and you are asked first."
-msgstr ""
-
-#: crates/ui/ui/pages/guide.slint
-msgid "{} dB"
 msgstr ""
 
 #: crates/ui/ui/pages/guide.slint
@@ -2047,13 +3419,6 @@ msgid "Shape each voice: gain, compressor and equaliser."
 msgstr ""
 
 #: crates/ui/ui/pages/guide.slint
-#: crates/ui/ui/shell/navigation.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Mixes"
-msgstr ""
-
-#: crates/ui/ui/pages/guide.slint
 msgid "Choose what each person hears."
 msgstr ""
 
@@ -2064,6 +3429,7 @@ msgstr ""
 #: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/pages/shows/library.slint
+#, rust-format
 msgid "Console"
 msgstr ""
 
@@ -2097,11 +3463,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/check.slint
 msgid "Source to check"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/check.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-msgid "Output"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/check.slint
@@ -2196,16 +3557,16 @@ msgid "Only a custom mix can set a source apart"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Level of the cell"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Show all the sources, not only the ones on a fader"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
 msgid "{}, {}"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-msgid "REC"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
@@ -2217,11 +3578,33 @@ msgid "Callers"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix: each source at the level of its fader on the console."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without {}, so that they do not hear themselves."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It plays the main mix without the source that comes from the same place, so that nobody hears themselves."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "What {} hears"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: app/src/softmix/starts.rs
+#, rust-format
 msgid "Everything"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
@@ -2230,6 +3613,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "My own choice"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Everything except {}, to avoid echo"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
@@ -2251,21 +3638,14 @@ msgid "Keep the mix of this output under a name, and bring it back later or on a
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
-msgid "Leaves out {}, so that nobody hears their own voice back."
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "Outlined: follows its fader. White: set here."
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/sources.slint
-msgid "An outlined cap follows its fader. A white one is set here."
-msgstr ""
-
-#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{} level in {}"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Off here"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
@@ -2279,7 +3659,12 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
-msgid "{} off on {}"
+msgid "Take {} out of {} only. The channel stays on everywhere else."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "Move it to give {} its own level for {}."
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/parts.slint
@@ -2421,15 +3806,15 @@ msgid "Level of the knob"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/channel_sources.rs
 #: app/src/pages/pads/record.rs
-#: app/src/pages/settings.rs
 #, rust-format
 msgid "Bluetooth"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/channels/render.rs
-#: app/src/pages/shows.rs
 #, rust-format
 msgid "Level"
 msgstr ""
@@ -2578,6 +3963,14 @@ msgid "Stored values"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/sources.slint
+msgid "Outlined: as on the console. White: set for this output only."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/sources.slint
+msgid "An outlined cap is the same level as on the console. A white cap is a level set for that output only."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/sources.slint
 msgid "Level of {} in {}"
 msgstr ""
 
@@ -2592,8 +3985,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/ui/ui/pages/mixes/state.slint
-msgid "Listen is on for {n} channel: these headphones may play it instead of this mix."
-msgid_plural "Listen is on for {n} channels: these headphones may play them instead of this mix."
+msgid "Listen is on for {n} channel: the headphones play only this channel, not the mix set here."
+msgid_plural "Listen is on for {n} channels: the headphones play only these channels, not the mix set here."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -2618,6 +4011,26 @@ msgid "How are the outputs set?"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "By output"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "By source"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Missing sound"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Output settings"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Matrix"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Emergency mute is on: nothing is heard on any output. Release it with the emergency mute button on the console."
 msgstr ""
 
@@ -2632,32 +4045,19 @@ msgid "Its mixes appear here once it is connected."
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "A change here changes only the output you chose, never a fader of the console."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Understood"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Outputs"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Sources"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Check"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes.slint
-#: crates/ui/ui/shell/navigation.slint
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Settings"
-msgstr ""
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Matrix"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
@@ -2676,6 +4076,32 @@ msgstr ""
 msgid "Keep profile"
 msgstr ""
 
+#: crates/ui/ui/pages/obs.slint
+msgid "OBS is connected"
+msgstr ""
+
+#: crates/ui/ui/pages/obs.slint
+msgid "OBS is not connected"
+msgstr ""
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Scenes and pads"
+msgstr ""
+
+#: crates/ui/ui/pages/obs.slint
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Compositions"
+msgstr ""
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows."
+msgstr ""
+
+#: crates/ui/ui/pages/obs.slint
+msgid "Run several actions with one press: switch the scene, unmute a guest, start the recording."
+msgstr ""
+
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -2684,6 +4110,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads.slint
 msgid "Replace"
 msgstr ""
 
@@ -2716,10 +4143,6 @@ msgid "Unused files on the console"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/board.slint
-msgid "Delete"
-msgstr ""
-
-#: crates/ui/ui/pages/pads/board.slint
 msgid "Delete {} files"
 msgstr ""
 
@@ -2732,23 +4155,28 @@ msgid "{} files chosen, {} to free."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys…"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Record the keys"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Keyboard shortcut"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys, or Escape to stop."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Clear"
 msgstr ""
 
@@ -2824,6 +4252,7 @@ msgstr ""
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
+#, rust-format
 msgid "Volume"
 msgstr ""
 
@@ -2915,14 +4344,82 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/pads/options.rs
+msgid "A custom command written in the preferences file. It is kept as it is."
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Scene name"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
 #, rust-format
-msgid "Action"
+msgid "The name of the scene, as OBS shows it"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Asking OBS…"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Load the scenes"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Scenes of OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Source name"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Audio source name"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "The name, as OBS shows it"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "What it does"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A custom command written in the preferences file. It is kept as it is."
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Hide"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "OBS has to be open, with its WebSocket server on. The address and the password are on the OBS page."
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the OBS settings"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Composition"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Choose a composition"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "No composition yet. Make one in OBS, Compositions."
+msgstr ""
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the compositions"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
@@ -2968,6 +4465,16 @@ msgid "Save the sound of this pad to this computer, whole or cut at its limits."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/presentation.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Presentation"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/editor.slint
+msgid "Show the pads of the bank alone, as big as the window allows, to play them from a touch screen or a second screen. Escape leaves it."
+msgstr ""
+
+#: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Board"
 msgstr ""
@@ -3003,6 +4510,11 @@ msgstr ""
 #: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Clear pad"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/trim.slint
+msgid "What the pad does"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/editor.slint
@@ -3048,7 +4560,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Sync"
+msgid "Video"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
@@ -3072,7 +4584,7 @@ msgid "Call pad"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
-msgid "Sync pad"
+msgid "Video pad"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/kinds.slint
@@ -3293,11 +4805,20 @@ msgstr ""
 msgid "to be confirmed"
 msgstr ""
 
-#: crates/ui/ui/pages/pads/options.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/channels/render.rs
-#, rust-format
-msgid "On"
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Exit full screen"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Full screen"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave"
+msgstr ""
+
+#: crates/ui/ui/pages/pads/presentation.slint
+msgid "Leave the presentation"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/record.slint
@@ -3312,6 +4833,7 @@ msgstr ""
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/pads/trim.slint
 #: crates/ui/ui/pages/pads/wave.slint
+#, rust-format
 msgid "Start"
 msgstr ""
 
@@ -3375,13 +4897,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Keep the whole recording"
-msgstr ""
-
-#: crates/ui/ui/pages/pads/record.slint
-#: crates/ui/ui/pages/pads/soundboard.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-#, rust-format
-msgid "Name"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/record.slint
@@ -3613,10 +5128,6 @@ msgid "New page"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Edit"
-msgstr ""
-
-#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Edit tiles"
 msgstr ""
 
@@ -3802,6 +5313,12 @@ msgid "Moves the start and the stop to where the sound begins and ends."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/trim.rs
+#, rust-format
+msgid "Load the waveform first."
+msgstr ""
+
+#: crates/ui/ui/pages/pads/trim.slint
 msgid "Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad."
 msgstr ""
 
@@ -3963,11 +5480,6 @@ msgid "Only sound pads have a sound."
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Duplicate"
-msgstr ""
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Choose what it does"
 msgstr ""
 
@@ -4045,10 +5557,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Every sound of this bank as the console holds it."
-msgstr ""
-
-#: crates/ui/ui/pages/pads.slint
-msgid "Cut"
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
@@ -4132,10 +5640,6 @@ msgid "Throw this recording away now"
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Keep it"
-msgstr ""
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Throw these recordings away?"
 msgstr ""
 
@@ -4165,6 +5669,30 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep type"
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sound of {n} pad?"
+msgid_plural "Replace the sounds of {n} pads?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "{n} pad that you dropped sounds on already has a sound."
+msgid_plural "{n} pads that you dropped sounds on already have a sound."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after."
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Replace the sounds of the pads now"
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Free pads only"
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
@@ -4256,7 +5784,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/ui/ui/pages/settings/console.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/settings.rs
 #, rust-format
 msgid "Record key"
 msgstr ""
@@ -4282,8 +5810,11 @@ msgid "Select {}"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Stop {}"
+msgid "Pause {}"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Resume {}"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
@@ -4292,7 +5823,11 @@ msgid "Play {}"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "The console cannot pause a recording it plays: this stops it"
+msgid "Pause on the console"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Resume on the console"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
@@ -4300,6 +5835,78 @@ msgid "Play on the console"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen to {} on this computer"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy {} and listen here"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "-10 s"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Back 10 seconds"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/shell/bridge.slint
+msgid "Pause the recording"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/shell/bridge.slint
+msgid "Resume the recording"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Stop playing"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "+10 s"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Forward 10 seconds"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Position in the recording"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "This sound comes out of the console, in its headphones and speakers, not on this computer."
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Listen on this computer"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Copy and listen here"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to resume"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to stop"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to pause"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Press to record"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/remote.rs
 #: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
@@ -4311,6 +5918,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
 msgid "Markers can be dropped while recording"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Card used"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
@@ -4338,6 +5949,22 @@ msgid "Select every recording"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete from the console"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete {} from the console"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Delete the selected recordings from the console"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
+msgid "Tick the recordings to delete"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/console.slint
 msgid "Nothing to copy: what is ticked is already on this computer."
 msgstr ""
 
@@ -4362,11 +5989,11 @@ msgid "Choose the folder for the copies"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting is done on the console."
+msgid "Deleting cannot be undone."
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/console.slint
-msgid "Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy."
+msgid "A deleted recording is gone for good. Copy it to this computer first, and check the copy."
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/copy.slint
@@ -4402,12 +6029,14 @@ msgid "Elapsed time"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Resume recording"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/dial.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/midi_bindings.rs
 #, rust-format
 msgid "Pause recording"
@@ -4430,8 +6059,8 @@ msgid "Record on this computer"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/local.slint
-#: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
+#: app/src/channel_sources.rs
+#: app/src/lan/rows.rs
 #, rust-format
 msgid "Main mix"
 msgstr ""
@@ -4478,10 +6107,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Look for recordings again"
-msgstr ""
-
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Position in the recording"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/local.slint
@@ -4581,6 +6206,7 @@ msgid "Mix the selected tracks into one file"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/lan/rows.rs
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Sample rate"
@@ -4736,6 +6362,22 @@ msgid "Its recordings appear here once it is connected."
 msgstr ""
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "Ejecting…"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Eject the card safely"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
+msgid "Unmounts the card on this computer, switches it off, then gives it back to the console"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"
 msgstr ""
 
@@ -4773,6 +6415,7 @@ msgid "Move to the trash"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Screen brightness"
@@ -4791,10 +6434,14 @@ msgid "Unlit keys"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Lit keys brightness"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Unlit keys brightness"
 msgstr ""
 
@@ -4806,8 +6453,8 @@ msgid "Screen and lights"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr ""
@@ -4817,6 +6464,7 @@ msgid "The screen follows the light of the room."
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Dim the screen after"
@@ -4834,6 +6482,7 @@ msgid "Behaviour"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Haptic feedback"
@@ -4847,12 +6496,14 @@ msgid "Meters"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters on the console screen"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr ""
@@ -4862,6 +6513,7 @@ msgid "When on, the console answers MIDI messages."
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Language of the console"
@@ -4875,6 +6527,7 @@ msgid "Other"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock format"
@@ -4889,12 +6542,26 @@ msgid "24 hours"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Clock on the home screen"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
+msgid "Not yet tried on a real console."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/ui/ui/pages/settings.slint
+#, rust-format
+msgid "Under test"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/remote.rs
+#, rust-format
 msgid "Recorder"
 msgstr ""
 
@@ -4991,6 +6658,14 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
 msgid "OpenStentor never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "OpenStentor never updates, resets or formats the console. Update it on the console itself, and reset or format it from the console's own menus."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "To update from the console: Settings, System, Firmware update, with the console on Wi-Fi or Ethernet. With no network, set one up in Settings, Network, on the console."
 msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
@@ -5218,6 +6893,7 @@ msgid "Keyboard shortcuts"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/compositions/catalogue.rs
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "State"
@@ -5233,10 +6909,6 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Choose the keys"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "No key"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5258,8 +6930,12 @@ msgid "Copied"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open the OBS page"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Remote control"
 msgstr ""
@@ -5347,10 +7023,6 @@ msgid "Hidden"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Hide"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Token copied"
 msgstr ""
 
@@ -5359,8 +7031,45 @@ msgid "Regenerate"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Edit {}"
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Remote control from a phone or tablet"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Serves a small page that a phone or tablet on your network opens to move the faders, press the pads and record. Off until you turn it on."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Remote control port"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Devices on the same network can reach this page. Only a device paired with the code below can control the console."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Pairing code"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Type this code on the phone. It works once and for 10 minutes."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "New code"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Paired devices"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Forget the paired devices"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Sharing on the local network and the software mixes moved to the Broadcast page."
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5480,13 +7189,6 @@ msgid "Held by the kernel"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Under test"
-msgstr ""
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Physical channel level"
 msgstr ""
 
@@ -5590,7 +7292,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/pages/settings.rs
+#: app/src/api/remote.rs
 #, rust-format
 msgid "Connected"
 msgstr ""
@@ -5612,6 +7314,8 @@ msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a
 msgstr ""
 
 #: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
 msgid "Looking…"
 msgstr ""
 
@@ -5647,11 +7351,32 @@ msgid "OpenStentor"
 msgstr ""
 
 #: crates/ui/ui/pages/settings.slint
+#: crates/ui/ui/shell/navigation.slint
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "OBS"
+msgstr ""
+
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Streaming"
+msgstr ""
+
+#: crates/ui/ui/pages/settings.slint
 msgid "Its settings appear here once it is connected. The settings of OpenStentor are in the list, below the console."
 msgstr ""
 
 #: crates/ui/ui/pages/settings.slint
 msgid "Open the settings of OpenStentor"
+msgstr ""
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Scene switching and tally moved to the OBS page."
+msgstr ""
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Radio streaming moved to the Radio tab of the Broadcast page."
 msgstr ""
 
 #: crates/ui/ui/pages/settings.slint
@@ -5802,7 +7527,7 @@ msgid "{} of {} sounds are in the file."
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Add them"
+msgid "Add the sounds to the show"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
@@ -5840,11 +7565,7 @@ msgid "{}, firmware {}"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Edit the name, notes and tags"
-msgstr ""
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "What changed since"
+msgid "Compare with now"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
@@ -5861,19 +7582,11 @@ msgid "Shows what would change. Nothing is written before you confirm."
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
-msgid "Channels and first bank of pads of {}"
-msgstr ""
-
-#: crates/ui/ui/pages/shows/library.slint
 msgid "Keep"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Keep this backup among the shows"
-msgstr ""
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Compare with"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
@@ -5899,6 +7612,14 @@ msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Move to trash…"
+msgstr ""
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Edit the name, notes and tags"
+msgstr ""
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Channels and first bank of pads of {}"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/library.slint
@@ -5978,6 +7699,9 @@ msgid "Other settings"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/parts.slint
+#: app/src/pages/computer.rs
+#: app/src/streaming/session.rs
+#, rust-format
 msgid "Not started"
 msgstr ""
 
@@ -6081,6 +7805,7 @@ msgid "Pace of the restore"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/restore.slint
+#: app/src/lan/rows.rs
 #: crates/device/src/settings.rs
 #, rust-format
 msgid "Normal"
@@ -6127,11 +7852,19 @@ msgid "Undo the restore of {}"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "Undo the restore of {} on {}"
+msgstr ""
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore a show"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/restore.slint
 msgid "Restore {}"
+msgstr ""
+
+#: crates/ui/ui/pages/shows/restore.slint
+msgid "Restore {} to {}"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/restore.slint
@@ -6191,6 +7924,10 @@ msgid "The console is saved first, so this can be undone."
 msgstr ""
 
 #: crates/ui/ui/pages/shows/restore.slint
+msgid "{} is saved first, so this can be undone."
+msgstr ""
+
+#: crates/ui/ui/pages/shows/restore.slint
 msgid "Nothing to restore"
 msgstr ""
 
@@ -6215,6 +7952,10 @@ msgstr ""
 #: crates/ui/ui/pages/shows/restore.slint
 #: crates/ui/ui/pages/shows.slint
 msgid "Undo the restore"
+msgstr ""
+
+#: crates/ui/ui/pages/shows.slint
+msgid "Undo the restore on {}?"
 msgstr ""
 
 #: crates/ui/ui/pages/shows.slint
@@ -6279,14 +8020,6 @@ msgstr ""
 
 #: crates/ui/ui/shell/bridge.slint
 msgid "Mute channel {} ({})"
-msgstr ""
-
-#: crates/ui/ui/shell/bridge.slint
-msgid "Resume the recording"
-msgstr ""
-
-#: crates/ui/ui/shell/bridge.slint
-msgid "Pause the recording"
 msgstr ""
 
 #: crates/ui/ui/shell/bridge.slint
@@ -6387,6 +8120,8 @@ msgstr ""
 
 #: crates/ui/ui/shell/navigation.slint
 #: crates/ui/ui/shell/switcher.slint
+#: app/src/streaming/session.rs
+#, rust-format
 msgid "Connecting…"
 msgstr ""
 
@@ -6501,6 +8236,172 @@ msgstr ""
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr ""
 
+#: app/src/api/midi.rs
+#, rust-format
+msgid "A composition cannot start another composition."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS is not answering at {address}. In OBS, Tools, WebSocket Server Settings, turn the server on."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS asks for a password. Enter it on the OBS page."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the password. Check it on the OBS page."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS has no scene called “{scene}”."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS has no source called “{name}” there."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "Studio mode is off in OBS. Turn it on to use the Take pad."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "The replay buffer is off in OBS. Turn it on in OBS, Settings, Output, Replay Buffer, then start it."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the request."
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "OBS refused the request: {why}"
+msgstr ""
+
+#: app/src/api/obs.rs
+#, rust-format
+msgid "The connection to OBS was lost."
+msgstr ""
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Control OBS is off."
+msgstr ""
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Connecting to OBS…"
+msgstr ""
+
+#: app/src/api/obs_show.rs
+#, rust-format
+msgid "Connected to OBS."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair this device"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Enter the 6-digit code shown in the OpenStentor settings."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Code"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pair"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This is not the code. {n} tries left."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Too many wrong codes. Ask for a new one in OpenStentor."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "This code is no longer valid. Ask for a new one in OpenStentor."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Pairing did not work. Try again."
+msgstr ""
+
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Forget this pairing"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Tap again to go on air"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Level of {name}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to {name}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr ""
+
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Listen to the mix"
+msgstr ""
+
 #: app/src/api/sounds.rs
 #, rust-format
 msgid "{count} sounds already play: stop one first"
@@ -6525,10 +8426,88 @@ msgid "The program that plays sounds was not found on this computer."
 msgstr ""
 
 #: app/src/api/sounds.rs
-#: app/src/local.rs
-#: app/src/pages/pads/record.rs
+#: app/src/lan/ffmpeg.rs
+#: app/src/lan/ndi.rs
 #, rust-format
 msgid "Cannot start {program}: {error}"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Camera {number}"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene {letter}"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media {letter}"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay {letter}"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Auto"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Takes the preview with a cut"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs the composition {name}"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#, rust-format
+msgid "Runs a composition that no longer exists"
+msgstr ""
+
+#: app/src/api/video_pads.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Nothing chosen in OBS"
 msgstr ""
 
 #: app/src/backend.rs
@@ -6720,14 +8699,117 @@ msgstr ""
 
 #: app/src/capture.rs
 #, rust-format
+msgid "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz"
+msgstr ""
+
+#: app/src/capture.rs
+#: app/src/lan/playback.rs
+#: app/src/library.rs
+#, rust-format
+msgid "{tool} is not installed"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The sound of the console cannot be read: PipeWire does not answer"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that this computer lists it among its sound devices."
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+msgstr ""
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "What this computer plays"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays on {device}"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "Everything this Mac plays"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "What plays through {device}"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
+msgid "This computer has no sound output."
+msgstr ""
+
+#: app/src/capture.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr ""
+
+#: app/src/capture.rs
+#, rust-format
 msgid "there is nothing to record"
 msgstr ""
 
 #: app/src/channel_names.rs
+#: app/src/compositions/mod.rs
 #: app/src/consoles.rs
-#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
+msgstr ""
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Fader {n}"
+msgstr ""
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Virtual fader {n}"
+msgstr ""
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Input {n}"
+msgstr ""
+
+#: app/src/channel_sources.rs
+#, rust-format
+msgid "Computer sound"
+msgstr ""
+
+#: app/src/channel_sources.rs
+#: app/src/computer/snapshot.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Chat"
+msgstr ""
+
+#: app/src/channel_sources.rs
+#: app/src/pages/pads/record.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "USB 2"
 msgstr ""
 
 #: app/src/chord.rs
@@ -6868,11 +8950,607 @@ msgctxt "key"
 msgid "Super"
 msgstr ""
 
-#: app/src/computer/snapshot.rs
-#: app/src/pages/pads/record.rs
-#: crates/device/src/mixes.rs
+#: app/src/compositions/catalogue.rs
 #, rust-format
-msgid "Chat"
+msgid "Radio and network"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/files.rs
+#, rust-format
+msgid "This computer"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Sequence"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute a channel"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute a channel"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set a virtual fader"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press a pad"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select a pad bank"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Switch OBS to a scene"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to a scene"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take the preview on air in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Cut to the preview in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide a source in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute a source in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the volume of a source in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart a media in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on or off in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop recording in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop streaming in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Save the replay buffer of OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Take a screenshot in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Start or stop the virtual camera of OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn an output of the local network on or off"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set the level of a channel in a mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute a channel in a mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put a channel in or out of a mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Play a sound of the soundboard"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Stop all sounds of this computer"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask before going on"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Another action"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "In the mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Out of the mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "HTTP stream"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTP stream"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "RTSP stream"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "NDI audio"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, send"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "VBAN intercom, receive"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Channel"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel of the mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Its position, its source or its name"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Virtual fader"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Bank"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Pad"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Audio source"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Media source"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Studio mode"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Destination"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Empty for every destination"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Time"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Question"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "What to ask, for instance: On air?"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Virtual fader {number}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Channel {number}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS scene"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Enter the name of the OBS source"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Choose a mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Name the channel of the mix"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the sound to play."
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} to {level}%"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press pad {pad} of bank {bank}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Select bank {bank}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Switch OBS to {scene}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Fade OBS to {scene}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show {source} in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Hide {source} in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Show or hide {source} in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute {source} in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute {source} in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute or unmute {source} in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {source} to {db} dB in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Restart {source} in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode on in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn studio mode off in OBS"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Start the radio stream to {destination}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Stop the radio stream to {destination}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} on"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Turn {output} off"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Set {channel} of {mix} to {db} dB"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Mute {channel} in {mix}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Unmute {channel} in {mix}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Put {channel} in {mix}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Take {channel} out of {mix}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Play {sound}"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {seconds} s"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Wait {ms} ms"
+msgstr ""
+
+#: app/src/compositions/catalogue.rs
+#, rust-format
+msgid "Ask: {question}"
+msgstr ""
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "Give the composition a name."
+msgstr ""
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "A composition is already called {name}."
+msgstr ""
+
+#: app/src/compositions/mod.rs
+#, rust-format
+msgid "There are too many compositions."
+msgstr ""
+
+#: app/src/compositions/mod.rs
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "This composition no longer exists."
+msgstr ""
+
+#: app/src/compositions/mod.rs
+#: app/src/soundboard.rs
+#, rust-format
+msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is done, but {n} step failed."
+msgid_plural "{name} is done, but {n} steps failed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} stopped at step {at}: {why}"
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} was stopped at step {at}: the answer was no."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "OpenStentor is not ready yet."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "No composition is called {name}."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} has no step yet."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Step {n} of {name} is not finished: {why}"
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} is still running."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "The composition could not start."
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "Go on?"
+msgstr ""
+
+#: app/src/compositions/run.rs
+#, rust-format
+msgid "{name} asks: {question} Answer in OBS, Compositions."
 msgstr ""
 
 #: app/src/computer/snapshot.rs
@@ -6942,8 +9620,10 @@ msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "{filtered} cleaned, then {unfiltered} added as they are"
-msgstr ""
+msgid "{filtered} cleaned, then {unfiltered} added as it is"
+msgid_plural "{filtered} cleaned, then {unfiltered} added as they are"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -6952,32 +9632,39 @@ msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "{unfiltered} mixed as they are"
+msgid "{unfiltered} as it is"
+msgid_plural "{unfiltered} mixed as they are"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "A part is silent: it needs “{missing}”, which is not there."
 msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "System default input"
+msgid "It needs “{missing}”, which is not there, and hears {others} instead."
 msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Follows the system's choice, now {name}."
+msgid "What the console prepares for calls"
 msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Follows the system's choice."
+msgid "Chat send: everyone but the caller."
 msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "The mix the console prepares for calls."
+msgid "Everything the console plays"
 msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
-msgid "Everything the console plays, music and games included."
+msgid "Main mix, music and games included."
 msgstr ""
 
 #: app/src/computer/snapshot.rs
@@ -6987,7 +9674,27 @@ msgstr ""
 
 #: app/src/computer/snapshot.rs
 #, rust-format
+msgid "What the system chooses"
+msgstr ""
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "Now {name}."
+msgstr ""
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "One channel of the console, as it is."
+msgstr ""
+
+#: app/src/computer/snapshot.rs
+#, rust-format
 msgid "A source made on this computer."
+msgstr ""
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "A virtual channel you made."
 msgstr ""
 
 #: app/src/computer/snapshot.rs
@@ -6998,6 +9705,11 @@ msgstr ""
 #: app/src/computer/snapshot.rs
 #, rust-format
 msgid "Everyone on the call hears your music: the main mix carries everything the console plays."
+msgstr ""
+
+#: app/src/computer/snapshot.rs
+#, rust-format
+msgid "{name}, your virtual channel, carries your voices without the noise."
 msgstr ""
 
 #: app/src/computer/snapshot.rs
@@ -7094,6 +9806,16 @@ msgstr ""
 
 #: app/src/computer.rs
 #, rust-format
+msgid "The console's sound card is not there, so nothing can be sent to it."
+msgstr ""
+
+#: app/src/computer.rs
+#, rust-format
+msgid "{app} now talks to your guest: it plays on Chat and listens to USB 1 chat."
+msgstr ""
+
+#: app/src/computer.rs
+#, rust-format
 msgid "{app} listens to the source you chose."
 msgstr ""
 
@@ -7180,6 +9902,16 @@ msgstr ""
 #: app/src/connection.rs
 #, rust-format
 msgid "unmounting stopped unexpectedly"
+msgstr ""
+
+#: app/src/connection.rs
+#, rust-format
+msgid "The console is not lending its SD card to this computer."
+msgstr ""
+
+#: app/src/connection.rs
+#, rust-format
+msgid "ejecting stopped unexpectedly"
 msgstr ""
 
 #: app/src/connection.rs
@@ -7362,6 +10094,26 @@ msgstr ""
 msgid "{n} arrangements are kept already: delete one first."
 msgstr ""
 
+#: app/src/guests.rs
+#, rust-format
+msgid "The system could not give random numbers for the room name."
+msgstr ""
+
+#: app/src/guests.rs
+#, rust-format
+msgid "The browser could not be opened: {error}"
+msgstr ""
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Link for your guest (anyone who has it can join the room):"
+msgstr ""
+
+#: app/src/guests.rs
+#, rust-format
+msgid "Your link:"
+msgstr ""
+
 #: app/src/gui.rs
 #, rust-format
 msgid "Channel {label} follows its fader again."
@@ -7382,14 +10134,905 @@ msgstr ""
 msgid "no window could be made for the consoles"
 msgstr ""
 
+#: app/src/lan/access.rs
+#, rust-format
+msgid "\"{entry}\" is not an address or a range such as 192.168.1.0/24"
+msgstr ""
+
+#: app/src/lan/access.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Anyone on your network"
+msgstr ""
+
+#: app/src/lan/access.rs
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Only these addresses"
+msgstr ""
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the private link"
+msgstr ""
+
+#: app/src/lan/access.rs
+#, rust-format
+msgid "Only with the user name and the password"
+msgstr ""
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: Avahi (avahi-publish-service) or dns-sd was not found"
+msgstr ""
+
+#: app/src/lan/announce.rs
+#, rust-format
+msgid "Not announced on the network: the announcing program did not start"
+msgstr ""
+
+#: app/src/lan/bus.rs
+#: app/src/lan/playback.rs
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The console's sound is not there"
+msgstr ""
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "These channels are not all on the same sound device of the console"
+msgstr ""
+
+#: app/src/lan/bus.rs
+#, rust-format
+msgid "A mix of this computer cannot be sent together with other channels"
+msgstr ""
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: winget install ffmpeg"
+msgstr ""
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install it with: brew install ffmpeg"
+msgstr ""
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install the ffmpeg package of your distribution"
+msgstr ""
+
+#: app/src/lan/ffmpeg.rs
+#, rust-format
+msgid "This ffmpeg cannot make {codec}: its {encoder} encoder is missing"
+msgstr ""
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "The encoder stopped"
+msgstr ""
+
+#: app/src/lan/http.rs
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The console's sound stopped"
+msgstr ""
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Address of the stream"
+msgstr ""
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "Playlist"
+msgstr ""
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "How to listen"
+msgstr ""
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "VLC: Media, Open Network Stream, then paste the address."
+msgstr ""
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "A browser: press play above, or paste the address in a new tab."
+msgstr ""
+
+#: app/src/lan/http.rs
+#, rust-format
+msgid "OBS: add a Media Source, turn off Local File and paste the address."
+msgstr ""
+
+#: app/src/lan/mod.rs
+#, rust-format
+msgid "The mix it sends does not exist any more: choose one in its settings"
+msgstr ""
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "GStreamer is not installed. NDI needs GStreamer, its NDI plugin and the NDI runtime from ndi.video"
+msgstr ""
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "The NDI plugin of GStreamer is not available. Install the NDI runtime from ndi.video and the plugin gst-plugin-ndi (from your distribution or from gst-plugins-rs), then turn NDI on again"
+msgstr ""
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "This NDI plugin of GStreamer cannot send sound alone. Update it to a recent gst-plugins-rs"
+msgstr ""
+
+#: app/src/lan/ndi.rs
+#, rust-format
+msgid "NDI stopped. Check that the NDI runtime from ndi.video is installed"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Choose a user name and a password first"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name cannot contain a colon"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The private link has no key yet: turn it off and on again"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The port {port} is already used or not allowed"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Not announced on the network: the private link would show in the announcement"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "No network address was found for this computer"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only IPv4 addresses are handled here"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The group must be a multicast address such as 239.255.74.1"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The reach (TTL) is a number from 1 to 16"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "The packet time is from 1 to 40 ms"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Only {address}"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: a multicast stream cannot be protected"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for GStreamer and the NDI plugin"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Anyone on your network: NDI cannot be protected here"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the address of the computer that sends the intercom"
+msgstr ""
+
+#: app/src/lan/outputs.rs
+#, rust-format
+msgid "Type the name of the stream to listen to"
+msgstr ""
+
+#: app/src/lan/playback.rs
+#: crates/computer/src/diagnosis.rs
+#, rust-format
+msgid "PipeWire does not answer"
+msgstr ""
+
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
+#, rust-format
+msgid "Chat send"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "USB 2 capture"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Main mix and faders 1 to 8"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{name} (mix on this computer)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Another list of channels"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Main mix of the console"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What this output sends: the main mix of the console, or a mix made on this computer."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Makes a new mix on this computer, named after this output, and sends it here. Change it on the Mixes tab."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "RTP"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "RTSP"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "NDI"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "Intercom"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Problem: {why}"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Starting"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What is sent"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Only the people you give the address to can listen, from a phone, a tablet or a computer."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Anyone on your network can listen from a phone, a tablet or a computer: give them the address."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Listen in a browser or VLC"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, {n} listening"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Copy the address"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Quality"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "High"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Lossless"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Normal is MP3 at 128 kbit/s, High is MP3 at 320 kbit/s, Lossless is FLAC. Changing it makes listeners start again."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Private link"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Adds a secret key to the address. Only people who have the whole address can listen."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Make a new private link"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The old address stops working."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Who can listen: {who}"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Codec"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "AAC"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "FLAC (lossless)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "WAV (no compression)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "MP3 and AAC are stereo. Opus and FLAC hold up to 8 channels, WAV any number. Changing the codec makes listeners start again."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Bit rate (kbit/s)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Variable bit rate"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "As many as the sound has"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Names separated by commas, such as main,fader-1,fader-2 or chat-send."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Most listeners"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Path of the stream"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced on the network"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "User name and password"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them, or take them in the address. They are kept in a private file, not in the settings."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Addresses or ranges separated by commas, such as 192.168.1.0/24. Empty lets the whole network in."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "For VLC and OBS"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Another computer on your network opens the address and hears the console at full quality, about 100 ms later."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "VLC, ffplay and the Media Source of OBS (with Local File off) open the address above. The sound is not compressed and arrives after about 100 ms. Several players can listen at once."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sample size"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "16 bits"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "24 bits"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Packet time (ms)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Players ask for them. They are the same as for listening in a browser, and they travel unencrypted on your network."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, appears in NDI as {name}"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "For video software"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "OBS, vMix and other video programs on your network find the console by themselves, by its name."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Sends the sound as an NDI source that NDI software finds on your network. NDI is never bundled: it needs GStreamer, its NDI plugin and the NDI runtime installed from ndi.video. NDI cannot be protected by a password here."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the NDI source"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Talk to someone in another room"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Another computer hears you almost at once. It needs Voicemeeter, an intercom app or OpenStentor: type its address in the settings."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, sending to {address}"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Talk across the local network with about 20 ms of delay, with Voicemeeter, VBAN phone apps or another OpenStentor. VBAN has no password: only the addresses below are used."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Address of the other computer"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{n} packets sent"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Stream name"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Samples per packet"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, level {db} dB"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, waiting for sound"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Hear someone in another room"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "What another computer sends you plays on a channel of the console, with its own fader."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Console channel"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The channel has its own fader on the console."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Accept from these addresses"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Empty accepts only the address given in “Talk to someone in another room”."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The address of a sender can be faked on a local network."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name of the stream to play"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Buffer (ms)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low latency for VLC and Linux"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Any number of computers on your network can hear the console, about 100 ms later. VLC and Linux find it in their lists."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "On, announced on your network"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Save a file for VLC"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "About 100 ms. VLC lists it in its network streams and PipeWire can receive it. A multicast stream cannot have a password: give one computer below to keep it private."
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "One computer only (private)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Open in VLC"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "or Playlist, Local network, Network streams (SAP)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Multicast group"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Reach (TTL)"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Name announced"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "NDI® is a registered trademark of Vizrt NDI AB"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Browser and VLC"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "VLC and OBS"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Video software"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Low latency"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{output}: not running. {why}"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} must be from {low} to {high}"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "{what} is at most 64 characters"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The stream name is 1 to 16 characters"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Give at least one channel"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "\"{name}\" is not a channel of the console"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#: app/src/pages/app_settings.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Not a choice"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The bit rate"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Opus works at 48 kHz only"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The port"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The number of listeners"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The path has letters, digits, - and _ only"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The description"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The name cannot start with a dash"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The user name"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The password is at least 8 characters"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The address"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The reach"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet time"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The packet size"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "The buffer"
+msgstr ""
+
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Not a setting"
+msgstr ""
+
+#: app/src/lan/rtp.rs
+#, rust-format
+msgid "The file could not be saved in {folder}: {error}"
+msgstr ""
+
+#: app/src/lan/vban_receive.rs
+#, rust-format
+msgid "The port {port} is already used"
+msgstr ""
+
+#: app/src/lan/vban_receive.rs
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The console's channel is not there"
+msgstr ""
+
+#: app/src/lan/vban_send.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Type the address of the computer that receives the intercom"
+msgstr ""
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "\"{address}\" cannot be found on the network"
+msgstr ""
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "The intercom only goes to the local network: this address is on the internet"
+msgstr ""
+
+#: app/src/lan/vban_send.rs
+#, rust-format
+msgid "This stream cannot be sent: too many channels"
+msgstr ""
+
 #: app/src/language.rs
 #, rust-format
 msgid "Follow the computer"
-msgstr ""
-
-#: app/src/library.rs
-#, rust-format
-msgid "{tool} is not installed"
 msgstr ""
 
 #: app/src/library.rs
@@ -7557,8 +11200,8 @@ msgid "Bank {bank} pad {pad}"
 msgstr ""
 
 #: app/src/pad_save.rs
+#: app/src/pages/app_settings/obs_page.rs
 #: app/src/pages/mixes.rs
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pad {number}"
 msgstr ""
@@ -7593,7 +11236,81 @@ msgstr ""
 msgid "there are too many files named {stem} in {file}"
 msgstr ""
 
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Some pads of this bank play a sound or do something else. A pad must be a MIDI trigger pad to switch a scene: change its type in Pads. Nothing here changes a pad that has content."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Some pads are empty. A pad must be a MIDI trigger pad to switch a scene: the second key makes the empty ones trigger pads and leaves every other pad alone."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "These pads send a MIDI message that OpenStentor answers. “Set up the pads” links each one to its scene. It turns on the MIDI bindings of Settings."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "No scene"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "No take pad"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Nothing"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank {number}"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#: app/src/pages/app_settings/streaming_page.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The settings could not be saved: {error}"
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads set up: {count}."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads {numbers} already do something else and were left as they are."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The pads that are not MIDI trigger pads were skipped."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "Bank 8 is made the video bank: empty pads became video pads and video pads got the usual layout. A pad that does something else was left alone. Undo is in Pads."
+msgstr ""
+
+#: app/src/pages/app_settings/obs_page.rs
+#, rust-format
+msgid "The video pads now carry their OBS names, except the ones you named yourself. Undo is in Pads."
+msgstr ""
+
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
 #, rust-format
 msgid "The settings are not ready yet."
 msgstr ""
@@ -7617,12 +11334,12 @@ msgstr[1] ""
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
+msgid "macOS asks once, in System Settings, Privacy & Security, Accessibility, before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "OpenStentor cannot press keys on Windows and macOS yet."
+msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
@@ -7633,7 +11350,7 @@ msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
+msgid "This Wayland desktop has no portal to press keys. GNOME and KDE have one."
 msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
@@ -7705,7 +11422,110 @@ msgstr ""
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
+msgid "OBS has no scene yet."
+msgstr ""
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
 msgid "The desktop did not allow it: {why}"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#: app/src/softmix/source.rs
+#, rust-format
+msgid "This mix does not exist any more"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{kind}: {name}"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Add a server first: fill in the address and the password."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Destination {n}"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Not on air"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Find your stations and choose one first."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Type the name and the password of the DJ account."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This station relays another stream: nobody can connect to it as a DJ."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The show name only"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "What I type below"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{application} (closed)"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "{n} station found."
+msgid_plural "{n} stations found."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "An Opus stream carries its own title: the server cannot be told what is playing while it runs."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "SHOUTcast takes MP3 and AAC, not Opus."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Filled in. Check the password, then press Test."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This is an AzuraCast address. Give your API key, then find your stations."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "This is not an address. Write it like icecast://radio.example:8000/live"
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "Saved."
+msgstr ""
+
+#: app/src/pages/app_settings/streaming_page.rs
+#, rust-format
+msgid "The saved key is for another server. Type the key of this one, or forget the saved key"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -7738,17 +11558,22 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "No portal for shortcuts"
+msgid "No way to register shortcuts"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
+msgid "This desktop has no portal for global shortcuts, and a Wayland session offers no other way. Bind the commands below in the keyboard settings of your system."
 msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No shortcut set"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Record the keys of each action below: they work whatever program is in front. OpenStentor never picks a key for you."
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -7768,6 +11593,11 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "OpenStentor keeps these keys while it runs. Record another key to change one, or clear it."
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."
 msgstr ""
 
@@ -7775,6 +11605,11 @@ msgstr ""
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Not registered"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The shortcuts were not registered: {why}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -7849,12 +11684,46 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The keys could not be saved: {error}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Looking for the notification area"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No notification area found: closing the window quits OpenStentor"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#: app/src/pages/channels/render.rs
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "None"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Choose another mix to compare with"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#: app/src/softmix/desk.rs
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Add a mix first"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "No preset can be kept without a console"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "On the phone, open {address}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -7874,8 +11743,15 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
-msgid "The settings could not be saved: {error}"
+msgid "No paired device"
 msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{n} paired device"
+msgid_plural "{n} paired devices"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -7889,7 +11765,48 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The low-latency stream is not running"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The Downloads folder was not found"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Saved as {file}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} would take a key from every program: add Ctrl, Alt or Super"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "{keys} already belongs to {action}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "Starting at login could not be changed: {error}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The paired devices could not be forgotten: {error}"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Paired devices forgotten."
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The password could not be saved: {error}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -8123,12 +12040,14 @@ msgstr ""
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr ""
 
 #: app/src/pages/channels/arrange.rs
 #: app/src/pages/channels.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redone: {label}"
 msgstr ""
@@ -8331,13 +12250,6 @@ msgstr ""
 #: app/src/pages/channels/render.rs
 #, rust-format
 msgid "Channel {label}"
-msgstr ""
-
-#: app/src/pages/channels/render.rs
-#: app/src/pages/settings.rs
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "None"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
@@ -8546,6 +12458,7 @@ msgid "Exciter mix"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Make-up gain"
 msgstr ""
@@ -8557,6 +12470,7 @@ msgstr ""
 
 #: app/src/pages/channels/render.rs
 #: app/src/pages/pads/options.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Low cut"
 msgstr ""
@@ -8626,11 +12540,13 @@ msgid "{band}, {frequency} Hz, {gain} dB, Q {q}"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Undo: {action}"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/settings/undo.rs
 #, rust-format
 msgid "Redo: {action}"
 msgstr ""
@@ -8870,6 +12786,33 @@ msgstr ""
 msgid "Gain set to {target} dB"
 msgstr ""
 
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{n} step"
+msgid_plural "{n} steps"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "Keyboard shortcut: {keys}"
+msgstr ""
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "No keyboard shortcut. Set one in Settings, Shortcuts."
+msgstr ""
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "{name}: step {at} of {total}, {text}"
+msgstr ""
+
+#: app/src/pages/compositions.rs
+#, rust-format
+msgid "This composition has too many steps."
+msgstr ""
+
 #: app/src/pages/computer.rs
 #, rust-format
 msgid "Not in this mode"
@@ -8883,6 +12826,11 @@ msgstr ""
 #: app/src/pages/computer.rs
 #, rust-format
 msgid "Other outputs"
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "No fader on the console: {names}."
 msgstr ""
 
 #: app/src/pages/computer.rs
@@ -8929,12 +12877,47 @@ msgstr ""
 
 #: app/src/pages/computer.rs
 #, rust-format
+msgid "Offered"
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "Starting again"
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "pw-loopback missing"
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "pw-loopback is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "A channel could not be offered: {why}"
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "The console's multitrack sound is not there. Put the console in multitrack mode and plug it in."
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
 msgid "Usual output of the computer"
 msgstr ""
 
 #: app/src/pages/computer.rs
 #, rust-format
 msgid "Usual output of the computer ({name})"
+msgstr ""
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "This choice could not be saved: {error}"
 msgstr ""
 
 #: app/src/pages/files/demo.rs
@@ -9001,17 +12984,7 @@ msgstr ""
 
 #: app/src/pages/files/detail.rs
 #, rust-format
-msgid "44.1 kHz"
-msgstr ""
-
-#: app/src/pages/files/detail.rs
-#, rust-format
 msgid "The rate of CDs and of many music services."
-msgstr ""
-
-#: app/src/pages/files/detail.rs
-#, rust-format
-msgid "48 kHz"
 msgstr ""
 
 #: app/src/pages/files/detail.rs
@@ -9314,11 +13287,6 @@ msgstr ""
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "This computer"
-msgstr ""
-
-#: app/src/pages/files.rs
-#, rust-format
 msgid "{n} track"
 msgid_plural "{n} tracks"
 msgstr[0] ""
@@ -9393,18 +13361,33 @@ msgstr ""
 
 #: app/src/pages/files.rs
 #, rust-format
-msgid "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there."
+msgid "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
 msgstr ""
 
 #: app/src/pages/files.rs
-#: app/src/pages/pads/record.rs
 #, rust-format
-msgid "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+msgid "The card was ejected safely and given back to the console."
+msgstr ""
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "The card was not ejected: {reason}"
+msgstr ""
+
+#: app/src/pages/files.rs
+#: app/src/transfers.rs
+#, rust-format
+msgid "A copy is running. Wait for it to end, then eject the card."
 msgstr ""
 
 #: app/src/pages/files.rs
 #, rust-format
 msgid "A copy could not be noted: {value}"
+msgstr ""
+
+#: app/src/pages/files.rs
+#, rust-format
+msgid "A copy is already running: wait for it to end."
 msgstr ""
 
 #: app/src/pages/files.rs
@@ -9456,26 +13439,6 @@ msgstr ""
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Mute a channel"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Unmute a channel"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Press a pad"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select a pad bank"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Next pad bank"
 msgstr ""
 
@@ -9500,12 +13463,6 @@ msgid "Run a program"
 msgstr ""
 
 #: app/src/pages/midi_bindings.rs
-#: app/src/shortcuts.rs
-#, rust-format
-msgid "Stop all sounds of this computer"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
 #: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Play a sound"
@@ -9519,22 +13476,24 @@ msgstr ""
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Switch the OBS scene"
+msgstr ""
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Pad of the OBS scene switcher"
+msgstr ""
+
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Run a composition"
+msgstr ""
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Custom command"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Channel"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Bank"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Pad"
 msgstr ""
 
 #: app/src/pages/midi_bindings.rs
@@ -9596,27 +13555,27 @@ msgstr ""
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Press pad {pad} of bank {bank}"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
-msgid "Select bank {bank}"
-msgstr ""
-
-#: app/src/pages/midi_bindings.rs
-#, rust-format
 msgid "Run {program}"
 msgstr ""
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Play {sound}"
+msgid "Press {keys}"
 msgstr ""
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
-msgid "Press {keys}"
+msgid "OBS switcher: {scene}"
+msgstr ""
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Run {composition}"
+msgstr ""
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Run a composition that no longer exists"
 msgstr ""
 
 #: app/src/pages/midi_bindings.rs
@@ -9687,7 +13646,7 @@ msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
+msgid "{output} now has its own mix. The other sources still follow the console. Undo brings it back."
 msgstr ""
 
 #: app/src/pages/mixes.rs
@@ -9756,6 +13715,11 @@ msgstr ""
 #: app/src/pages/mixes.rs
 #, rust-format
 msgid "Plays {mode}"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "No fader"
 msgstr ""
 
 #: app/src/pages/mixes.rs
@@ -10101,11 +14065,6 @@ msgstr ""
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Nothing"
-msgstr ""
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
 msgid "Run a command"
 msgstr ""
 
@@ -10116,17 +14075,17 @@ msgstr ""
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
-msgid "Choose the sound to play."
-msgstr ""
-
-#: app/src/pages/pad_actions.rs
-#, rust-format
 msgid "Press the keys to use."
 msgstr ""
 
 #: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "{keys} is not a keyboard shortcut"
+msgstr ""
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the composition to run."
 msgstr ""
 
 #: app/src/pages/pad_actions.rs
@@ -10255,6 +14214,25 @@ msgstr[1] ""
 #, rust-format
 msgid "Deleted {n} file, {size} freed."
 msgid_plural "Deleted {n} files, {size} freed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr ""
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{files} is not a sound and was left out."
+msgid_plural "{files} are not sounds and were left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/pads/drop_plan.rs
+#, rust-format
+msgid "{n} sound did not fit in the bank."
+msgid_plural "{n} sounds did not fit in the bank."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -10471,6 +14449,7 @@ msgid "{n} of 10"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: app/src/softmix/words.rs
 #, rust-format
 msgid "Strength"
 msgstr ""
@@ -10528,11 +14507,6 @@ msgstr ""
 #: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Trash talk"
-msgstr ""
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Fade"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
@@ -10708,7 +14682,7 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Video input"
+msgid "Contribution"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
@@ -10718,38 +14692,22 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Scene"
-msgstr ""
-
-#: app/src/pages/pads/options.rs
-#, rust-format
 msgid "Overlay"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Fade to black"
+msgid "Control"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
-msgid "Automatic transition"
-msgstr ""
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgctxt "video action"
-msgid "Cut"
+msgid "{label}: {means}"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Does"
-msgstr ""
-
-#: app/src/pages/pads/options.rs
-#, rust-format
-msgid "Input"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
@@ -10864,11 +14822,6 @@ msgstr ""
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
-msgid "Only the sound files were added to the soundboard."
-msgstr ""
-
-#: app/src/pages/pads/pc_board.rs
-#, rust-format
 msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
 msgstr ""
 
@@ -10896,25 +14849,8 @@ msgid "System"
 msgstr ""
 
 #: app/src/pages/pads/record.rs
-#: crates/device/src/inputs.rs
 #, rust-format
-msgid "USB 2"
-msgstr ""
-
-#: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
-#, rust-format
-msgid "Chat send"
-msgstr ""
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "USB 2 capture"
-msgstr ""
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "Recording the console's sound needs PipeWire: OpenStentor does it on Linux only for now."
+msgid "Recording the console's sound is not available on this system."
 msgstr ""
 
 #: app/src/pages/pads/record.rs
@@ -10940,16 +14876,6 @@ msgstr ""
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "Sound of this computer"
-msgstr ""
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "What this computer plays"
-msgstr ""
-
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "the sound of this computer cannot be recorded here"
 msgstr ""
 
 #: app/src/pages/pads/record.rs
@@ -11018,7 +14944,7 @@ msgstr ""
 
 #: app/src/pages/pads/record.rs
 #, rust-format
-msgid "Recording needs PipeWire: OpenStentor does it on Linux only for now. Until then, record in another program and add the file with Add sounds."
+msgid "Recording is not available on this system. Record in another program and add the file with Add sounds."
 msgstr ""
 
 #: app/src/pages/pads/record.rs
@@ -11201,6 +15127,11 @@ msgstr ""
 #: app/src/pages/pads/session.rs
 #, rust-format
 msgid "Undo sending the sounds"
+msgstr ""
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "There is no free pad from here to the end of the bank."
 msgstr ""
 
 #: app/src/pages/pads/session.rs
@@ -11467,13 +15398,7 @@ msgstr ""
 
 #: app/src/pages/recordings.rs
 #, rust-format
-msgid "{h} h"
-msgstr ""
-
-#: app/src/pages/recordings.rs
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{m} min"
+msgid "{h} h left"
 msgstr ""
 
 #: app/src/pages/recordings.rs
@@ -11499,9 +15424,85 @@ msgid_plural "{n} recordings"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "“{name}”"
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Delete this recording from the console?"
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Delete {n} recording from the console?"
+msgid_plural "Delete {n} recordings from the console?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{names} and {more} more"
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "A copy is kept on this computer."
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Copies are kept on this computer."
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "There is no copy of it on this computer."
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "There is no copy of them on this computer."
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{n} of them has no copy on this computer."
+msgid_plural "{n} of them have no copy on this computer."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{names}. This cannot be undone. {copy}"
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "{n} recording deleted from the console."
+msgid_plural "{n} recordings deleted from the console."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "“{name}” is still on the console. Nothing else was deleted. The console may be busy, or may not have accepted the request."
+msgstr ""
+
+#: app/src/pages/recordings.rs
+#, rust-format
+msgid "Deleting {n} of {total}…"
+msgstr ""
+
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "{s} s"
+msgstr ""
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "{m} min"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -11512,41 +15513,6 @@ msgstr ""
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "{h} h {m} min"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "B"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "KB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "MB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "GB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "TB"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{bytes} B"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "{value} {unit}"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -11563,12 +15529,12 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Theme {number}"
+msgid "Theme {number}, to be confirmed"
 msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Stored as {value}, meaning not established"
+msgid "Code {value}"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -11614,6 +15580,12 @@ msgid "Locks"
 msgstr ""
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgctxt "locks"
+msgid "None"
+msgstr ""
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Date and time"
@@ -11621,12 +15593,12 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+msgid "Not sent by the console"
 msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "The console has no setting that carries them"
+msgid "It has no setting that sends them. Read them on the console."
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -11645,11 +15617,6 @@ msgstr ""
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "USB mode"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Stored as {value}"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -11826,11 +15793,6 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Not sent by the console"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "IP address"
 msgstr ""
 
@@ -11869,11 +15831,6 @@ msgstr ""
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Battery, wireless {number}"
-msgstr ""
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Not muted"
 msgstr ""
 
 #: app/src/pages/settings.rs
@@ -12356,11 +16313,6 @@ msgstr ""
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Theme of OpenStentor"
-msgstr ""
-
-#: app/src/pages/settings_index.rs
-#, rust-format
 msgid "light dark white black night appearance colour system"
 msgstr ""
 
@@ -12506,6 +16458,121 @@ msgstr ""
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs scene switcher video stream deck studio take tally"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs websocket scene pad studio host port"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs websocket scene secret"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs scene pads switcher video"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs studio mode preview transition"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs cut fade duration"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs tally colour pad red on air"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "streaming radio icecast shoutcast azuracast broadcast live go start stop"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio server icecast shoutcast azuracast"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "url link server radio"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "panel server station"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "secret token stations"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "host port radio icecast shoutcast"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "icecast stream path"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "source secret radio server"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio server check"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing title metadata radio"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing song title artist metadata youtube spotify radio"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "mp3 opus aac codec radio"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "kbit quality radio"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "radio automatic record"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "now playing title soundboard radio"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "phone tablet web page pairing code android ios network"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "open sound control udp port feedback"
 msgstr ""
 
@@ -12602,17 +16669,6 @@ msgstr ""
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "update upgrade release newer automatic check network"
-msgstr ""
-
-#: app/src/pages/shows.rs
-#, rust-format
-msgid "{size} kB"
-msgstr ""
-
-#: app/src/pages/shows.rs
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{size} MB"
 msgstr ""
 
 #: app/src/pages/shows.rs
@@ -12913,11 +16969,6 @@ msgstr ""
 
 #: app/src/pages/trim.rs
 #, rust-format
-msgid "Load the waveform first."
-msgstr ""
-
-#: app/src/pages/trim.rs
-#, rust-format
 msgid "Cannot start {file}: {error}"
 msgstr ""
 
@@ -12946,14 +16997,111 @@ msgstr ""
 msgid "Undo sound change"
 msgstr ""
 
+#: app/src/pages/virtual_channels.rs
+#: app/src/softmix/rows.rs
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{db} dB"
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "{name}, cleaned"
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Only {name}, without the rumble and the background noise."
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Other programs can choose it now."
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Getting ready…"
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Waiting for the sound of the console. It has to be plugged in, in multitrack mode."
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "{tool} is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Each virtual cable carries one channel, and another channel has it already."
+msgstr ""
+
+#: app/src/pages/virtual_channels.rs
+#, rust-format
+msgid "Other programs cannot have it: {why}"
+msgstr ""
+
 #: app/src/platform/audio.rs
 #, rust-format
-msgid "this computer has no sound output"
+msgid "The console's sound cannot be opened: {error}"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer is not there"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of this computer uses {other}, which is not handled"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound of this computer cannot be opened: {error}. If macOS refused it, allow OpenStentor in System Settings, Privacy & Security, Screen & System Audio Recording, System Audio Recording Only."
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound of the console uses {other}, which is not handled"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "{output} runs at {rate} Hz. Set it to 48000 Hz in the sound settings of the system"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "The sound output {name} is not there"
 msgstr ""
 
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "the sound output uses {other}, which is not handled"
+msgstr ""
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr ""
+
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "macOS has not allowed OpenStentor to press keys. Open System Settings, Privacy & Security, Accessibility, and switch OpenStentor on"
+msgstr ""
+
+#: app/src/platform/enigo_keys.rs
+#, rust-format
+msgid "This key cannot be pressed on this system"
 msgstr ""
 
 #: app/src/platform/freedesktop.rs
@@ -12994,14 +17142,44 @@ msgstr ""
 msgid "pw-play could not play the file"
 msgstr ""
 
-#: app/src/platform/no_keys.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "Pressing a key"
+msgid "{keys} is not a shortcut"
 msgstr ""
 
-#: app/src/platform/no_shortcuts.rs
+#: app/src/platform/hotkeys.rs
 #, rust-format
-msgid "A global shortcut"
+msgid "{keys} cannot be a global shortcut on this system"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "The same keys are chosen for {first} and {second}"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the window is not running"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system did not answer"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "the system gave no way to register shortcuts"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} is already used by another program"
+msgstr ""
+
+#: app/src/platform/hotkeys.rs
+#, rust-format
+msgid "{keys} could not be registered: {why}"
 msgstr ""
 
 #: app/src/platform/portal_keys.rs
@@ -13145,7 +17323,7 @@ msgstr ""
 
 #: app/src/shortcuts.rs
 #, rust-format
-msgid "OpenStentor is not ready yet."
+msgid "Run the composition {name}"
 msgstr ""
 
 #: app/src/shortcuts.rs
@@ -13179,6 +17357,7 @@ msgid "a show needs a name"
 msgstr ""
 
 #: app/src/shows.rs
+#: app/src/softmix/desk.rs
 #, rust-format
 msgid "{name} copy"
 msgstr ""
@@ -13247,9 +17426,341 @@ msgstr ""
 msgid "The safety backup could not be read: {error}."
 msgstr ""
 
-#: app/src/soundboard.rs
+#: app/src/softmix/chips.rs
 #, rust-format
-msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgid "{output} (off)"
+msgstr ""
+
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "{output} ({mix})"
+msgstr ""
+
+#: app/src/softmix/chips.rs
+#, rust-format
+msgid "On air: {list}"
+msgstr ""
+
+#: app/src/softmix/listen.rs
+#, rust-format
+msgid "Listening here is not available on this system yet"
+msgstr ""
+
+#: app/src/softmix/presets.rs
+#, rust-format
+msgid "The preset needs a name"
+msgstr ""
+
+#: app/src/softmix/presets.rs
+#, rust-format
+msgid "There are already {n} presets"
+msgstr ""
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "There are already {n} mixes"
+msgstr ""
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "Mix {n}"
+msgstr ""
+
+#: app/src/softmix/registry.rs
+#, rust-format
+msgid "The mix needs a name"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of this channel"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % left"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "{n} % right"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Exact level (dB)"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes on this computer"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Mixes that OpenStentor makes from the channels of the console, to choose exactly what an output sends, even leaving channels out. They are not the Mixes page of the console: nothing is written to the console."
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "No mix yet."
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Show levels"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Reads the sound of the console on this computer while you adjust the mix."
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Level of the mix"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Changing between mono and stereo restarts the outputs that send this mix."
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Limiter at {db} dBFS"
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Keeps the mix from clipping when many channels add up."
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Other programs list it as a microphone named after the mix. The Computer page, Virtual channels, tells how it goes."
+msgstr ""
+
+#: app/src/softmix/rows.rs
+#, rust-format
+msgid "Type a level in dB from {low} to +{high}, or off"
+msgstr ""
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "My microphones, cleaned"
+msgstr ""
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Microphones and pads"
+msgstr ""
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Only voices, without the rumble and the background noise. For Discord or a call."
+msgstr ""
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "The same voices, with your sound pads added as they are. For a call with your sounds."
+msgstr ""
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Every channel of the console, without any effect. For a recorder or a stream."
+msgstr ""
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "Nothing yet: you choose the channels and the effects."
+msgstr ""
+
+#: app/src/softmix/starts.rs
+#, rust-format
+msgid "My channel"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Equaliser"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Takes away the rumble: traffic, a desk that is bumped, the breath of a fan."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Takes away what is not a voice: a fan, a hum, the street. It would take music for noise too, so send music and pads around the effects."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes the sound while nobody speaks, and opens it at the first word."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Softens the “s” and the “sh” that whistle."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Makes a voice fuller, clearer or brighter."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Brings quiet and loud words closer, so that everything is understood."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Makes the whole louder or quieter."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Never lets the sound go over a level, even when somebody shouts."
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Cuts under"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Steepness"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Mute what is not a voice"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes under"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Goes down by"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Opens in"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Stays open for"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Closes in"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Softens by up to"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Works above"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Starts at"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Low: under"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Middle: around"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "High: above"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Ratio"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Reacts in"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Never over"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "Lets go in"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} %"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} kHz"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} Hz"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} ms"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{n} dB per octave"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "No channel goes in yet"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{inputs}, without any effect"
+msgstr ""
+
+#: app/src/softmix/words.rs
+#, rust-format
+msgid "{inputs}: {effects}"
 msgstr ""
 
 #: app/src/soundboard.rs
@@ -13275,6 +17786,171 @@ msgstr ""
 #: app/src/soundboard.rs
 #, rust-format
 msgid "The sound could not be played on the computer that runs OpenStentor"
+msgstr ""
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "This is not an address of a web page. Write it like https://radio.example"
+msgstr ""
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The AzuraCast server does not answer"
+msgstr ""
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "AzuraCast refused the API key, or the key may not list stations"
+msgstr ""
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "This address does not answer like AzuraCast"
+msgstr ""
+
+#: app/src/streaming/azuracast.rs
+#, rust-format
+msgid "The API key is not sent without encryption to a server that is not on your network. Use https://"
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "ffmpeg is not installed. Install the ffmpeg package of your distribution."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "ffmpeg did not answer."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "No console is sending audio to this computer."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The mix chosen for the radio does not exist any more: choose another one."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The audio of the console stopped."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "The encoder (ffmpeg) stopped."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "No destination is ready to start."
+msgstr ""
+
+#: app/src/streaming/engine.rs
+#, rust-format
+msgid "Starting…"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "SHOUTcast 1"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "SHOUTcast 2"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server address is missing"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The port is missing"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The mount point is missing"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The password is missing"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "This kind of server does not take this audio format"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: wrong password"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the mount point is already in use"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the server does not take this audio format"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused: the server does not know this way to connect"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "Refused by the server (code {code})"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server is unreachable"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server does not answer"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server closed the connection"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "The server answered something unexpected"
+msgstr ""
+
+#: app/src/streaming/mod.rs
+#, rust-format
+msgid "ffmpeg here cannot make this audio format"
+msgstr ""
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Live for {time} at {kbps} kbit/s"
+msgstr ""
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "{reason}. Trying again in {seconds} s"
+msgstr ""
+
+#: app/src/streaming/session.rs
+#, rust-format
+msgid "Connected: the server accepted the stream. Nothing was broadcast."
 msgstr ""
 
 #: app/src/theme.rs
@@ -13670,12 +18346,7 @@ msgstr ""
 
 #: crates/computer/src/diagnosis.rs
 #, rust-format
-msgid "`{binary}` is not installed"
-msgstr ""
-
-#: crates/computer/src/diagnosis.rs
-#, rust-format
-msgid "PipeWire does not answer"
+msgid "A part of PipeWire is missing ({binary})"
 msgstr ""
 
 #: crates/computer/src/diagnosis.rs
@@ -14136,6 +18807,71 @@ msgstr ""
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr ""
 
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}, {filesystem}"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "Card: {free} free of {total}"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}. {advice}"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The console cannot read the card's file system. Copy what matters away if you can, then format it on the console."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card was not ejected properly. Let the console check it."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card reports errors. Copy the recordings away, then let the console check it."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is write-protected. Slide its lock switch, or the console cannot record on it."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "This computer sees {computer} but the console says {console}. Let the console check the card."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is almost full. Copy recordings away, then free it on the console."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, healthy"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "{card}, no problem reported"
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by a program on this computer. Close it, then eject again."
+msgstr ""
+
+#: crates/device/src/cardcare.rs
+#, rust-format
+msgid "The card is still in use by {programs}. Close it, then eject again."
+msgstr ""
+
 #: crates/device/src/channel_names.rs
 #, rust-format
 msgid "The name {name} belongs to {source}: it shows again with that source."
@@ -14328,11 +19064,6 @@ msgstr ""
 
 #: crates/device/src/inputs.rs
 #, rust-format
-msgid "Auto"
-msgstr ""
-
-#: crates/device/src/inputs.rs
-#, rust-format
 msgid "Input {number}"
 msgstr ""
 
@@ -14430,6 +19161,46 @@ msgstr ""
 #: crates/device/src/mixes.rs
 #, rust-format
 msgid "Output {number}"
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "What comes out of headphone socket {number} of the console, not of headphones connected to the computer."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard in the room, through the speakers."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "The stereo mix that the console records on its card."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the phone connected over Bluetooth, so by a caller."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 1: what OBS, a stream or a recorder there receives."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the call program on the computer: what your remote guest hears."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Sent to the computer on USB 2."
+msgstr ""
+
+#: crates/device/src/mixes.rs
+#, rust-format
+msgid "Heard by the guest of call {number}."
 msgstr ""
 
 #: crates/device/src/mixes.rs
@@ -14532,6 +19303,17 @@ msgstr ""
 msgid "reaching the console's storage is not available on this system"
 msgstr ""
 
+#: crates/device/src/platform/volumes.rs
+#, rust-format
+msgid "This system cannot eject the card from here"
+msgstr ""
+
+#: crates/device/src/platform/volumes.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "Only the console's SD card can be ejected"
+msgstr ""
+
 #: crates/device/src/platform/windows.rs
 #, rust-format
 msgid "cannot run PowerShell: {error}"
@@ -14550,18 +19332,6 @@ msgstr ""
 #: crates/device/src/platform/windows.rs
 #, rust-format
 msgid "{device} is not a drive letter"
-msgstr ""
-
-#: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "High-pass filter"
-msgstr ""
-
-#: crates/device/src/processing.rs
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "Noise gate"
 msgstr ""
 
 #: crates/device/src/processing.rs
@@ -14779,7 +19549,12 @@ msgstr ""
 
 #: crates/device/src/restore/build.rs
 #, rust-format
-msgid "Master"
+msgid "{model}, {faders} faders, pads unknown"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{model}, {faders} faders and {pads} pads per bank"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -14805,6 +19580,11 @@ msgstr ""
 #: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Streamer X mixes"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Outputs"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -15085,7 +19865,7 @@ msgstr ""
 
 #: crates/device/src/restore/build.rs
 #, rust-format
-msgid "it was saved on another model of console, so nothing of it is restored"
+msgid "it was saved on another model of console, so nothing of it is restored. The show: {show}. This console: {console}."
 msgstr ""
 
 #: crates/device/src/restore/classify.rs
@@ -16150,11 +20930,6 @@ msgstr ""
 
 #: crates/device/src/settings.rs
 #, rust-format
-msgid "Connecting"
-msgstr ""
-
-#: crates/device/src/settings.rs
-#, rust-format
 msgid "In a call"
 msgstr ""
 
@@ -16186,11 +20961,6 @@ msgstr ""
 #: crates/device/src/signal.rs
 #, rust-format
 msgid "Cut here"
-msgstr ""
-
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Off here"
 msgstr ""
 
 #: crates/device/src/signal.rs
@@ -16555,7 +21325,37 @@ msgstr ""
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "{size} GB"
+msgid "B"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "KB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "MB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "GB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "TB"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{bytes} B"
+msgstr ""
+
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{value} {unit}"
 msgstr ""
 
 #: crates/device/src/transfer.rs

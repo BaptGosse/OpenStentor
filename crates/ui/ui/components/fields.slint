@@ -89,8 +89,10 @@ export component TextField inherits Rectangle {
                 tint: Theme.legend-faint;
             }
         }
-        Rectangle {
+        view := Rectangle {
             horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
             clip: true;
             if root.text == "" && input.preedit-text == "": Text {
                 x: 0px;
@@ -103,10 +105,20 @@ export component TextField inherits Rectangle {
                 overflow: elide;
             }
             input := TextInput {
-                width: 100%;
+                /// How far a text longer than the field is moved, so that the cursor stays in sight.
+                property <length> shift;
+                x: min(0px, max(view.width - self.width, self.shift));
+                width: max(view.width, self.preferred-width + self.text-cursor-width);
                 height: 100%;
                 text <=> root.text;
                 enabled: root.enabled;
+                cursor-position-changed(at) => {
+                    if at.x + self.x < 0px {
+                        self.shift = -at.x;
+                    } else if at.x + self.text-cursor-width + self.x > view.width {
+                        self.shift = view.width - at.x - self.text-cursor-width;
+                    }
+                }
                 read-only: root.read-only;
                 input-type: root.input-type;
                 single-line: true;
@@ -259,8 +271,21 @@ export component Select inherits Touchable {
     callback selected(int);
     height: root.captioned ? 52px : 36px;
     min-width: 140px;
+    preferred-width: max(140px, probe.preferred-width + 40px);
     horizontal-stretch: 1;
     accessible-role: combobox;
+    /// Hidden, only to measure the longest choice.
+    probe := VerticalLayout {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        for option in root.options: Text {
+            text: option;
+            font-size: root.value-size;
+            font-weight: Theme.bold;
+        }
+    }
+
     accessible-value: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
     accessible-expandable: true;
     accessible-expanded: popup.is-open;
@@ -279,6 +304,7 @@ export component Select inherits Touchable {
         popup.show();
     }
     if root.captioned: Text {
+        accessible-role: none;
         x: 0px;
         y: 0px;
         width: parent.width;
@@ -288,6 +314,7 @@ export component Select inherits Touchable {
         overflow: elide;
     }
     Text {
+        accessible-role: none;
         x: 0px;
         y: root.captioned ? 15px : 0px;
         width: parent.width - 30px;
@@ -377,7 +404,10 @@ export component Select inherits Touchable {
                     background: i == root.current ? Theme.main-key : row.has-hover || i == keys.cursor ? Theme.plate : transparent;
                     accessible-role: list-item;
                     accessible-label: option;
+                    accessible-item-selectable: true;
                     accessible-item-selected: i == root.current;
+                    accessible-item-index: i;
+                    accessible-item-count: root.options.length;
                     row := TouchArea {
                         clicked => {
                             root.pick(i);
@@ -386,6 +416,7 @@ export component Select inherits Touchable {
                     }
 
                     Text {
+                        accessible-role: none;
                         x: 8px;
                         width: parent.width - 16px;
                         height: 100%;
@@ -486,8 +517,11 @@ export component Palette inherits Rectangle {
             label: root.name-of(i);
             tab-stop: i == root.stop;
             aimed: i == root.cursor;
+            accessible-role: radio-button;
             accessible-checkable: true;
             accessible-checked: i == root.current;
+            accessible-item-index: i;
+            accessible-item-count: root.colours.length;
             init => {
                 if root.grab && i == root.stop {
                     self.focus-now();

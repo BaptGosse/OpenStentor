@@ -25,6 +25,7 @@ knob, their letters follow the pads.
 | app | the application comes out of the display, simple, then advanced |
 | setup | faders drop and lamps go out, then everything comes back |
 | apps | the names of the applications appear over their faders, the game goes down |
+| everywhere | the camera steps back until the whole console stands on the table; the ring lies down around it, grows, and its circles leave it one after the other, out past the bars, as the sound goes out. Under the words, one small line names what it works with, the notice of the NDI mark and the link to the guides |
 | download | an empty ground, the knob alone comes up, turns, and each bar of the mark arrives as the pointer passes it, louder and louder; the mark takes its place, the words and the button arrive, the console rises and its keys light up in the colours of the bars; everything holds still for a screen, then the console goes down and the ground turns to paper |
 
 ```
@@ -97,7 +98,7 @@ brought close to them but never behind:
   come easily for a while (`pace.ts`). Under 24 a second at the lowest one for several seconds, the film
   gives way to the pictures, at the same scene.
 - Pictures without the film: reduced motion, Save-Data, no WebGL 2, lost context, no JavaScript, too
-  slow, no room. `bun run stills` draws them, and the social images, from the same model. Each one ends
+  slow, no room. `bun run stills` draws them, and the social images, from the same model; `STILLS_SCENE=<scene>` draws one scene alone. Each one ends
   by itself: the console whole, or cut by the sides of the window, never by its top or its foot.
 
 ## What must stay true
@@ -222,3 +223,16 @@ layout; it is never published. How to translate: `docs/translating.md`.
   link are the same words, starting with what the reader wants to do. `/tests/` and `/docs/overview/` are `noindex` and
   out of the sitemap. `lastmod` is the day of the last check written in each guide. Structured data names the author as
   the person of the legal notice, has one `WebSite` block on the English home page, no FAQ and no rating.
+
+## The tour
+
+`/tour/` shows the pages of the application page by page, with the pictures that the Integration workflow takes in demo mode.
+`bun scripts/screens.ts FOLDER` turns the `pictures` folder of its artifact into WebP files at two widths and a manifest in
+`static/screens/`; the Pages workflow runs it before the build. A picture that is missing is left out and the page still builds.
+
+- Each page of the tour has its picture in simple mode and, for some, in advanced mode, named `<theme>-<page>-1280` and
+  `<theme>-<page>-1280-adv` after the loop of the workflow (`src/lib/screens.ts`).
+- Some pages have more pictures, listed in `EXTRAS` with the name the workflow gives them after the theme: the Local network
+  tab with a line on (`broadcast-network-on`) and the mixing desk of Broadcast (`broadcast-desk-1280`, `broadcast-desk-1280-adv`).
+- The words of each page and of each extra picture are in `lang/<code>/tour.ts`: they say what the page shows, with the labels
+  the application has in that language, and nothing that the picture does not show.

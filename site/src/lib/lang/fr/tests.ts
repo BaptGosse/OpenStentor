@@ -6,7 +6,7 @@ export const TESTS: TestsCopy = {
 	description: `Chaque vérification prévue pour ${NAME}, avec le résultat de la dernière campagne de tests sur une console simulée et sur du vrai matériel.`,
 	heading: 'Tests',
 	none: { one: '{count} vérification est écrite et aucune n’a encore été exécutée.', other: '{count} vérifications sont écrites et aucune n’a encore été exécutée.' },
-	overall: { one: '{passed} vérification sur {count} a réussi, {failed} ont échoué et {notRun} n’a pas été exécutée.', other: '{passed} vérifications sur {count} ont réussi, {failed} ont échoué et {notRun} n’ont pas été exécutées.' },
+	overall: { one: 'Sur {count} vérification, réussies : {passed}, en échec : {failed}, pas encore exécutées : {notRun}.', other: 'Sur {count} vérifications, réussies : {passed}, en échec : {failed}, pas encore exécutées : {notRun}.' },
 	last: 'Dernière campagne le {date}, commit {commit}.',
 	log: 'Journal complet',
 	areas: {
@@ -26,9 +26,17 @@ export const TESTS: TestsCopy = {
 		'14': 'Paquets Linux',
 		'15': 'Systèmes et processeurs',
 		'16': 'Langues de l’application',
+		'17': 'Qualité et performances',
 		'19': 'Site web et résultats des tests',
 		'20': 'RØDECaster Duo',
-		'21': 'Deux consoles en même temps'
+		'21': 'Deux consoles en même temps',
+		'22': 'Commande à distance depuis un téléphone',
+		'45': 'OBS, la console comme mélangeur vidéo',
+		'49': 'Diffusion sur une radio',
+		'50': 'Réseau local, écoute et interphone',
+		'51': 'Module Companion pour Stream Deck',
+		'52': 'Les pages Diffusion et OBS',
+		'53': 'Compositions'
 	},
 	area: 'Domaine',
 	table: 'Vérifications par domaine et par type',

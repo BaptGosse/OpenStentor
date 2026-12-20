@@ -26,9 +26,17 @@ export const TESTS: TestsCopy = {
 		'14': 'Linux-pakker',
 		'15': 'Systemer og processorer',
 		'16': 'Programmets sprog',
+		'17': 'Kvalitet og ydeevne',
 		'19': 'Websted og testresultater',
 		'20': 'RØDECaster Duo',
-		'21': 'To konsoller på samme tid'
+		'21': 'To konsoller på samme tid',
+		'22': 'Fjernbetjening fra en telefon',
+		'45': 'OBS, konsollen som videomixer',
+		'49': 'Streaming til en radio',
+		'50': 'Lokalt netværk, lytning og samtaleanlæg',
+		'51': 'Companion-modul til Stream Deck',
+		'52': 'Siderne Udsendelse og OBS',
+		'53': 'Kompositioner'
 	},
 	area: 'Område',
 	table: 'Kontroller efter område og art',

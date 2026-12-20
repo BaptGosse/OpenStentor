@@ -454,6 +454,9 @@ fn a_bare_tree_shows_empty_states() {
 }
 
 fn with_listen_buttons(tree: &mut Node, cued: &[usize]) {
+    if tree.children_named("SYSTEM").next().is_none() {
+        tree.children.push(node("SYSTEM", &[("boardType", Value::Int(0))]));
+    }
     let (panel, _) = tree.children_named("PHYSICALINTERFACE").next().expect("panel");
     for _ in 0..2 {
         tree.children[panel].children.push(node("SOLOMUTEBUTTON", &[("soloPressed", Value::Bool(false))]));
@@ -477,7 +480,7 @@ fn listen_mode_is_told_where_the_headphones_and_the_speakers_may_play_it() {
     let mut tree = console();
     let g = ui.global::<MixesPage>();
     page::apply(&ui, &tree);
-    assert_eq!((g.get_listen_count(), g.get_listen_kind()), (0, 0), "nothing is listened to");
+    assert_eq!((g.get_listen_count(), g.get_listen_kind()), (0, 1), "nothing is listened to: no notice");
     with_listen_buttons(&mut tree, &[0, 1]);
     page::apply(&ui, &tree);
     assert_eq!(g.get_listen_count(), 2);
@@ -493,7 +496,7 @@ fn listen_mode_is_told_where_the_headphones_and_the_speakers_may_play_it() {
     assert_eq!(g.get_check_listen_kind(), 1);
     assert_eq!(
         g.invoke_listen_sentence(1, 6).as_str(),
-        "Listen is on for 6 channels: these headphones may play them instead of this mix."
+        "Listen is on for 6 channels: the headphones play only these channels, not the mix set here."
     );
     assert_eq!(
         g.invoke_listen_sentence(2, 1).as_str(),
@@ -774,7 +777,7 @@ fn a_caller_hears_itself_only_once_the_person_accepted() {
     assert!(!carry_out(&queue, &mut tree).is_empty());
     assert!(mixes::source_on(&tree, 8, 8));
     page::apply(&ui, &tree);
-    assert!(!g.get_asking() && toast(&ui).contains("its own choice of sources"), "{}", toast(&ui));
+    assert!(!g.get_asking() && toast(&ui).contains("its own mix"), "{}", toast(&ui));
     g.invoke_undo();
     assert!(!g.get_asking(), "the undo takes the echo away");
     carry_out(&queue, &mut tree);
@@ -863,16 +866,16 @@ fn im7_a_mix_that_was_not_sent_is_not_announced() {
     page::apply(&ui, &tree);
     let g = ui.global::<MixesPage>();
     g.invoke_level(0, 4, 0.3);
-    assert!(!toast(&ui).contains("its own choice"), "nothing is sent yet");
+    assert!(!toast(&ui).contains("its own mix"), "nothing is sent yet");
     for edit in queue.borrow_mut().drain(..) {
         (edit.make)(&tree);
     }
     page::apply(&ui, &tree);
-    assert!(!toast(&ui).contains("its own choice"), "it was given up: {}", toast(&ui));
+    assert!(!toast(&ui).contains("its own mix"), "it was given up: {}", toast(&ui));
     g.invoke_level(0, 4, 0.3);
     carry_out(&queue, &mut tree);
     page::apply(&ui, &tree);
-    assert!(toast(&ui).contains("Speakers now has its own choice"), "{}", toast(&ui));
+    assert!(toast(&ui).contains("Speakers now has its own mix"), "{}", toast(&ui));
     ui.global::<Ui>().set_toast_text("".into());
     g.invoke_level(0, 4, 0.2);
     carry_out(&queue, &mut tree);

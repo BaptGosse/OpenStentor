@@ -3,6 +3,7 @@ import { prefix, type Code } from './languages.ts';
 /** Addresses of the pages, without the base path of a preview. Only the guides and the legal notice have a slug of their own in each language. */
 export const homePath = (code: Code): string => `${prefix(code)}/`;
 export const featuresPath = (code: Code): string => `${prefix(code)}/features/`;
+export const tourPath = (code: Code): string => `${prefix(code)}/tour/`;
 export const downloadsPath = (code: Code): string => `${prefix(code)}/downloads/`;
 export const guidesPath = (code: Code): string => `${prefix(code)}/guides/`;
 export const guidePath = (code: Code, slug: string): string => `${prefix(code)}/guides/${slug}/`;

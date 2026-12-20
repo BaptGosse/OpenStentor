@@ -548,6 +548,7 @@ mod tests {
         );
         assert!(Capabilities::parse("physical-level").has(Capability::PhysicalLevel));
         assert!(!Capabilities::parse("nothing, else").has(Capability::PhysicalLevel));
+        assert_eq!(Capabilities::parse("player-seek, delete-recordings"), Capabilities::none());
         assert!(
             Capabilities::none().with(Capability::PhysicalLevel).require(Capability::PhysicalLevel).is_ok()
         );

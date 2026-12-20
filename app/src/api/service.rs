@@ -5,9 +5,12 @@ use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use super::broadcast::Watch;
 use super::dispatch::Api;
 use super::midi::MidiService;
+use super::obs_show::Show;
 use super::osc::{OscConfig, OscServer};
+use super::remote::{Pairing, RemoteServer};
 use super::roster::Roster;
 use super::socket::{Listener, SocketServer};
 use super::token;
@@ -19,7 +22,12 @@ pub struct Service {
     socket: Option<SocketServer>,
     websocket: Option<WebSocketServer>,
     osc: Option<OscServer>,
+    remote: Option<RemoteServer>,
+    pairing: Arc<Pairing>,
+    lan: crate::lan::Lan,
     midi: Option<MidiService>,
+    show: Show,
+    watch: Watch,
     applied: Bridges,
     /// Things that could not be started, in words for the user.
     pub warnings: Vec<String>,
@@ -31,6 +39,7 @@ struct Bridges {
     listen: String,
     websocket: Option<(u16, Vec<String>)>,
     osc: Option<(u16, String)>,
+    remote: Option<u16>,
     midi: Option<Vec<super::midi::Binding>>,
 }
 
@@ -42,6 +51,7 @@ impl Bridges {
                 .websocket_enabled
                 .then(|| (prefs.websocket_port, prefs.websocket_origins.clone())),
             osc: prefs.osc_enabled.then(|| (prefs.osc_port, prefs.osc_feedback.trim().to_string())),
+            remote: prefs.remote_enabled.then_some(prefs.remote_port),
             midi: (prefs.midi_enabled && !prefs.midi_bindings.is_empty())
                 .then(|| prefs.midi_bindings.clone()),
         }
@@ -66,6 +76,13 @@ fn start_websocket(
     let policy = Policy { token: secret, origins: origins.to_vec() };
     WebSocketServer::start(SocketAddr::new(ip, port), api.clone(), policy)
         .map_err(|e| format!("cannot open the WebSocket port {port}: {e}"))
+}
+
+/// The remote page listens on every address of this computer: the phone is another device.
+fn start_remote(port: u16, api: &Arc<Api>, pairing: &Arc<Pairing>) -> Result<RemoteServer, String> {
+    let addr = SocketAddr::new(IpAddr::from([0, 0, 0, 0]), port);
+    RemoteServer::start(addr, api.clone(), pairing.clone())
+        .map_err(|e| format!("cannot open the remote control port {port}: {e}"))
 }
 
 fn start_osc(
@@ -106,15 +123,24 @@ impl Service {
     ) -> Service {
         let api = Api::new(roster, shows_dir, show_window);
         let socket = socket.map(|(listener, path)| SocketServer::start(listener, path, api.clone()));
+        let show = Show::new(api.clone());
+        let watch = Watch::start(api.roster().feed().clone());
+        crate::compositions::run::runner().bind(api.clone(), api.roster().feed().clone());
         let mut service = Service {
             api,
             socket,
             websocket: None,
             osc: None,
+            remote: None,
+            pairing: Arc::new(Pairing::load(super::remote::devices_path())),
+            lan: crate::lan::Lan::new(crate::lan::access::secrets_path()),
             midi: None,
+            show,
+            watch,
             applied: Bridges::of(&Preferences {
                 websocket_enabled: false,
                 osc_enabled: false,
+                remote_enabled: false,
                 midi_enabled: false,
                 ..prefs.clone()
             }),
@@ -131,6 +157,8 @@ impl Service {
     }
 
     pub fn reconfigure_with(&mut self, prefs: &Preferences, token_path: &std::path::Path) {
+        super::obs::global().configure(&prefs.obs_address);
+        self.show.apply(prefs);
         let wanted = Bridges::of(prefs);
         let mut warnings = Vec::new();
         let listen_changed = wanted.listen != self.applied.listen;
@@ -168,6 +196,18 @@ impl Service {
                 self.osc = start_osc(ip, *port, feedback, &self.api, &mut warnings);
             }
         }
+        if wanted.remote != self.applied.remote {
+            if let Some(s) = self.remote.take() {
+                s.stop();
+            }
+            self.pairing.clear_code();
+            if let Some(port) = wanted.remote {
+                match start_remote(port, &self.api, &self.pairing) {
+                    Ok(server) => self.remote = Some(server),
+                    Err(why) => warnings.push(why),
+                }
+            }
+        }
         if wanted.midi != self.applied.midi {
             let before = self.midi.take();
             match &wanted.midi {
@@ -182,9 +222,11 @@ impl Service {
                 }
             }
         }
+        self.lan.apply(&prefs.lan);
         self.applied = Bridges {
             websocket: wanted.websocket.filter(|_| self.websocket.is_some()),
             osc: wanted.osc.filter(|_| self.osc.is_some()),
+            remote: wanted.remote.filter(|_| self.remote.is_some()),
             ..wanted
         };
         self.warnings = warnings;
@@ -197,6 +239,21 @@ impl Service {
         }
         self.applied.websocket = None;
         self.reconfigure(prefs);
+    }
+
+    /// The pairing of the remote page, for the settings that show its code.
+    pub fn pairing(&self) -> &Arc<Pairing> {
+        &self.pairing
+    }
+
+    /// The sharing of the sound on the local network.
+    pub fn lan(&self) -> &crate::lan::Lan {
+        &self.lan
+    }
+
+    /// Whether the remote page is served.
+    pub fn remote_running(&self) -> bool {
+        self.remote.is_some()
     }
 
     /// Whether the WebSocket and OSC bridges are listening.
@@ -226,9 +283,34 @@ impl Service {
         if let Some(s) = self.osc {
             s.stop();
         }
+        if let Some(s) = self.remote {
+            s.stop();
+        }
         if let Some(s) = self.midi {
             s.stop();
         }
+        self.show.stop();
+        self.watch.stop();
+        crate::compositions::run::runner().unbind();
         super::sounds::board().stop_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_remote_page_is_off_unless_asked_for() {
+        assert_eq!(Bridges::of(&Preferences::default()).remote, None);
+        let on = Preferences { remote_enabled: true, remote_port: 9300, ..Preferences::default() };
+        assert_eq!(Bridges::of(&on).remote, Some(9300));
+    }
+
+    #[test]
+    fn the_remote_page_does_not_change_where_the_websocket_listens() {
+        let on = Preferences { remote_enabled: true, ..Preferences::default() };
+        assert_eq!(Bridges::of(&on).listen, "127.0.0.1");
+        assert_eq!(Bridges::of(&on).websocket, None);
     }
 }

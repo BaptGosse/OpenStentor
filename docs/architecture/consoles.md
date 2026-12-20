@@ -152,6 +152,8 @@ What a thread or a timer does later goes through `ui.as_weak()`.
 - `--console NAME|KEY` and the `console` parameter choose a console. Without it, the console shown is
   used. With two or more, a command that cannot be taken back (recorder, named parameters, raw writes,
   realign) is refused with the list of consoles when none is named.
+- What reads a console before it writes (a toggle or mute-all of the command line, a desktop shortcut, the
+  tray) sends every write to the console it read, even when another one is shown meanwhile.
 - Events carry `console`. A subscription follows the console shown unless it names one, or `*`.
 - OSC: `/openstentor/console/<name>/…` for one console, the usual addresses for the one shown.
 - MIDI: a binding acts on the console its message came from, unless it names another.

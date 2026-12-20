@@ -3,6 +3,8 @@
 export struct MixOutput {
     index: int,
     name: string,
+    /// Who hears it, in one sentence; empty when the console does not say.
+    purpose: string,
     /// The name under its key, in few letters.
     key-name: string,
     device: string,
@@ -183,7 +185,10 @@ export global MixesPage {
     in property <MixOutput> current;
     in property <[MixStrip]> strips;
     in property <int> hidden-sources;
+    /// The source a mix-minus output leaves out, whatever its mode.
     in property <string> echo-name;
+    /// The first-visit note was dismissed.
+    in-out property <bool> intro-seen;
 
     in property <[MixSourceItem]> sources;
     in property <MixSourceItem> current-source;
@@ -256,6 +261,8 @@ export global MixesPage {
     in-out property <bool> ask-again;
 
     callback refresh();
+    /// The first-visit note was dismissed: kept for the next start.
+    callback intro-understood();
     callback why(int, int);
     callback set-mode(int, int);
     callback power(int, int, bool);
@@ -298,6 +305,6 @@ export global MixesPage {
         if kind == 2 {
             return @tr("Listen is on for {n} channel: the speakers may play it instead of this mix." | "Listen is on for {n} channels: the speakers may play them instead of this mix." % count);
         }
-        return @tr("Listen is on for {n} channel: these headphones may play it instead of this mix." | "Listen is on for {n} channels: these headphones may play them instead of this mix." % count);
+        return @tr("Listen is on for {n} channel: the headphones play only this channel, not the mix set here." | "Listen is on for {n} channels: the headphones play only these channels, not the mix set here." % count);
     }
 }

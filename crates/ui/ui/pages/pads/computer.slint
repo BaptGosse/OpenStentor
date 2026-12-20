@@ -1,6 +1,7 @@
 import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, Icons, Select, Segmented, Slider, TextField, NumberField, Legend, Note, Heading, Field } from "../../components.slint";
 import { PadInfo, PadsPage, PadsComputer } from "model.slint";
 import { SettingsPage } from "../settings/state.slint";
+import { ObsPage } from "../broadcast/obs.slint";
 
 /// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
 component KeyRecorder inherits FocusScope {
@@ -451,6 +452,170 @@ export component ComputerActions inherits VerticalLayout {
                 committed(v) => {
                     PadsComputer.p2 = round(v);
                     PadsComputer.changed();
+                }
+            }
+        }
+    }
+    if PadsComputer.kind == 5: VerticalLayout {
+        spacing: Theme.s3;
+        Field {
+            label: @tr("Action");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Action");
+                    label-beside: true;
+                    min-width: 260px;
+                    options: PadsComputer.obs-actions;
+                    current: PadsComputer.obs-action;
+                    selected(i) => {
+                        PadsComputer.obs-action = i;
+                        PadsComputer.changed();
+                    }
+                }
+            }
+        }
+
+        if PadsComputer.obs-action == 0 || PadsComputer.obs-action == 3 || PadsComputer.obs-action == 5: VerticalLayout {
+            spacing: Theme.s2;
+            scene-field := TextField {
+                label: @tr("Scene name");
+                text <=> PadsComputer.scene;
+                placeholder: @tr("The name of the scene, as OBS shows it");
+                edited(text) => {
+                    PadsComputer.typed();
+                }
+                accepted(text) => {
+                    PadsComputer.typing-done();
+                }
+                changed focused => {
+                    if !self.focused {
+                        PadsComputer.typing-done();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.s2;
+                alignment: start;
+                Button {
+                    text: PadsComputer.obs-busy ? @tr("Asking OBS…") : @tr("Load the scenes");
+                    enabled: !PadsComputer.obs-busy && !PadsComputer.demo;
+                    clicked => {
+                        PadsComputer.obs-load-scenes();
+                    }
+                }
+            }
+
+            if PadsComputer.obs-scenes.length > 0: Field {
+                label: @tr("Scenes of OBS");
+                HorizontalLayout {
+                    alignment: start;
+                    Select {
+                        label: @tr("Scenes of OBS");
+                        label-beside: true;
+                        min-width: 260px;
+                        list-height: 220px;
+                        options: PadsComputer.obs-scenes;
+                        current: -1;
+                        selected(i) => {
+                            PadsComputer.obs-scene-picked(i);
+                        }
+                    }
+                }
+            }
+            if PadsComputer.obs-note != "": Text {
+                text: PadsComputer.obs-note;
+                color: Theme.orange-text;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+        }
+        if PadsComputer.obs-action == 5 || PadsComputer.obs-action == 6: VerticalLayout {
+            spacing: Theme.s2;
+            TextField {
+                label: PadsComputer.obs-action == 5 ? @tr("Source name") : @tr("Audio source name");
+                text <=> PadsComputer.obs-source;
+                placeholder: @tr("The name, as OBS shows it");
+                edited(text) => {
+                    PadsComputer.typed();
+                }
+                accepted(text) => {
+                    PadsComputer.typing-done();
+                }
+                changed focused => {
+                    if !self.focused {
+                        PadsComputer.typing-done();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                Segmented {
+                    label: @tr("What it does");
+                    options: PadsComputer.obs-action == 5 ? [@tr("Show"), @tr("Hide"), @tr("Toggle")] : [@tr("Mute"), @tr("Unmute"), @tr("Toggle")];
+                    current: PadsComputer.obs-toggle;
+                    selected(i) => {
+                        PadsComputer.obs-toggle = i;
+                        PadsComputer.changed();
+                    }
+                }
+            }
+        }
+        Legend {
+            text: @tr("OBS has to be open, with its WebSocket server on. The address and the password are on the OBS page.");
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                small: true;
+                kind: ButtonKind.quiet;
+                text: @tr("Open the OBS settings");
+                clicked => {
+                    ObsPage.tab = 0;
+                    SettingsPage.highlight = "obs-address";
+                    Ui.page = Pages.obs;
+                }
+            }
+        }
+    }
+    if PadsComputer.kind == 6: VerticalLayout {
+        spacing: Theme.s2;
+        Field {
+            label: @tr("Composition");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Composition");
+                    label-beside: true;
+                    min-width: 260px;
+                    options: PadsComputer.compositions;
+                    current: PadsComputer.composition;
+                    placeholder: @tr("Choose a composition");
+                    selected(i) => {
+                        PadsComputer.composition = i;
+                        PadsComputer.changed();
+                    }
+                }
+            }
+        }
+
+        if PadsComputer.compositions.length == 0: Legend {
+            text: @tr("No composition yet. Make one in OBS, Compositions.");
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                small: true;
+                kind: ButtonKind.quiet;
+                text: @tr("Open the compositions");
+                clicked => {
+                    ObsPage.tab = 1;
+                    Ui.page = Pages.obs;
                 }
             }
         }

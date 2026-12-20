@@ -204,6 +204,22 @@ impl Chord {
         words.join("+")
     }
 
+    /// Whether the shortcut can be global without taking a key from every program: it holds Ctrl, Alt or
+    /// Super, or it is a function key or one of the keys no text is typed with.
+    pub fn is_global_safe(&self) -> bool {
+        let m = self.modifiers;
+        if m.ctrl || m.alt || m.meta {
+            return true;
+        }
+        match &self.key {
+            Key::Char(_) => false,
+            Key::Named(name) => {
+                RARE.iter().any(|(word, _)| word == name)
+                    || name.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok())
+            }
+        }
+    }
+
     /// The key symbol of the key itself.
     pub fn key_symbol(&self) -> i32 {
         match &self.key {
@@ -317,6 +333,20 @@ mod tests {
         assert_eq!(Chord::parse("Space").expect("space").key_symbol(), 0x20);
         assert_eq!(Chord::parse("\u{20ac}").expect("euro").key_symbol(), 0x0100_20ac);
         assert_eq!(Chord::parse("\u{e9}").expect("e acute").key_symbol(), 0xe9);
+    }
+
+    #[test]
+    fn a_global_shortcut_never_takes_a_plain_key() {
+        let safe = |text: &str| Chord::parse(text).expect("parse").is_global_safe();
+        assert!(safe("Ctrl+Alt+R"));
+        assert!(safe("Super+1"));
+        assert!(safe("F9"));
+        assert!(safe("Shift+F9"));
+        assert!(safe("Pause"));
+        assert!(!safe("R"));
+        assert!(!safe("Shift+R"));
+        assert!(!safe("Space"));
+        assert!(!safe("Enter"));
     }
 
     #[test]

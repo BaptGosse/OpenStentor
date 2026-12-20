@@ -1,7 +1,7 @@
 /// The soundboard of this computer, reached from the Pads page as "On this computer": tiles of the
 /// look of the pads, each playing a sound of the library. Nothing here is written to the console.
 
-import { Theme, Ui, Button, ToggleButton, ButtonKind, IconButton, Icons, Icon, Select, Segmented, Slider, TextField, Palette, ScrollArea, Legend, Note, Heading, EmptyState, Dialog, ContextMenu, MenuEntry, Switch } from "../../components.slint";
+import { Theme, Hardware, Ui, Button, ToggleButton, ButtonKind, IconButton, Icons, Icon, Select, Segmented, Slider, TextField, Palette, ScrollArea, Legend, Note, Heading, EmptyState, Dialog, ContextMenu, MenuEntry, Switch } from "../../components.slint";
 import { PadsPage, Soundboard, SoundTile } from "model.slint";
 import { PadFace } from "tiles.slint";
 import { LibraryPanel } from "library.slint";
@@ -65,7 +65,7 @@ component TileCell inherits DropArea {
                 width: 24px;
                 height: 24px;
                 border-radius: 12px;
-                background: #000000b3;
+                background: Theme.tile-badge;
                 HorizontalLayout {
                     alignment: center;
                     VerticalLayout {
@@ -73,7 +73,7 @@ component TileCell inherits DropArea {
                         Icon {
                             glyph: Icons.warning;
                             size: 14px;
-                            tint: #ffffff;
+                            tint: Hardware.white;
                         }
                     }
                 }
@@ -84,7 +84,7 @@ component TileCell inherits DropArea {
                 width: parent.width - 12px;
                 height: 24px;
                 border-radius: 12px;
-                background: #000000b3;
+                background: Theme.tile-badge;
                 HorizontalLayout {
                     padding-left: 6px;
                     padding-right: 8px;
@@ -95,12 +95,12 @@ component TileCell inherits DropArea {
                         Icon {
                             glyph: Icons.warning;
                             size: 14px;
-                            tint: #ffffff;
+                            tint: Hardware.white;
                         }
                     }
                     Text {
                         text: @tr("Missing");
-                        color: #ffffff;
+                        color: Hardware.white;
                         font-size: Theme.text-small;
                         font-weight: Theme.bold;
                         vertical-alignment: center;

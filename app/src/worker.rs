@@ -111,6 +111,10 @@ pub enum Update {
     Board(BoardUpdate),
     /// An edit was not sent to the console, for this reason.
     Refused(String),
+    /// What this computer reads of the card the console lends, asked with [`Command::InspectCard`].
+    CardFacts(Option<openstentor_device::cardcare::Computer>),
+    /// The end of [`Command::EjectCard`]: the card was ejected and given back, or why it was not.
+    CardEjected(Result<(), String>),
 }
 
 /// Why a saved show is compared with the console.
@@ -207,6 +211,12 @@ pub enum Command {
     TakeStorageBack {
         even_if_mounted: bool,
     },
+    /// Reads, without writing, what this computer knows of the console's SD card while it is lent;
+    /// answered with [`Update::CardFacts`].
+    InspectCard,
+    /// Ejects the console's SD card from this computer, then gives it back to the console; answered
+    /// with [`Update::CardEjected`]. Refused while a copy runs.
+    EjectCard,
     Job(Job),
     /// A console may have been plugged, unplugged or changed mode.
     Presence,
@@ -567,6 +577,7 @@ fn serve_loop<T: Transport>(
     notify(Update::Shows(ShowsEvent::Backup(backup)));
     let mut dirty = false;
     let mut last = Instant::now();
+    let mut second = None;
     loop {
         match backend.pump(Duration::from_millis(10)) {
             Ok(changed) => dirty |= changed,
@@ -579,6 +590,11 @@ fn serve_loop<T: Transport>(
         }
         tick(backend);
         transfers.observe(backend, notify);
+        let counted = backend.recording_second();
+        if counted != second {
+            dirty |= counted.is_some();
+            second = counted;
+        }
         if dirty && last.elapsed() >= FRAME {
             notify(Update::State(backend.state()));
             dirty = false;
@@ -712,6 +728,13 @@ fn serve_loop<T: Transport>(
                     if let Err(SessionError::Io(e)) =
                         transfers.take_storage_back(backend, storage, even_if_mounted)
                     {
+                        return Ended::Lost(Loss::from(&e));
+                    }
+                    dirty = true;
+                }
+                Ok(Command::InspectCard) => transfers.inspect_card(backend, storage, notify),
+                Ok(Command::EjectCard) => {
+                    if let Err(SessionError::Io(e)) = transfers.eject_card(backend, storage, notify) {
                         return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;

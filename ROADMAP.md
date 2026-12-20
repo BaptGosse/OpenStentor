@@ -13,7 +13,7 @@ README says which: [what works today](README.md#what-works-today). What is not p
 Settings, "Under test": restoring a show, importing a board, deleting unused files and writing the level of a
 physical channel.
 
-Version 0.5.0 adds a notice of new versions, the size of the interface, more contrast and the keyboard alone. Version 0.4.1 adds files for the systems that 0.4.0 left out. Version 0.4.0, a beta again, adds a soundboard on the computer, arranging the channels by dragging (with a question
+Version 0.7.0 adds the Broadcast page (radio, network outputs, software mixes, OBS, guests, compositions), channels offered to other software, the console player and global shortcuts on every system. Version 0.5.0 adds a notice of new versions, the size of the interface, more contrast and the keyboard alone. Version 0.4.1 adds files for the systems that 0.4.0 left out. Version 0.4.0, a beta again, adds a soundboard on the computer, arranging the channels by dragging (with a question
 before anything that would be heard at once), a setup guide for a console that has just been plugged in, and a
 portable program for Windows. Version 0.3.0, still a beta, adds names for the channels, profiles of a mix, pads that play a sound, press a keyboard
 shortcut or run a command on the computer, wireless microphones, help for the network and the phone, a sample rate at
@@ -50,12 +50,12 @@ settle). Anything that fails is fixed before anything new is added.
 | Epic | What is left |
 |------|--------------|
 | [#5 Inputs and microphones](https://github.com/BaptGosse/OpenStentor/issues/5) | line and instrument inputs, pairing wireless transmitters, channel colour, arranging the channels and the setup guide checked on a real console; the name of a channel is kept on the computer and not written to the console |
-| [#7 Pads and soundboard](https://github.com/BaptGosse/OpenStentor/issues/7) | drag and drop of several files onto pads, the soundboard of the computer checked on a real console |
-| [#8 Recordings](https://github.com/BaptGosse/OpenStentor/issues/8) | playing recordings on the console, deleting them there, storage health and safe eject |
+| [#7 Pads and soundboard](https://github.com/BaptGosse/OpenStentor/issues/7) | the drop of several files onto pads (written, to be tried on GNOME, KDE, Windows and macOS), the soundboard of the computer checked on a real console |
+| [#8 Recordings](https://github.com/BaptGosse/OpenStentor/issues/8) | playing recordings on the console and deleting them there are done (tried on a real console); the card's health line and its safe eject are written and not tried on a real console, nor on Windows and macOS |
 | [#9 Shows and backups](https://github.com/BaptGosse/OpenStentor/issues/9) | switching between the shows stored on the console, importing shows exported by the console |
 | [#11 Console settings, network and calls](https://github.com/BaptGosse/OpenStentor/issues/11) | changing the Wi-Fi, Bluetooth, CallMe and SIP settings (they are shown today), RØDECaster Sync, the firmware check |
 | [#12 Computer audio integration](https://github.com/BaptGosse/OpenStentor/issues/12) | pad sounds played from the computer, checked on a real console and on Windows and macOS |
-| [#13 Automation and remote control](https://github.com/BaptGosse/OpenStentor/issues/13) | global shortcuts and shortcuts pressed by a pad on Windows, macOS and desktops without the portal, notifications with a button on Windows and macOS, all of it checked on real desktops |
+| [#13 Automation and remote control](https://github.com/BaptGosse/OpenStentor/issues/13) | global shortcuts and shortcuts pressed by a pad written for Windows, macOS and X11 desktops without the portal but not yet run there (Wayland without the portal has no way), notifications with a button on Windows and macOS, all of it checked on real desktops |
 | [#3 Beautiful interface](https://github.com/BaptGosse/OpenStentor/issues/3) | undo for the settings changed from OpenStentor |
 | [#22 Android](https://github.com/BaptGosse/OpenStentor/issues/22) | a study on a real device, then a remote page for phones and tablets, or the console plugged into the device |
 

@@ -2,6 +2,7 @@ import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, N
 import { UnderTest, Keyboard } from "../state.slint";
 import { PadsPage, PadsComputer, PadInfo, PadConfirm, BoardStep, Soundboard, SoundTile } from "pads/model.slint";
 import { PadBoard } from "pads/tiles.slint";
+import { PadsPresentation } from "pads/presentation.slint";
 import { PadTitle, PadActions, OtherEditor, EmptyEditor, FitHeading } from "pads/editor.slint";
 import { TrimEditor } from "pads/trim.slint";
 import { LibraryPanel } from "pads/library.slint";
@@ -10,7 +11,7 @@ import { SessionPanel, WaitingTray } from "pads/session.slint";
 import { ImportDialog, UnusedDialog } from "pads/board.slint";
 import { SoundboardView } from "pads/soundboard.slint";
 
-export { PadsPage, PadsComputer, PadInfo, PadConfirm, Soundboard, SoundTile }
+export { PadsPage, PadsComputer, PadInfo, PadConfirm, Soundboard, SoundTile, PadsPresentation }
 
 export component PadsView inherits Rectangle {
     property <int> selected-index: PadsPage.selected-slot < 0 ? -1 : PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot;
@@ -20,6 +21,7 @@ export component PadsView inherits Rectangle {
     property <int> confirm-bank: floor(max(0, PadsPage.confirm-index) / PadsPage.pads-per-bank);
     property <int> column-height: PadsPage.pads-per-bank / 2;
     property <int> menu-pad: -1;
+    property <int> key-holding: -1;
     property <PadInfo> menu-info: PadsPage.pads[max(0, root.menu-pad)];
     property <int> free-slots: PadsPage.pads-per-bank - PadsPage.bank-overviews[PadsPage.bank].used;
     property <bool> colour-open: false;
@@ -39,12 +41,20 @@ export component PadsView inherits Rectangle {
     property <bool> plain: !PadsPage.library-open && !PadsPage.record-open;
     property <bool> can-record: root.selected-index >= 0 && (root.sound-open || root.empty-open);
     property <string> shown-name: root.selected-pad.present ? (root.selected-pad.name == "" ? @tr("Untitled") : root.selected-pad.name) : @tr("Empty pad");
-    property <length> title-need: root.plain && root.selected-index >= 0 ? (Ui.compact ? 54px : 66px) + 4px + min(name-probe.preferred-width, root.selected-pad.present ? 150px : 260px) + (root.selected-pad.present ? 84px : 0px) : 200px;
-    property <length> actions-full: 65px + add-probe.preferred-width + (root.can-record ? 65px + record-probe.preferred-width + Theme.s2 : 0px) + (root.plain && root.sound-open && root.selected-pad.file-path != "" ? 65px + save-probe.preferred-width + Theme.s2 : 0px) + Theme.s2 + 36px + board-probe.preferred-width;
+    property <length> title-need: root.plain && root.selected-index >= 0 ? (Ui.compact ? 54px : 66px) + 4px + min(name-probe.preferred-width * 0.6, root.selected-pad.present ? 150px : 260px) + (root.selected-pad.present ? 100px : 0px) : 200px;
+    property <length> actions-full: 65px + add-probe.preferred-width + (root.can-record ? 65px + record-probe.preferred-width + Theme.s2 : 0px) + (root.plain && root.sound-open && root.selected-pad.file-path != "" ? 65px + save-probe.preferred-width + Theme.s2 : 0px) + Theme.s2 + 65px + present-probe.preferred-width + Theme.s2 + 36px + board-probe.preferred-width;
     property <length> column-width: root.width - root.side - root.edge - board.width - (Ui.compact ? 36px : 42px);
+    property <length> actions-iconic: 65px + add-probe.preferred-width + (root.can-record ? 48px + Theme.s2 : 0px) + (root.plain && root.sound-open && root.selected-pad.file-path != "" ? 48px + Theme.s2 : 0px) + 2 * (48px + Theme.s2);
+    property <bool> stacked: root.plain && root.selected-index >= 0 && root.actions-iconic + (Ui.compact ? 54px : 66px) + 4px + min(name-probe.preferred-width, 260px) + (root.selected-pad.present ? 100px : 0px) + Theme.s4 > root.column-width;
     property <bool> iconic-actions: Ui.compact || root.actions-full + root.title-need + Theme.s4 > root.column-width;
     property <bool> sound-copied: PadsPage.wave-pad == root.selected-index && PadsPage.wave-state == 2;
     changed selected-index => { root.colour-open = false; }
+    property <bool> presenting: PadsPage.presenting;
+    changed presenting => {
+        if !root.presenting && !Soundboard.open {
+            keys.focus();
+        }
+    }
     property <int> colour-origin;
     changed colour-open => {
         if root.colour-open {
@@ -93,6 +103,20 @@ export component PadsView inherits Rectangle {
 
     keys := FocusScope {
         focus-on-click: false;
+        key-released(event) => {
+            if event.text == Key.Return && root.key-holding >= 0 {
+                PadsPage.held(root.key-holding, false);
+                root.key-holding = -1;
+                return accept;
+            }
+            reject
+        }
+        focus-changed-event => {
+            if !self.has-focus && root.key-holding >= 0 {
+                PadsPage.held(root.key-holding, false);
+                root.key-holding = -1;
+            }
+        }
         key-pressed(event) => {
             let slot = PadsPage.selected-slot;
             if event.text == Key.Escape && root.colour-open {
@@ -140,7 +164,12 @@ export component PadsView inherits Rectangle {
             }
             if event.text == Key.Return && slot >= 0 {
                 if !event.repeat {
-                    PadsPage.press(root.slot-index(slot));
+                    if PadsPage.pads[root.slot-index(slot)].hold {
+                        root.key-holding = root.slot-index(slot);
+                        PadsPage.held(root.key-holding, true);
+                    } else {
+                        PadsPage.press(root.slot-index(slot));
+                    }
                 }
                 return accept;
             }
@@ -182,10 +211,11 @@ export component PadsView inherits Rectangle {
                         available-height: root.room-height - root.top - root.bottom - (root.has-waiting ? root.tray + Theme.s3 : 0px);
                         chosen(slot) => {
                             root.select(slot);
-                            if PadsPage.pads[root.slot-index(slot)].present {
+                            if PadsPage.pads[root.slot-index(slot)].present && !PadsPage.pads[root.slot-index(slot)].hold {
                                 PadsPage.press(root.slot-index(slot));
                             }
                         }
+                        held(index, down) => { PadsPage.held(index, down); }
                         context(index, x, y) => { root.open-menu(index, x, y); }
                         bank-chosen(bank) => {
                             PadsPage.bank = bank;
@@ -250,7 +280,7 @@ export component PadsView inherits Rectangle {
                             if root.plain && root.selected-index < 0: FitHeading {
                                 text: PadsPage.pads.length == 0 ? @tr("Waiting for the console") : @tr("Choose a pad");
                             }
-                            PadActions {
+                            if !root.stacked: PadActions {
                                 iconic: root.iconic-actions;
                                 can-save: root.plain && root.sound-open && root.selected-pad.file-path != "";
                                 can-record: root.plain && root.can-record;
@@ -262,8 +292,23 @@ export component PadsView inherits Rectangle {
                                 }
                             }
                         }
+                        if root.stacked: HorizontalLayout {
+                            alignment: end;
+                            padding-top: Theme.s2;
+                            PadActions {
+                                iconic: Ui.compact || root.actions-full > root.column-width;
+                                can-save: root.plain && root.sound-open && root.selected-pad.file-path != "";
+                                can-record: root.plain && root.can-record;
+                                board-pressed(x, y) => {
+                                    board-menu.open(min(x - root.absolute-position.x, root.width - 336px), y - root.absolute-position.y);
+                                }
+                                save-pressed(x, y) => {
+                                    save-menu.open(min(x - root.absolute-position.x, root.width - 336px), y - root.absolute-position.y);
+                                }
+                            }
+                        }
                         Rectangle {
-                            height: Ui.compact ? 20px : 28px;
+                            height: root.stacked ? Theme.s2 : Ui.compact ? 20px : 28px;
                         }
                         if PadsPage.library-open: LibraryPanel {
                             vertical-stretch: 1;
@@ -333,6 +378,12 @@ export component PadsView inherits Rectangle {
                     save-probe := Text {
                         visible: false;
                         text: @tr("Save sound");
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
+                    }
+                    present-probe := Text {
+                        visible: false;
+                        text: @tr("Presentation");
                         font-size: Theme.text-body;
                         font-weight: Theme.bold;
                     }
@@ -701,6 +752,21 @@ export component PadsView inherits Rectangle {
             PadsPage.create(PadsPage.confirm-index, PadsPage.confirm-kind);
         }
         cancelled => { PadsPage.confirm = PadConfirm.none; }
+    }
+    if PadsPage.confirm == PadConfirm.replace-drop: Dialog {
+        title: @tr("Replace the sound of {n} pad?" | "Replace the sounds of {n} pads?" % PadsPage.confirm-kind);
+        message: @tr("{n} pad that you dropped sounds on already has a sound." | "{n} pads that you dropped sounds on already have a sound." % PadsPage.confirm-kind) + " " + @tr("Replace it, or send the sounds to the free pads only. A replaced sound is copied to this computer first, and you can undo it right after.");
+        confirm-text: @tr("Replace");
+        confirm-label: @tr("Replace the sounds of the pads now");
+        cancel-text: @tr("Free pads only");
+        accepted => {
+            PadsPage.confirm = PadConfirm.none;
+            PadsPage.answer-drop(true);
+        }
+        cancelled => {
+            PadsPage.confirm = PadConfirm.none;
+            PadsPage.answer-drop(false);
+        }
     }
     if PadsPage.confirm == PadConfirm.delete-unused: Dialog {
         title: @tr("Delete {} files from the console?", PadsPage.unused-chosen);

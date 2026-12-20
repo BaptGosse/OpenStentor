@@ -11,6 +11,7 @@ import { Icon, Glyph } from "icons.slint";
 /// 1443 high, in the proportions of the real console. Every position is given in that unit.
 export component Print inherits Text {
     in property <length> u;
+    accessible-role: none;
     color: Hardware.print;
     font-size: max(10px, 20 * root.u);
     horizontal-alignment: center;
@@ -159,6 +160,7 @@ export component Key inherits LitKey {
             width: 9px;
         }
         word := Text {
+            accessible-role: none;
             text: root.text;
             color: root.ink;
             font-size: root.small ? Theme.text-body - 1px : Theme.text-body;
@@ -190,6 +192,7 @@ export component ChannelKey inherits LitKey {
     heart: root.small ? 0.12 : 0.18;
     face: root.shown;
     Text {
+        accessible-role: none;
         text: root.text;
         color: Theme.ink-on(root.shown);
         font-size: root.text-size;

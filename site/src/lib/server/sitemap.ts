@@ -1,6 +1,6 @@
 import { CODES, language, PREFIXED } from '#lib/lang/languages.ts';
 import { DOCS } from '#lib/docs.ts';
-import { brandPath, creditsPath, docPath, docsPath, downloadsPath, featuresPath, guidePath, guidesPath, homePath, legalPath, licencePath } from '#lib/lang/paths.ts';
+import { brandPath, creditsPath, docPath, docsPath, downloadsPath, featuresPath, guidePath, guidesPath, homePath, legalPath, licencePath, tourPath } from '#lib/lang/paths.ts';
 import { GUIDES } from '#lib/guides/index.ts';
 import { MODIFIED } from '#lib/legal/index.ts';
 import { address } from '#lib/seo.ts';
@@ -33,6 +33,7 @@ export async function entries(): Promise<Entry[]> {
 		...(await pairs('guides', guidesPath)),
 		...guides.flat(),
 		...(await pairs('features', featuresPath)),
+		...(await pairs('tour', tourPath)),
 		...(await pairs('downloads', downloadsPath)),
 		...(await pairs('brand', brandPath)),
 		...(await pairs('licence', licencePath)),

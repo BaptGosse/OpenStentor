@@ -28,7 +28,7 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pads to fill',
-			text: `Choose a file on your computer, trim it and give the pad a colour. MP3, FLAC or something else, ${NAME} converts it for the console.`
+			text: `Choose a file on your computer, trim it and give the pad a colour. MP3, FLAC or something else, ${NAME} converts it for the console. A pad can also switch the scene in OBS.`
 		},
 		record: {
 			title: 'Copy your recordings without taking the card out',
@@ -46,7 +46,16 @@ export const COPY: HomeCopy = {
 			title: 'Turn down the game, not your friends.',
 			text: 'On Linux, each application can have its own fader, with the music on one and Discord on another.'
 		},
+		everywhere: {
+			title: 'Send the console’s sound everywhere',
+			text: 'To an online radio or to every device in the house, with the console’s mix or your own. A guest joins you from a link, and the control room talks back over the intercom. In OBS, each channel has its name.'
+		},
 		download: { title: `Download ${NAME}`, text: '' }
+	},
+	everywhere: {
+		with: 'Works with Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP and NDI®.',
+		notice: 'NDI® is a registered trademark of Vizrt NDI AB.',
+		guides: 'Step-by-step guides'
 	},
 	channels: ['Voice', 'Guest', 'Web', 'Chat', 'Game', 'Music']
 };

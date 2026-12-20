@@ -16,6 +16,8 @@ use openstentor_device::discovery::Bus;
 use openstentor_device::pads::{self, PadType};
 use openstentor_device::place::{Census, Place, Thing};
 use openstentor_device::reconnect::{Backoff, Patience, SystemClock};
+use openstentor_device::restore::execute::Pace;
+use openstentor_device::restore::{Danger, Options};
 use openstentor_device::safety::Protection;
 use openstentor_device::transfer;
 use openstentor_device::transport::scripted::{Device, ScriptedBus};
@@ -338,7 +340,10 @@ fn a_restore_asked_of_one_never_writes_to_the_other() {
     });
     to_a.send(Command::ToggleMute { strip: 1 });
     rig.until("the mute", |_, _| (writes(&a) == 1).then_some(()));
-    to_a.send(Command::Restore(Box::new(RestoreJob::new(show))));
+    let mut job = RestoreJob::new(show);
+    job.options = Options::allowing(Danger::Louder);
+    job.pace = Pace::INSTANT;
+    to_a.send(Command::Restore(Box::new(job)));
     let outcome = rig.until("the end of the restore", |id, event| match event {
         SessionEvent::Update(Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(o)))) => {
             assert_eq!(id, to_a.id());

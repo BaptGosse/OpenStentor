@@ -130,6 +130,14 @@ y `marker` una en marcha; cualquier otro caso da `wrong_state` (no es un interru
 de lo que querías). Los comandos de la grabadora pulsan el botón de grabar igual que la consola;
 su efecto en una consola real aún no se ha comprobado.
 
+### OBS, la emisión, la red y las mezclas
+
+Estos métodos tratan de la aplicación, no de una consola: no llevan `console`, responden igual con dos consolas y la línea de comandos responde `not_running` cuando la aplicación no está en marcha. `obs.scene`, `obs.transition` y `obs.studio` consultan a OBS por su servidor WebSocket, con la dirección y la contraseña de OBS, Escenas y pads; `obs.state` y el tema `obs` dicen lo que la aplicación sabe de OBS mientras «Controlar OBS» está activado. `streaming.state`, `streaming.start` y `streaming.stop` manejan los destinos de radio de Emisión, Radio como sus teclas. `lan.state`, `lan.share` y `lan.output` son los interruptores de Emisión, Red local, con las mismas comprobaciones. `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` y `mix.offer` leen y cambian las mezclas de Emisión, Mezclas, que son los canales virtuales de la página PC; nunca escriben en la consola y ninguno borra una mezcla. Los ejemplos completos están en la [página en inglés](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+### Composiciones
+
+Una composición es una lista con nombre de pasos que una sola pulsación ejecuta. `compositions.list` las enumera, `composition.run` toma `id` o `name`, `composition.stop` termina la que corre tras su paso actual y `composition.answer` responde a la pregunta de un paso «Preguntar antes de seguir». El tema `compositions` envía los estados `started`, `step`, `waiting`, `failed`, `done`, `stopped` y `declined`. Línea de comandos: `openstentor composition list`, `composition run Pausa`, `composition stop`.
+
 ### Varias consolas
 
 Todos los métodos que afectan a una consola admiten `console`, además de sus propios parámetros: el nombre que muestra
@@ -278,6 +286,10 @@ def script_load(settings):
 - Con respuesta visual (una tecla que muestra el estado del mute): Bitfocus Companion con una conexión genérica de OSC o
   de WebSocket, usando las direcciones y los mensajes que se indican más abajo.
 
+### Stream Deck y superficies de control (Companion)
+
+`integrations/companion/` contiene un módulo para [Bitfocus Companion](https://bitfocus.io/companion), que convierte un Stream Deck (y otras superficies) en una superficie de control de la consola. Habla con el WebSocket de la aplicación (Ajustes, Control remoto; puerto 9171 y token de `~/.config/openstentor/api-token`). Acciones: silencios, faders virtuales, pads, bancos, grabador, mesa de sonidos, OBS, emisión, uso compartido en red y canales de una mezcla. También hay respuestas, variables y preajustes; lo que la API no ofrece no puede ser una tecla. Detalles: `integrations/companion/README.md`.
+
 ## WebSocket
 
 Desactivado por defecto. Se activa en las preferencias (`websocket_enabled`); escucha en
@@ -291,6 +303,14 @@ Desactivado por defecto. Se activa en las preferencias (`websocket_enabled`); es
 - Una petición con una cabecera `Origin` (una página web) se rechaza salvo que el host sea `localhost`,
   `127.0.0.1` o `[::1]`, o que el origen figure en `websocket_origins`.
 - No están disponibles desde la red: `raw.*`, `show.save` con `output` ni las rutas de archivo en las respuestas.
+
+## Mando a distancia desde un teléfono
+
+Una página que sirve la aplicación para un teléfono o una tableta de la misma red, sin nada que instalar. Está desactivada de forma predeterminada: activa «Control remoto desde un teléfono o una tableta» en Ajustes, Control remoto; la página queda entonces en `http://<dirección de este ordenador>:9173/remote`. La vinculación pide el código de 6 cifras de los Ajustes (vale una vez, 10 minutos, 5 intentos) y da un token de 256 bits que el teléfono guarda; el ordenador solo guarda la huella, para 16 dispositivos como máximo, y «Olvidar los dispositivos vinculados» los borra. Un token vinculado solo puede llamar a una lista cerrada de métodos (estado, canales, pads, grabador, emisión). El tráfico es HTTP simple: usa una red de confianza.
+
+## Compartir el sonido en la red local
+
+La mezcla de la consola puede servirse en la red local como flujo HTTP, RTP o VBAN: Emisión, Red local, y los métodos `lan.state`, `lan.share` y `lan.output` de arriba. Véase [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md).
 
 ## OSC
 
@@ -430,6 +450,14 @@ Usarlo escribe `padTriggerCustom` y `padTriggerControl` de ese pad con la misma 
 propio» y «Controlador». La asignación de un pad sigue a su mensaje cuando cambia en el editor, salvo que otro pad envíe
 el antiguo o el nuevo, o que el nuevo ya tenga una asignación: entonces se queda en el mensaje antiguo, y la página lo
 dice con una tecla para quitarla.
+
+### Escenas de OBS desde un pad
+
+Un pad puede cambiar la escena de OBS Studio, o iniciar y detener su grabación o su emisión. OpenStentor habla con el servidor WebSocket de OBS 28 y posteriores (Herramientas, Ajustes del servidor WebSocket; puerto 4455). En el editor de un pad, «Controlar OBS» ofrece «Cambiar la escena de OBS» y el inicio o la detención de la grabación y la emisión; las asignaciones son `obs_scene`, `obs_recording` y `obs_streaming`. La contraseña se guarda en OBS, Escenas y pads, en un archivo que solo tú puedes leer, y nunca llega a un registro. Un problema se dice una sola vez, y todo funciona solo mientras OpenStentor está en marcha.
+
+### Llevar un programa con OBS
+
+La pestaña Escenas y pads de la página OBS convierte la consola en un pequeño mezclador de vídeo: «Controlar OBS» mantiene una conexión que sigue las escenas, el modo estudio, la grabación, la emisión y las entradas de audio. Los pads de vídeo de la consola pueden controlar OBS, y un banco de pads puede servir de selector de escenas (asignaciones `obs_switch` y `obs_take`, transición con corte o fundido). El tally enciende los pads en rojo para la escena en el aire y en verde para la vista previa. Otras acciones: `obs_source`, `obs_mute`, `obs_replay`, `obs_screenshot`, `obs_virtual_cam`; un fader virtual puede seguir el volumen de una entrada de -100 a +26 dB. Cada petición está en la [página en inglés](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
 
 ## El soundboard de este PC
 

@@ -22,7 +22,7 @@
 OpenStentor is for people who podcast or stream with this console, and developers can script it. It is made for Linux
 first, because RØDE has no app there. It is an independent project: see [Independence](#independence).
 
-**Status: a beta (0.5.0).** Only part of it has been checked on a real console so far. Read
+**Status: a beta (0.7.0).** Only part of it has been checked on a real console so far. Read
 [what works today](#what-works-today) before you use it for a show.
 
 ## What it does
@@ -73,7 +73,7 @@ real console.
 | A sample rate for exports (44.1 or 48 kHz) | Under test |
 | Recording a sound onto a pad, cutting and exporting recordings | Proven |
 | Backups, comparing shows, restoring a show | Under test, restoring is off until you switch it on |
-| Application routing, combined sources, noise reduction | Under test |
+| Application routing, virtual channels with effects, combined sources, noise reduction | Under test |
 | Command line, local socket, WebSocket, OSC, MIDI | Under test |
 | The freeze guard service of the packages | Under test |
 | Importing boards, deleting unused files | Under test, off until you switch them on |
@@ -107,7 +107,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.5.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
+**This is a beta (0.7.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 
 **Linux, with your package manager.** This is the recommended way. The first command adds the signed repository, the second
@@ -185,7 +185,7 @@ Every control of the console can be scripted: `openstentor channel 3 mute`, `ope
 machine-readable output. A local socket (JSON-RPC) is always there for your own programs. WebSocket and OSC are
 off until you turn them on and listen on `127.0.0.1` by default, and the console's MIDI pads can start any
 command. Completions and a manual page come with it (`openstentor completions bash`, `openstentor man`).
-Everything is in [docs/automation.md](docs/automation.md), with OBS and Bitfocus Companion (Stream Deck) examples.
+Everything is in [docs/automation.md](docs/automation.md), with OBS examples and a [Bitfocus Companion module](integrations/companion/README.md) for the Stream Deck.
 
 ## Privacy
 

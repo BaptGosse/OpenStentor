@@ -19,6 +19,7 @@ component ShowRow inherits Touchable {
     property <length> picture: Ui.compact ? 96px : 144px;
     label: root.entry.name;
     accessible-role: list-item;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-description: root.entry.date;
     height: root.picture * 1443 / 1626 + 20px;
@@ -479,7 +480,7 @@ component Notes inherits VerticalLayout {
         Button {
             kind: ButtonKind.quiet;
             small: true;
-            text: @tr("Add them");
+            text: @tr("Add the sounds to the show");
             label: @tr("Add the sounds");
             tip: @tr("Stores the sounds OpenStentor has a copy of: those you assigned or opened on the Pads page.");
             clicked => {
@@ -558,13 +559,109 @@ component Facts inherits VerticalLayout {
     }
 }
 
+/// The two keys that act on the open show with the console: compare, and restore. They never elide.
+component ShowKeys inherits HorizontalLayout {
+    property <string> offline: @tr("Connect the console first");
+    spacing: Theme.s3;
+    alignment: end;
+    VerticalLayout {
+        alignment: center;
+        Button {
+            text: @tr("Compare with now");
+            min-width: self.preferred-width;
+            enabled: Ui.live && !ShowRestore.pending;
+            tip: Ui.live ? "" : root.offline;
+            clicked => {
+                ShowRestore.compare(ShowsPage.selected.path, false);
+            }
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        Button {
+            text: @tr("Restore");
+            label: @tr("Restore…");
+            min-width: self.preferred-width;
+            kind: ButtonKind.main;
+            enabled: Ui.live && !ShowRestore.pending;
+            tip: Ui.live ? @tr("Shows what would change. Nothing is written before you confirm.") : root.offline;
+            clicked => {
+                ShowRestore.compare(ShowsPage.selected.path, true);
+            }
+        }
+    }
+}
+
+/// Keep, compare and duplicate, the first of the two groups under the show.
+component ShowActionsA inherits HorizontalLayout {
+    in property <bool> backup;
+    in property <ShowEntry> entry;
+    alignment: start;
+    spacing: Theme.s3;
+    if root.backup: Button {
+        text: @tr("Keep");
+        label: @tr("Keep this backup among the shows");
+        icon: Icons.plus;
+        clicked => {
+            ShowsPage.keep();
+        }
+    }
+    if !root.backup && ShowsPage.comparing == "": Button {
+        text: @tr("Compare with");
+        label: @tr("Compare with…");
+        enabled: ShowsPage.total + ShowsPage.backups.length > 1;
+        tip: self.enabled ? @tr("Compares this show with another one of the list") : @tr("There is no other show to compare it with");
+        clicked => {
+            ShowsPage.compare-with-another();
+        }
+    }
+    if !root.backup: Button {
+        text: @tr("Duplicate");
+        clicked => {
+            ShowsPage.duplicate();
+        }
+    }
+}
+
+/// Export and trash, the second group under the show.
+component ShowActionsB inherits HorizontalLayout {
+    in property <bool> backup;
+    in property <ShowEntry> entry;
+    alignment: start;
+    spacing: Theme.s3;
+    Button {
+        text: @tr("Export");
+        label: @tr("Export…");
+        clicked => {
+            if ShowsPage.can-browse {
+                ShowsPage.export("");
+            } else {
+                ShowsPage.ask-export = true;
+            }
+        }
+    }
+
+    Button {
+        kind: ButtonKind.quiet;
+        text: @tr("Move to trash");
+        label: @tr("Move to trash…");
+        icon: Icons.trash;
+        enabled: !root.entry.needed;
+        clicked => {
+            ShowsPage.ask-trash = true;
+        }
+    }
+}
+
 /// The show that is open: its console as it was saved, what was written about it, what can be done.
 component Detail inherits VerticalLayout {
     in-out property <bool> editing;
     property <ShowEntry> entry: ShowsPage.selected;
     property <bool> backup: root.entry.kind != ShowKind.show;
     property <string> offline: @tr("Connect the console first");
-    property <length> picture: Ui.compact ? 330px : 548px;
+    property <length> chrome: (Ui.compact ? 84px + Theme.s6 + 48px : 44px) + 44px + 3 * Theme.s6 + 20px + 72px;
+    property <length> picture: min(Ui.compact ? 330px : 548px, max(200px, (root.height - root.chrome) * 1626 / 1443));
     spacing: Theme.s6;
     HorizontalLayout {
         height: Ui.compact ? 40px : 44px;
@@ -601,51 +698,16 @@ component Detail inherits VerticalLayout {
             }
         }
         Rectangle { }
-        if ShowsPage.comparing == "": VerticalLayout {
-            alignment: center;
-            Button {
-                text: @tr("What changed since");
-                enabled: Ui.live && !ShowRestore.pending;
-                tip: Ui.live ? "" : root.offline;
-                clicked => {
-                    ShowRestore.compare(root.entry.path, false);
-                }
-            }
-        }
-        if ShowsPage.comparing == "": VerticalLayout {
-            alignment: center;
-            Button {
-                text: @tr("Restore");
-                label: @tr("Restore…");
-                kind: ButtonKind.main;
-                enabled: Ui.live && !ShowRestore.pending;
-                tip: Ui.live ? @tr("Shows what would change. Nothing is written before you confirm.") : root.offline;
-                clicked => {
-                    ShowRestore.compare(root.entry.path, true);
-                }
-            }
-        }
+        if ShowsPage.comparing == "" && !Ui.compact: ShowKeys { }
     }
 
+    if ShowsPage.comparing == "" && Ui.compact: ShowKeys { }
     ScrollArea {
+        more-rule: true;
         space-right: 14px;
-        space-below: 0px;
+        space-below: Theme.s2;
         spacing: Theme.s6;
-        if !Ui.compact: HorizontalLayout {
-            spacing: Theme.s6;
-            ShowConsole {
-                u: root.picture / 1626;
-                strips: root.entry.strips;
-                pads: root.entry.pads;
-                label: @tr("Channels and first bank of pads of {}", root.entry.name);
-            }
-
-            Notes {
-                entry: root.entry;
-                horizontal-stretch: 1;
-            }
-        }
-        if Ui.compact: VerticalLayout {
+        VerticalLayout {
             spacing: Theme.s4;
             ShowConsole {
                 u: root.picture / 1626;
@@ -661,55 +723,28 @@ component Detail inherits VerticalLayout {
         Facts {
             entry: root.entry;
         }
-
-        HorizontalLayout {
-            alignment: start;
-            spacing: Theme.s3;
-            if root.backup: Button {
-                text: @tr("Keep");
-                label: @tr("Keep this backup among the shows");
-                icon: Icons.plus;
-                clicked => {
-                    ShowsPage.keep();
-                }
-            }
-            if !root.backup && ShowsPage.comparing == "": Button {
-                text: @tr("Compare with");
-                label: @tr("Compare with…");
-                enabled: ShowsPage.total + ShowsPage.backups.length > 1;
-                tip: self.enabled ? @tr("Compares this show with another one of the list") : @tr("There is no other show to compare it with");
-                clicked => {
-                    ShowsPage.compare-with-another();
-                }
-            }
-            if !root.backup: Button {
-                text: @tr("Duplicate");
-                clicked => {
-                    ShowsPage.duplicate();
-                }
-            }
-            Button {
-                text: @tr("Export");
-                label: @tr("Export…");
-                clicked => {
-                    if ShowsPage.can-browse {
-                        ShowsPage.export("");
-                    } else {
-                        ShowsPage.ask-export = true;
-                    }
-                }
-            }
-
-            Button {
-                kind: ButtonKind.quiet;
-                text: @tr("Move to trash");
-                label: @tr("Move to trash…");
-                icon: Icons.trash;
-                enabled: !root.entry.needed;
-                clicked => {
-                    ShowsPage.ask-trash = true;
-                }
-            }
+    }
+    if !Ui.compact: HorizontalLayout {
+        alignment: start;
+        spacing: Theme.s3;
+        ShowActionsA {
+            backup: root.backup;
+            entry: root.entry;
+        }
+        ShowActionsB {
+            backup: root.backup;
+            entry: root.entry;
+        }
+    }
+    if Ui.compact: VerticalLayout {
+        spacing: Theme.s2;
+        ShowActionsA {
+            backup: root.backup;
+            entry: root.entry;
+        }
+        ShowActionsB {
+            backup: root.backup;
+            entry: root.entry;
         }
     }
 }

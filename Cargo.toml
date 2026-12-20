@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/protocol", "crates/device", "crates/computer", "crates/i18n", "crates/ui", "app"]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MPL-2.0"
@@ -47,6 +47,10 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# The interface is generated code: its debug information made the test builds run out of memory.
+[profile.dev.package.openstentor-ui]
+debug = false
+
 [profile.fast]
 inherits = "release"
 lto = false
@@ -60,8 +64,12 @@ lto = "thin"
 codegen-units = 1
 strip = "symbols"
 
+# A package override that leaves out `strip` resets it for that package: without these two lines
+# the symbol tables stay in the executable (55 MB).
 [profile.release.package.openstentor-ui]
 codegen-units = 16
+strip = "symbols"
 
 [profile.release.package.openstentor]
 codegen-units = 4
+strip = "symbols"

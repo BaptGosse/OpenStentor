@@ -867,10 +867,9 @@ mod tests {
     #[test]
     fn dry_run_mentions_path_and_restart() {
         let r = recipe("/p.so".into());
-        let text = r.dry_run(Path::new("/home/u/.config/pipewire/pipewire.conf.d")).unwrap();
-        assert!(
-            text.contains("/home/u/.config/pipewire/pipewire.conf.d/60-openstentor-clean-mics-pads.conf")
-        );
+        let dir = Path::new("/home/u/.config/pipewire/pipewire.conf.d");
+        let text = r.dry_run(dir).unwrap();
+        assert!(text.contains(&dir.join("60-openstentor-clean-mics-pads.conf").display().to_string()));
         assert!(text.contains("after PipeWire restarts"));
         assert!(text.contains("choose \"Clean microphones + pads\" as the microphone"));
     }

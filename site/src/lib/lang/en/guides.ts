@@ -230,7 +230,7 @@ export const LIBRARY: Library = {
 		summary: 'With a card reader, over the USB cable, or with OpenStentor, which checks every copied file.',
 		lead: `The recordings of the ${COMPATIBLE} are on its microSD card (or on a USB drive), as WAV files at 24 bits and 48 kHz. To copy them, you can put the card in a reader, ask the console to lend it over USB, or use ${NAME}, which also checks that the copies are complete.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-19',
 		sections: [
 			{
 				id: 'reader',
@@ -272,7 +272,8 @@ export const LIBRARY: Library = {
 							'It writes nothing to the card and deletes nothing from it.',
 							'After the copy, it compares the size and the SHA-256 of each file.',
 							'If the copy is interrupted, it continues where it stopped. Recordings that are already copied are marked in the list.',
-							'It can also play a copied recording and export tracks as FLAC or MP3 with ffmpeg.'
+							'“Listen on this computer” plays the copy of a recording that is on this computer. When there is none, “Copy and listen here” copies it, then plays it when the copy ends. It can also export tracks as FLAC or MP3 with ffmpeg.',
+							'While the console itself plays a recording from its card, the sound goes to the console’s own outputs, not to this computer, and the page says so: a silent computer is not a bug.'
 						]
 					},
 					{ note: `Copying with ${NAME} has only been tried with the simulated console so far, and has yet to be confirmed on a real ${COMPATIBLE}. If the console stays in transfer mode, unplug the USB cable and plug it in again.` }
@@ -295,7 +296,7 @@ export const LIBRARY: Library = {
 		summary: 'Put the game, the music and the chat on separate faders, with PipeWire and without a driver.',
 		lead: `To turn the game down without turning your friends down, each application has to arrive on its own channel. On Windows and macOS, RØDE’s driver takes care of it. On Linux you do not need one: the channels of the ${COMPATIBLE} are already there as USB outputs, and PipeWire can send an application to whichever you want.`,
 		published: '2026-12-16',
-		modified: '2026-12-17',
+		modified: '2026-12-19',
 		sections: [
 			{
 				id: 'setup',
@@ -332,7 +333,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `With ${NAME}`,
 				blocks: [
-					{ p: 'The Computer page has one column for each output of the console, in the colour of its fader. Each open application has a card there, with its volume and its mute. Drag the card to another column, or use its menu. With “Always here”, the application will come back to the same fader next time. If an application insists on its own device, its card says so and tells you which setting to change.' },
+					{ p: 'The Computer page, Playback tab, has one band for each channel of the console, one under the other, in the colour of its fader. Each application is one line in the band it plays on, with its name, “Playing” and a lamp while it makes sound, its volume and its mute key. Playing applications come first. Drag a line to another band (an empty band says “Drag an application here”), or use its menu. With “Always here”, the application will come back to the same fader next time, and its line says “Plays on …”. If an application insists on its own device, its line says so and tells you which setting to change.' },
 					{ note: `Moving an application has not been checked with a real ${COMPATIBLE} yet. OpenStentor moves nothing until you ask it to.` }
 				]
 			}
@@ -344,6 +345,125 @@ export const LIBRARY: Library = {
 			['Which output do I use for calls?', 'The Chat pair, as the output and the input of the call application. The console takes the caller out of what they hear.'],
 			['Can I give a channel a name of my own?', 'On the console, a channel carries the name of its source. In OpenStentor you can type another name on the Channels page. It shows everywhere in the application, but it stays on the computer and the console does not know about it.'],
 			['How do I put a microphone on another fader?', 'In OpenStentor, press “Arrange the channels” at the top of the Channels page, then drag the source onto the fader you want. You can also press a source, then press where it goes. Nothing is written while you arrange. Before it applies anything, the page asks if a source would be heard at once, and it says so when a microphone could feed back. This has not been tried on a real console yet.']
+		]
+	},
+
+	virtual: {
+		slug: 'clean-your-microphones-for-discord-or-obs',
+		title: 'Clean your microphones for Discord or OBS',
+		seoTitle: 'Clean your microphones for Discord or OBS',
+		description: 'Make a virtual channel with OpenStentor 0.7.0: your RODECaster Pro 2 microphones without the fan noise, as one microphone for Discord, OBS or a call.',
+		summary: 'One microphone made of the channels you choose, with a low cut, noise reduction and the other effects, that Discord, OBS or a call can pick.',
+		lead: `A virtual channel is one microphone made of several channels of the ${COMPATIBLE}. You choose what goes in, what happens to it and where it comes out: your two microphones without the noise of the fan, with the pads added as they are, for Discord. Nothing is written to the console, and the channels themselves do not change. It is a tab of the Computer page, between Playback and Microphones, in ${NAME} 0.7.0.`,
+		credit: `Written by Baptiste Gosselin for ${NAME} 0.7.0, from the documentation and the code of the project. The effects were tested on made sounds. A real voice in a real call, Windows, macOS and the virtual cables have not been tried yet.`,
+		published: '2026-12-19',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'make',
+				title: '1. Make one',
+				blocks: [
+					{
+						ol: [
+							'Open Computer, then the Virtual channels tab, and press “Make a virtual channel”.',
+							'Choose a start: “My microphones, cleaned” (the channels that carry a microphone go in, the low cut and the noise reduction are on), “Microphones and pads”, “Everything” (every channel, without any effect) or “Empty”.',
+							'Change its “Name” if you like. The name is what other programs will list.'
+						]
+					},
+					{ p: 'From Channels, the key “Clean this microphone for calls…” under Voice opens the same tab for that microphone alone.' }
+				]
+			},
+			{
+				id: 'in',
+				title: '2. What goes in',
+				blocks: [
+					{ p: 'Under “What goes in”, the keys are the channels of the console, with their colour and number: press a key to take a channel out or put it back. A fader with no source on it is not shown. Each channel that goes in has its “Level of …”, from off to +10 dB, and a key:' },
+					{
+						ul: [
+							'“Effects”: the channel goes through the effects;',
+							'“As it is”: it is added after them. This is the usual place of the pads, the music and the calls, because the noise reduction takes whatever is not a voice for noise.'
+						]
+					},
+					{ p: 'What goes around the effects waits as long as they do, so the two stay in step.' }
+				]
+			},
+			{
+				id: 'effects',
+				title: '3. What happens to it',
+				blocks: [
+					{ p: 'Under “What happens to it”, eight effects, each once, in an order you change with “Earlier” and “Later”. The sound goes through the lit keys, from top to bottom, then through the master of the mix and its limiter. “Settings of …” opens the settings of an effect: a few in simple mode, all of them in advanced mode.' },
+					{
+						table: {
+							head: ['Effect', 'What it does'],
+							rows: [
+								['Low cut', 'Takes away the rumble.'],
+								['Noise reduction', 'Takes away what is not a voice: the fan, the keyboard, the room.'],
+								['Noise gate', 'Closes the sound while nobody speaks.'],
+								['De-esser', 'Softens the “s” and the “sh”.'],
+								['Equaliser', 'Fuller, clearer or brighter.'],
+								['Compressor', 'Brings quiet and loud words closer.'],
+								['Gain', 'Louder or quieter.'],
+								['Limiter', 'Never over a level.']
+							]
+						}
+					},
+					{ p: 'Switching an effect on or off, moving it or changing a setting is faded, so nothing clicks. The reading beside a lit key says what the effect takes away now.' },
+					{ p: 'The noise reduction is [RNNoise](https://gitlab.xiph.org/xiph/rnnoise), the same on Linux, Windows and macOS, with nothing to install. It holds the sound back by 20 ms, and the page says so: the other effects add nothing. At 90 %, the usual strength, the noise can fall by 20 dB at most; at 100 % a voice may sound hollow.' }
+				]
+			},
+			{
+				id: 'out',
+				title: '4. Where it comes out',
+				blocks: [
+					{ p: 'Under “Microphone for other programs”, turn the switch on, and Discord, OBS or a call can choose this channel as their microphone. “In the other program, choose this microphone:” shows its name, with “Copy the name”.' },
+					{
+						ul: [
+							'In Discord: User Settings, Voice and Video, Input Device, then the name shown.',
+							'In OBS: add an audio input capture and choose the same name.',
+							'When a program already uses a microphone, it is listed under “Where it comes out”, and “Use here” gives it this channel.'
+						]
+					},
+					{ p: 'For the radio or the network, choose the virtual channel as the “Mix” of the radio or of an output in Broadcast: a virtual channel is also a mix of the Mixes tab. “Listen here” plays it on this computer (Linux): the microphones are in it, so wear headphones.' }
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows and macOS',
+				blocks: [
+					{
+						ul: [
+							'On Linux, the microphone is a source called “RØDECaster: name of the channel”, made while OpenStentor runs.',
+							'Windows and macOS let only a driver add a microphone, and OpenStentor installs none. Install a virtual cable, [VB-CABLE](https://vb-audio.com/Cable/) on Windows or [BlackHole](https://github.com/ExistentialAudio/BlackHole) on macOS: OpenStentor finds it, a switch appears, and the page says which microphone to choose in the other program. A cable carries one channel.',
+							'Without a cable, the outputs of Broadcast still send the channel, and OBS can read them. Recording the console does not change.'
+						]
+					}
+				]
+			},
+			{
+				id: 'others',
+				title: 'Other ways to make a microphone',
+				blocks: [
+					{ p: 'At the foot of the tab, “Other ways to make a microphone” keeps two others. “New combined source” is made by PipeWire itself: it works while OpenStentor is closed, and can use DeepFilterNet, a stronger noise reduction, but it has no levels and no other effect, and appears after PipeWire restarts. “Offer each channel to other software” gives each channel its own microphone, as it is.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'What was checked',
+				blocks: [
+					{
+						ul: [
+							'On made sounds: a hiss falls by more than 12 dB while a synthetic voice keeps its level within 3 dB, the delay is the one the page tells, the order of the effects counts, and switching, moving and setting an effect leaves no step in the sound.',
+							'Not tried yet: a real voice in a real call, Windows, macOS and the virtual cables.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Does it change the console?', 'No. Nothing is written to the console, and the channels themselves do not change. The virtual channel exists only on the computer, while OpenStentor runs.'],
+			['Will it work in Discord and OBS?', 'On Linux, the microphone appears in both. On Windows and macOS it needs a virtual cable. A real call with it has not been tried yet.'],
+			['Why are the pads and the music “As it is”?', 'The noise reduction takes whatever is not a voice for noise, so music and sounds would be cut. Keys set to “As it is” are added after the effects.'],
+			['Does the noise reduction add a delay?', 'Yes, 20 ms. The page says so, and what goes around the effects waits as long, so everything stays in step.']
 		]
 	},
 
@@ -487,18 +607,165 @@ export const LIBRARY: Library = {
 
 	obs: {
 		slug: 'rodecaster-obs-multitrack-pipewire',
-		title: 'Record each fader on its own track in OBS',
-		seoTitle: 'Record each fader on its own track in OBS',
-		description: 'Record each fader of a RODECaster Pro 2 on its own track in OBS on Linux with PipeWire: the USB mode to choose and the ten inputs of the console.',
-		summary: 'The ten stereo inputs of the console in PipeWire, and how to take them into OBS. The OBS part has not been tried yet.',
-		lead: `On Windows and macOS, RØDE’s driver gives OBS each fader of the ${COMPATIBLE} as its own input. On Linux, PipeWire does it without a driver: each fader is a stereo input. The names and the USB channels given here were recorded on a real console, but OBS has not been tried with them yet.`,
-		credit: `Written by Baptiste Gosselin, checked on 16 December 2026 on a ${COMPATIBLE} with firmware 1.7.7. The PipeWire graph used here was recorded with PipeWire 1.6.12. The distribution and the kernel of that machine were not noted.`,
+		title: 'Run a show with OBS from the console',
+		seoTitle: 'Run a show with OBS from the console',
+		description: 'Switch OBS scenes from the pads of a RODECaster Pro 2, take the preview on air, light the scene on air and move an OBS volume with a fader.',
+		summary: 'Scenes on the pads, studio mode with a take pad, a tally and a fader that moves an OBS volume. Then, on Linux, each fader on its own track.',
+		lead: `With ${NAME} 0.7.0, the ${COMPATIBLE} works as a small video switcher for OBS. The pads are the scene buttons, one pad takes the preview on air, the pad of the scene on air lights up, and a fader can move the volume of an OBS input. ${NAME} talks to the WebSocket server built into OBS since version 28, so nothing has to be installed in OBS. RØDE’s own app does not control OBS. The last part of this page, for Linux, shows how to record each fader on its own track.`,
+		credit: `Written by Baptiste Gosselin for ${NAME} 0.7.0. The requests sent to OBS were checked against the protocol of OBS 32.1.1. The control of OBS has not been run with a real console yet. The multitrack part was checked on 16 December 2026 on a ${COMPATIBLE} with firmware 1.7.7 and PipeWire 1.6.12.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-19',
 		sections: [
 			{
+				id: 'server',
+				title: '1. Turn on the WebSocket server in OBS',
+				blocks: [
+					{ p: 'You need OBS 28 or later. The server is already part of OBS, and off by default. The names of the menus below are those of OBS in English.' },
+					{
+						ol: [
+							'In OBS, open Tools, then WebSocket Server Settings.',
+							'Tick Enable WebSocket server. The port is 4455 unless you change it.',
+							'If OBS runs on the computer where you use OpenStentor, a password is optional. If OBS runs on another computer, use one.',
+							'The Show Connect Info button shows the address and the password, to copy.'
+						]
+					},
+					{ p: 'The protocol is described in [the documentation of obs-websocket](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md).' }
+				]
+			},
+			{
+				id: 'connect',
+				title: '2. Tell OpenStentor where OBS is',
+				blocks: [
+					{
+						ol: [
+							'Open the OBS page. On the Scenes and pads tab, the first line, “Control OBS”, has a switch, off by default, and a key “Connection”.',
+							'Press “Connection”. In “OBS address”, type the address as `host:port`, for example `192.168.1.20:4455`. Left empty, it means this computer, port 4455. Press “Apply”.',
+							'In “OBS password”, type the password of the server if it has one, and press “Apply”. It is kept in a file that only you can read, and never in a log. “Forget it” removes it.',
+							'Turn on “Control OBS”.'
+						]
+					},
+					{ p: 'The page says in words where the connection stands. If OBS is closed, OpenStentor tries again by itself, after 1, 2, 4 and 8 seconds and then every 15 seconds. It never waits for OBS, so the interface does not stop.' }
+				]
+			},
+			{
+				id: 'scenes',
+				title: '3. Choose the bank and the scenes',
+				blocks: [
+					{ p: 'Under “Scenes on the pads”, choose a bank of the console in “Bank of the switcher”. Each pad of the bank gets a scene, by default the first scenes of OBS in the order OBS lists them.' },
+					{ p: 'Only a trigger pad can do this, because only a trigger pad sends a message that OpenStentor can answer. The page says which pads of the bank are trigger pads, which are empty and which hold something else.' },
+					{
+						ul: [
+							'“Make the empty pads trigger pads” creates a trigger pad in each empty place that has a scene. It never changes a pad that has a sound or an effect.',
+							'“Set up the pads” gives each pad its scene and turns on the MIDI bindings of the Settings. A pad that already does something else is left as it is, and named.',
+							'The “Test” key beside a pad does what the pad does.'
+						]
+					},
+					{ note: '“Make the empty pads trigger pads” writes to the console, like choosing the type of an empty pad on the Pads page. Save your setup before, as for any change.' }
+				]
+			},
+			{
+				id: 'studio',
+				title: '4. Studio mode, the take pad and the transition',
+				blocks: [
+					{ p: 'In studio mode, OBS shows a preview next to the scene on air. When studio mode is on, a scene pad puts its scene in preview and the take pad puts the preview on air. When it is off, a scene pad puts its scene on air at once.' },
+					{
+						ul: [
+							'“Take pad”: choose the pad that puts the preview on air. Outside studio mode OBS refuses it, and OpenStentor says so in words.',
+							'“Transition”: Cut or Fade. For a fade, set its length in “Duration of the fade”, in milliseconds.',
+							'OpenStentor finds the transition by its kind, so the names of your transitions and the language of OBS do not matter.'
+						]
+					}
+				]
+			},
+			{
+				id: 'tally',
+				title: '5. Tally: see the scene on air',
+				blocks: [
+					{ p: 'On the page, each pad of the bank has a lamp: “On air” in red, “Preview” in green, “Off air” dark.' },
+					{ p: 'In advanced mode, “Light the pads as the scene on air” does the same on the console: the pad on air turns red and the pad in preview green. The console cannot dim a pad, so the others keep their colour. It is off by default. The colours the pads had come back when you turn it off, when OBS goes away and when you quit OpenStentor, and at the next start if OpenStentor was killed.' }
+				]
+			},
+			{
+				id: 'fader',
+				title: '6. A fader that moves the volume of an OBS input',
+				blocks: [
+					{ p: 'In advanced mode, “Volumes of OBS on the virtual faders” links each virtual fader of the console to an input of OBS. When you move the fader, the volume of that input follows, from -100 to +26 dB, the range of OBS.' },
+					{ p: 'A physical fader is never moved this way, and nothing is written to the console. Nothing is sent in the first moments after the console connects, so reading the faders never moves OBS.' }
+				]
+			},
+			{
+				id: 'video',
+				title: '7. Video pads',
+				blocks: [
+					{ p: 'The console has video pads (Camera, Scene, Media, Overlay, Control), made for a RØDECaster Video. Without one, “Video pads drive OBS” (off by default) gives them a meaning in OBS: cameras take the first six scenes, Scene keys put a scene chosen in the pad editor on air, Media keys restart or stop a media source, Overlay keys show or hide a source, and Control keys fade to black, take the preview or cut.' },
+					{
+						ul: [
+							'“Make bank 8 the video bank” turns the empty pads of bank 8 into video pads. A pad of another kind is left alone.',
+							'“Show the OBS names on the console” renames the video pads after their scene or source, except the ones you named yourself.',
+							'In advanced mode, “Light the video pads as the scene on air” colours them like the tally. It is untested, because video pads have no palette colour of their own.'
+						]
+					}
+				]
+			},
+			{
+				id: 'actions',
+				title: '8. Other pads for OBS',
+				blocks: [
+					{ p: 'In the editor of a pad, under “Control OBS”, there is more than the scene:' },
+					{
+						table: {
+							head: ['Pad action', 'What it does'],
+							rows: [
+								['Switch the OBS scene', 'Puts one scene on air.'],
+								['Start or stop recording in OBS', 'The same pad starts, then stops.'],
+								['Start or stop streaming in OBS', 'The same pad starts, then stops.'],
+								['Show or hide a source in OBS', 'In a scene you name. Show, hide, or flip.'],
+								['Mute or unmute a source in OBS', 'An audio input of OBS. On, off, or flip.'],
+								['Save the replay buffer of OBS', 'The replay buffer has to be started in OBS first.'],
+								['Take a screenshot in OBS', 'A PNG of the scene on air, in your Pictures folder. OBS writes the file, so it has to run on this computer.'],
+								['Start or stop the virtual camera of OBS', 'The same pad starts, then stops.']
+							]
+						}
+					},
+					{ p: 'To run several of these with one press, make a composition: the Compositions tab of the OBS page runs a list of steps (an OBS scene, a mute, a mix, the recording) from a pad, a shortcut or its own line.' }
+				]
+			},
+			{
+				id: 'trouble',
+				title: 'When something does not answer',
+				blocks: [
+					{
+						table: {
+							head: ['What you see', 'What to check'],
+							rows: [
+								['The page says OBS does not answer', 'OBS is closed, or its server is off (step 1), or the address or the port is wrong. Another computer may need its firewall to let the port through.'],
+								['A password is refused', 'Type it again in “OBS password”. Leaving it empty only works if the server of OBS has no password.'],
+								['A scene does not exist', 'The name has to be the one OBS shows. Choose it from the list the editor loads from OBS instead of typing it.'],
+								['The take pad is refused', 'Studio mode is off in OBS.'],
+								['A pad does nothing', 'It is not a trigger pad, the MIDI bindings are off, “Control OBS” is off, or OpenStentor is not running. It only works while OpenStentor runs.'],
+								['The pads do not light', '“Light the pads as the scene on air” is off, or you are in simple mode.']
+							]
+						}
+					},
+					{ p: 'A problem is told once. It is not told again until a request has worked or a setting has changed.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'What has been checked',
+				blocks: [
+					{
+						ul: [
+							'The requests and the answers follow the protocol of OBS 32.1.1.',
+							'No real console has driven OBS yet. OBS on another computer, OBS in Flatpak, and OpenStentor on Windows and macOS have not been tried either.',
+							'The scene pads, the take, the fade and the tally still have to be seen in a real show.'
+						]
+					}
+				]
+			},
+			{
 				id: 'console',
-				title: '1. Put the console in multitrack mode',
+				title: 'Multitrack on Linux: put the console in multitrack mode',
 				blocks: [
 					{ p: 'Switch multitrack on and choose the expanded USB 1 input in the USB settings of the console (Outputs, Multitrack, USB, according to RØDE’s guide). The console comes back on the USB bus with another id. Check it:' },
 					{ code: 'lsusb -d 19f7:' },
@@ -508,7 +775,7 @@ export const LIBRARY: Library = {
 			},
 			{
 				id: 'inputs',
-				title: '2. The ten inputs',
+				title: 'Multitrack on Linux: the ten inputs',
 				blocks: [
 					{ p: 'In the `HiFi` profile of the card, PipeWire lists these stereo inputs for the console. The USB channels are counted from 1; ALSA calls them AUX0 to AUX19.' },
 					{
@@ -534,8 +801,8 @@ export const LIBRARY: Library = {
 				]
 			},
 			{
-				id: 'obs',
-				title: '3. In OBS (not tried yet)',
+				id: 'tracks',
+				title: 'Multitrack on Linux: record them in OBS (not tried yet)',
 				blocks: [
 					{ note: 'OBS has not been run with this console on Linux yet, neither the native version nor the Flatpak. The steps below should work, but nobody has tested them.' },
 					{
@@ -546,12 +813,13 @@ export const LIBRARY: Library = {
 							'Record a few seconds with a signal on one fader at a time, and check that each track carries only that fader.'
 						]
 					},
+					{ p: 'Since 0.7.0 there is a simpler way: turn on “Offer each channel to other software” (Computer page, Virtual channels tab, at the foot). Each channel then appears in OBS as a microphone of its own, named as in the application, for example `RØDECaster: Alice`, and nothing else moves. It is written, not tried yet.' },
 					{ p: 'RØDE also has a page about OBS and multitrack, written for the Duo and its driver on Windows and macOS: [How to use your RØDECaster Pro II Duo with OBS Multitrack](https://help.rode.com/hc/en-us/articles/6798161158671).' }
 				]
 			},
 			{
 				id: 'untried',
-				title: 'What has not been tried',
+				title: 'Multitrack: what has not been tried',
 				blocks: [
 					{
 						ul: [
@@ -576,15 +844,563 @@ export const LIBRARY: Library = {
 						]
 					}
 				]
-			}
+			},
 		],
 		questions: [
 			['Can I record every fader of a RODECaster Pro 2 on its own track in OBS on Linux?', 'It should work, because PipeWire shows each fader as its own stereo input and OBS can take them one by one. These inputs were recorded on a real console, but OBS has not been tried yet.'],
 			['Do I need RØDE’s virtual devices driver on Linux?', 'No, that driver is for Windows and macOS. On Linux the inputs are ordinary USB channels, which PipeWire finds by itself.'],
 			['Why do I not see ten inputs?', 'Check that `lsusb -d 19f7:` shows `19f7:0094`, which is multitrack on with the expanded input, and that the card is on its `HiFi` profile ([the checks](guide:detect)). The other modes have not been recorded.'],
-			['Which input is the whole mix?', '“RODECaster Pro II Main”, the Main output of the console, on USB channels 1 and 2.']
+			['Which input is the whole mix?', '“RODECaster Pro II Main”, the Main output of the console, on USB channels 1 and 2.'],
+			['Do I have to install something in OBS?', 'No. OBS 28 and later has the WebSocket server built in. You only turn it on, in Tools, WebSocket Server Settings.'],
+			['Can OBS run on another computer?', 'The address takes `host:port`, so it should. Nobody has tried it yet. Use a password then, and let the port through its firewall.'],
+			['Why does a pad do nothing?', 'Only a trigger pad can control OBS, and OpenStentor has to run with Control OBS on. [The checks](#trouble) go through the other causes.'],
+			['Does RØDE’s own app do this?', 'No. RØDE’s app does not control OBS, and there is no version of it for Linux.']
 		]
-	}
+	},
+
+	phone: {
+		slug: 'control-the-console-from-a-phone',
+		title: 'Control the console from a phone or tablet',
+		seoTitle: 'Control the console from a phone or tablet',
+		description: 'Move the faders, press the pads and record from a phone or tablet on the same network, with OpenStentor 0.7.0. How to turn it on, pair it and stay safe.',
+		summary: 'A page for a phone or tablet on your network: faders, mutes, pads and recorder, after pairing with a 6-digit code.',
+		lead: `With ${NAME} 0.7.0, a phone or tablet on the same network can open a page that moves the faders, presses the pads and starts the recording of the ${COMPATIBLE}. There is nothing to install on the phone, on Android or iOS. It is off until you turn it on. RØDE’s own app has no such page.`,
+		credit: `Written by Baptiste Gosselin for ${NAME} 0.7.0, from the documentation and the code of the project. The page has not been run with a real console yet.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'on',
+				title: '1. Turn it on',
+				blocks: [
+					{ p: 'In Settings, under Remote control, turn on Remote control from a phone or tablet. The Settings then show the address of the page, which looks like this:' },
+					{ code: 'http://192.168.1.20:9173/remote' },
+					{ p: 'The number after the colon is the port, 9173 unless you change it in Remote control port. This page is served on every address of the computer, because the phone is another device. Everything else of OpenStentor stays on the computer.' }
+				]
+			},
+			{
+				id: 'pair',
+				title: '2. Pair the phone',
+				blocks: [
+					{
+						ol: [
+							'On the phone, open that address in the browser.',
+							'The page asks for a code. Type the 6-digit one that the Settings show under Pairing code.',
+							'The phone is paired. It keeps a key in its browser, so you do not type the code again.'
+						]
+					},
+					{ p: 'A code works once, for 10 minutes. After 5 wrong tries it stops working and the Settings show a new one. New code makes one at any time.' }
+				]
+			},
+			{
+				id: 'page',
+				title: 'What the page offers',
+				blocks: [
+					{
+						ul: [
+							'The recorder: start, stop, a marker, and the time.',
+							'The nine faders: mute and listen keys for each, a slider on the virtual ones, and the level of the physical ones, which is shown and cannot be moved.',
+							'The pads of the bank, in their colours, with the previous and the next bank. A pad that plays only while held plays while your finger is on it.'
+						]
+					},
+					{ p: 'The page follows the light or dark look of the phone and speaks the language of the application. The same rules apply as in the application: a recorder key only works in the right state.' }
+				]
+			},
+			{
+				id: 'safety',
+				title: 'Security, in plain words',
+				blocks: [
+					{
+						ul: [
+							'Only a device on the same network can reach the page. It is not meant for the internet: do not open the port on your router.',
+							'A device has to be paired with the code before it can do anything. Up to 16 devices can be paired.',
+							'The traffic is plain HTTP. Anyone on the same network can read it. Use a network you trust, not a public Wi-Fi.',
+							'The computer keeps only a fingerprint of each key, in a file that only you can read.',
+							'A paired phone can only do what the page shows. It cannot reach the rest of the control interface of OpenStentor.'
+						]
+					},
+					{ p: 'To forget the phones, press Forget the paired devices in the Settings. It erases them and closes the pages that are open. To stop everything, turn the switch off: nothing listens any more.' }
+				]
+			},
+			{
+				id: 'problems',
+				title: 'If the page does not open',
+				blocks: [
+					{
+						ul: [
+							'OpenStentor has to be running, with the switch on.',
+							'The phone has to be on the same network. A guest Wi-Fi often keeps its devices apart.',
+							'Type the address exactly as the Settings show it, with `http://` and not `https://`.',
+							'A firewall on the computer may block the port. If the Settings say On, not listening, choose another port in Remote control port.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Do I need an app on the phone?', 'No. The page opens in the browser, on Android and on iOS.'],
+			['Does it work away from home?', 'No. It is made for a phone on the same network as the computer, and it should not be opened to the internet.'],
+			['Can someone on my Wi-Fi take control of the console?', 'Not without the code, and a code works once. But the traffic is not encrypted, so someone on the same network could read what the phone sends. Use a network you trust.'],
+			['Does RØDE’s own app do this?', 'No. RØDE’s app has no page for a phone or a tablet, and no version for Linux.']
+		]
+	},
+
+	radio: {
+		slug: 'stream-the-console-to-a-radio',
+		title: 'Stream the console to an online radio',
+		seoTitle: 'Stream the console to an online radio',
+		description: 'Send the mix of a RODECaster Pro 2 to Icecast, SHOUTcast or AzuraCast from your computer with OpenStentor 0.7.0: one address, one test, then on air.',
+		summary: 'The mix of the console sent to Icecast, SHOUTcast or AzuraCast from the computer: an address to paste, a test, then on air.',
+		lead: `With ${NAME} 0.7.0 the computer sends the mix of the ${COMPATIBLE} to a radio server: Icecast, SHOUTcast or an AzuraCast station. The sound is read over the USB cable, encoded on the computer and sent from there. Nothing goes through RØDE’s cloud, nothing is written to the console, and nothing leaves until you press “Go on air”. It is on the Broadcast page, in the Radio tab.`,
+		credit: `Written by Baptiste Gosselin for ${NAME} 0.7.0. On 18 December 2026 the requests of the application were sent to a real Icecast 2.4.4 server, and the reading of AzuraCast stations was compared with the public demo. SHOUTcast has not been tried against a real server yet, and no show has been streamed from a real console yet.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'need',
+				title: 'What you need',
+				blocks: [
+					{
+						ul: [
+							'The console connected by USB, with its USB audio on. The radio sends the main mix of the console, or a mix made on the computer, as you choose.',
+							'`ffmpeg` with the encoder of the format you choose: `libmp3lame` for MP3, `libopus` for Opus, `aac` for AAC. On Fedora the `ffmpeg-free` package has no MP3 encoder: use the `ffmpeg` of RPM Fusion. If it is missing, the page says so.',
+							'A source password: the one of the Icecast or SHOUTcast server, or the one of a DJ account in AzuraCast.'
+						]
+					}
+				]
+			},
+			{
+				id: 'simple',
+				title: '1. Give the server: paste the address',
+				blocks: [
+					{
+						ol: [
+							'Open Broadcast, then the Radio tab. Until a server is given, the page says “First give the server of your radio below.”',
+							'In the settings of the server, under “Where do you stream?”, choose AzuraCast, Icecast or SHOUTcast.',
+							'Paste the address your radio gave you into “Paste the address you were given”, then press “Fill in”. The fields fill in by themselves: the type, the address, the port, the mount point, the user and the password. Press “Save”.'
+						]
+					},
+					{ code: 'icecast://source:password@radio.example:8000/live\nshoutcast://radio.example:8000\nhttps://radio.example/public/my_station' },
+					{ p: 'The third form, the address of an AzuraCast station, switches the settings to AzuraCast. The default format is MP3 at 128 kbit/s in stereo: every server takes it and every player reads it. Once saved, the server is a line of the list “Servers”, with its state and the keys “Edit” and “Remove”.' }
+				]
+			},
+			{
+				id: 'air',
+				title: '2. Test, then go on air',
+				blocks: [
+					{
+						ol: [
+							'In the settings of the server, press “Test the connection”. The application connects and disconnects at once, without broadcasting anything, then says in words what the server answered. For SHOUTcast it also finds out whether the server is version 1 or 2.',
+							'At the top of the tab, press “Go on air”. The top line of the page now reads “On air”, with a key “Stop” that ends it.',
+							'To end, press “Stop”. Quitting OpenStentor stops the stream too.'
+						]
+					},
+					{ p: 'The state is shown in words: connecting, live for 1:23 at 128 kbit/s, “Refused: wrong password”, “Refused: the mount point is already in use”, or “The server is unreachable. Trying again in 8 s”. With several servers, “Go on air to … only” puts one of them on air.' }
+				]
+			},
+			{
+				id: 'mix',
+				title: '3. Choose what is sent',
+				blocks: [
+					{ p: 'Under “Mix”, in simple mode too, the radio sends the main mix of the console. It can send a mix made on the computer instead, for example without the calls channel and with the music a little lower: “Make a mix for this” makes one named after the radio and sends it there, and the [Mixes tab](guide:network#mixes) is where you shape it. A level changed on air is followed at once, without a break. Every server of the list gets the same mix.' },
+					{ p: 'A [virtual channel](guide:virtual) can be the mix of the radio too: your microphones, cleaned, without the pads.' }
+				]
+			},
+			{
+				id: 'azuracast',
+				title: '4. With AzuraCast',
+				blocks: [
+					{
+						ol: [
+							'In AzuraCast, under your account, make an API key. Paste it into “AzuraCast API key”, with the “AzuraCast address” of the panel. It is kept in a file only you can read.',
+							'Press “Find my stations”, choose a “Station”, then the mount point whose “Format” you want. The stream takes its format and bit rate.',
+							'In the station, open Streamers/DJs and add an account. Type its name and password into “Name of the DJ account” and “DJ password”: AzuraCast lets nobody read a DJ password back. The connection goes to the DJ port of the station.'
+						]
+					}
+				]
+			},
+			{
+				id: 'advanced',
+				title: '5. In advanced mode',
+				blocks: [
+					{
+						ul: [
+							'The “Audio format”: MP3, Opus or AAC, and the “Bit rate”. Opus sounds better at a low bit rate but only Icecast takes it.',
+							'“Add another server”: several radios at once. One encode runs for each format and bit rate, shared by every destination that uses it.',
+							'“Show the name of the sound that plays” lets the name of the soundboard sound take the place of the “Show name” while it plays. The “Show name”, visible in simple mode too, is sent as what is playing to the servers that take it. An Opus stream gets no title.',
+							'“Go on air when the console starts recording”, off by default: the stream starts with the recorder of the console and stops with it.'
+						]
+					}
+				]
+			},
+			{
+				id: 'breaks',
+				title: 'When the connection breaks',
+				blocks: [
+					{ p: 'A destination that loses its server tries again after 2, 4, 8 and 16 seconds, then every 30 seconds. A wrong password or a refused format is not tried again: the page shows it, and you fix it. If the console goes away or `ffmpeg` stops, everything stops and the page says why.' }
+				]
+			},
+			{
+				id: 'safety',
+				title: 'Passwords',
+				blocks: [
+					{
+						ul: [
+							'The passwords and the AzuraCast key are kept in files only you can read, never in a log or an error message.',
+							'The connection to the radio server is not encrypted by OpenStentor. A password sent to a server across the internet travels in clear text, unless you reach it through a tunnel. The TLS port of Icecast is not supported.',
+							'The AzuraCast key goes to the address you gave: prefer an `https://` address.'
+						]
+					}
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows and macOS',
+				blocks: [
+					{ p: 'The radio works the same on the three systems: the console is read through PipeWire on Linux, and through the sound devices of the console on Windows and macOS, written and not yet tried there. If the console runs at 44.1 kHz, the encoder follows its rate. On macOS, the first read waits for the permission to use the microphone.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'What was checked',
+				blocks: [
+					{
+						ul: [
+							'On 18 December 2026, against Icecast 2.4.4: a source connecting, a mount point already in use refused, a wrong password refused, the older method of servers before 2.4, and the title being sent.',
+							'The list of AzuraCast stations, compared with the one of the public demo.',
+							'Not tried yet: SHOUTcast 1 and 2 against a real server, a whole show from a real console, and the radio on Windows and macOS.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Does the sound go through RØDE’s cloud?', 'No. It is read over the USB cable, encoded on the computer and sent straight to your radio server.'],
+			['Why is MP3 missing on Fedora?', 'Fedora’s `ffmpeg-free` package has no MP3 encoder. Install the `ffmpeg` of RPM Fusion, or choose Opus if your server is an Icecast one.'],
+			['Can I stream to two radios at once?', 'Yes, with “Add another server”, in advanced mode. Two servers in the same format and bit rate cost one encode.'],
+			['Can I keep the calls out of the stream?', 'Yes. Make a [mix on the computer](guide:network#mixes) without the calls channel, then choose it under “Mix”.']
+		]
+	},
+
+	network: {
+		slug: 'share-the-sound-on-your-network',
+		title: 'Share the console’s sound on your network',
+		seoTitle: 'Share the console’s sound on your network',
+		description: 'Listen to a RODECaster Pro 2 on a phone, a TV or VLC on the same network, or send it to a control room over RTSP or NDI, with OpenStentor 0.7.0.',
+		summary: 'A listening link for every device in the house, a mix made for the occasion, and low-latency streams for a control room: RTP, RTSP, NDI.',
+		lead: `With ${NAME} 0.7.0 the computer shares the sound of the ${COMPATIBLE} with the other devices of the network: a phone, a television, another computer, a control room. Everything is off by default, nothing goes out to the internet, and nothing is written to the console. It is on the Broadcast page, in the Local network tab: one line for each way of listening, with its switch, what turning it on does and for whom, its state in words, its address and “Copy the address”.`,
+		credit: `Written by Baptiste Gosselin for ${NAME} 0.7.0, from the documentation and the code of the project. Nothing on this page has been tried with a real console yet, and the NDI output has not been tried anywhere.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'listen',
+				title: '1. Listen on a phone or in VLC',
+				blocks: [
+					{
+						ol: [
+							'Open Broadcast, then the Local network tab, and turn on the line “Listen in a browser or VLC”.',
+							'Press “Settings” on that line and choose the “Quality”: Normal (MP3 at 128 kbit/s), High (MP3 at 320 kbit/s) or Lossless (FLAC).',
+							'Press “Copy the address” and open it on the other device.'
+						]
+					},
+					{ code: 'http://192.168.1.20:9174/listen' },
+					{ p: 'A browser, VLC, mpv, Kodi or a television plays it, about one second behind. Without `/listen`, the address opens a page with a player and the steps for VLC and OBS. In OBS: add a Media Source, untick Local File and paste the address. The line says how many are listening: “On, 3 listening”.' },
+					{ p: 'MP3, Opus, AAC and FLAC need `ffmpeg`; if it is missing, the page says how to install it. The first time, Windows asks whether to let the application through: allow private networks only.' }
+				]
+			},
+			{
+				id: 'who',
+				title: '2. Choose who can listen',
+				blocks: [
+					{
+						ul: [
+							'By default, anyone on your network: “Anyone on your network”. An address of the internet is never answered.',
+							'“Private link” adds a random key to the address: without it, nothing is heard. “Make a new private link” makes another one, and the old address stops working.',
+							'In advanced mode: “User name and password”, and “Only these addresses”, a list of addresses or ranges.'
+						]
+					},
+					{ p: 'A refusal never says which check failed. The phone remote page offers “Listen to the mix” only when listening has no key, no password and no list.' }
+				]
+			},
+			{
+				id: 'mixes',
+				title: '3. Send a mix made on the computer',
+				blocks: [
+					{ p: 'What goes out need not be the mix of the console. The Mixes tab of the Broadcast page makes separate mixes from the multitrack channels, to send exactly what is needed and leave channels out. It is not the Mixes page of the console: nothing is written there.' },
+					{
+						ol: [
+							'In the Mixes tab, press “Add a mix” and give it a “Name”, for example “Radio”.',
+							'The desk has one strip for each channel of the console, named as in the application. The key of a strip is lit while the channel is in the mix, and pressing it takes the channel out or puts it back. Move its fader for the level; a meter follows each channel and the mix.',
+							'In the settings of an output, choose the mix under “Mix”. “Make a mix for this” does both at once: it makes a mix named after the output and sends it there.'
+						]
+					},
+					{ p: 'In advanced mode each strip also has a pan, and the mix has its effects for one channel (gain, low, middle and high, high-pass filter, compressor), a “Delay (ms)”, a mono or stereo “Output” and a “Limiter” at -1 dBFS, best left on. “Listen here” plays the mix on this computer (Linux): the microphones are in it, so wear headphones. A level that moves is followed within about ten milliseconds, without cutting the output. Only switching between mono and stereo, or deleting the mix, restarts what sends it.' }
+				]
+			},
+			{
+				id: 'channels',
+				title: '4. In advanced mode: send several channels',
+				blocks: [
+					{ p: '“What is sent” also offers “Main mix and faders 1 to 8”, or “Another list of channels”, written with commas: `main,fader-1,fader-2`. How many channels pass depends on the output:' },
+					{
+						table: {
+							head: ['Output', 'Channels'],
+							rows: [
+								['Listening in MP3 or AAC', '2 at most'],
+								['Listening in Opus or FLAC', '8 at most'],
+								['Listening in WAV', 'As many as the list'],
+								['Low-latency stream', '64 at most, 8 advised for AES67 receivers'],
+								['RTSP and NDI', 'As many as the list']
+							]
+						}
+					},
+					{ p: 'The names of the channels are written in the description of the stream, but most players ignore them.' }
+				]
+			},
+			{
+				id: 'rtp',
+				title: '5. A low-latency stream for VLC and PipeWire',
+				blocks: [
+					{ p: 'The line “Low latency for VLC and Linux” sends the sound uncompressed to a multicast group, about 100 ms behind the console, and announces it every 5 seconds. PipeWire finds it on another computer that listens for these announcements.' },
+					{ p: 'VLC cannot open this stream from an `rtp://` address. Three ways, shown on the line while it runs:' },
+					{
+						ul: [
+							'In VLC, Playlist, Local network, Network streams (SAP).',
+							'“Save a file for VLC” writes `OpenStentor.sdp` into your Downloads folder. In VLC: Media, Open File, choose it.',
+							'When “Listen in a browser or VLC” is on too, “Open in VLC” is an address to paste into Open Network Stream. It follows the same protection as the other HTTP addresses.'
+						]
+					},
+					{ note: 'A multicast stream cannot be protected: the whole network can receive it. In the settings of the line, “One computer only (private)” sends it to a single address and does not announce it.' }
+				]
+			},
+			{
+				id: 'rtsp',
+				title: '6. An RTSP stream for a control room',
+				blocks: [
+					{ p: 'The line “For VLC and OBS” gives an address that VLC, ffplay and the Media Source of OBS (Local File unticked) can open. The sound is uncompressed, arrives about 100 ms after the console, and 8 players can listen at once, 64 at most. In advanced mode the port and the path can be changed.' },
+					{ code: 'rtsp://192.168.1.20:8554/mix' },
+					{ p: 'When the network blocks UDP, ask the player for TCP, for example `vlc --rtsp-tcp rtsp://192.168.1.20:8554/mix`. “Only these addresses” and “User name and password” protect RTSP too, but the password travels in clear text there, and there is no private link for it.' }
+				]
+			},
+			{
+				id: 'ndi',
+				title: '7. NDI® sound for a control room (not tried yet)',
+				blocks: [
+					{ p: 'The line “For video software” makes the console appear in the NDI software of the network: OBS with its NDI plugin, vMix, NDI Studio Monitor. The source carries the name of the computer followed by the “Name of the NDI source” you choose in advanced mode, for example “STUDIO (OpenStentor)”.' },
+					{
+						ul: [
+							'It needs GStreamer, its NDI plugin (`gst-plugin-ndi` in some distributions) and the NDI runtime, installed from ndi.video. OpenStentor never ships the library of NDI.',
+							'When a piece is missing, the page says which one and the switch stays off.',
+							'NDI cannot be protected by a password.'
+						]
+					},
+					{ note: 'This output was written from the documentation of the GStreamer plugin, without an NDI plugin to try it with. NDI® is a registered trademark of Vizrt NDI AB.' }
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows and macOS',
+				blocks: [
+					{ p: 'On Linux, and on BSD with PipeWire, everything works. On Windows and macOS the console is read through its sound devices, one stream shared by every output: written, and not yet tried there. The network outputs, the mixes made on the computer and the intercom need the console at 48 kHz, and say so when it runs at 44.1 kHz. On macOS, the first read waits for the permission to use the microphone. “Listen here” is for Linux only for now.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'What was checked',
+				blocks: [
+					{
+						ul: [
+							'Nothing on this page has run with a real console yet.',
+							'Still to see with real players: the RTSP fields in VLC, ffplay and OBS, the announcement read by VLC and the file for VLC, the `ffmpeg` settings of each format, and the NDI output with a real plugin.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Do I need an app on the phone?', 'No. The address opens in the browser, on Android and on iOS.'],
+			['Does the sound go out to the internet?', 'No. Everything stays on the local network. Do not open these ports on your router.'],
+			['How much delay should I expect?', 'About one second for listening in a browser, about 100 ms for the low-latency stream, RTSP and NDI, and some twenty milliseconds for [the intercom](guide:intercom).'],
+			['Can I leave a channel out of what is sent?', 'Yes. Make a [mix on the computer](#mixes) without that channel, then choose it under “Mix”.']
+		]
+	},
+
+	intercom: {
+		slug: 'intercom-with-a-control-room',
+		title: 'Talk to the control room over an intercom',
+		seoTitle: 'Talk to the control room over an intercom',
+		description: 'Talk with a control room or another computer from a RODECaster Pro 2, both ways, over VBAN with OpenStentor 0.7.0: Voicemeeter or a phone app.',
+		summary: 'The sound of the console to a control room, and the voice of the control room on a channel of the console, some twenty milliseconds apart, over VBAN.',
+		lead: `With ${NAME} 0.7.0 the ${COMPATIBLE} and a control room talk both ways on the local network, some twenty milliseconds apart. The intercom uses VBAN, the protocol of Voicemeeter and of its phone apps, and also works between two computers that have ${NAME}. It is on the Broadcast page, in the Local network tab, with two lines: “Talk to someone in another room” and “Hear someone in another room”.`,
+		credit: `Written by Baptiste Gosselin for ${NAME} 0.7.0. The VBAN header was compared on 18 December 2026 with VB-Audio’s specification, revision 13. Talking with Voicemeeter and the VBAN apps has not been tried yet, nor has the intercom with a real console.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'send',
+				title: '1. Send the sound to the control room',
+				blocks: [
+					{
+						ol: [
+							'Open Broadcast, then the Local network tab, and find the line “Talk to someone in another room”.',
+							'Press “Settings” on that line and type the “Address of the other computer”. Nothing is sent until there is an address, and an address on the internet is refused.',
+							'Turn the line on. Its state says where it sends: “On, sending to …”.'
+						]
+					},
+					{ p: 'In advanced mode, give a “Stream name” of 1 to 16 characters: the other side must expect the same name. The “What is sent” is the stereo mix by default. It can be a list of channels or a [mix made on the computer](guide:network#mixes), for example a return for the control room without the music.' }
+				]
+			},
+			{
+				id: 'receive',
+				title: '2. Hear the control room in the console',
+				blocks: [
+					{
+						ol: [
+							'On the line “Hear someone in another room”, press “Settings” and choose the “Console channel”: Chat by default. The voice of the control room then has its own fader on the console.',
+							'“Accept from these addresses”: empty, only the address typed on the other line is accepted.',
+							'Turn the line on. It shows the level of what arrives: “On, level … dB”, or “On, waiting for sound”.'
+						]
+					},
+					{ p: 'In advanced mode, “Name of the stream to play” is the one the control room sends, and if the sound crackles you can raise the “Buffer (ms)”: 20 by default, from 5 to 500. Only 48 kHz is played, and the playback closes by itself after a second without anything arriving. On Linux it never changes the default output or another stream.' }
+				]
+			},
+			{
+				id: 'other',
+				title: '3. On the other side',
+				blocks: [
+					{
+						ul: [
+							'With Voicemeeter, on Windows: in its VBAN window, an incoming stream with the address of this computer and the name you send, and an outgoing stream to this computer, under the name you play, at 48 kHz.',
+							'With a VBAN phone app: the same two names and the same two addresses.',
+							'With another computer that has OpenStentor: the same settings, with the names crossed.'
+						]
+					}
+				]
+			},
+			{
+				id: 'protect',
+				title: 'What protects the intercom',
+				blocks: [
+					{ p: 'VBAN has no password and is not encrypted. The list of accepted addresses and the stream name are the only protection, and the address of a sender can be faked on a local network: keep the intercom on a network you trust.' }
+				]
+			},
+			{
+				id: 'systems',
+				title: 'Linux, Windows and macOS',
+				blocks: [
+					{ p: 'On Linux the voice is played into the console by `pw-cat`. On Windows and macOS it is played into the sound output of the console whose name carries the name of the channel (Chat, System, Game, Music, Virtual A, Virtual B); when none does, the page lists the outputs it sees. Both are written, not tried there, and need the console at 48 kHz.' }
+				]
+			},
+			{
+				id: 'checked',
+				title: 'What was checked',
+				blocks: [
+					{
+						ul: [
+							'The header of the packets, compared with revision 13 of the VBAN specification: 28 bytes, the sample rates in the order of the specification, 256 samples and 1436 bytes a packet at most, port 6980.',
+							'Not tried yet: Voicemeeter, the phone apps, and the intercom with a real console.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['How much delay should I expect?', 'Some twenty milliseconds on a local network, plus the buffer you choose.'],
+			['Do I need Voicemeeter?', 'No. Any VBAN software will do, a phone app or another computer that has OpenStentor.'],
+			['Can I use it across the internet?', 'No. An address on the internet is refused, and VBAN has neither a password nor encryption.'],
+			['Why does the control room’s voice crackle?', 'The network cannot keep up. In advanced mode, raise the “Buffer (ms)”, for example to 40.']
+		]
+	},
+
+	guest: {
+		slug: 'invite-a-remote-guest',
+		title: 'Bring in a remote guest',
+		seoTitle: 'Bring in a remote guest',
+		description: 'Put a remote guest on a RODECaster Pro 2 with a VDO.Ninja link, or with Discord or Zoom, without any account, using OpenStentor 0.7.0. Step by step.',
+		summary: 'A link for the guest, their voice on the Chat channel, and a return where they hear everyone but themselves. With VDO.Ninja or your own call app.',
+		lead: `With ${NAME} 0.7.0 a guest joins you from their browser with a simple link, without an account and without installing anything, and their voice arrives on the Chat channel of the console. The Guests tab of the Broadcast page makes the link with VDO.Ninja, a free and open source service, or lets you use the call app of your choice. CallMe and RØDE’s cloud are not used.`,
+		credit: `Written by Baptiste Gosselin for ${NAME} 0.7.0, from the documentation and the code of the project. The links follow the documentation of VDO.Ninja. The tab has not been tried with a real console yet.`,
+		published: '2026-12-18',
+		modified: '2026-12-19',
+		sections: [
+			{
+				id: 'invite',
+				title: '1. Send them a link',
+				blocks: [
+					{
+						ol: [
+							'Open Broadcast, then the Guests tab, and press “Invite a guest”. A room is made with a random name of 20 characters.',
+							'Copy the “Link for your guest” with “Copy” and send it in a message. “Link copied” confirms it.',
+							'Your own link opens in your browser. Allow its microphone.'
+						]
+					},
+					{ p: 'The guest needs only the link: no account, nothing to install. There is no QR code.' }
+				]
+			},
+			{
+				id: 'console',
+				title: '2. Send the call to the console',
+				blocks: [
+					{
+						ol: [
+							'As soon as your browser plays sound, it appears under “Send the call to the console”. If several browsers do, choose the one that has your link.',
+							'Press “Use for the call”.',
+							'At the end, press “Stop”: what was replaced comes back.'
+						]
+					},
+					{ p: 'The browser then plays on the Chat channel, and the guest is heard on the console like any other voice. It listens to USB 1 chat, which holds everything except the guest: they hear everyone but themselves. No other application is moved.' },
+					{ note: 'The console must be in dynamic multitrack mode, as for the rest of the sound routing. The Checks tab of the Computer page says how.' }
+				]
+			},
+			{
+				id: 'own',
+				title: 'With your own call app',
+				blocks: [
+					{ p: '“Call them with your own application” lists the applications that have sound: Discord, Zoom, Jitsi, or a phone connected through Bluetooth. Choose yours and press “Use for the call”. OpenStentor only does the routing above; the call stays in the application.' }
+				]
+			},
+			{
+				id: 'terminal',
+				title: 'From a terminal',
+				blocks: [
+					{ code: 'openstentor guest invite\nopenstentor guest invite --no-open' },
+					{ p: 'The first command prints the guest link, then yours, and opens yours. The second only prints them.' }
+				]
+			},
+			{
+				id: 'privacy',
+				title: 'What stays private',
+				blocks: [
+					{
+						ul: [
+							'The voices go from browser to browser. VDO.Ninja’s servers help the two browsers find each other, and relay the sound when there is no direct path.',
+							'The name of the room is the only secret: anyone who has the link can come in. Give it only to your guest, and press “New room” to change it.',
+							'Neither CallMe, nor RØDE’s cloud, nor any registration is used.'
+						]
+					}
+				]
+			},
+			{
+				id: 'checked',
+				title: 'What was checked',
+				blocks: [
+					{
+						ul: [
+							'The parameters of the links (`room`, `director`, `showdirector`, `audioonly`, `novideo`) are those VDO.Ninja documents.',
+							'Not tried yet: the tab with a real console, the routing to Chat and USB 1 chat, and a whole call.'
+						]
+					}
+				]
+			}
+		],
+		questions: [
+			['Does the guest need to install anything?', 'No. A recent browser and the link are enough.'],
+			['Do I need a VDO.Ninja account?', 'No. VDO.Ninja asks for no account, neither from you nor from the guest.'],
+			['Why does the guest hear an echo?', 'Their browser is not listening to USB 1 chat. “Use for the call” sets that for the chosen application; check that it is the browser that has your link.'],
+			['Can I use Discord instead?', 'Yes. Choose Discord under “Call them with your own application”: the voice arrives on Chat in the same way.']
+		]
+	},
 };
 
 export const GUIDES: GuidesBundle = { words: WORDS, library: LIBRARY, indexTitle: 'Guides for the RØDECaster Pro II on Linux' };

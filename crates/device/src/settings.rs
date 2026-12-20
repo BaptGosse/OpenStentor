@@ -168,6 +168,7 @@ pub struct Volume {
     pub name: Option<String>,
     pub capacity: u64,
     pub free: u64,
+    /// Something is in it: said inserted, or mounted, as the internal storage reads `0|1|1`.
     pub inserted: bool,
     pub mounted: bool,
     pub formatted: bool,
@@ -425,7 +426,9 @@ pub fn volumes(tree: &Node) -> Vec<Volume> {
                 name: text(v, "storageVolumeName"),
                 capacity,
                 free,
-                inserted: state.and_then(|s| s.inserted).unwrap_or(capacity > 0),
+                inserted: state
+                    .and_then(|s| s.inserted.map(|inserted| inserted || s.mounted == Some(true)))
+                    .unwrap_or(capacity > 0),
                 mounted: state.and_then(|s| s.mounted).unwrap_or(false),
                 formatted: state.and_then(|s| s.formatted).unwrap_or(false),
                 record_destination: flag(v, "storageVolumeRecDestination").unwrap_or(false),

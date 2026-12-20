@@ -1,5 +1,5 @@
 import { KNOBS } from './model.ts';
-import { fine, OUTLINE, project, type Key, type Layout, type Room, type Size } from './narrow.ts';
+import { fill, fine, OUTLINE, project, rim, spread, WHOLE, type Key, type Layout, type Room, type Size } from './narrow.ts';
 import type { Scene } from './scenes.ts';
 import { STILL } from './shot.ts';
 
@@ -50,6 +50,9 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 	const bright = { display: 1, rings: 1, encoder: 1, record: 1, switches: 1 };
 	const first = ring ?? { left: middle, top: h * 0.4, radius: w * 0.33 };
 	const last = { zoom: fit('download', 1740, 1150), elevation: 44, azimuth: 0, lens: 20, sweep: 0 };
+	const sent = rooms.everywhere ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
+	const box = { left: sent.left + w * 0.04, top: sent.top + 8, width: sent.width - w * 0.08, height: Math.max(80, sent.height - 16) };
+	const out = (azimuth: number, elevation: number, around: number) => fill({ x: 901, y: 728, lift: 0, elevation, azimuth, lens: 20 }, [...WHOLE, ...rim(around)], box, { w, h }, [0.5, 0.5]);
 	const scenes: Record<Scene, Key[]> = {
 		opening: [
 			[0, { ...STILL, ringLeft: first.left, ringTop: first.top, ringRadius: first.radius, ringLines: fine(first.radius), ringAlpha: 1, x: 901, y: 20, zoom: unit ?? cover, left: middle, top: edge, comeX: -5.2, comeY: 6.4, comeZ: -1 }],
@@ -105,7 +108,13 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 			[0.18, { names: 1 }],
 			[0.64, { azimuth: 6, elevation: 38, sweep: -20 }],
 			[0.76, { names: 0 }],
-			[0.97, { ...gone, lift: 0, elevation: 32, azimuth: 0, zoom: last.zoom * 1.3 }]
+			[0.9, { ...out(16, 40, 760), sweep: 0 }]
+		],
+		everywhere: [
+			[0, { ...out(12, 38, 760), ...spread(760), ringAlpha: 0 }],
+			[0.2, { ringAlpha: 1 }],
+			[0.66, { ...out(-6, 34, 1050), ...spread(1050) }],
+			[0.97, { ...gone, lift: 0, elevation: 32, azimuth: 0, zoom: last.zoom * 1.3, ringAlpha: 0 }]
 		],
 		download: [
 			[0, { ...gone, ...last, ...dark }],

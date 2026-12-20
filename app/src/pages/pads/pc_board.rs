@@ -12,6 +12,7 @@ use std::time::Duration;
 use openstentor_i18n::tr;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
+use super::drop_plan::{left_out, sort_by_name};
 use super::moves::Payload;
 use super::sounds::library_files;
 use crate::api::midi::Binding;
@@ -609,11 +610,15 @@ fn warm_up(file: &Path) {
 
 fn add_files(ui: &AppWindow, files: &[PathBuf], before: Option<u32>) {
     let page = current_page(&soundboard::snapshot(), ui.global::<Soundboard>().get_page());
-    let kept: Vec<&PathBuf> = files.iter().filter(|f| soundboard::is_sound_file(f)).collect();
+    let mut kept: Vec<PathBuf> = files.iter().filter(|f| soundboard::is_sound_file(f)).cloned().collect();
+    let others: Vec<String> =
+        files.iter().filter(|f| !soundboard::is_sound_file(f)).map(|f| super::moves::file_name(f)).collect();
+    let said = left_out(&others, 0);
     if kept.is_empty() {
-        notify(ui, tr!("Only sound files can be added to the soundboard."));
+        notify(ui, said.unwrap_or_else(|| tr!("Only sound files can be added to the soundboard.")));
         return;
     }
+    sort_by_name(&mut kept);
     let last = edit(ui, |b| kept.iter().filter_map(|f| b.add_tile(page, before, f)).last());
     for file in &kept {
         warm_up(file);
@@ -622,9 +627,14 @@ fn add_files(ui: &AppWindow, files: &[PathBuf], before: Option<u32>) {
         ui.global::<Soundboard>().set_selected(id_of(id));
     }
     refresh(ui);
-    if kept.len() < files.len() {
-        notify(ui, tr!("Only the sound files were added to the soundboard."));
+    if let Some(text) = said {
+        notify(ui, text);
     }
+}
+
+/// Files dropped on the soundboard window but on no tile: they go to the end of the page.
+pub fn drop_unplaced(ui: &AppWindow, files: Vec<PathBuf>) {
+    add_files(ui, &files, None);
 }
 
 fn dropped(ui: &AppWindow, data: &slint::DataTransfer, before: i32) {

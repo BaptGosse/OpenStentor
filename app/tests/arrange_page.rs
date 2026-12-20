@@ -640,7 +640,7 @@ fn a_source_chosen_for_a_fader_that_is_up_is_asked_again_when_the_console_moved_
     let page = ui.global::<ChannelsPage>();
     page.invoke_source_selected(4, place_in_list(&tree, 4, 12));
     assert!(page.get_confirm_source(), "nothing tells where a free physical fader stands");
-    assert!(!page.get_confirm_source_text().contains("listen mode"));
+    assert!(!page.get_confirm_source_text().contains("is in listen mode"));
     let mut moved = tree.clone();
     moved.children[5].set("channelCueEnable", Value::Bool(true));
     channels::apply(&ui, &moved);

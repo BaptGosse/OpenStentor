@@ -450,33 +450,20 @@ fn call(o: &options::CallOptions, rows: &mut Vec<Row>) {
 }
 
 fn sync_groups() -> Vec<String> {
-    vec![
-        tr!("Video input"),
-        tr!("Media"),
-        tr!("Scene"),
-        tr!("Overlay"),
-        tr!("Fade to black"),
-        tr!("Automatic transition"),
-        tr!("video action" => "Cut"),
-    ]
+    vec![tr!("Contribution"), tr!("Scene"), tr!("Media"), tr!("Overlay"), tr!("Control")]
 }
 
 const SYNC_LETTERS: [&str; 7] = ["A", "B", "C", "D", "E", "F", "G"];
-const SYNC_INPUTS: [&str; 6] = ["1", "2", "3", "4", "5", "6"];
-
-fn strings(items: &[&str]) -> Vec<String> {
-    items.iter().map(|s| (*s).to_string()).collect()
-}
 
 fn sync_parts(action: SyncAction) -> (usize, usize) {
     match action {
         SyncAction::Input(n) => (0, usize::from(n.max(1)) - 1),
-        SyncAction::Media(n) => (1, usize::from(n.max(1)) - 1),
-        SyncAction::Scene(n) => (2, usize::from(n.max(1)) - 1),
+        SyncAction::Scene(n) => (1, usize::from(n.max(1)) - 1),
+        SyncAction::Media(n) => (2, usize::from(n.max(1)) - 1),
         SyncAction::Overlay(n) => (3, usize::from(n.max(1)) - 1),
         SyncAction::FadeToBlack => (4, 0),
-        SyncAction::AutoTransition => (5, 0),
-        SyncAction::Cut | SyncAction::Other(_) => (6, 0),
+        SyncAction::AutoTransition => (4, 1),
+        SyncAction::Cut | SyncAction::Other(_) => (4, 2),
     }
 }
 
@@ -484,25 +471,56 @@ fn sync_action(group: usize, which: usize) -> SyncAction {
     let n = (which + 1).min(7) as u8;
     match group {
         0 => SyncAction::Input(n.min(6)),
-        1 => SyncAction::Media(n),
-        2 => SyncAction::Scene(n),
+        1 => SyncAction::Scene(n),
+        2 => SyncAction::Media(n),
         3 => SyncAction::Overlay(n),
-        4 => SyncAction::FadeToBlack,
-        5 => SyncAction::AutoTransition,
-        _ => SyncAction::Cut,
+        _ => match which {
+            0 => SyncAction::FadeToBlack,
+            1 => SyncAction::AutoTransition,
+            _ => SyncAction::Cut,
+        },
+    }
+}
+
+/// The name of one choice of a video pad: "Camera 1", "Scene A", "Fade to black".
+fn sync_label(group: usize, which: usize) -> String {
+    let letter = SYNC_LETTERS.get(which).copied().unwrap_or("A");
+    match group {
+        0 => tr!("Camera {number}", number = which + 1),
+        1 => tr!("Scene {letter}", letter = letter),
+        2 => tr!("Media {letter}", letter = letter),
+        3 => tr!("Overlay {letter}", letter = letter),
+        _ => match which {
+            0 => tr!("Fade to black"),
+            1 => tr!("Auto"),
+            _ => tr!("video action" => "Cut"),
+        },
+    }
+}
+
+/// The choice with what it does in OBS beside it, while the video pads drive OBS.
+fn sync_choice(group: usize, which: usize) -> String {
+    let label = sync_label(group, which);
+    match crate::api::video_pads::published() {
+        Some(setup) => {
+            let scenes = crate::api::obs::live().state().scenes;
+            let means = crate::api::video_pads::meaning(&setup, &scenes, sync_action(group, which).raw());
+            tr!("{label}: {means}", label = label, means = means)
+        }
+        None => label,
     }
 }
 
 fn sync(o: &options::SyncOptions, rows: &mut Vec<Row>) {
     let (group, which) = sync_parts(o.action);
-    let groups = sync_groups();
-    let label = groups[group].clone();
-    rows.push(choice("sync.group", &tr!("Does"), groups, group));
-    match group {
-        0 => rows.push(choice("sync.which", &tr!("Input"), strings(&SYNC_INPUTS), which)),
-        1..=3 => rows.push(choice("sync.which", &label, strings(&SYNC_LETTERS), which)),
-        _ => {}
-    }
+    rows.push(choice("sync.group", &tr!("Does"), sync_groups(), group));
+    let count = match group {
+        0 => 6,
+        1..=3 => 7,
+        _ => 3,
+    };
+    let items = (0..count).map(|n| sync_choice(group, n)).collect();
+    rows.push(choice("sync.which", &sync_groups()[group], items, which.min(count - 1)));
 }
 
 fn shown(value: &Value) -> String {
@@ -595,6 +613,23 @@ pub fn needs_test(key: &str) -> bool {
     matches!(key, "reverb.size" | "robot.voice")
 }
 
+/// The write of a knob shown as a whole percent: nothing when the stored value already shows as
+/// `percent`, so that writing back what a row shows never moves the console's finer value.
+fn percent_write(
+    tree: &Node,
+    index: i32,
+    percent: f64,
+    current: impl Fn(&EffectsOptions) -> f64,
+    edit: impl Fn(f64) -> EffectsEdit,
+) -> Vec<Change> {
+    if let Some(PadOptions::Effects(e)) = options::options(tree, index)
+        && (current(&e) * 100.0).round() == percent.round()
+    {
+        return Vec::new();
+    }
+    options::effects_writes(tree, index, &edit(fraction(percent))).unwrap_or_default()
+}
+
 /// The writes that give the setting `key` of pad `index` the value `value`; nothing for a key or a
 /// pad that does not fit.
 pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change> {
@@ -614,13 +649,21 @@ pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change>
         }
         "fx.mode" => options::effect_target_writes(&pad, None, Some(trigger_mode(value))).unwrap_or_default(),
         "reverb.on" => fx(EffectsEdit { reverb_on: Some(on(value)), ..d }),
-        "reverb.mix" => fx(EffectsEdit { reverb_mix: Some(fraction(value)), ..d }),
+        "reverb.mix" => {
+            percent_write(tree, index, value, |e| e.reverb.mix, |v| EffectsEdit { reverb_mix: Some(v), ..d })
+        }
         "reverb.low" => fx(EffectsEdit { reverb_low_cut: Some(value), ..d }),
         "reverb.high" => fx(EffectsEdit { reverb_high_cut: Some(value), ..d }),
         "echo.on" => fx(EffectsEdit { echo_on: Some(on(value)), ..d }),
-        "echo.mix" => fx(EffectsEdit { echo_mix: Some(fraction(value)), ..d }),
-        "echo.decay" => fx(EffectsEdit { echo_decay: Some(fraction(value)), ..d }),
-        "echo.delay" => fx(EffectsEdit { echo_delay: Some(fraction(value)), ..d }),
+        "echo.mix" => {
+            percent_write(tree, index, value, |e| e.echo.mix, |v| EffectsEdit { echo_mix: Some(v), ..d })
+        }
+        "echo.decay" => {
+            percent_write(tree, index, value, |e| e.echo.decay, |v| EffectsEdit { echo_decay: Some(v), ..d })
+        }
+        "echo.delay" => {
+            percent_write(tree, index, value, |e| e.echo.delay, |v| EffectsEdit { echo_delay: Some(v), ..d })
+        }
         "echo.low" => fx(EffectsEdit { echo_low_cut: Some(value), ..d }),
         "echo.high" => fx(EffectsEdit { echo_high_cut: Some(value), ..d }),
         "pitch.on" => fx(EffectsEdit { pitch_shift_on: Some(on(value)), ..d }),

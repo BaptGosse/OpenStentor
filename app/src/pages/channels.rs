@@ -1,5 +1,5 @@
 //! The Channels page: source, microphone, gain, voice processing, and in advanced mode every
-//! processor of the channel. State lives here, drawing in [`render`], undo in [`history`], own
+//! processor of the channel. State lives here, drawing in [`render`], undo in [`super::history`], own
 //! presets in [`presets`].
 
 use openstentor_i18n::{self as i18n, tr};
@@ -27,13 +27,12 @@ pub mod arrange;
 mod climb;
 mod groups;
 mod handles;
-mod history;
 pub mod plots;
 pub mod presets;
 mod render;
 
+use super::history::History;
 use climb::Climb;
-use history::History;
 pub use render::{channel_label_for, param_label, preset_entries, sync};
 
 /// Largest gain change sent in one write, whatever the slider asks for.
@@ -63,6 +62,7 @@ struct Assist {
     phase: Phase,
 }
 
+#[derive(Default)]
 struct State {
     last: Option<Node>,
     editor: Option<Editor>,
@@ -83,31 +83,6 @@ struct State {
     listen_timer: Timer,
     step_timer: Timer,
     live_timer: Timer,
-}
-
-impl Default for State {
-    fn default() -> Self {
-        State {
-            last: None,
-            editor: None,
-            history: Arc::default(),
-            climb: Arc::default(),
-            clipboard: None,
-            before: None,
-            left_before: None,
-            arrange: arrange::Working::default(),
-            assist: None,
-            measures: HashMap::new(),
-            findings: Vec::new(),
-            own: Vec::new(),
-            message: String::new(),
-            last_frame: None,
-            clip_until: None,
-            listen_timer: Timer::default(),
-            step_timer: Timer::default(),
-            live_timer: Timer::default(),
-        }
-    }
 }
 
 fn with<R>(at: &impl At, f: impl FnOnce(&State) -> R) -> R {

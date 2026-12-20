@@ -132,11 +132,11 @@ export component ScrollArea inherits Rectangle {
             height: 100%;
             mouse-drag-pan-enabled: false;
             content-width: self.width;
-            content-height: content.preferred-height;
+            content-height: max(content.preferred-height, content.min-height);
             content := VerticalLayout {
                 x: 0px;
                 width: root.limit > 0px ? min(root.limit + root.space-right, flick.width) : flick.width;
-                height: self.preferred-height;
+                height: max(self.preferred-height, self.min-height);
                 alignment: start;
                 padding-bottom: root.space-below;
                 padding-right: root.space-right;
@@ -326,6 +326,7 @@ export component ListRow inherits Touchable {
     in property <bool> cursor;
     label: root.text;
     accessible-role: list-item;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-description: root.detail;
     height: Theme.row;
@@ -347,6 +348,7 @@ export component ListRow inherits Touchable {
             }
         }
         Text {
+            accessible-role: none;
             text: root.text;
             color: root.enabled ? Theme.legend : Theme.legend-off;
             font-size: Theme.text-body;
@@ -357,6 +359,7 @@ export component ListRow inherits Touchable {
         }
 
         Text {
+            accessible-role: none;
             text: root.detail;
             color: Theme.legend-soft;
             font-size: Theme.text-small;

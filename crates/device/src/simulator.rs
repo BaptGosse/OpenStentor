@@ -89,12 +89,27 @@ pub struct SimulatedConsole {
     card: Option<SimulatedVolume>,
     recording_since: Option<Instant>,
     markers: usize,
+    /// Where the player stands: seconds at `since`, and whether it runs.
+    player: Option<PlayerClock>,
     /// Where each physical fader stands, from 0 to 1.
     sliders: Vec<f32>,
     /// Behaviour of a real console that is off by default.
     pub quirks: Quirks,
     /// What the console did by itself and has not told yet.
     late: Vec<(Instant, Change)>,
+}
+
+/// The position of the simulated player, which runs from `since` while it plays.
+#[derive(Clone, Copy, Debug)]
+struct PlayerClock {
+    from_s: f64,
+    since: Option<Instant>,
+}
+
+impl PlayerClock {
+    fn at(&self, now: Instant) -> f64 {
+        self.from_s + self.since.map_or(0.0, |s| now.saturating_duration_since(s).as_secs_f64())
+    }
 }
 
 #[derive(Debug, Default)]
@@ -677,6 +692,7 @@ impl SimulatedConsole {
             card: None,
             recording_since: None,
             markers: 0,
+            player: None,
             sliders,
             quirks: Quirks::default(),
             late: Vec::new(),
@@ -718,6 +734,14 @@ impl SimulatedConsole {
     fn expose(&self, mode: i32) {
         for volume in self.volume.iter().chain(self.card.iter()) {
             volume.set_exposed(mode == volume.mode());
+        }
+    }
+
+    /// Makes the running recording `by` older, as if it had been started that much earlier. Unlike a
+    /// [`SimulatedConsole::tick`] in the future, the next reading does not undo it.
+    pub fn age_recording(&mut self, by: Duration) {
+        if let Some(earlier) = self.recording_since.and_then(|since| since.checked_sub(by)) {
+            self.recording_since = Some(earlier);
         }
     }
 
@@ -1036,14 +1060,17 @@ impl SimulatedConsole {
     }
 
     /// Advances playing sound pads and the recorder to `now`, stopping pads that reached
-    /// their end.
+    /// their end. Time never goes back: after a tick in the future, the console waits for the clock.
     pub fn tick(&mut self, now: Instant) {
+        let now = self.last_tick.map_or(now, |last| last.max(now));
+        self.last_tick = Some(now);
         if let Some(since) = self.recording_since
             && let Some((path, _)) = self.tree.as_ref().and_then(|t| t.find("RECORDER"))
         {
             let ms = now.saturating_duration_since(since).as_millis();
             self.set(&path, "recordTimeMs", int(i32::try_from(ms).unwrap_or(i32::MAX)));
         }
+        self.tick_player(now);
         let playing = std::mem::take(&mut self.playing);
         for (path, started) in playing {
             let progress = now.saturating_duration_since(started).as_secs_f64() / PAD_LENGTH.as_secs_f64();
@@ -1126,6 +1153,100 @@ impl SimulatedConsole {
                 self.set(path, "remountPadStorage", Value::Bool(false));
             }
             _ => {}
+        }
+    }
+
+    fn show_player(&mut self, position_s: f64, duration_s: Option<f64>) {
+        let Some((path, _)) = self.tree.as_ref().and_then(|t| t.find("PLAYER")) else { return };
+        let progress = duration_s.filter(|d| *d > 0.0).map_or(0.0, |d| (position_s / d).clamp(0.0, 1.0));
+        self.set(&path, "playerCurrentPositionTime", Value::Double(position_s));
+        self.set(&path, "playerProgress", Value::Double(progress));
+    }
+
+    fn tick_player(&mut self, now: Instant) {
+        let Some(clock) = self.player.filter(|c| c.since.is_some()) else { return };
+        let Some(tree) = self.tree.as_ref() else { return };
+        let duration = recordings::loaded_recording(tree).and_then(|r| r.duration_s);
+        let position = clock.at(now);
+        if duration.is_some_and(|d| position >= d) {
+            self.player = Some(PlayerClock { from_s: 0.0, since: None });
+            if let Some((path, _)) = tree.find("PLAYER") {
+                self.set(&path, "playerState", int(0));
+            }
+            self.show_player(0.0, duration);
+        } else {
+            self.show_player(position, duration);
+        }
+    }
+
+    fn react_player(&mut self, path: &[usize], name: &str, value: &Value) {
+        let Some(tree) = self.tree.as_ref() else { return };
+        if tree.find("PLAYER").map(|(p, _)| p).as_deref() != Some(path) {
+            return;
+        }
+        let duration = recordings::loaded_recording(tree).and_then(|r| r.duration_s);
+        let loaded = recordings::player(tree).path.is_some();
+        let now = Instant::now();
+        match name {
+            "playerFilePath" => {
+                self.player = value
+                    .as_str()
+                    .filter(|p| !p.is_empty())
+                    .map(|_| PlayerClock { from_s: 0.0, since: None });
+                self.show_player(0.0, duration);
+            }
+            "playerState" if loaded => {
+                let here = self.player.map_or(0.0, |c| c.at(now));
+                match value.as_i64() {
+                    Some(2) => self.player = Some(PlayerClock { from_s: here, since: Some(now) }),
+                    Some(1) => self.player = Some(PlayerClock { from_s: here, since: None }),
+                    Some(0) => {
+                        self.player = Some(PlayerClock { from_s: 0.0, since: None });
+                        self.show_player(0.0, duration);
+                    }
+                    _ => {}
+                }
+            }
+            "playerJumpToSample" if loaded => {
+                let Some(sample) = controls::trigger_request(value).and_then(|v| v.as_i64()) else { return };
+                let target =
+                    (sample.max(0) as f64 / recordings::SAMPLE_RATE).min(duration.unwrap_or(f64::MAX));
+                let running = self.player.is_some_and(|c| c.since.is_some());
+                self.player = Some(PlayerClock { from_s: target, since: running.then_some(now) });
+                self.show_player(target, duration);
+            }
+            _ => {}
+        }
+    }
+
+    fn react_recordings(&mut self, path: &[usize], name: &str, value: &Value) {
+        if name != "requestDeleteUID" {
+            return;
+        }
+        let Some(tree) = self.tree.as_ref() else { return };
+        let Some((list_path, list)) = tree.find("RECORDINGS") else { return };
+        if list_path != path {
+            return;
+        }
+        let Some(uid) = value.as_i64().filter(|u| *u > 0) else { return };
+        let Some(index) = list.children.iter().position(|c| {
+            c.name == "RECORDING" && c.prop("recordingUID").and_then(Value::as_i64) == Some(uid)
+        }) else {
+            return;
+        };
+        let totals = recordings::totals(tree);
+        let gone = recordings::recordings(tree).into_iter().find(|r| r.uid == Some(uid));
+        let duration = gone.as_ref().and_then(|r| r.duration_s).unwrap_or(0.0);
+        let was_loaded = gone.is_some_and(|r| r.path.is_some() && r.path == recordings::player(tree).path);
+        self.change(Change::ChildRemoved { path: list_path.clone(), index });
+        self.set(&list_path, "recordingTotalCount", int((totals.count.unwrap_or(1) - 1).max(0) as i32));
+        self.set(
+            &list_path,
+            "recordingTotalDuration",
+            Value::Double((totals.duration_s.unwrap_or(0.0) - duration).max(0.0)),
+        );
+        if was_loaded {
+            self.player = None;
         }
     }
 
@@ -1233,6 +1354,8 @@ impl SimulatedConsole {
         let Change::PropertyChanged { path, name, value } = change else { return };
         self.react_system(path, name, value);
         self.react_recorder(path, name, value);
+        self.react_player(path, name, value);
+        self.react_recordings(path, name, value);
         self.react_mix(path, name, value);
         let Some(tree) = self.tree.as_ref() else { return };
         let Some((panel_path, panel)) = tree.find("PHYSICALINTERFACE") else { return };
@@ -1291,11 +1414,17 @@ impl SimulatedConsole {
         path.push(child);
         let active = pad.prop("padActive").and_then(Value::as_bool).unwrap_or(false);
         let sound = pad.prop("padType").and_then(Value::as_i64) == Some(1);
+        let toggle = pad.prop("padPlayMode").and_then(Value::as_i64).unwrap_or(0) == 0;
         if !sound {
             self.set(&path, "padActive", Value::Bool(!active));
             return;
         }
         self.playing.retain(|(p, _)| *p != path);
+        if active && toggle {
+            self.set(&path, "padActive", Value::Bool(false));
+            self.set(&path, "padProgress", Value::Double(0.0));
+            return;
+        }
         self.playing.push((path.clone(), Instant::now()));
         self.set(&path, "padActive", Value::Bool(true));
         self.set(&path, "padProgress", Value::Double(0.0));
@@ -1397,8 +1526,7 @@ impl Transport for SimulatedConsole {
     fn read_report(&mut self, timeout: Duration) -> io::Result<Option<Vec<u8>>> {
         let now = Instant::now();
         let busy = !self.playing.is_empty() || self.recording_since.is_some();
-        if busy && self.last_tick.is_none_or(|last| now - last >= TICK) {
-            self.last_tick = Some(now);
+        if busy && self.last_tick.is_none_or(|last| now.saturating_duration_since(last) >= TICK) {
             self.tick(now);
         }
         self.deliver_late(Some(now));

@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: pages
@@ -56,6 +57,19 @@ jobs:
               mkdir -p site/static/evidence
               cp -r site/data/evidence/. site/static/evidence/
             fi
+          fi
+      - name: Take the pictures of the application
+        # The latest successful Integration run of the default branch, or of the branch the release
+        # was built from, holds pictures of every page taken in demo mode. Without them the tour
+        # page shows its text alone.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow integration.yml --status success --limit 1 --json databaseId -q '.[0].databaseId' || true)
+          if [ -n "$run" ] && gh run download "$run" -n openstentor-linux -D "$RUNNER_TEMP/app"; then
+            (cd site && bun scripts/screens.ts "$RUNNER_TEMP/app/pictures")
+          else
+            echo "::warning::No pictures of the application: the tour page shows its text alone."
           fi
       - run: bun run build
         working-directory: site

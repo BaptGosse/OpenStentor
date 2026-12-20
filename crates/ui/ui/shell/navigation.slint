@@ -12,7 +12,7 @@ component NavItem inherits Touchable {
     tip: Ui.compact ? root.text : "";
     accessible-item-selectable: true;
     accessible-item-selected: root.here;
-    height: 36px;
+    height: Ui.low ? 32px : 36px;
     border-radius: Theme.console-radius;
     background: root.here ? Theme.nav-plate : transparent;
     clicked => {
@@ -131,6 +131,18 @@ export component Navigation inherits Rectangle {
             page: Pages.computer;
         }
 
+        NavItem {
+            text: @tr("Sidebar page" => "Broadcast");
+            icon: Icons.broadcast;
+            page: Pages.broadcast;
+        }
+
+        NavItem {
+            text: @tr("OBS");
+            icon: Icons.video;
+            page: Pages.obs;
+        }
+
         Gap { }
 
         NavItem {
@@ -185,7 +197,7 @@ export component Navigation inherits Rectangle {
                 y: 25px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: Ui.advanced ? @tr("Advanced") : @tr("Simple");
+                text: @tr("Advanced");
                 color: Ui.advanced ? Theme.on-main : Theme.legend;
                 font-size: Theme.nav-small;
             }

@@ -1,5 +1,5 @@
-//! Undo and redo for the changes made on the Channels page. A gesture that sends many writes,
-//! such as dragging a slider, is one step.
+//! Undo and redo for the changes made from a page. Each page owns its own history. A gesture that
+//! sends many writes, such as dragging a slider, is one step.
 
 use std::time::{Duration, Instant};
 

@@ -27,6 +27,7 @@ component SoundRow inherits DragArea {
         tab-stop: false;
         accessible-role: list-item;
         accessible-description: root.sound.problem != "" ? root.sound.problem : root.sound.detail;
+        accessible-item-selectable: true;
         accessible-item-selected: root.selected;
         accessible-item-index: root.position;
         accessible-item-count: root.count;

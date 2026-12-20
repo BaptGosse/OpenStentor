@@ -93,6 +93,14 @@
 
 连着两台调音台时，Windows 和 macOS 会拒绝使用任何存储，直到在那里试过为止：见 [architecture/consoles.md](architecture/consoles.md#what-each-system-provides)。
 
+### 弹出 SD 卡
+
+当存储卡借给电脑、并且没有复制在进行时，“录音”页会提供“弹出存储卡”。只能弹出 SD 卡，永远不会弹出音效垫存储。Linux：先 `udisksctl unmount`，再 `udisksctl power-off`；系统回答“忙”时，OpenStentor 会说出在卡上有文件的程序。macOS：`diskutil eject`。Windows：Shell 的“弹出”动作，然后等待十秒。之后存储卡会交还给调音台，而且绝不会往卡里写任何东西。
+
+### 存储卡状态
+
+录音上方的一行说明还剩多少空间；当电脑拿到存储卡时，还说明它不用写入就能读到的内容：文件系统、分区的大小、写保护开关，以及引导扇区里的“未正常关闭”和“错误”标志。只有在系统允许用户读取磁盘、并且没有程序以写入方式挂载存储卡时才会读取引导扇区；否则这一行依据调音台的报告。大小的比较允许 15 % 的误差。
+
 ## 电平表
 
 在 Linux 上，声卡会给出 USB 产品 ID 和通道布局。Windows 和 macOS 只给出名称，所以是根据名称里的 `RODECaster` 来识别调音台的，Chat 设备除外。使用 20 通道的多轨设备时，每个推子都有自己的电平表；使用立体声设备时，只有主混音有。Windows 上的多轨设备可能需要官方驱动；这一点没有检查过。
@@ -106,6 +114,14 @@
 - macOS：整台电脑只有一个输出。只有自带声音设置的应用才能使用别的设备。要做得更多，需要一个虚拟声音驱动；OpenStentor 不安装这样的驱动。
 
 `openstentor_computer::system::ROUTING` 保存着这些说明、操作步骤和设置页面的地址，供“电脑”页面显示。
+
+## 提供给其他软件的通道
+
+在 Windows 和 macOS 上，RØDE 的驱动把调音台的通道作为设备提供出去。在 Linux 上，开关“将每个通道提供给其他软件”（“电脑”页面“虚拟通道”标签页的底部）会为主混音和每个有音源的推子各建一个虚拟麦克风，例如“RØDECaster: Alice”，每个对应一个 `pw-loopback` 进程；需要 `pw-loopback`。已写好，还没有在 OBS 或 DAW 里试过。
+
+### 虚拟通道
+
+被提供出去的[虚拟通道](https://github.com/BaptGosse/OpenStentor/blob/main/docs/virtual-channels.md)是一个独立的来源，不依赖上面的开关。Windows 和 macOS 只允许驱动程序添加麦克风，而 OpenStentor 不安装驱动：它每两秒查找一次虚拟线缆（CABLE Input、BlackHole、Loopback Audio、Soundflower），把每个被提供的通道播放进去；另一个程序选择线缆的另一端。线缆必须运行在 48 kHz。没有 Windows 或 macOS 电脑就写好了，从未试过。
 
 ## 绘制窗口
 

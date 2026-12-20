@@ -459,7 +459,7 @@ fn sanitise(text: &str) -> String {
 pub enum Presence {
     Appeared(Console),
     Disappeared(Console),
-    ModeChanged { from: Console, to: Console },
+    ModeChanged { from: Box<Console>, to: Box<Console> },
 }
 
 /// Differences between two scans, matching consoles by identity.
@@ -469,7 +469,7 @@ pub fn diff(old: &[Console], new: &[Console]) -> Vec<Presence> {
         match new.iter().find(|n| n.key == o.key) {
             None => out.push(Presence::Disappeared(o.clone())),
             Some(n) if n.product_id != o.product_id => {
-                out.push(Presence::ModeChanged { from: o.clone(), to: n.clone() })
+                out.push(Presence::ModeChanged { from: Box::new(o.clone()), to: Box::new(n.clone()) })
             }
             Some(_) => {}
         }
@@ -804,7 +804,7 @@ mod tests {
         assert_eq!(diff(std::slice::from_ref(&a), &[]), vec![Presence::Disappeared(a.clone())]);
         assert_eq!(
             diff(std::slice::from_ref(&a), std::slice::from_ref(&a_other_mode)),
-            vec![Presence::ModeChanged { from: a.clone(), to: a_other_mode }]
+            vec![Presence::ModeChanged { from: Box::new(a.clone()), to: Box::new(a_other_mode) }]
         );
         assert!(diff(std::slice::from_ref(&a), std::slice::from_ref(&a)).is_empty());
         let moved = console(0x0094, "A", "1-4");
@@ -812,7 +812,7 @@ mod tests {
             diff(std::slice::from_ref(&a), std::slice::from_ref(&moved)).is_empty(),
             "another port is the same console"
         );
-        assert_eq!(diff(std::slice::from_ref(&a), &[b.clone()]).len(), 2);
+        assert_eq!(diff(std::slice::from_ref(&a), std::slice::from_ref(&b)).len(), 2);
     }
 
     #[test]

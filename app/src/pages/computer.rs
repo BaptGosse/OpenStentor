@@ -2,13 +2,14 @@
 //! channels, and what the user does about it.
 
 use openstentor_i18n::{self as i18n, tr, trn};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
 use openstentor_computer::combined::DEEPFILTER_HINT;
 use openstentor_computer::console::{CaptureChannel, PlaybackChannel};
+use openstentor_computer::fold;
 use openstentor_computer::system::Routing;
 use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::controls;
@@ -21,19 +22,25 @@ use slint::{
 
 use super::computer_sources;
 use super::pad_actions::Output;
+use crate::channel_sources::{Row, State};
 use crate::computer::{
-    AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, PresetPreview,
-    RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
+    AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, OfferView,
+    PresetPreview, RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
 };
+use crate::meters::Source as MeterSource;
 use crate::pages::settings::open_url;
+use crate::prefs::{self, Preferences};
 use crate::window::At;
 use crate::{
-    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, ListenItem, PickItem, PresetItem,
-    PreviewItem, RuleItem, ToastKind, Ui,
+    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, GuestItem, ListenItem, OfferItem, PickItem,
+    PresetItem, PreviewItem, RuleItem, ToastKind, Ui,
 };
 
 /// How long what the user just did is shown before the computer is believed again.
 const HOLD: Duration = Duration::from_millis(1600);
+
+/// More applications than this and the Playback tab offers a search.
+const SEARCH_FROM: usize = 8;
 
 /// `ComputerPage.phase` where the system chooses where applications play.
 const ELSEWHERE: i32 = 4;
@@ -77,6 +84,24 @@ fn source_id(channel: PlaybackChannel) -> i64 {
 
 fn colour_of(all: &[inputs::Input], id: i64) -> Option<u32> {
     all.iter().find(|i| i.id == id).and_then(|i| i.colour).filter(|c| c & 0x00ff_ffff != 0)
+}
+
+/// What the console shows for each fader, by the channel of the multitrack that carries it: the
+/// given name or the name of its source, empty when the fader carries nothing.
+pub fn offer_names(tree: &Node, names: &ChannelNames) -> Vec<(MeterSource, String)> {
+    let layout = Layout::of(tree);
+    controls::strips(tree)
+        .iter()
+        .filter_map(|strip| {
+            let source = if strip.index < layout.physical_faders {
+                MeterSource::Fader(u8::try_from(strip.index + 1).ok()?)
+            } else {
+                MeterSource::VirtualFader(u8::try_from(strip.index - layout.physical_faders + 1).ok()?)
+            };
+            let carries = strip.source.map(Source::from_id).is_some_and(|s| s != Source::None);
+            Some((source, if carries { names.shown(tree, &layout, strip.index) } else { String::new() }))
+        })
+        .collect()
 }
 
 /// Which fader carries each playback channel, with the console's names and colours.
@@ -161,6 +186,9 @@ struct Memory {
     held: Held,
     form: Form,
     images: HashMap<usize, Image>,
+    send: Option<Sender<Command>>,
+    unfolded: HashSet<usize>,
+    offered_names: Option<Vec<(MeterSource, String)>>,
 }
 
 fn with<R>(at: &impl At, f: impl FnOnce(&mut Memory) -> R) -> R {
@@ -185,6 +213,12 @@ fn put_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, s
     set(ModelRc::new(VecModel::from(rows)));
 }
 
+/// Puts the applications that play nothing after the others, and counts them.
+fn quiet_last(items: &mut [GuestItem]) -> i32 {
+    items.sort_by_key(|g| !(g.active || g.routed));
+    items.iter().filter(|g| !(g.active || g.routed)).count() as i32
+}
+
 fn letter(name: &str) -> SharedString {
     name.chars()
         .find(|c| c.is_alphanumeric())
@@ -202,7 +236,46 @@ fn lane_note(state: &ComputerState) -> String {
     }
 }
 
-fn lanes(memory: &Memory, state: &ComputerState) -> Vec<crate::Lane> {
+/// What the board shows of one lane: how many applications, and what happens to the silent ones.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Shape {
+    count: usize,
+    silent: usize,
+    foldable: bool,
+    unfolded: bool,
+}
+
+/// Puts the applications in the order of the board, playing first, and hides the silent ones of a
+/// lane that has too many; says what each lane then holds. `filtering` shows every match.
+fn arranged(
+    mut items: Vec<AppItem>,
+    lanes: usize,
+    unfolded: &HashSet<usize>,
+    filtering: bool,
+) -> (Vec<AppItem>, Vec<Shape>) {
+    fold::playing_first(&mut items, |a| a.active, |a| a.name.to_string());
+    let mut shapes = vec![Shape::default(); lanes];
+    let mut folded = vec![false; lanes];
+    for (lane, shape) in shapes.iter_mut().enumerate() {
+        let on_it = items.iter().filter(|a| a.lane as usize == lane);
+        let (count, silent) = on_it.fold((0, 0), |(n, q), a| (n + 1, q + usize::from(!a.active)));
+        let folding = fold::folding(silent, unfolded.contains(&lane), filtering);
+        folded[lane] = folding.folded;
+        *shape = Shape {
+            count,
+            silent,
+            foldable: folding.foldable,
+            unfolded: folding.foldable && !folding.folded,
+        };
+    }
+    for item in &mut items {
+        item.hidden = !item.active && folded.get(item.lane as usize).copied().unwrap_or(false);
+    }
+    (items, shapes)
+}
+
+fn lanes(memory: &Memory, state: &ComputerState, shapes: &[Shape]) -> Vec<crate::Lane> {
+    let shape = |i: usize| shapes.get(i).copied().unwrap_or_default();
     let mut out = vec![crate::Lane {
         name: tr!("Other outputs").into(),
         fader: state.default_output.as_str().into(),
@@ -211,8 +284,12 @@ fn lanes(memory: &Memory, state: &ComputerState) -> Vec<crate::Lane> {
         has_colour: false,
         available: true,
         note: SharedString::default(),
+        count: shape(0).count as i32,
+        silent_count: if shape(0).foldable { shape(0).silent as i32 } else { 0 },
+        unfolded: shape(0).unfolded,
+        band: true,
     }];
-    for channel in PlaybackChannel::ALL {
+    for (n, channel) in PlaybackChannel::ALL.into_iter().enumerate() {
         let info = memory
             .layout
             .lanes
@@ -221,6 +298,7 @@ fn lanes(memory: &Memory, state: &ComputerState) -> Vec<crate::Lane> {
             .map(|(_, i)| i.clone())
             .unwrap_or_default();
         let available = state.console.as_ref().is_some_and(|c| c.routing && c.available.contains(&channel));
+        let shape = shape(n + 1);
         out.push(crate::Lane {
             name: channel.display_name().into(),
             fader: info.fader.as_ref().map(|f| tr!("Fader {fader}", fader = f)).unwrap_or_default().into(),
@@ -229,9 +307,23 @@ fn lanes(memory: &Memory, state: &ComputerState) -> Vec<crate::Lane> {
             has_colour: info.colour.is_some(),
             available,
             note: if available { SharedString::default() } else { lane_note(state).into() },
+            count: shape.count as i32,
+            silent_count: if shape.foldable { shape.silent as i32 } else { 0 },
+            unfolded: shape.unfolded,
+            band: info.fader.is_some() || shape.count > 0,
         });
     }
     out
+}
+
+/// "No fader on the console: Virtual A, Virtual B.", or nothing when every lane has one.
+fn faderless(lanes: &[crate::Lane]) -> String {
+    let names: Vec<&str> = lanes.iter().filter(|l| !l.band).map(|l| l.name.as_str()).collect();
+    if names.is_empty() {
+        String::new()
+    } else {
+        tr!("No fader on the console: {names}.", names = names.join(", "))
+    }
 }
 
 fn image_of(memory: &mut Memory, icon: &Option<Arc<crate::computer::IconImage>>) -> (Image, bool) {
@@ -247,6 +339,20 @@ fn image_of(memory: &mut Memory, icon: &Option<Arc<crate::computer::IconImage>>)
         })
         .clone();
     (image, true)
+}
+
+fn guest_item(memory: &mut Memory, g: &crate::computer::GuestApp) -> GuestItem {
+    let (icon, has_icon) = image_of(memory, &g.icon);
+    GuestItem {
+        key: g.key.as_str().into(),
+        name: g.name.as_str().into(),
+        letter: letter(&g.name),
+        icon,
+        has_icon,
+        browser: g.browser,
+        active: g.active,
+        routed: g.routed,
+    }
 }
 
 fn app_item(memory: &mut Memory, app: &AppView) -> AppItem {
@@ -271,6 +377,7 @@ fn app_item(memory: &mut Memory, app: &AppView) -> AppItem {
         own_device: app.own_device.clone().unwrap_or_default().into(),
         conflict: app.conflict.clone().unwrap_or_default().into(),
         split: app.split,
+        hidden: false,
         detail: trn!(
             "{n} stream, node {node}, {kind}",
             "{n} streams, node {node}, {kind}",
@@ -398,10 +505,23 @@ pub fn render(ui: &AppWindow) {
         page.set_noise_plugin(state.noise_plugin.clone().unwrap_or_default().into());
         page.set_config_dir(state.config_dir.as_str().into());
 
-        put_rows(page.get_lanes(), lanes(memory, &state), |m| page.set_lanes(m));
-        let mut views: Vec<&AppView> = state.playback.iter().collect();
-        views.sort_by_key(|a| a.name.to_lowercase());
-        let items: Vec<AppItem> = views.into_iter().map(|a| app_item(memory, a)).collect();
+        let searchable = state.playback.len() > SEARCH_FROM;
+        let needle = if searchable { page.get_filter().trim().to_lowercase() } else { String::new() };
+        if !searchable && !page.get_filter().is_empty() {
+            page.set_filter(SharedString::default());
+        }
+        page.set_searchable(searchable);
+        let items: Vec<AppItem> = state
+            .playback
+            .iter()
+            .filter(|a| fold::matches(&a.name, &needle))
+            .map(|a| app_item(memory, a))
+            .collect();
+        let (items, shapes) =
+            arranged(items, 1 + PlaybackChannel::ALL.len(), &memory.unfolded, !needle.is_empty());
+        let rows = lanes(memory, &state, &shapes);
+        page.set_faderless(faderless(&rows).into());
+        put_rows(page.get_lanes(), rows, |m| page.set_lanes(m));
         put_rows(page.get_apps(), items, |m| page.set_apps(m));
 
         let (names, details) = source_texts(&memory.layout, &state.sources);
@@ -481,6 +601,13 @@ pub fn render(ui: &AppWindow) {
             })
             .collect();
         put_rows(page.get_presets(), presets, |m| page.set_presets(m));
+        let (browsers, others): (Vec<_>, Vec<_>) = state.guests.iter().partition(|g| g.browser);
+        let mut browsers: Vec<GuestItem> = browsers.into_iter().map(|g| guest_item(memory, g)).collect();
+        let mut others: Vec<GuestItem> = others.into_iter().map(|g| guest_item(memory, g)).collect();
+        page.set_guests_quiet(quiet_last(&mut browsers));
+        page.set_guest_others_quiet(quiet_last(&mut others));
+        put_rows(page.get_guests(), browsers, |m| page.set_guests(m));
+        put_rows(page.get_guest_others(), others, |m| page.set_guest_others(m));
     });
 }
 
@@ -668,7 +795,43 @@ pub fn handle(ui: &AppWindow, update: Update) {
         Update::Checked(check) => show_check(ui, &check),
         Update::Installed(installed) => show_installed(ui, &installed),
         Update::Claimed(_) => {}
+        Update::Offered(view) => show_offer(ui, &view),
     }
+}
+
+fn state_item(row: &Row) -> OfferItem {
+    let (state, text) = match &row.state {
+        State::Running => (0, tr!("Offered")),
+        State::Waiting => (1, tr!("Starting again")),
+        State::NoTool => (2, tr!("pw-loopback missing")),
+        State::Failed(_) => (3, tr!("Not started")),
+    };
+    OfferItem { name: row.name.as_str().into(), state, state_text: text.into() }
+}
+
+/// Why nothing is offered although the switch is on, in plain words.
+fn offer_note(view: &OfferView) -> String {
+    if view.rows.iter().any(|r| r.state == State::NoTool) {
+        tr!(
+            "pw-loopback is not installed. It comes with pipewire-utils on Fedora, pipewire-bin on Debian and Ubuntu, and pipewire on Arch."
+        )
+    } else if let Some(State::Failed(why)) =
+        view.rows.iter().map(|r| &r.state).find(|s| matches!(s, State::Failed(_)))
+    {
+        tr!("A channel could not be offered: {why}", why = why)
+    } else if view.waiting {
+        tr!("The console's multitrack sound is not there. Put the console in multitrack mode and plug it in.")
+    } else {
+        String::new()
+    }
+}
+
+fn show_offer(ui: &AppWindow, view: &OfferView) {
+    let page = ui.global::<ComputerPage>();
+    page.set_offer_on(view.on);
+    page.set_offer_note(offer_note(view).into());
+    let rows: Vec<OfferItem> = view.rows.iter().map(state_item).collect();
+    put_rows(page.get_offer_rows(), rows, |m| page.set_offer_rows(m));
 }
 
 /// The outputs a sound of this computer can play on, as this page knows them: the usual one of the
@@ -703,7 +866,17 @@ pub fn outputs(at: &impl At) -> Vec<Output> {
 
 /// Remembers the console's layout and shows it. Called whenever the console's state changes.
 pub fn apply(ui: &AppWindow, tree: &Node) {
-    let layout = layout_of(tree, &crate::channel_names::of(ui).get());
+    let names = crate::channel_names::of(ui).get();
+    let layout = layout_of(tree, &names);
+    let offered = offer_names(tree, &names);
+    with(ui, |m| {
+        if m.offered_names.as_ref() != Some(&offered) {
+            if let Some(send) = &m.send {
+                let _ = send.send(Command::Names(offered.clone()));
+            }
+            m.offered_names = Some(offered);
+        }
+    });
     let changed = with(ui, |m| {
         let changed = m.layout != layout;
         if changed {
@@ -745,6 +918,21 @@ pub fn show_elsewhere(ui: &AppWindow, routing: &'static Routing) {
 /// Connects the page's callbacks to the worker.
 pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let page = ui.global::<ComputerPage>();
+    with(ui, |m| {
+        m.send = Some(send.clone());
+        m.offered_names = None;
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_offer_toggled(move |on| {
+        let _ = tell.send(Command::Offer(on));
+        let path = prefs::path();
+        let saved = Preferences { offer_channels: on, ..Preferences::load(&path) }.save(&path);
+        if let (Err(e), Some(ui)) = (saved, weak.upgrade()) {
+            let text = tr!("This choice could not be saved: {error}", error = e);
+            ui.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
+        }
+    });
     let weak = ui.as_weak();
     let tell = send.clone();
     page.on_move_app(move |key, lane| {
@@ -756,6 +944,25 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
         };
         let _ = tell.send(Command::Move { key: key.to_string(), to });
         if let Some(ui) = weak.upgrade() {
+            render(&ui);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_toggle_silent(move |lane| {
+        let Ok(lane) = usize::try_from(lane) else { return };
+        with(&weak, |m| {
+            if !m.unfolded.remove(&lane) {
+                m.unfolded.insert(lane);
+            }
+        });
+        if let Some(ui) = weak.upgrade() {
+            render(&ui);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_filter_changed(move |text| {
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<ComputerPage>().set_filter(text);
             render(&ui);
         }
     });
@@ -803,6 +1010,25 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     page.on_remember_listen(move |key, index| {
         if let Some(source) = source_of(&weak, index) {
             let _ = tell.send(Command::RememberListen { key: key.to_string(), source });
+        }
+    });
+    let tell = send.clone();
+    page.on_guest_route(move |key| {
+        let _ = tell.send(Command::GuestRoute { key: key.to_string() });
+    });
+    let tell = send.clone();
+    page.on_guest_unroute(move |key| {
+        let _ = tell.send(Command::GuestUnroute { key: key.to_string() });
+    });
+    let weak = ui.as_weak();
+    page.on_invite(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        match crate::guests::new_invite().and_then(|invite| {
+            crate::guests::open_host(&invite)?;
+            Ok(invite)
+        }) {
+            Ok(invite) => ui.global::<ComputerPage>().set_guest_link(invite.guest_link.as_str().into()),
+            Err(problem) => ui.global::<Ui>().invoke_notify(ToastKind::Error, problem.into()),
         }
     });
     let tell = send.clone();
@@ -878,6 +1104,78 @@ mod tests {
     use super::*;
     use openstentor_device::SimulatedConsole;
 
+    fn item(name: &str, lane: i32, active: bool) -> AppItem {
+        AppItem { name: name.into(), lane, active, ..Default::default() }
+    }
+
+    fn names_on(items: &[AppItem], lane: i32) -> Vec<String> {
+        items.iter().filter(|a| a.lane == lane).map(|a| a.name.to_string()).collect()
+    }
+
+    #[test]
+    fn what_plays_comes_first_in_each_lane() {
+        let items =
+            vec![item("zen", 1, false), item("Chrome", 1, true), item("amp", 1, false), item("Vlc", 2, true)];
+        let (items, shapes) = arranged(items, 7, &HashSet::new(), false);
+        assert_eq!(names_on(&items, 1), ["Chrome", "amp", "zen"]);
+        assert_eq!((shapes[1].count, shapes[1].silent, shapes[2].count), (3, 2, 1));
+    }
+
+    #[test]
+    fn two_silent_applications_stay_and_three_fold_until_opened() {
+        let few = vec![item("a", 1, false), item("b", 1, false), item("p", 1, true)];
+        let (few, shapes) = arranged(few, 7, &HashSet::new(), false);
+        assert!(few.iter().all(|a| !a.hidden) && !shapes[1].foldable);
+
+        let many = vec![item("a", 1, false), item("b", 1, false), item("c", 1, false), item("p", 1, true)];
+        let (closed, shapes) = arranged(many.clone(), 7, &HashSet::new(), false);
+        assert_eq!(closed.iter().filter(|a| a.hidden).count(), 3);
+        assert!(
+            closed.iter().find(|a| a.name == "p").is_some_and(|a| !a.hidden),
+            "what plays is never folded"
+        );
+        assert!(shapes[1].foldable && !shapes[1].unfolded);
+
+        let (open, shapes) = arranged(many, 7, &HashSet::from([1]), false);
+        assert!(open.iter().all(|a| !a.hidden));
+        assert!(shapes[1].foldable && shapes[1].unfolded);
+    }
+
+    #[test]
+    fn folding_is_kept_per_lane() {
+        let items = (0..3)
+            .flat_map(|i| [item(&format!("a{i}"), 1, false), item(&format!("b{i}"), 2, false)])
+            .collect();
+        let (items, _) = arranged(items, 7, &HashSet::from([1]), false);
+        assert!(items.iter().filter(|a| a.lane == 1).all(|a| !a.hidden));
+        assert!(items.iter().filter(|a| a.lane == 2).all(|a| a.hidden));
+    }
+
+    #[test]
+    fn a_search_shows_every_match_and_an_empty_lane_counts_zero() {
+        let items = vec![item("a", 1, false), item("b", 1, false), item("c", 1, false)];
+        let (items, shapes) = arranged(items, 7, &HashSet::new(), true);
+        assert!(items.iter().all(|a| !a.hidden));
+        assert!(!shapes[1].foldable);
+        assert_eq!(shapes[3].count, 0);
+    }
+
+    #[test]
+    fn lanes_without_fader_or_application_share_one_line() {
+        let lane = |name: &str, band| crate::Lane { name: name.into(), band, ..Default::default() };
+        let rows = vec![
+            lane("Other outputs", true),
+            lane("System", true),
+            lane("Virtual A", false),
+            lane("Virtual B", false),
+        ];
+        assert_eq!(
+            faderless(&rows),
+            tr!("No fader on the console: {names}.", names = "Virtual A, Virtual B")
+        );
+        assert!(faderless(&rows[..2]).is_empty());
+    }
+
     #[test]
     fn each_channel_is_found_on_the_fader_that_carries_it() {
         let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"), &ChannelNames::default());
@@ -888,6 +1186,16 @@ mod tests {
         assert_eq!(lane(PlaybackChannel::Game).fader.as_deref(), Some("V1"));
         assert_eq!(lane(PlaybackChannel::VirtualA).fader, None);
         assert!(lane(PlaybackChannel::Music).colour.is_some());
+    }
+
+    #[test]
+    fn the_names_offered_follow_the_faders_in_the_consoles_order() {
+        let names = offer_names(&SimulatedConsole::realistic().tree.expect("tree"), &ChannelNames::default());
+        let sources: Vec<MeterSource> = names.iter().map(|(s, _)| *s).collect();
+        let expected: Vec<MeterSource> =
+            (1..=6).map(MeterSource::Fader).chain((1..=3).map(MeterSource::VirtualFader)).collect();
+        assert_eq!(sources, expected);
+        assert_eq!(names[0].1, "Input 1");
     }
 
     #[test]

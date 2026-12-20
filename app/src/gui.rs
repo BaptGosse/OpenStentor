@@ -186,6 +186,7 @@ pub fn wire_levels(ui: &Component) {
     state.on_level_number(|position| {
         level::format_db_value(level::position_to_db(f64::from(position))).into()
     });
+    state.on_level_db(|position| level::position_to_db(f64::from(position)).max(level::FLOOR_DB) as f32);
     state.on_parse_level(|text| level::parse_position(&text).map_or(-1.0, |p| p as f32));
 }
 
@@ -420,6 +421,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     if result.is_ok() {
         result = slint::run_event_loop_until_quit();
     }
+    crate::pages::app_settings::shutdown_streaming();
     desktop.stop();
     desk.stop();
     if let Some(service) = service.borrow_mut().take() {
@@ -463,8 +465,12 @@ fn show_states(ui: &AppWindow, options: &Options, words: &[String]) -> Duration 
         match word.as_str() {
             "mics" => page.set_tab(1),
             "checks" => page.set_tab(2),
+            "virtual" | "virtual-new" | "virtual-effect" => page.set_tab(pages::virtual_channels::TAB),
             _ => {}
         }
+    }
+    if words.iter().any(|w| w == "virtual-new" || w == "virtual-effect") {
+        pages::virtual_channels::demo(ui, words.iter().any(|w| w == "virtual-effect"));
     }
     let (form, presets) = (words.iter().any(|w| w == "form"), words.iter().any(|w| w == "presets"));
     let weak = ui.as_weak();

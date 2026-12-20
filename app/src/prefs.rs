@@ -9,6 +9,7 @@ use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::api::midi::Binding;
+use crate::api::obs_show::Setup as ObsSetup;
 use crate::paths;
 
 pub const FILE: &str = "preferences.json";
@@ -44,6 +45,9 @@ pub struct Preferences {
     pub notify_back: bool,
     /// The global shortcuts were chosen once: the portal is asked for them again at each start.
     pub shortcuts_chosen: bool,
+    /// The keys chosen in OpenStentor for each global shortcut, where the desktop does not choose them:
+    /// the name of the action and its shortcut ("Ctrl+Alt+R").
+    pub shortcut_keys: std::collections::BTreeMap<String, String>,
     /// Serves the local control socket, which also keeps the application to one instance.
     pub api_socket: bool,
     /// Address the network bridges listen on; only this computer by default.
@@ -52,6 +56,11 @@ pub struct Preferences {
     pub websocket_port: u16,
     /// Web page origins allowed to use the WebSocket besides localhost.
     pub websocket_origins: Vec<String>,
+    /// Serves the remote page for phones and tablets, on every network address of this computer.
+    pub remote_enabled: bool,
+    pub remote_port: u16,
+    /// Sharing the console's sound on the local network: all off until turned on.
+    pub lan: crate::lan::LanPrefs,
     pub osc_enabled: bool,
     pub osc_port: u16,
     /// `host:port` receiving OSC feedback; empty to answer whoever sent messages.
@@ -59,6 +68,12 @@ pub struct Preferences {
     /// Reads the console's MIDI port and runs the bindings below.
     pub midi_enabled: bool,
     pub midi_bindings: Vec<Binding>,
+    /// `host:port` of the WebSocket server of OBS, for the pads that control it; empty for this computer.
+    pub obs_address: String,
+    /// Controls OBS: keeps a connection open to follow what it does. Off until chosen.
+    pub obs_control: bool,
+    /// The scene switcher, the tally and the faders that follow OBS.
+    pub obs_setup: ObsSetup,
     /// Folders of sounds the Pads page reads for its library; none until the user adds one.
     pub library_folders: Vec<PathBuf>,
     /// Behaviour that is still being checked on a console: the level of physical channels, writing
@@ -73,8 +88,14 @@ pub struct Preferences {
     pub clock_display: bool,
     /// The setup guide was shown: it never opens by itself again.
     pub guide_seen: bool,
+    /// The first-visit note of the Mixes page was dismissed.
+    pub mixes_intro_seen: bool,
     /// Looks for a newer version once a day while the application runs. Off until chosen.
     pub update_daily: bool,
+    /// Offers each channel of the console to other software as a microphone of its own. Off until chosen.
+    pub offer_channels: bool,
+    /// Key of the source of the computer's sound chosen last in the pad recording panel; empty for the first.
+    pub computer_source: String,
 }
 
 impl Default for Preferences {
@@ -95,16 +116,23 @@ impl Default for Preferences {
             notify_copied: true,
             notify_back: false,
             shortcuts_chosen: false,
+            shortcut_keys: Default::default(),
             api_socket: true,
             bridge_listen: "127.0.0.1".into(),
             websocket_enabled: false,
             websocket_port: 9171,
             websocket_origins: Vec::new(),
+            remote_enabled: false,
+            remote_port: 9173,
+            lan: crate::lan::LanPrefs::default(),
             osc_enabled: false,
             osc_port: 9172,
             osc_feedback: String::new(),
             midi_enabled: false,
             midi_bindings: Vec::new(),
+            obs_address: String::new(),
+            obs_control: false,
+            obs_setup: ObsSetup::default(),
             library_folders: Vec::new(),
             physical_level: false,
             restore: false,
@@ -113,7 +141,10 @@ impl Default for Preferences {
             voice_effects: false,
             clock_display: false,
             guide_seen: false,
+            mixes_intro_seen: false,
             update_daily: false,
+            offer_channels: false,
+            computer_source: String::new(),
         }
     }
 }
@@ -152,11 +183,12 @@ impl Preferences {
     }
 
     /// Takes from the file what other parts of the application write there on their own, so that a
-    /// copy read earlier does not undo it: the interface mode and the folders of sounds.
+    /// copy read earlier does not undo it: the interface mode, the folders of sounds and the channels offered to other software.
     pub fn take_shared(&mut self, path: &Path) {
         if let Some(file) = Preferences::read(path) {
             self.advanced = file.advanced;
             self.library_folders = file.library_folders;
+            self.offer_channels = file.offer_channels;
         }
     }
 
@@ -253,6 +285,9 @@ mod tests {
         assert!(!loaded.guide_seen);
         let seen: Preferences = serde_json::from_str(r#"{ "guide_seen": true }"#).expect("parse");
         assert!(seen.guide_seen);
+        assert!(!Preferences::default().mixes_intro_seen);
+        let intro: Preferences = serde_json::from_str(r#"{ "mixes_intro_seen": true }"#).expect("parse");
+        assert!(intro.mixes_intro_seen && !intro.guide_seen);
     }
 
     #[test]
@@ -281,6 +316,14 @@ mod tests {
         let defaults = Preferences::default();
         assert!(defaults.api_socket);
         assert!(!defaults.websocket_enabled && !defaults.osc_enabled && !defaults.midi_enabled);
+        assert!(!defaults.remote_enabled);
+        assert_eq!(defaults.lan, crate::lan::LanPrefs::default());
+        assert!(
+            !defaults.lan.http_on
+                && !defaults.lan.rtp_on
+                && !defaults.lan.vban_send_on
+                && !defaults.lan.vban_recv_on
+        );
         assert_eq!(defaults.bridge_listen, "127.0.0.1");
         let text = r#"{ "midi_enabled": true, "midi_bindings": [
             { "trigger": { "kind": "note_on", "number": 36 },

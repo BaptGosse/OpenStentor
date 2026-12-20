@@ -95,7 +95,7 @@
 | 主控 Compellor（作用于 Main Mix 输出的压缩器） | both | 1.0.0 | yes (sim) | 自 1.3.2 起应用于主混音的录音文件。 |
 | 输出延迟，0 到 2 秒，步进 1 毫秒（100 毫秒按钮） | both | 1.0.0 | partial | 主混音的延迟可以按毫秒调，也可以按 100 ms 的按键调，范围 0 到 2 秒。调音台只保存一个延迟（`masterDelayOn`、`masterDelaySeconds`），其他输出的属性都不知道，所以没有可提供的逐输出延迟。 |
 | USB 1 Main 立体声或多轨切换 | both | 1.0.5 | yes (sim) | 更改时控制台会短暂断开连接；OpenStentor 会先询问。 |
-| 扩展（虚拟设备）USB 1 输入模式 | both | 1.3.4 | no | Windows 和 macOS 驱动的功能。 |
+| 扩展（虚拟设备）USB 1 输入模式 | both | 1.3.4 | partial | Windows 和 macOS 驱动的功能。在 Linux 上，“将每个通道提供给其他软件”开关（“电脑”页面“虚拟通道”标签页的底部）会为主混音和每个有音源的推子各建一个虚拟麦克风，名称与应用里显示的一致，并有一个复制名称的按键。已写好，尚未运行；见 [platforms.md](platforms.md#channels-offered-to-other-software)。 |
 | 监听模式（推子前/推子后） | both | 1.0.0 | yes (sim) | |
 
 ## 5. SMART 音效垫（所有类型）
@@ -128,7 +128,7 @@
 | 混音音效垫：Ducking | both | 1.0.0 | yes (sim) | |
 | 触发音效垫：MIDI 消息（CC 或 Note、编号、通道、值，开 / 关 / 两者） | both | 1.0.0 | yes (sim) | 自 1.0.8 起，MIDI 映射从通道 1 开始。 |
 | 触发音效垫：在电脑上播放声音 | none | - | partial | 触发音效垫的编辑器里有“在这台电脑上”：资料库里的一个声音、输出（常用输出或调音台的一个通道，Linux）、音量（Linux 和 macOS）、toggle、one shot 或 hold，以及全部停止。不是官方功能。还没有在真实调音台上听到过。 |
-| 触发音效垫：键盘快捷键 | none | - | partial | 快捷键通过按下它来录入。它经由桌面的 RemoteDesktop 门户（GNOME、KDE）按下，门户只会询问一次；Windows、macOS 和没有该门户的桌面按不了，页面会说明。不是官方功能。 |
+| 触发音效垫：键盘快捷键 | none | - | partial | 按下快捷键即可录入。它通过桌面的 RemoteDesktop 门户（GNOME、KDE）按下，门户只会询问一次；在 Windows、macOS（需要辅助功能权限）和没有门户的 X11 桌面上则由系统本身按下；没有门户的 Wayland 无法按下它，页面会这样说明。已写好，在 Windows 和 macOS 上还没有试过。这不是官方功能。 |
 | 触发音效垫：运行命令或 OpenStentor 的动作 | none | - | yes (sim) | 在音效垫上设置；绑定就是“设置”里“MIDI 绑定”的那一条。只有 OpenStentor 运行时才起作用。 |
 | Quick Dial 音效垫（CallMe，自 1.7.0 起带有通话状态指示） | both | 1.6.5 | partial | 可以设置电话簿条目和通话位。 |
 | 同步（Sync）模式下的视频音效垫（Input 1-4、Scene A-E、Media A-E、Overlay A-E、Auto、Cut、FTB） | console | 1.7.3 | yes (sim) | 可以选择动作及其输入或字母。 |
@@ -140,6 +140,7 @@
 | 功能 | 官方在哪里提供 | 起始固件 | OpenStentor 现状 | 备注 |
 |---|---|---|---|---|
 | 同时录到 microSD（SDHC/SDXC）和 USB-C 驱动器 | console | 1.0.0 | partial | 存储卷、剩余空间和录音位置都能读取。 |
+| 存储卡状态和安全弹出 SD 卡 | app | - | partial | 一行状态（剩余空间、文件系统、电脑无需写入就能读到的错误），调音台出借存储卡时还有“弹出存储卡”。已写好，没有在真实的调音台上试过。 |
 | 格式化 / 清空存储卡或驱动器 | console, app | 1.0.0 | no | 有意没有做，直到弄清楚每一次写入为止。 |
 | 用 REC 键开始、停止、暂停；两种按键模式（短按暂停，或短按停止） | console | 1.0.0 | yes (sim) | 可在 Console 和 Recordings 页面开始、暂停、继续和停止。 |
 | 最短录音时长 3 秒 | console | - | n/a | |
@@ -149,10 +150,10 @@
 | 多轨内容跟随调音台的通道排列（包括 CallMe 和无线） | console | 1.7.3 | no | CallMe 通道不在 USB 多轨里。 |
 | 录音列表和在调音台上回放，15 秒和 30 秒的跳转，标记之间的跳转 | console | 1.0.0 | partial | 在调音台上：列表、播放和停止。在副本上：从任意位置播放、15 秒和 30 秒的跳转、1x 到 2x、标记。 |
 | 在调音台上的非破坏性裁剪和淡入淡出 | console | 1.0.0 | partial | 在电脑上的副本里进行，副本永远不会被修改：剪切会应用到导出的文件上。 |
-| 删除录音（在调音台上或者在应用里） | both | 1.0.0 | partial | 电脑上的副本会移到回收站；在调音台上删除要在调音台上进行。 |
+| 删除录音（在调音台上或者在应用里） | both | 1.0.0 | yes | 电脑上的副本会进回收站。在调音台上删除会先询问，列出录音名称并说明无法撤销（已在一台调音台上确认，2026 年 12 月 18 日）。 |
 | 从 SD 卡下载录音 | app | 1.0.0 | yes (sim) | 每个文件复制后都会检查。 |
 | 用平台预设或自定义格式、采样率、比特率、响度导出；裁剪；批量导出 | app | - | partial | WAV、FLAC、MP3、AAC 或 Opus，按播客或视频网站要求的音量，带剪切、封面和章节；高级模式下采样率可选 44.1 或 48 kHz（默认与录制时一致；Opus 始终是 48 kHz，MP3 不会超过 48 kHz）。 |
-| 到 DAW 的 USB 多轨：16 个通道 | both | 1.0.0 | no | Linux：由 PipeWire 提供这个设备。 |
+| 到 DAW 的 USB 多轨：16 个通道 | both | 1.0.0 | partial | 在 Linux 上，PipeWire 把设备显示为一个 20 通道的输入（旧布局为 16 通道），端口名为 `AUX0` 等；在 DAW 里看到的就是“Line 3”。OpenStentor 可以把每个通道单独作为一个带名称的麦克风提供（见上面的扩展模式）。已写好，尚未运行。 |
 | REC 键发送 MIDI CC 17（通道 1），用来启动 DAW | console | 1.0.0 | no | |
 | 把录音上传到 RØDECaster Studio | both | 1.8.0 beta | out of scope | RØDE 的云服务；不在范围内。 |
 
@@ -186,12 +187,12 @@
 | Wi-Fi（2.4 和 5 GHz）和以太网，可同时连接 | console | 1.6.3 | partial | “设置”里的“网络和 Bluetooth”会说明连接了什么（Ethernet、Wi-Fi），什么都没连接时该怎么做，并会指出 Wi-Fi 密码被拒绝。名称和地址默认隐藏，直到你要求显示；密码从不读取、显示或写入日志。信号强度调音台不发送。自 1.0.4 起支持 WEP；WPA3 网络不列出（1.6.6）。 |
 | 日期和时间、NTP 同步、时区、在主屏幕上显示 | console | 1.0.7 | partial | 时区、夏令时、时间格式和主屏幕上的时钟会显示。日期、时间和 NTP 设置不在调音台的状态里，所以应用会说明这一点，而不是显示一个数值。时间格式和主屏幕时钟只在“设置”里“测试中”后面才会写入。时区只读取，从不写入：只有一个时区有名称，写入也不会改变时钟。 |
 | 语言（10 种界面语言） | both | 1.0.0 | yes (sim) | 设置控制台屏幕的语言。 |
-| RØDE CallMe：RØDECaster 之间凭代码互相通话 | console | 1.6.3 (final 1.6.5) | no | 需要在 RØDE 的门户网站上注册设备。 |
-| CallMe 网页浏览器嘉宾（网址和二维码） | console | 1.6.3 | no | |
+| RØDE CallMe：RØDECaster 之间凭代码互相通话 | console | 1.6.3 (final 1.6.5) | partial | 未复刻：它需要在 RØDE 的门户上注册设备。替代方案是“广播”页面的“嘉宾”标签页，它把任何通话应用（Discord、Zoom、Jitsi、通过蓝牙连接的手机）送到 Chat 通道，并让它收听 USB 1 chat，即 mix-minus。已写好，尚未运行。见 [guests.md](guests.md)。 |
+| CallMe 网页浏览器嘉宾（网址和二维码） | console | 1.6.3 | partial | 替代方案是“邀请嘉宾”：一个随机命名的 VDO.Ninja 房间、一个给嘉宾复制的链接，以及在浏览器中打开的主持人链接，然后把主持人的浏览器送到 Chat 和 USB 1 chat。也可以用 `openstentor guest invite`。没有二维码。已写好，尚未运行。见 [guests.md](guests.md)。 |
 | CallMe 主持开关、接听或拒接、最多两位来电者排队 | console | 1.6.3 | partial | 托管开关和每个通话位的状态（空闲、连接中、通话中、即将结束）用平实的文字显示，从不更改。通话的另一端从不读取。 |
 | CallMe 的 Quick Dial 位置，删除确认（1.6.8） | console | 1.6.3 | no | |
 | CallMe Pro：SIP（UDP、TCP、TLS、自动接听）、编解码器（Opus、G.722、G.711、PCM）、抖动缓冲、最多三个通道 | console | 1.6.3 | partial | 会显示是否填写了账户、调音台是否已注册；账户名默认隐藏，直到你要求显示，密码从不读取。不更改。付款不在范围内。 |
-| CallMe：Icecast 流媒体输出（“CALLME ICECAST”） | console | 1.7.4 beta | no | |
+| CallMe：Icecast 流媒体输出（“CALLME ICECAST”） | console | 1.7.4 beta | partial | 已写好，还没有试过。OpenStentor 自己从这台电脑把调音台的主混音推到 Icecast、SHOUTcast 和 AzuraCast 服务器，而不经过 RØDE 的云端：见 [streaming.md](streaming.md)。 |
 | CallMe 音频的端到端加密 | console | 1.6.3 | n/a | |
 | Tailscale 或其他专用网络的使用 | none | - | n/a | 不是官方功能。 |
 
@@ -222,8 +223,8 @@
 |---|---|---|---|---|
 | 每个通道的直播混音和监听混音推子 | app | - | partial | 会显示直播混音预设，并且可以选择。 |
 | 配置文件：Streaming、Presentation、Video Call、Gaming、Custom（保存在应用里） | app | app 2.0.62 | partial | 可以选择直播混音预设。你自己的混音配置保存在这台电脑上：某个输出正在播放的内容按名称保存，可在任何输出上恢复，恢复前会有一个问题说明将会改变什么；出厂配置不会复制。 |
-| 每个通道的 APHEX 处理、幻象电源、乐器模式、无线配对 | app | - | no | |
-| 音效垫的演示（Presentation）模式 | app | - | no | |
+| 每个通道的 APHEX 处理、幻象电源、乐器模式、无线配对 | app | - | partial | 处理、幻象电源和输入模式在“通道”页设置（见第 1 和第 2 节）。无线发射机的配对在调音台上完成（见第 1 节）。 |
+| 音效垫的演示（Presentation）模式 | app | - | partial | 已写好，还没有跑过：“Pads”页面的“演示”键（或 Ctrl+Shift+P）只显示这一组音效垫，尽量占满窗口，供触摸屏或第二块屏幕使用；按 Esc 或“退出”返回，另有一个全屏键。 |
 | Streamer X 的固件 | app | - | out of scope | 请使用官方的 RØDECaster App。 |
 
 ## 13. 耳机和监听画面（仅限调音台）
@@ -268,9 +269,18 @@
 | 功能 | 官方在哪里提供 | 起始固件 | OpenStentor 现状 | 备注 |
 |---|---|---|---|---|
 | 通过 MIDI 控制 Stream Deck | none (help article) | - | partial | Stream Deck 可以运行 OpenStentor 的命令；它不经过 MIDI。 |
+| 调音台的 Stream Deck 插件（RØDE 自己的插件） | app | - | partial | OpenStentor 的 Bitfocus Companion 模块可以控制静音、虚拟推子、音效垫、组和录音机，带实时反馈和电平条。API 没有提供的内容不在覆盖范围内（OBS、推流、节目）。RØDE 自己的插件没有研究过，也没有在真实的调音台上试过任何东西。 |
 | 由音效垫触发的键盘快捷键和脚本 | none | - | partial | 音效垫通过 MIDI 绑定运行命令、声音和快捷键，可在“音效垫”页面或“设置”里设置。全局快捷键在桌面提供它们的地方可用（GNOME 48 及更新版本、KDE）。 |
 | 命令行：`save-show`、`info` | none | - | yes (sim) | 不是官方功能。 |
 | 系统托盘、开机自动启动、断开连接通知 | none | - | yes (sim) | 每种通知都有自己的开关。没有扩展，GNOME 就不显示通知区域的图标。 |
+| OBS Studio：用一组音效垫切换场景，带 Take 音效垫的工作室模式，切换或淡入淡出，以及音效垫上的 tally | none | - | partial | 自 0.7.0 起，通过 OBS 28 及更新版本内置的 WebSocket 服务器，所以 OBS 里不用安装任何东西。OBS，场景和音效垫：一组中的每个音效垫分配一个场景，Take 音效垫把预览切到播出，转场是切换或淡入淡出，播出场景对应的音效垫会在页面上亮起，需要时也在调音台上亮起。已写好；还没有用 OBS 和真实的调音台跑过。 |
+| OBS Studio：用音效垫显示或隐藏来源、静音某个输入、回放缓存、截图、虚拟摄像头、录制和直播；用虚拟推子调节某个输入的音量 | none | - | partial | 每一项都是音效垫编辑器里“控制 OBS”下的一个音效垫动作。在高级模式下，虚拟推子可以关联到 OBS 的一个输入，而物理推子绝不会被推动。已写好；还没有用 OBS 和真实的调音台跑过。 |
+| 用手机或平板远程控制：推子、静音、音效垫、录音 | none | - | partial | 由 OpenStentor 在同一网络里提供的一个页面，Android 和 iOS 都不用安装任何东西。在你开启之前它是关闭的，每台设备用 6 位代码配对，流量是普通的 HTTP，所以请用你信任的网络。设置里的“远程控制”会列出已配对的设备，并可以忘记它们。已写好；还没有用真实的调音台跑过。 |
+| 撤销和重做在 OpenStentor 里改过的调音台设置 | none | - | partial | “设置”在搜索框旁边有“撤销”和“重做”键，快捷键是 Ctrl+Z、Ctrl+Shift+Z 和 Ctrl+Y。拖动一次滑块算一步。历史记录随调音台一起结束，OpenStentor 自己的设置不在其中。已写好；还没有用真实的调音台跑过。 |
+| 在局域网中共享混音：HTTP 流（浏览器、VLC、OBS）、通过 SAP 公布的低延迟 RTP 流、双向的 VBAN 对讲 | none | - | partial | 官方工具里没有。不打开就是关闭的，只在本地网络，不会往调音台写任何东西。广播，本地网络。没有调音台、没有编译就写好了：未验证的部分见 [local-network.md](local-network.md)。 |
+| 网络声音输出：RTSP 服务器（VLC、ffplay、OBS 的 Media Source；UDP 和 TCP，密码和地址列表），以及在装好 GStreamer 的 NDI 插件和 NDI 运行时后通过 GStreamer 输出的 NDI 声音 | none | - | partial | 官方工具里没有。高级模式，默认关闭。NDI 的库从不随附，NDI® 是 Vizrt NDI AB 的注册商标。没有调音台、没有编译器就写好了：见 [local-network.md](local-network.md)。 |
+| 在这台电脑上用调音台的通道做的混音，给每个输出发送它需要的内容，把某些通道留在外面 | none | - | partial | 不往调音台写任何东西：这些混音只存在于这台电脑上。每个通道有开关和电平，高级模式里还有静音和声像；混音可选单声道或立体声，带 -1 dBFS 的限幅器。网络输出、对讲和电台推流都可以发送它，在 Linux 上还可以提供给其他软件。在没有调音台、没有编译器的情况下写成：见 [local-network.md](local-network.md)。 |
+| 虚拟通道：由调音台的几个通道合成的一个麦克风，带低切、降噪和其他效果，供 Discord、OBS 或通话使用 | none | - | partial | “电脑”页面的一个标签页，位于“播放”和“麦克风”之间；它同时也是“广播”“混音”里的一个混音，所以电台和网络输出都能发送它。八个效果，顺序由你定，降噪（RNNoise）在每个系统上都一样，会增加 20 ms。在 Linux 上它是单独的麦克风；在 Windows 和 macOS 上它被播放进你安装的虚拟线缆。不会往调音台写任何东西。已写好，效果用合成的声音测试过，没有在真实通话、Windows 或 macOS 上试过：见 [virtual-channels.md](virtual-channels.md)。 |
 | macOS 和 Windows | app | - | partial | 两者都能在测试机器上安装并打开，但都还没有连接调音台使用过。 |
 
 ## 有意不照搬的内容

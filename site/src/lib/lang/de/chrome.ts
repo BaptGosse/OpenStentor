@@ -3,6 +3,7 @@ import type { Chrome } from '../types.ts';
 
 export const CHROME: Chrome = {
 	features: 'Funktionen',
+	tour: 'Rundgang',
 	docs: 'Hilfe',
 	guides: 'Anleitungen',
 	linux: 'Den RØDECaster Pro II unter Linux nutzen',

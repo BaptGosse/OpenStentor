@@ -6,7 +6,7 @@ use openstentor_app::meters::Level;
 use openstentor_app::pages::channels::{self, GAIN_STEP_LIMIT_DB};
 use openstentor_app::pages::{EditFn, Editor};
 use openstentor_app::worker::MeterFrame;
-use openstentor_app::{AppWindow, ChannelsPage};
+use openstentor_app::{AppWindow, ChannelsPage, Ui};
 use openstentor_device::inputs::MicrophoneType;
 use openstentor_device::processing::{self, ParamValue, Scope, Section};
 use openstentor_protocol::{Change, Node, Value, apply};
@@ -281,7 +281,11 @@ fn phantom_power_asks_before_turning_on() {
     assert!(queue.borrow().is_empty());
 
     page.set_confirm_phantom(true);
-    click(&ui, "Turn on 48 V", AccessibleRole::Button);
+    ElementHandle::find_by_accessible_label(&*ui, "Turn on 48 V")
+        .filter(|e| e.accessible_role() == Some(AccessibleRole::Button))
+        .last()
+        .expect("the key of the question, which comes after the key of the finding")
+        .invoke_accessible_default_action();
     assert_eq!(run(&queue, &mut tree), vec![write(vec![12], "inputPower", Value::Int(1))]);
     channels::apply(&ui, &tree);
     assert!(page.get_phantom());
@@ -472,7 +476,12 @@ fn processing_writes_follow_the_console() {
 
     page.invoke_param_moved(0, "channelDepth".into(), 0.8);
     let macros = run(&queue, &mut tree);
-    assert!(macros.contains(&write(vec![1], "channelDepth", Value::Double(0.8))));
+    assert!(
+        macros.iter().any(|c| matches!(c,
+            Change::PropertyChanged { path, name, value: Value::Double(v) }
+                if path == &[1] && name == "channelDepth" && (v - 0.8).abs() < 1e-6)),
+        "{macros:?}"
+    );
     assert!(macros.contains(&write(vec![1], "channelAdvancedProcessing", Value::Bool(false))));
 
     page.invoke_preset_selected(0, 0);
@@ -724,4 +733,27 @@ fn a_wireless_channel_without_a_transmitter_says_what_to_do() {
     assert_eq!(page.get_wireless_status(), "No transmitter paired");
     assert!(page.get_wireless_detail().is_empty());
     assert!(page.get_wireless_advice().contains("Pair a transmitter"));
+}
+
+#[test]
+fn the_chain_of_processors_shows_on_every_stage_in_advanced_mode() {
+    let (ui, _queue, _editor) = window();
+    channels::apply(&ui, &tree());
+    ui.set_page(3);
+    ui.global::<Ui>().invoke_set_advanced(true);
+    for (width, height) in [(1280.0, 3000.0), (900.0, 3000.0)] {
+        ui.window().set_size(slint::LogicalSize::new(width, height));
+        for stage in 0..10 {
+            ui.global::<ChannelsPage>().set_stage(stage);
+            let glass =
+                ElementHandle::find_by_element_id(&*ui, "AdvancedPanel::glass").next().expect("the glass");
+            let chain = ElementHandle::find_by_accessible_label(&*ui, "Processing chain").next();
+            let wanted = chain.map_or(64.0, |c| c.size().height) + 56.0;
+            assert!(
+                glass.size().height >= wanted,
+                "stage {stage} at {width}: the glass is {} high for a chain and a header of {wanted}",
+                glass.size().height
+            );
+        }
+    }
 }

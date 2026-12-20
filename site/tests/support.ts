@@ -32,6 +32,8 @@ export function part(messages: Messages, page: PageId): unknown {
 			return messages.guides;
 		case 'features':
 			return messages.features;
+		case 'tour':
+			return messages.tour;
 		case 'docs':
 			return messages.docs;
 		case 'tests':

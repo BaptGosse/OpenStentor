@@ -48,6 +48,8 @@ export struct Strip {
 
 export struct Pad {
     label: string,
+    /// Longest word of the label, to make the label smaller rather than cut a word.
+    word: string,
     colour: color,
     assigned: bool,
     active: bool,
@@ -165,6 +167,8 @@ export global Pages {
     out property <int> settings: 6;
     out property <int> recordings: 7;
     out property <int> computer: 8;
+    out property <int> broadcast: 9;
+    out property <int> obs: 10;
     out property <int> gallery: 100;
     /// The setup guide: not in the navigation, opened by itself once and from Settings and About.
     out property <int> guide: 101;
@@ -186,6 +190,8 @@ export global Ui {
 
     /// Set by the window: the navigation shows icons only.
     in-out property <bool> compact;
+    /// Set by the window: it is too low for the navigation at its full height.
+    in-out property <bool> low;
     /// Set by the window: section names have their own column.
     in-out property <bool> wide: true;
 
@@ -205,6 +211,8 @@ export global Ui {
     /// A fader position in decibels, such as "-6.0 dB", then without the unit.
     pure callback level-text(float) -> string;
     pure callback level-number(float) -> string;
+    /// A fader position in decibels as a number, never below the floor of the scale.
+    pure callback level-db(float) -> float;
     /// The fader position for a typed gain; -1 when it is not one.
     callback parse-level(string) -> float;
 

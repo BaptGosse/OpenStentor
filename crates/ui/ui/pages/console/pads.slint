@@ -118,17 +118,24 @@ component PadKey inherits Rectangle {
             secondary-clicked(x, y) => {
                 menu.show({ x: self.absolute-position.x - menu.absolute-position.x + x, y: self.absolute-position.y - menu.absolute-position.y + y });
             }
+            word := Text {
+                visible: false;
+                text: root.pad.word;
+                font-size: max(13px, 22 * root.u);
+                font-weight: Theme.bold;
+                wrap: no-wrap;
+            }
             if root.pad.assigned: Text {
                 x: 10 * root.u;
                 y: 12 * root.u;
                 width: parent.width - 14 * root.u;
                 height: parent.height - 22 * root.u;
                 text: root.pad.label;
-                wrap: root.u < 0.42px ? no-wrap : word-wrap;
+                wrap: word-wrap;
                 overflow: elide;
                 vertical-alignment: bottom;
                 color: Theme.ink-on(key.face);
-                font-size: max(13px, 22 * root.u);
+                font-size: word.preferred-width > self.width ? max(10px, max(13px, 22 * root.u) * 0.97 * self.width / word.preferred-width) : max(13px, 22 * root.u);
                 font-weight: Theme.bold;
                 line-height-factor: 1.05;
             }

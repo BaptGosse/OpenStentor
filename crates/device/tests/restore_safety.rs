@@ -129,8 +129,8 @@ fn b4_pads_removed_by_hand_during_the_restore_never_make_a_write_reach_another_p
     }
     let show = show_of(&saved);
     let (list, _) = live.find("SOUNDPADS").expect("pads");
-    for after in 1..30 {
-        let removal = |index: usize| Change::ChildRemoved { path: list.clone(), index };
+    let removal = |index: usize| Change::ChildRemoved { path: list.clone(), index };
+    let scenario = |after: usize| {
         let mut quirks = Quirks::real();
         quirks.script.insert(after, vec![removal(0)]);
         quirks.script.insert(after + 3, vec![removal(4)]);
@@ -145,7 +145,15 @@ fn b4_pads_removed_by_hand_during_the_restore_never_make_a_write_reach_another_p
             let name = pad.prop("padName").and_then(Value::as_str);
             assert_eq!(name, Some(format!("Pad of {index}").as_str()), "after {after}");
         }
-    }
+    };
+    let moments: Vec<usize> = (1..30).collect();
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get());
+    let scenario = &scenario;
+    std::thread::scope(|scope| {
+        for chunk in moments.chunks(moments.len().div_ceil(threads)) {
+            scope.spawn(move || chunk.iter().copied().for_each(scenario));
+        }
+    });
 }
 
 #[test]
@@ -324,8 +332,10 @@ fn i1_a_cell_the_console_does_not_free_is_left_alone() {
     nth(&mut saved, "MIXMINUSES", 4).set("outputMixMinus", Value::Int(2));
     nth(&mut saved, "MIX", 4).set("mixLink", Value::Bool(false));
     nth(&mut saved, "MIX", 4).set("mixLevelWithAnchor", Value::String("0.3|0.9".into()));
-    let mut session = on(&live, Quirks::default());
+    let deaf = Quirks { ignored: ["mixUnlinkRequest".to_string()].into(), ..Quirks::default() };
+    let mut session = on(&live, deaf);
     let report = restore_with(&mut session, &show_of(&saved), Options::allowing(Danger::CustomLevels));
+    assert!(!written(&mut session, "mixUnlinkRequest").is_empty(), "the cell was asked to be freed");
     assert!(written(&mut session, "mixLevelWithAnchor").is_empty());
     assert!(written(&mut session, "outputMixMinus").is_empty(), "the output keeps its mode");
     assert!(!report.verified && !report.remaining.is_empty());

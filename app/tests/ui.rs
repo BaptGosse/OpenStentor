@@ -16,8 +16,8 @@ fn click(ui: &AppWindow, label: &str) {
 }
 
 fn decibels(position: f64) -> String {
-    use openstentor_device::level::{format_db, position_to_db};
-    format_db(position_to_db(position))
+    use openstentor_device::level::{FLOOR_DB, position_to_db};
+    format!("{:.1}", position_to_db(position).max(FLOOR_DB) as f32)
 }
 
 #[test]
@@ -46,7 +46,9 @@ fn simulated_console_drives_the_window() {
     assert_eq!(virtual_strips.row_count(), 3);
     assert!(physical.row_data(1).expect("strip").muted);
     let fader = ElementHandle::find_by_accessible_label(&*ui, "Fader V3").next().expect("fader V3");
-    assert_eq!(fader.accessible_value().as_deref(), Some(decibels(0.5).as_str()));
+    assert_eq!(fader.accessible_value().as_deref(), Some(decibels(64.0 / 127.0).as_str()));
+    assert_eq!(fader.accessible_value_minimum(), Some(-90.0));
+    assert_eq!(fader.accessible_value_maximum(), Some(6.0));
 
     backend.borrow_mut().transport_mut().change(Change::PropertyChanged {
         path: vec![0, 8],
@@ -134,7 +136,7 @@ fn strips_drive_the_console() {
     assert!(!ui.get_physical_strips().row_data(0).expect("strip").muted);
 
     let v1 = ElementHandle::find_by_accessible_label(&*ui, "Fader V1").next().expect("fader V1");
-    v1.set_accessible_value("25");
+    v1.set_accessible_value(decibels(0.25));
     let level = ui.get_virtual_strips().row_data(0).expect("strip").level;
     assert!((level - 32.0 / 127.0).abs() < 1e-6, "level {level}");
 
@@ -173,10 +175,16 @@ fn connection_states_explain_what_to_do() {
     assert!(!ui.global::<Ui>().get_live());
     let help = ui.global::<Connection>();
     assert_eq!(help.get_steps().row_count(), 3);
-    assert!(help.get_steps().row_data(0).expect("step").command.contains("udev"));
+    let first = help.get_steps().row_data(0).expect("step");
+    if cfg!(target_os = "linux") {
+        assert!(first.command.contains("udev"));
+    } else {
+        assert!(first.command.is_empty() && !first.text.is_empty());
+    }
     click(&ui, "What to do");
     assert_eq!(ui.get_page(), 0);
-    assert!(ElementHandle::find_by_accessible_label(&*ui, "Copy the command").next().is_some());
+    let copy = ElementHandle::find_by_accessible_label(&*ui, "Copy the command").next().is_some();
+    assert_eq!(copy, cfg!(target_os = "linux"), "a command to copy only where the remedy is a command");
 
     let back = ConnectionInfo { link: Link::Connected, remedy: None, dropped_commands: 2, ..info };
     bridge::apply(&ui, Update::Connection(back), dir.path());

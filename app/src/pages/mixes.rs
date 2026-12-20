@@ -25,6 +25,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::mix_profiles::Profiles;
 use crate::pages::{Editor, Gesture, GuardedEdit, GuardedEditor, ToastOwner, channels, mixes_strips};
+use crate::prefs::{self, Preferences};
 use crate::window::{At, WeakWindow};
 use crate::{
     AppWindow, MixCellView, MixChangeRow, MixCheck, MixCursor, MixHeadphone, MixHearer, MixInfoRow,
@@ -81,7 +82,10 @@ impl UndoEntry {
         if let Some(left) = self.left.first() {
             let output = OutputKind::from_index(left.output).plain_name();
             return (mixes::output_mode(tree, left.output) == left.mode).then(|| {
-                tr!("{output} now has its own choice of sources. Undo brings it back.", output = output)
+                tr!(
+                    "{output} now has its own mix. The other sources still follow the console. Undo brings it back.",
+                    output = output
+                )
             });
         }
         let listening = controls::listened(tree);
@@ -570,6 +574,7 @@ fn render(ui: &AppWindow) {
         MixOutput {
             index: info.index as i32,
             name: info.kind.plain_name().into(),
+            purpose: info.kind.purpose().into(),
             key_name: info.kind.key_name().into(),
             device: info.name.into(),
             colour: color(headphone_colour(info.index)),
@@ -586,7 +591,6 @@ fn render(ui: &AppWindow) {
     let current = selected_output.map(|o| output_view(&o)).unwrap_or_default();
     let echo = selected_output
         .and_then(|o| o.kind.echo_source())
-        .filter(|_| current.mode == 1)
         .map(|s| reading.source_name(s))
         .unwrap_or_default();
     g.set_current(current);
@@ -1516,11 +1520,10 @@ fn notify(ui: &AppWindow, kind: ToastKind, text: String) {
 
 fn names(given: &ChannelNames, tree: &Node, source: i64, output: usize) -> (String, String) {
     let layout = Layout::of(tree);
-    let source_name = given.for_source(tree, source).map(str::to_string).unwrap_or_else(|| {
-        inputs::input(tree, source)
-            .map(|i| inputs::source_shown(i.id))
-            .unwrap_or_else(|| inputs::Source::from_id(source).shown_on(&layout))
-    });
+    let source_name = given
+        .for_source(tree, source)
+        .map(str::to_string)
+        .unwrap_or_else(|| inputs::Source::from_id(source).shown_on(&layout));
     (source_name, OutputKind::from_index(output).plain_name())
 }
 
@@ -1620,6 +1623,15 @@ pub fn wire(ui: &AppWindow, edit: Editor, guarded: GuardedEditor) {
     g.on_refresh(move || {
         if let Some(ui) = w.upgrade() {
             render(&ui);
+        }
+    });
+
+    g.set_intro_seen(Preferences::load(&prefs::path()).mixes_intro_seen);
+    g.on_intro_understood(|| {
+        let path = prefs::path();
+        let current = Preferences::load(&path);
+        if !current.mixes_intro_seen {
+            let _ = Preferences { mixes_intro_seen: true, ..current }.save(&path);
         }
     });
 

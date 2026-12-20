@@ -13,21 +13,26 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value as Json, json};
 
 use super::dispatch::{Api, Outbox};
 use super::error::{ApiError, ErrorCode};
 use super::exec::Access;
-use super::types::Command;
+use super::types::{Command, ConsoleEntry};
 use crate::cli::DemoModel;
 use crate::platform::ipc::{self, Stream};
 use crate::{paths, portable};
 
 /// Longest request line accepted, in bytes.
 pub const MAX_LINE: usize = 64 * 1024;
+/// The line by which a client says that it leaves, where closing its end is not enough.
+pub(crate) const LEAVE: &[u8] = b"\x04\n";
 const MAX_CLIENTS: usize = 32;
+/// How long a client waits for a place when all are taken; those that just left may still be leaving.
+const PLACE_WAIT: Duration = Duration::from_secs(2);
+const PLACE_PAUSE: Duration = Duration::from_millis(5);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub use crate::platform::ipc::{Listener, bind};
@@ -131,6 +136,7 @@ fn serve_client(stream: Stream, api: &Api) -> io::Result<()> {
     let mut reader = BufReader::new(stream);
     let result = loop {
         match read_line(&mut reader, MAX_LINE) {
+            Ok(Line::Text(bytes)) if LEAVE.strip_suffix(b"\n") == Some(bytes.as_slice()) => break Ok(()),
             Ok(Line::Text(bytes)) if bytes.iter().all(u8::is_ascii_whitespace) => {}
             Ok(Line::Text(bytes)) => {
                 let keep = match String::from_utf8(bytes) {
@@ -164,6 +170,27 @@ fn serve_client(stream: Stream, api: &Api) -> io::Result<()> {
     result
 }
 
+/// Waits for a free place, at most `wait`.
+fn a_place_is_free(clients: &AtomicUsize, stop: &AtomicBool, wait: Duration) -> bool {
+    let started = Instant::now();
+    while clients.load(Ordering::Relaxed) >= MAX_CLIENTS {
+        if started.elapsed() >= wait || stop.load(Ordering::Relaxed) {
+            return false;
+        }
+        thread::sleep(PLACE_PAUSE);
+    }
+    true
+}
+
+/// Tells a client why it is not served, instead of hanging up without a word.
+fn refuse(mut stream: Stream) {
+    let error = ApiError::new(ErrorCode::Failed, "too many programs are connected to OpenStentor");
+    let body = json!({ "jsonrpc": "2.0", "id": null, "error": error.to_rpc() });
+    let _ = ipc::limit_writes(&stream, WRITE_TIMEOUT);
+    let _ = stream.write_all(format!("{body}\n").as_bytes());
+    let _ = stream.flush();
+}
+
 /// The listening socket and its accept thread.
 pub struct SocketServer {
     path: PathBuf,
@@ -183,7 +210,11 @@ impl SocketServer {
                     break;
                 }
                 let Ok(stream) = stream else { continue };
-                if !ipc::same_user(&stream) || clients.load(Ordering::Relaxed) >= MAX_CLIENTS {
+                if !ipc::same_user(&stream) {
+                    continue;
+                }
+                if !a_place_is_free(&clients, &flag, PLACE_WAIT) {
+                    refuse(stream);
                     continue;
                 }
                 clients.fetch_add(1, Ordering::Relaxed);
@@ -217,6 +248,12 @@ pub struct Client {
     reader: BufReader<Stream>,
     writer: Stream,
     next_id: u64,
+}
+
+impl Drop for Client {
+    fn drop(&mut self) {
+        ipc::take_leave(&self.writer);
+    }
 }
 
 fn io_error(e: io::Error) -> ApiError {
@@ -278,6 +315,14 @@ impl Client {
         other_copy(&version, &paths::data_dir(), portable::root().is_some())
     }
 
+    /// What names the console shown now in later requests: its key, or its number when the key is not
+    /// given. `None` while no console is known.
+    pub fn shown_console(&mut self) -> Result<Option<String>, ApiError> {
+        let list: Vec<ConsoleEntry> = serde_json::from_value(self.call(&Command::Consoles)?)
+            .map_err(|e| ApiError::new(ErrorCode::Internal, format!("unreadable answer: {e}")))?;
+        Ok(list.into_iter().find(|c| c.shown).map(|c| c.key.unwrap_or_else(|| c.number.to_string())))
+    }
+
     /// Sends a command for the console shown and waits for its result.
     pub fn call(&mut self, command: &Command) -> Result<Json, ApiError> {
         self.call_on(None, command)
@@ -291,6 +336,9 @@ impl Client {
             let Some(message) = self.read_message()? else {
                 return Err(ApiError::new(ErrorCode::Failed, "OpenStentor closed the connection"));
             };
+            if let (Some(Json::Null), Some(error)) = (message.get("id"), message.get("error")) {
+                return Err(ApiError::from_rpc(error));
+            }
             if message.get("id") != Some(&json!(id)) {
                 continue;
             }
@@ -354,6 +402,22 @@ mod tests {
         assert_eq!(read_line(&mut long, 10).expect("line"), Line::TooLong);
         let mut exact = Cursor::new(b"0123456789\n".to_vec());
         assert_eq!(read_line(&mut exact, 10).expect("line"), Line::Text(b"0123456789".to_vec()));
+    }
+
+    #[test]
+    fn a_client_waits_for_a_place_and_is_told_when_there_is_none() {
+        let stop = AtomicBool::new(false);
+        let clients = Arc::new(AtomicUsize::new(MAX_CLIENTS - 1));
+        assert!(a_place_is_free(&clients, &stop, Duration::ZERO));
+        clients.store(MAX_CLIENTS, Ordering::Relaxed);
+        assert!(!a_place_is_free(&clients, &stop, Duration::from_millis(20)));
+        let leaving = clients.clone();
+        let other = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(50));
+            leaving.fetch_sub(1, Ordering::Relaxed);
+        });
+        assert!(a_place_is_free(&clients, &stop, Duration::from_secs(20)));
+        other.join().expect("the client that leaves");
     }
 
     #[test]

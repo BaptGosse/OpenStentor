@@ -18,6 +18,7 @@ component LocalLine inherits Touchable {
     tab-stop: false;
     label: root.entry.name;
     accessible-role: list-item;
+    accessible-item-selectable: true;
     accessible-item-selected: root.open;
     accessible-description: root.entry.date;
     height: Ui.compact ? 60px : 64px;

@@ -364,14 +364,14 @@ pub fn read(path: &Path) -> Result<Board, BoardError> {
         .map_err(|_| BoardError::Format(tr!("{file} is not a board file", file = path.display())))?;
     let mut text = String::new();
     zip.by_name(MANIFEST)
-        .map_err(|_| BoardError::Format(tr!("the file has no manifest: it is not a board file").into()))?
+        .map_err(|_| BoardError::Format(tr!("the file has no manifest: it is not a board file")))?
         .take(MAX_MANIFEST)
         .read_to_string(&mut text)
         .map_err(|e| BoardError::Format(tr!("the manifest cannot be read: {error}", error = e)))?;
     let manifest: Manifest = serde_json::from_str(&text)
         .map_err(|e| BoardError::Format(tr!("the manifest is not valid: {error}", error = e)))?;
     if ![FORMAT, FORMER_FORMAT].contains(&manifest.format.as_str()) {
-        return Err(BoardError::Format(tr!("the file is not an OpenStentor board").into()));
+        return Err(BoardError::Format(tr!("the file is not an OpenStentor board")));
     }
     if manifest.version > VERSION {
         return Err(BoardError::TooNew { found: manifest.version });
@@ -599,10 +599,10 @@ impl Board {
     fn target_bank(&self, options: &ImportOptions) -> Result<Option<usize>, BoardError> {
         match (self.manifest.scope, options.target_bank) {
             (Scope::All, Some(_)) => {
-                Err(BoardError::Operation(tr!("a board of all banks cannot be sent to a single bank").into()))
+                Err(BoardError::Operation(tr!("a board of all banks cannot be sent to a single bank")))
             }
             (Scope::Bank { .. }, Some(target)) if target < BANKS => Ok(Some(target)),
-            (_, Some(_)) => Err(BoardError::Operation(tr!("there is no such bank").into())),
+            (_, Some(_)) => Err(BoardError::Operation(tr!("there is no such bank"))),
             (_, None) => Ok(None),
         }
     }
@@ -698,12 +698,13 @@ impl Board {
     }
 
     fn extract(&self, member: &str, staging: &Path) -> Result<PathBuf, BoardError> {
-        let entry = self.manifest.files.iter().find(|f| f.member == member).ok_or_else(|| {
-            BoardError::Format(tr!("a pad refers to a sound that the board does not list").into())
-        })?;
+        let entry =
+            self.manifest.files.iter().find(|f| f.member == member).ok_or_else(|| {
+                BoardError::Format(tr!("a pad refers to a sound that the board does not list"))
+            })?;
         let file = File::open(&self.path).map_err(|e| io_error(Doing::Open, &self.path, &e))?;
         let mut zip = zip::ZipArchive::new(io::BufReader::new(file))
-            .map_err(|_| BoardError::Format(tr!("the board file cannot be read").into()))?;
+            .map_err(|_| BoardError::Format(tr!("the board file cannot be read")))?;
         let mut source = zip.by_name(member).map_err(|_| {
             BoardError::Format(tr!("the board file lacks the sound {name}", name = entry.name))
         })?;

@@ -6,6 +6,180 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- The low-latency RTP stream can be opened in VLC, which cannot open `rtp://` for this stream ("SDP required"): the RTP card has "Save a file for VLC" (writes `OpenStentor.sdp` into Downloads, then Media, Open File) and, with the HTTP sharing on, an "Open in VLC" address (`/rtp.sdp`, protected like the stream) to copy. Untested with VLC.
+- Compositions (OBS, Compositions): a named list of steps that one press runs, kept on this computer. A step is a console action (mute, fader, pad, bank, recorder), an OBS action (scene, fade, take, cut, source, volume, media, studio mode), going on air, a software mix, a sound of the soundboard, and, in advanced mode, a wait or a question. They run in order on their own thread and stop at the first step that fails, with a sentence, unless "Go on after a step that fails" is on. A composition can be run from a MIDI trigger pad (Pads, Computer, Run a composition), from a video pad in place of its OBS meaning, from its own global keyboard shortcut, from the phone remote (a Compositions card), from Companion (an action and one key per composition), from the command line (`composition run`) and from the API (`compositions.list`, `composition.run`, `composition.stop`, `composition.answer`, the topic `compositions`). Untested on a console. See docs/compositions.md.
+- Video pads drive OBS (OBS page, off by default): the video pads of the console (Camera, Scene, Media, Overlay, Control) switch scenes, restart or stop a media source, show or hide a source, fade to black, take the preview or cut in OBS, as a RØDECaster Video would. In the pad editor a video pad is chosen by the console's own five categories, with what each does in OBS beside it. "Make bank 8 the video bank" and "Show the OBS names on the console" go through the editor of a pad and can be undone; in advanced mode the video pads can be lit like the tally. Untested on a console.
+- The Mixes tab of the Broadcast page is a mixing desk: a mix chooser (add, duplicate, delete, rename), one strip for each channel of the console with a fader in dB, a mute, an "in the mix" key, a meter and, in Advanced, a pan knob; a master strip with the meter of the mix and the limiter; chips saying which outputs send the mix shown; "Listen here" to check the mix on this computer (Linux). Advanced adds, for each channel, a gain, a high-pass filter, a three-band tone control and a compressor, and for the whole mix a delay of up to 500 ms, presets and a comparison of two mixes. Changes reach the outputs that run without restarting them. Nothing is written to the console.
+- Every output has a visible "Mix" choice (the console's main mix or a mix of this computer) and "Make a mix for this", which makes a mix named after the output and sends it there. The RTSP and NDI outputs can now send a mix of this computer too. The radio's mix is visible in Simple mode with a meter beside "Go on air". The top of the Broadcast page says what is on air and with which mix. The radio still sends one mix to all its servers.
+- While the console plays a recording, the Recordings page says that the sound goes to the console's own outputs (a capture shows it never reaches the computer over USB), so a silent computer is no longer taken for a bug. When the recording has a copy on this computer, "Listen on this computer" plays that copy; when it has none, "Copy and listen here" copies it and plays it when the copy ends.
+- What the computer itself plays can be recorded for a pad on Windows and macOS as it already was on Linux. Windows records an output through WASAPI loopback (the default output first, the others as choices), with nothing to install and no permission to give. macOS 14.6 and later records the default output with a process tap, after asking once for "System Audio Recording Only"; a virtual loopback device (BlackHole, Loopback or Soundflower) is offered as well, and is the way on older systems, where the list says in one sentence how to route the sound to it. When there are several sources the pad panel lists each, and remembers the last one used. A failure to open the sound of the computer now says so, instead of naming the console.
+- Recording the console's sound on this computer works on Windows and macOS: the Recordings page (main mix or every channel, one file each, one folder per take) and the recording of a pad read the console through the same shared stream as the network outputs and the radio.
+- Several sound files can be dropped from the file manager onto the Pads page. They are put in name order (numbers by
+  value, so `kick 2` comes before `kick 10`, because file managers give no reliable order of a selection), and fill the
+  pads of the open bank from the one under the pointer. A pad that already has a sound is skipped; when some are in the
+  way, the page asks "Replace the sounds of 3 pads?", and holding Ctrl while dropping replaces without asking. Files that
+  are not sounds are named in one message, with the sounds that did not fit in the bank. The sounds go through the
+  usual send, with one undo. Dropping several files on the soundboard of the computer adds them in name order too, and
+  names what it left out. Slint 1.18 does not receive drops from other applications on its own, so the application
+  reads them from the window system; if a system sends no pointer position, the sounds go to the selected pad. The
+  "Add sounds" key still takes several files at once.
+- The Recordings page says how the SD card is: "Card: 58 GB free of 64 GB, exFAT, healthy", or what is wrong and what
+  to do (the card was not ejected properly, it reports errors, its lock switch is on, the computer and the console
+  disagree on its size, it is almost full, the console cannot read it). What the computer can read of the card is
+  read without writing anything.
+- "Eject the card" on the Recordings page, when the console lends the card and no copy runs: the card is unmounted,
+  its disk switched off (udisks on Linux, `diskutil` on macOS, the Shell "Eject" on Windows), and given back to the
+  console. When a program keeps the card, nothing changes and the message names it where the system tells. Only the
+  SD card can be ejected, never the pad storage.
+- Global keyboard shortcuts on Windows, macOS and X11 desktops without the GlobalShortcuts portal: Settings, Keyboard
+  shortcuts has a field for each action, where you record the keys (Ctrl, Alt or Super required, except for function
+  keys); they are registered at each start. A pad can press a keyboard shortcut there too: on macOS OpenStentor asks for
+  the Accessibility permission and says where to give it. Wayland without the portal still has no way, and the pages say
+  so. Written, not yet run on Windows and macOS. Adds the `global-hotkey` and `enigo` crates.
+- The automation interface reaches what leaves the application: `obs.state`, `obs.scene`, `obs.transition` and `obs.studio`
+  (switch scenes, take the preview on air, studio mode), `streaming.state`, `streaming.start` and `streaming.stop` (go on
+  air to the radio destinations, all or one), `lan.state`, `lan.share` and `lan.output` (the sharing of the sound on the
+  network, each output), and `mixes.list` and `mix.strip` (mute, level and in or out of a channel of a mix on this
+  computer). The topics `obs`, `streaming`, `lan` and `mixes` push their changes; they are asked for by name and are not
+  part of "everything". The private link of the HTTP stream and the address of a radio server stay on the local socket,
+  passwords and keys are never in an answer, and the network cannot turn on the intercom that plays into the console. A
+  radio destination can be stopped alone. See docs/automation.md.
+- The phone remote page has an "On air" key that starts and stops the radio stream and says how it goes, once a destination
+  is set up.
+- The Companion module drives them: OBS scene keys with tally (red on air, green in preview), take and studio mode, an "On
+  air" key with its feedback, a "Share on the network" key, a mute key for each channel of a mix, with the matching
+  variables and presets. An older OpenStentor without these methods still works with it.
+- A Bitfocus Companion module (`integrations/companion/`, MIT licensed) for the Stream Deck and other control surfaces: mute,
+  listen, virtual fader levels, pads (press and hold), banks and the recorder as actions; muted, listening, playing, bank,
+  recording and connection state, the pad's own colour and a level bar as feedbacks; names, mute states and the recording
+  time as variables; ready-made preset pages. It follows the application's WebSocket and reconnects by itself. See
+  docs/automation.md.
+- The network outputs, radio streaming, software mixes and the VBAN intercom work on Windows and macOS: the console's sound
+  devices are read and played through the sound system, one stream shared by every output and closed with the last. The
+  intercom plays into the console's output that carries the channel's name. Console devices at 44.1 kHz are said plainly (radio
+  streaming follows their rate; the others need 48 kHz). See docs/local-network.md.
+- Mixes on this computer (Settings, Remote control): OpenStentor makes mixes of its own from the console's multitrack
+  channels, to choose exactly what each output sends and to leave channels out. Each mix has, for every channel, an "in the
+  mix" switch, a level from off to +10 dB, a mute and a pan, a mono or stereo output and a limiter at -1 dBFS; Simple mode
+  shows in or out and the level, Advanced the rest, with a meter on each channel and on the mix. A mix can be sent by the
+  network outputs, by radio streaming (Settings, Streaming, "What is streamed") and, on Linux, offered to other software as
+  a source named after it. Changes follow while the outputs run. Kept per console, never written to it. See
+  docs/local-network.md.
+- Sharing the console's sound on the local network (Settings, Remote control): one switch serves the mix as an HTTP stream
+  that a browser, VLC, OBS, a phone or a television plays (MP3 128 or 320 kbit/s, or FLAC), with an address to copy, a private
+  link and playlists. Advanced mode adds the codec, the bit rate, the channels sent, a user name and password, an allow-list of
+  addresses, a low-latency RTP stream announced by SAP, and a VBAN intercom both ways (send the mix, play a stream into a
+  channel of the console). Off by default, local network only. See docs/local-network.md.
+- Two more ways to share the sound (Settings, Remote control, Advanced, off by default): an RTSP stream that VLC, ffplay and the
+  Media Source of OBS open from an address (UDP or over the connection, several players, 16 or 24 bits, user name and password
+  and a list of addresses), and NDI audio through GStreamer when its NDI plugin and the NDI runtime from ndi.video are installed
+  (NDI's library is never bundled; the page says what to install). NDI® is a registered trademark of Vizrt NDI AB. See
+  docs/local-network.md.
+- Remote guests without RØDE's cloud: the Guests tab of the Computer page makes a VDO.Ninja room with a random name, gives the
+  guest's link to copy, opens yours, and sends the host's browser (or any call application) to the Chat channel and to USB 1
+  chat, a mix-minus. Also `openstentor guest invite`. See docs/guests.md.
+- On Linux, each channel of the console can be offered to other software as a microphone of its own, named after what the
+  application shows ("RØDECaster: Alice"): Computer page, Microphones tab, "Offer each channel to other software", off by
+  default. OBS or a DAW lists the guest, not "Line 3". Nothing is written under `~/.config/pipewire`; the microphones
+  disappear when the switch is turned off, when the console goes away and when the application quits.
+- A pad can control OBS Studio (issue #13): switch the scene, start or stop the recording, start or stop the stream, through
+  the WebSocket server of OBS (obs-websocket 5). The editor of the pad loads the scenes of OBS into a list; the address and the
+  password are in Settings, OBS. Problems are told once, in plain words.
+- The console as a video switcher (issue #45): Settings, OBS keeps a connection to OBS open and follows its events (scene on
+  air and in preview, studio mode, recording, stream, audio inputs). A bank of pads switches the scenes (in preview in the
+  studio mode), a take pad puts the preview on air with a cut or a fade, the pad of the scene on air is lit in the page and,
+  if asked, on the console, and a virtual fader can move the volume of an input of OBS. New pad actions: show or hide a
+  source, mute an input, save the replay buffer, take a screenshot, start the virtual camera.
+- Recordings on the console (issue #8): the play key now pauses and resumes (checked on a RØDECaster Pro II, firmware 1.7.7),
+  a strip shows the recording that plays with its state and time, and a key stops it. Moving around with the bar and the keys
+  that go back and forward 10 seconds, and deleting recordings from the card (a key on each recording, or on the ticked ones,
+  after a question that says it cannot be undone and whether a copy is kept), stay off until Settings, Under test turns them
+  on. Automation: `recording.play`, `pause`, `resume`, `stop`, `seek` and `delete`, and `openstentor recording ...`. The
+  console has no request to rename a recording, so none is offered.
+- Streaming to a radio (issue #49): Settings, Streaming sends the main mix of the console to an Icecast, SHOUTcast or
+  AzuraCast server, encoded here with ffmpeg (MP3 by default; Opus and AAC in advanced mode), from a pasted address, with a
+  test of the connection, a state in words for each server, automatic reconnection and the show name as what is playing.
+  With AzuraCast, the stations, the port and the mount point of the DJ account come from the server: only its address, a
+  key, the station and the DJ account are asked.
+- What is playing on the radio (Broadcast, Radio): the artist and the title that an application of this computer gives while
+  it plays (a browser, a music player), or a title typed while on air; the show name comes back after. A line says what
+  listeners see. Off until an application is chosen. Not on macOS, which does not tell it: there the title is typed.
+- An output of the network with wrong settings (a port in use, a mix that was deleted, a missing password) does not start, and
+  Broadcast says which one and why, with a key to its settings. On another page a notice says it once.
+- Virtual channels, a tab of the Computer page between Playback and Microphones: one microphone made of the console's
+  channels, shown as what goes in, what happens to it and where it comes out. Four ready-made starts make one with a key
+  ("My microphones, cleaned", "Microphones and pads", "Everything", "Empty"). Channels are picked by their colour and
+  number, with a level each, and go through the effects or are added after them as they are. Eight effects in an order
+  you choose: low cut, noise reduction, noise gate, de-esser, equaliser, compressor, gain and limiter, one to three
+  settings each in Simple and all of them in Advanced. The noise reduction (RNNoise) is the same on Linux, Windows and
+  macOS and adds 20 ms. It comes out as a microphone for Discord, OBS or a call, and through the outputs of Broadcast: a
+  virtual channel is a mix of Broadcast, Mixes. On Windows and macOS a virtual cable is needed for the microphone, and the
+  page says which. Untested in a real call, on Windows and on macOS. See docs/virtual-channels.md.
+- Channels, under Voice: "Clean this microphone for calls…" opens that tab for the microphone.
+- API and command line: `mix.create`, `mix.channels`, `mix.effect`, `mix.offer` and `openstentor virtual`; `mixes.list` tells the
+  effects.
+
+### Changed
+
+- Settings, Firmware no longer offers "Open RØDE Central" on Linux and BSD, where it does not exist. Every system now says to update on the console itself (Settings, System, Firmware update, with the console on Wi-Fi or Ethernet, and where to set a network up); Windows and macOS keep the link to RØDE Central. The page still shows "Update … available" when the console says so. Nothing is written to the console.
+- A new page, Broadcast (after Computer), gathers the sound that leaves the computer, in four tabs: Radio (streaming to a radio server), Local network (sharing the sound on the network), Mixes (the software mixes) and Guests. The control of OBS and the compositions have their own page, OBS, right after it. They are no longer buried in Settings, Remote control, OBS and Streaming, nor in the Computer page. Settings keeps one line with "Open Broadcast" in each old place, and its search leads to the new page. The phone remote and the API stay as they were. `--page broadcast` and `--state broadcast-tab=N` open it from the command line.
+- Moving around in a recording the console plays (the bar and the keys of 10 seconds) and deleting recordings from the console passed on a real RØDECaster Pro II, so they leave Settings, "Under test" and are always there. Deleting still asks first, naming the recordings and saying it cannot be undone. `recording.seek` and `recording.delete` and their command line forms need no switch any more (`recording delete` keeps `--yes`); the old names `player-seek` and `delete-recordings` are ignored.
+- The Broadcast page says what each thing is for and what it is doing. The top line reads "On air" or "Nothing is on air",
+  with a key that stops each output. Local network has one line per way of listening, in Simple mode too: what turning it on
+  does and for whom, its state in words, its address with "Copy the address", and its settings opened in place. Radio opens on
+  the key to go on air, then the servers as lines (state, "Edit", on air to this one only), with the editor on demand and the
+  pasted address before the fields. The OBS page starts with its connection, Guests with two choices, and a composition runs from its line.
+- Mixes says what it does. Under the title, a grey line tells who hears the output chosen ("What comes out of headphone socket 1 of the console, not of headphones connected to the computer.", "The stereo mix that the console records on its card.", "Sent to the computer on USB 1…") and what its mode means, in place of the sentence on the right about outlined and white caps. A first-visit note explains that the faders of the console make the main mix and that a change here never moves one (key "Understood", kept in `preferences.json`). While a channel is in listen mode, a warning says that the headphones play only the channels listened to, not the mix set here, with a key that turns listening off. Headphones and speakers show the two modes the console has; "Everything except itself" names the source it leaves out. The tip of an outlined cap says what moving it does, the message that follows says the output now has its own mix and the other sources still follow the console, the mute key of a strip says it only takes the source out of this output ("Off here"), the Recording output is a round key like the others instead of a red "REC", each output key shows its status as a tip, Profiles is no longer cut, and the tabs are "By output", "By source", "Missing sound", "Output settings" and "Matrix". `OutputKind::purpose` gives the sentence to other pages.
+- The Playback tab of Computer no longer lines applications up as tall faders side by side: each console channel is
+  a band, one under the other, and each application a single line with its key, its name, "Playing" with a lamp, a
+  horizontal volume line, its reading and the mute key. Nothing scrolls sideways any more and a long name no longer
+  widens a column. Playing applications come first; beyond two silent ones in a band, a line "{n} silent
+  applications" folds them. An empty band says "Drag an application here", the channels without a fader share one
+  line, and a search appears above eight applications. The volume line draws 0 to 150 % in Simple and Advanced with
+  a mark at 100 %, and Simple still stops there. Dragging by the key, the menu, "Always here", mute and the presets
+  are as before; "Always here" and "Plays on {device}" are written out in place of the lock and "Own output".
+- A missing PipeWire tool is told once, as "A part of PipeWire is missing (pw-dump)", without backquotes and without
+  a banner above the empty state that says the same.
+- Computer, Microphones says what it is for. What the console prepares for calls and everything it plays come first with
+  what each is good for, every program has its cable, also one that follows the system, and the jacks are dim while no
+  program listens. "New combined source" and "Offer each channel to other software" are at the foot of Virtual channels,
+  with how they differ.
+- A mix of Broadcast whose "Offer to other software" is on is offered by itself, without the switch that offers every
+  channel of the console.
+
+### Fixed
+
+- Two consoles, each in its window: a slow computer no longer freezes when they tell more than it can show.
+- Computer, Playback: an application moved to another channel went back to its former line a moment later although its sound had
+  moved, and an application that was closed stayed in the list. What PipeWire takes away is now forgotten.
+- A text longer than its field (a key, a search) stays inside it and follows the cursor, instead of running over the page.
+- Recordings, "On the card": the pause key of a recording that plays on the console now works. The rows were rebuilt at each position update of the console (every 50 ms), so a press on the key never reached its release; the rows are now updated in place. The player panel shows its keys first (back 10 s, pause, stop, forward 10 s), so they are no longer cut off, with the position bar below. The panel says where the sound goes (the console's headphones and speakers, not this computer) and offers a headphones key to listen on this computer, on the panel and on each recording: from the copy at once, from the same position, or after "Copy and listen here"; when the card cannot be lent, a line says why.
+- Names and keys are no longer cut at 900x600 and in French: the pad name, the Speed knob, the Mixes banner and title, the Shows keys and note, and the console strip names.
+- Computer, Microphones: a source whose microphones are gone was described by what was left ("Virtual fader 2 mixed as they
+  are"). It now says which source it asks for and which input it hears instead.
+- With two consoles connected, the two no longer restart each other's offered mixes.
+- Channels: in narrow Advanced the gain dial and "Set the gain" come before the processing panel and the key is a normal one; the Voice tab no longer repeats Depth, Sparkle and Punch as bars above the three knobs; the arrange key reads "Arrange" from 1100 px wide; "Before" is "Unprocessed"; Simple says that the noise gate, compressor, EQ and effects are in Advanced mode.
+- Console: the gain dial of the side strip fits its width and its lower edge is printed while it scrolls; pad names and strip names wrap on two lines before they are cut.
+- Pads: the title steps down before the keys of the header lose their words ("Add sounds" always keeps its word), the bin is apart from the pencil, a disabled sound control says "Load the waveform first.", the kinds of pad have the legend "What the pad does", the handles of the waveform stay inside the glass and "Even loudness" no longer wraps.
+- Settings reads better. The read-only rows (time zone, date and time, USB mode, locks, meters sent) have the height and
+  text size of the other rows, a short value with its explanation in small type under it, and no longer run into
+  each other; "Not sent by the console" replaces a long sentence. A section always opens at its title, the names of
+  switches line up with the other rows, the clock switch carries its "not yet tried" line and a key to Under test,
+  the theme reads "Theme 1, to be confirmed" with "Code 0" in Advanced, search results are smaller and the theme of
+  OpenStentor is called "Theme", the green dot of Console says "Connected", and a line shows when the lists scroll.
+- The same card no longer reads two sizes: one decimal size function (1 GB is a billion bytes, as printed on cards) serves
+  Recordings, Settings, Shows, the pads storage and the card checks.
+- Recordings: "Delete from the console" and the warning about deleting only speak when something is ticked, the
+  destination keeps its last folder, the card bar is captioned "Card used", and a line under the record key says what a
+  press does. The console display says "92 h left".
+- Shows: thumbnails no longer print garbled numbers over the Voice, the keys of the open show stay whole and on screen,
+  the note sits under the picture, "What changed since" reads "Compare with now", dates read like Recordings, and a
+  finished restore no longer repeats itself in a message over its own page. The compact mode key always reads "Advanced".
+
 ## [0.5.0] - 2026-12-18
 
 ### Added
@@ -150,6 +324,19 @@ The application is the one of 0.4.0. This version adds the systems whose trial h
   once.
 
 ### Fixed
+
+- Review of the network code. The HTTP and RTSP servers answer only the addresses of the allow-list, or the local network
+  (and the 100.64.0.0/10 block of Tailscale) when there is none; taking access away cuts the listeners and RTSP sessions
+  at once; failed tries are counted for each address, with a waiting time that grows, and RTSP closes after a refusal or
+  three 401; a slow RTSP client is dropped instead of holding back the others. The password is kept as a salted hash (an
+  older one is asked for again) and the user name cannot contain a colon. The HTTP stream accepts HTTP/1.0 and HEAD. The
+  announced packet time is the real one. Mix ids stay in range. VBAN samples are held between -1 and 1. The name given to
+  `avahi-publish-service` cannot pass for an option. Turning NDI off no longer waits for GStreamer; NDI detection, the list of
+  ffmpeg encoders and the lookup of a destination name no longer block the window. The AzuraCast key goes only to the
+  server it was saved for and never in clear to a remote one; an endless radio answer is cut at 8 KiB; address detection
+  has one 8 second budget; the passwords file is not read every 300 ms. The network no longer sees the address of a radio
+  server (a destination is "Destination N" or its name), a paired phone cannot subscribe to the `obs`, `lan` and `mixes`
+  topics and must tap twice to go on air. Programs are no longer searched in empty or relative entries of `PATH`.
 
 - The progress page of the MSI no longer cuts the foot of the line "Status: Creating shortcuts".
 

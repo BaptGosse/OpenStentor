@@ -39,7 +39,7 @@
 	const at = (name: string) => href(pathOf(name, lang, offered));
 	/** The links of the footer, in four groups: the application, its help, the project, and what the law and the licences say. */
 	const groups = $derived([
-		{ title: text.footer.app, links: [{ href: at('features'), label: text.features }, { href: at('downloads'), label: text.download }] },
+		{ title: text.footer.app, links: [{ href: at('features'), label: text.features }, { href: at('tour'), label: text.tour }, { href: at('downloads'), label: text.download }] },
 		{
 			title: text.footer.docs,
 			links: [{ href: at('docs'), label: text.docs }, ...(offered.guides ? [{ href: guides, label: text.guides }] : []), { href: href(page.data.linux), label: text.linux }]

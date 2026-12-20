@@ -2,9 +2,12 @@
 //!
 //! Reads are defensive: a missing node, field or bad number gives `None` or an empty list.
 //! Writes are limited to the record button, pressed then released like the hardware button,
-//! the recorder requests, the marker request and the player. Deleting, erasing, ejecting,
-//! formatting and the transfer modes are deliberately absent (the guard refuses them without a
-//! permit).
+//! the recorder requests, the marker request and the player. Deleting a recording is here too,
+//! but only as a request that the guard lets through with a permit, after the person agreed.
+//! Erasing, ejecting, formatting and the transfer modes are deliberately absent.
+
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 
 use openstentor_i18n::tr_noop;
 use openstentor_protocol::{Change, Node, Value};
@@ -291,6 +294,98 @@ pub fn is_recording(tree: &Node) -> bool {
     recorder(tree).state.is_running()
 }
 
+/// Counts the time of a recording, which the console does not push while it records
+/// (`recordTimeMs` stays at 0).
+///
+/// Tell it each recorder state seen, with the current `Instant`. It starts at 0 when a recording
+/// begins, counts while recording, freezes while paused and resumes, and goes back to 0 when the
+/// recorder stops or has no storage. A `recordTimeMs` larger than the count wins. A recording that
+/// began before the application connected has an unknown start: the console's value is taken when
+/// it is not 0, else the count starts from the moment the recording was first seen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RecorderClock {
+    phase: ClockPhase,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ClockPhase {
+    #[default]
+    Stopped,
+    Counting {
+        since: Instant,
+        base_ms: i64,
+    },
+    Paused {
+        at_ms: i64,
+    },
+}
+
+impl RecorderClock {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn count(since: Instant, base_ms: i64, now: Instant) -> i64 {
+        let passed = now.saturating_duration_since(since).as_millis();
+        base_ms.saturating_add(i64::try_from(passed).unwrap_or(i64::MAX))
+    }
+
+    /// Takes the state and `recordTimeMs` just seen; gives the elapsed milliseconds.
+    pub fn observe(&mut self, state: RecorderState, console_ms: i64, now: Instant) -> i64 {
+        let console_ms = console_ms.max(0);
+        match state {
+            RecorderState::Recording => {
+                let (since, base_ms) = match self.phase {
+                    ClockPhase::Stopped => (now, console_ms),
+                    ClockPhase::Paused { at_ms } => (now, at_ms.max(console_ms)),
+                    ClockPhase::Counting { since, base_ms } => {
+                        let counted = Self::count(since, base_ms, now);
+                        if console_ms > counted { (now, console_ms) } else { (since, base_ms) }
+                    }
+                };
+                self.phase = ClockPhase::Counting { since, base_ms };
+                Self::count(since, base_ms, now)
+            }
+            RecorderState::Paused => {
+                let at_ms = match self.phase {
+                    ClockPhase::Stopped => console_ms,
+                    ClockPhase::Paused { at_ms } => at_ms.max(console_ms),
+                    ClockPhase::Counting { since, base_ms } => {
+                        Self::count(since, base_ms, now).max(console_ms)
+                    }
+                };
+                self.phase = ClockPhase::Paused { at_ms };
+                at_ms
+            }
+            _ => {
+                self.phase = ClockPhase::Stopped;
+                0
+            }
+        }
+    }
+
+    /// [`RecorderClock::observe`] on the state and the time read from the console's tree.
+    pub fn observe_tree(&mut self, tree: &Node, now: Instant) -> i64 {
+        let rec = tree.find("RECORDER").map(|(_, n)| n);
+        let state = int(rec, "recordState").map(RecorderState::from_code).unwrap_or_default();
+        self.observe(state, int(rec, "recordTimeMs").unwrap_or(0), now)
+    }
+
+    /// Whether the clock is counting, that is, a recording runs and is not paused.
+    pub fn is_counting(&self) -> bool {
+        matches!(self.phase, ClockPhase::Counting { .. })
+    }
+}
+
+/// Writes the counted time into a copy of the console's tree, so that everything that reads
+/// `recordTimeMs` through [`recorder`] shows it. Nothing is added when there is no recorder.
+pub fn stamp_elapsed(tree: &mut Node, elapsed_ms: i64) {
+    let Some((path, _)) = tree.find("RECORDER") else { return };
+    if let Some(node) = tree.at_mut(&path) {
+        node.set("recordTimeMs", Value::Int(i32::try_from(elapsed_ms).unwrap_or(i32::MAX)));
+    }
+}
+
 coded_enum! {
     /// `requestRecordState`: what the host asks of the recorder. The console puts it back to
     /// [`RecordRequest::Idle`] within 5 ms.
@@ -350,19 +445,15 @@ fn same_kind(current: Option<&Value>, on: bool) -> Value {
 }
 
 coded_enum! {
-    /// `playerState`. Only 0 and 2 have a visible effect; 1 and 3 are stored without one.
+    /// `playerState`. Writing 1 while playing pauses and writing 2 while paused resumes (firmware
+    /// 1.7.7); 3 is stored without a visible effect.
+    #[derive(Default)]
     pub enum PlayerState {
+        #[default]
         0 => Stopped, tr_noop!("Stopped"), Confirmed;
-        /// Probably a pause, not seen to do anything.
-        1 => Paused, tr_noop!("Paused"), Unknown;
+        1 => Paused, tr_noop!("Paused"), Confirmed;
         2 => Playing, tr_noop!("Playing"), Confirmed;
         3 => Stored, "Unknown (3)", Unknown;
-    }
-}
-
-impl Default for PlayerState {
-    fn default() -> Self {
-        PlayerState::Stopped
     }
 }
 
@@ -401,30 +492,183 @@ fn player_write(path: &[usize], name: &str, value: Value) -> Change {
     Change::PropertyChanged { path: path.to_vec(), name: name.into(), value }
 }
 
-/// Plays the recording at `file`: stops it when it is playing (the pause code has no visible
-/// effect on a console, so it is never written), and otherwise loads it in the player when it is
-/// not the loaded one and starts it, as the console's screen does.
+/// Samples per second of the console's recordings, the unit of `playerJumpToSample`.
+pub const SAMPLE_RATE: f64 = 48_000.0;
+
+/// Seconds that the keys to go back and forward move by.
+pub const SEEK_STEP_S: f64 = 10.0;
+
+fn state_write(path: &[usize], code: i32) -> Change {
+    player_write(path, "playerState", Value::Int(code))
+}
+
+/// What a press on the play key of the recording at `file` does: pauses it while it plays, resumes
+/// it while it is paused, and otherwise loads it in the player when it is not the loaded one and
+/// starts it, as the console's screen does.
 pub fn play_writes(tree: &Node, file: &str) -> Vec<Change> {
     let Some((path, _)) = tree.find("PLAYER") else { return Vec::new() };
     if file.is_empty() {
         return Vec::new();
     }
     let current = player(tree);
-    let state = |code| player_write(&path, "playerState", Value::Int(code));
-    match (current.path.as_deref() == Some(file), current.state) {
-        (true, PlayerState::Playing) => vec![state(0)],
-        (true, _) => vec![state(2)],
-        _ => vec![player_write(&path, "playerFilePath", Value::String(file.into())), state(2)],
+    let loaded = current.path.as_deref() == Some(file);
+    match (loaded, current.state) {
+        (true, PlayerState::Playing) => vec![state_write(&path, 1)],
+        (true, PlayerState::Paused) => vec![state_write(&path, 2)],
+        _ => vec![player_write(&path, "playerFilePath", Value::String(file.into())), state_write(&path, 2)],
     }
+}
+
+/// Pauses the player; nothing unless it plays.
+pub fn pause_writes(tree: &Node) -> Vec<Change> {
+    let Some((path, _)) = tree.find("PLAYER") else { return Vec::new() };
+    if player(tree).state == PlayerState::Playing { vec![state_write(&path, 1)] } else { Vec::new() }
+}
+
+/// Resumes the player from where it paused; nothing unless it is paused.
+pub fn resume_writes(tree: &Node) -> Vec<Change> {
+    let Some((path, _)) = tree.find("PLAYER") else { return Vec::new() };
+    if player(tree).state == PlayerState::Paused { vec![state_write(&path, 2)] } else { Vec::new() }
 }
 
 /// Stops the player and unloads its file.
 pub fn player_stop_writes(tree: &Node) -> Vec<Change> {
     let Some((path, _)) = tree.find("PLAYER") else { return Vec::new() };
-    vec![
-        player_write(&path, "playerState", Value::Int(0)),
-        player_write(&path, "playerFilePath", Value::String(String::new())),
-    ]
+    vec![state_write(&path, 0), player_write(&path, "playerFilePath", Value::String(String::new()))]
+}
+
+/// The recording the player has loaded, if the list holds it.
+pub fn loaded_recording(tree: &Node) -> Option<Recording> {
+    let path = player(tree).path?;
+    recordings(tree).into_iter().find(|r| r.path.as_deref() == Some(path.as_str()))
+}
+
+/// Where the player stands in seconds: the console's clock, or the share of the duration.
+pub fn position_of(player: &Player, duration_s: Option<f64>) -> f64 {
+    player.position_s.unwrap_or_else(|| duration_s.map_or(0.0, |d| d * player.progress)).max(0.0)
+}
+
+/// Seconds to a sample index of the console's player, held between 0 and the duration when it is
+/// known.
+pub fn sample_at(seconds: f64, duration_s: Option<f64>) -> Option<i32> {
+    if !seconds.is_finite() {
+        return None;
+    }
+    let held = match duration_s.filter(|d| d.is_finite() && *d >= 0.0) {
+        Some(d) => seconds.clamp(0.0, d),
+        None => seconds.max(0.0),
+    };
+    Some(i32::try_from((held * SAMPLE_RATE).round() as i64).unwrap_or(i32::MAX))
+}
+
+/// Moves the loaded recording to `seconds`. Nothing when no recording is loaded or the time is not a
+/// number. The flag of the trigger flips at each call, so that two jumps to the same place both count.
+pub fn seek_write(tree: &Node, seconds: f64) -> Option<Change> {
+    let (path, _) = tree.find("PLAYER")?;
+    let current = player(tree);
+    current.path.as_ref()?;
+    let duration = loaded_recording(tree).and_then(|r| r.duration_s);
+    let sample = sample_at(seconds, duration)?;
+    Some(crate::controls::trigger_change(tree, &path, "playerJumpToSample", Value::Int(sample)))
+}
+
+/// Moves the loaded recording by `delta_s` seconds from where it stands, back when negative.
+pub fn seek_by_write(tree: &Node, delta_s: f64) -> Option<Change> {
+    let duration = loaded_recording(tree).and_then(|r| r.duration_s);
+    seek_write(tree, position_of(&player(tree), duration) + delta_s)
+}
+
+/// Moves the loaded recording to `fraction` of its length, from 0 to 1. Nothing while its length is
+/// not known.
+pub fn seek_fraction_write(tree: &Node, fraction: f64) -> Option<Change> {
+    let duration = loaded_recording(tree).and_then(|r| r.duration_s)?;
+    seek_write(tree, duration * fraction.clamp(0.0, 1.0))
+}
+
+/// The request that deletes the recording `uid`: nothing when the list has no such recording. The
+/// guard lets it through only with a [`crate::guard::Permit`] for
+/// [`crate::guard::Danger::DeleteRecording`], given after the person agreed.
+pub fn delete_write(tree: &Node, uid: i64) -> Option<Change> {
+    let (path, _) = tree.find("RECORDINGS")?;
+    recordings(tree).iter().any(|r| r.uid == Some(uid)).then(|| Change::PropertyChanged {
+        path,
+        name: "requestDeleteUID".into(),
+        value: Value::Int(i32::try_from(uid).unwrap_or(i32::MAX)),
+    })
+}
+
+/// Time after which a recording that is still listed counts as not deleted.
+pub const DELETE_PATIENCE: Duration = Duration::from_secs(8);
+
+/// What to do next with a series of deletions.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DeleteStep {
+    /// Send these writes, then ask again when the list changed.
+    Send(Vec<Change>),
+    /// The recording asked for is still listed.
+    Wait,
+    /// Every recording asked for is gone; the number that went.
+    Done(usize),
+    /// This recording did not disappear in time, or could not be asked for. The rest is dropped.
+    Failed(i64),
+}
+
+/// Deletes recordings one at a time: the next request is made once the previous recording has left
+/// the list of the console.
+#[derive(Clone, Debug)]
+pub struct DeleteQueue {
+    rest: VecDeque<i64>,
+    current: Option<(i64, Instant)>,
+    deleted: usize,
+}
+
+impl DeleteQueue {
+    pub fn new(uids: impl IntoIterator<Item = i64>) -> Self {
+        DeleteQueue { rest: uids.into_iter().collect(), current: None, deleted: 0 }
+    }
+
+    /// The recording being deleted.
+    pub fn current(&self) -> Option<i64> {
+        self.current.map(|(uid, _)| uid)
+    }
+
+    /// Recordings still to ask for, not counting the current one.
+    pub fn waiting(&self) -> usize {
+        self.rest.len()
+    }
+
+    /// The next step on `tree`. A recording that plays is stopped first.
+    pub fn next(&mut self, tree: &Node, now: Instant) -> DeleteStep {
+        loop {
+            if let Some((uid, since)) = self.current {
+                if !recordings(tree).iter().any(|r| r.uid == Some(uid)) {
+                    self.deleted += 1;
+                    self.current = None;
+                    continue;
+                }
+                if now.saturating_duration_since(since) >= DELETE_PATIENCE {
+                    self.rest.clear();
+                    self.current = None;
+                    return DeleteStep::Failed(uid);
+                }
+                return DeleteStep::Wait;
+            }
+            let Some(uid) = self.rest.pop_front() else { return DeleteStep::Done(self.deleted) };
+            let Some(request) = delete_write(tree, uid) else { continue };
+            let mut writes = Vec::new();
+            let loaded = player(tree);
+            let mine = recordings(tree).into_iter().find(|r| r.uid == Some(uid));
+            if loaded.state != PlayerState::Stopped
+                && loaded.path.is_some()
+                && mine.is_some_and(|r| r.path == loaded.path)
+            {
+                writes.extend(player_stop_writes(tree));
+            }
+            writes.push(request);
+            self.current = Some((uid, now));
+            return DeleteStep::Send(writes);
+        }
+    }
 }
 
 /// Holds (`down`) or releases the record button, like a hand on the real one: what a short and a
@@ -572,6 +816,7 @@ pub fn marker_write(tree: &Node) -> Option<Change> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     const SD: &str = "128171769856|128151715840|1|1|1";
     const CONTENT: &str = "Recording 1|00000000000000000000000000000001|/Application/sd-card-mount/RODECaster/1 - 4 Nov 2026/Stereo Mix.wav||1793750373509|7.44333|1|1|0|0|0|1|1|0";
@@ -772,6 +1017,94 @@ mod tests {
     }
 
     #[test]
+    fn clock_counts_from_the_start_of_a_recording() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        assert_eq!(clock.observe(RecorderState::Idle, 0, at(0)), 0);
+        assert!(!clock.is_counting());
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(1)), 0);
+        assert!(clock.is_counting());
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(3)), 2_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(7)), 6_000);
+    }
+
+    #[test]
+    fn clock_freezes_when_paused_and_resumes() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        clock.observe(RecorderState::Recording, 0, at(0));
+        assert_eq!(clock.observe(RecorderState::Paused, 0, at(4)), 4_000);
+        assert!(!clock.is_counting());
+        assert_eq!(clock.observe(RecorderState::Paused, 0, at(9)), 4_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(10)), 4_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(13)), 7_000);
+    }
+
+    #[test]
+    fn clock_resets_when_the_recording_ends_and_restarts() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        clock.observe(RecorderState::Recording, 0, at(0));
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(5)), 5_000);
+        assert_eq!(clock.observe(RecorderState::Idle, 0, at(6)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(20)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(22)), 2_000);
+        assert_eq!(clock.observe(RecorderState::Unavailable, 0, at(23)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(24)), 0);
+        assert_eq!(clock.observe(RecorderState::Unknown(-1), 0, at(25)), 0);
+        assert_eq!(clock.observe(RecorderState::Recording, 0, at(26)), 0);
+        clock.observe(RecorderState::Paused, 0, at(28));
+        assert_eq!(clock.observe(RecorderState::Idle, 0, at(29)), 0);
+        assert_eq!(clock.observe(RecorderState::Paused, 0, at(30)), 0);
+    }
+
+    #[test]
+    fn clock_joins_a_recording_already_running() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut known = RecorderClock::new();
+        assert_eq!(known.observe(RecorderState::Recording, 90_000, at(0)), 90_000);
+        assert_eq!(known.observe(RecorderState::Recording, 90_000, at(2)), 92_000);
+        let mut unknown = RecorderClock::new();
+        assert_eq!(unknown.observe(RecorderState::Recording, 0, at(0)), 0);
+        assert_eq!(unknown.observe(RecorderState::Recording, 0, at(5)), 5_000);
+        let mut paused = RecorderClock::new();
+        assert_eq!(paused.observe(RecorderState::Paused, 30_000, at(0)), 30_000);
+        assert_eq!(paused.observe(RecorderState::Recording, 0, at(1)), 30_000);
+        assert_eq!(paused.observe(RecorderState::Recording, 0, at(3)), 32_000);
+    }
+
+    #[test]
+    fn clock_takes_the_console_value_when_larger() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut clock = RecorderClock::new();
+        clock.observe(RecorderState::Recording, 0, at(0));
+        assert_eq!(clock.observe(RecorderState::Recording, 10_000, at(2)), 10_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 10_000, at(4)), 12_000);
+        assert_eq!(clock.observe(RecorderState::Recording, 3_000, at(5)), 13_000);
+        assert_eq!(clock.observe(RecorderState::Recording, -5, at(6)), 14_000);
+    }
+
+    #[test]
+    fn clock_reads_the_tree_and_stamps_it() {
+        let t0 = Instant::now();
+        let mut running = tree(2);
+        let mut clock = RecorderClock::new();
+        assert_eq!(clock.observe_tree(&running, t0), 0);
+        let ms = clock.observe_tree(&running, t0 + Duration::from_secs(3));
+        assert_eq!(ms, 3_000);
+        stamp_elapsed(&mut running, ms);
+        assert_eq!(recorder(&running).elapsed_ms, 3_000);
+        let mut bare = Node::new("Rodecaster");
+        stamp_elapsed(&mut bare, 5);
+        assert_eq!(bare, Node::new("Rodecaster"));
+    }
+
+    #[test]
     fn record_press_mimics_the_button() {
         let t = tree(0);
         let press = |v| Change::PropertyChanged { path: vec![1], name: "recButtonPressed".into(), value: v };
@@ -797,7 +1130,7 @@ mod tests {
         assert_eq!(request(&tree(2), RecordRequest::Stop), Some(0));
         assert_eq!(request(&tree(1), RecordRequest::Record), Some(2));
         assert_eq!(request(&tree(3), RecordRequest::Record), None);
-        assert_eq!(stop_write(&tree(1)).is_some(), true);
+        assert!(stop_write(&tree(1)).is_some());
     }
 
     #[test]
@@ -806,7 +1139,8 @@ mod tests {
         assert_eq!(RecorderState::from_code(1), RecorderState::Paused);
         assert_eq!(RecorderState::from_code(9), RecorderState::Unknown(9));
         assert_eq!(RecordRequest::from_code(255), RecordRequest::NoRequest);
-        assert_eq!(PlayerState::from_code(1).certainty(), crate::codes::Certainty::Unknown);
+        assert_eq!(PlayerState::from_code(1).certainty(), crate::codes::Certainty::Confirmed);
+        assert_eq!(PlayerState::from_code(3).certainty(), crate::codes::Certainty::Unknown);
         assert_eq!(PlayerState::from_code(2).label(), "Playing");
         assert_eq!(ShowError::from_code(8), ShowError::NoDrive);
         assert_eq!(RecordButton::from_code(1).code(), 1);
@@ -843,46 +1177,222 @@ mod tests {
         );
     }
 
-    #[test]
-    fn the_player_plays_stops_and_never_writes_the_pause_code() {
-        let file = "/Application/sd-card-mount/RODECaster/2 - 4 Nov 2026/Stereo Mix.wav";
+    const FILE: &str = "/Application/sd-card-mount/RODECaster/1 - 4 Nov 2026/Stereo Mix.wav";
+
+    fn player_tree(state: i32, file: &str, position: f64) -> Node {
         let mut root = Node::new("Rodecaster");
         root.children.push(with(
             "PLAYER",
             &[
-                ("playerState", Value::Int(0)),
-                ("playerFilePath", Value::String(String::new())),
-                ("playerProgress", Value::Double(0.0)),
+                ("playerState", Value::Int(state)),
+                ("playerFilePath", s(file)),
+                ("playerProgress", Value::Double(position / 7.44333)),
+                ("playerCurrentPositionTime", Value::Double(position)),
             ],
         ));
-        assert_eq!(player(&root), Player::default());
-        let start = play_writes(&root, file);
+        let mut list = with("RECORDINGS", &[("requestDeleteUID", Value::Int(0))]);
+        for uid in 1..=3 {
+            let content = CONTENT
+                .replace("Recording 1", &format!("Recording {uid}"))
+                .replace("1 - 4 Nov", &format!("{uid} - 4 Nov"));
+            list.children.push(with(
+                "RECORDING",
+                &[("recordingContent", s(&content)), ("recordingUID", Value::Int(uid))],
+            ));
+        }
+        root.children.push(list);
+        root
+    }
+
+    fn written(changes: &[Change]) -> Vec<(String, Value)> {
+        changes
+            .iter()
+            .filter_map(|c| match c {
+                Change::PropertyChanged { name, value, .. } => Some((name.clone(), value.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_player_plays_pauses_resumes_and_stops() {
+        let idle = player_tree(0, "", 0.0);
+        assert_eq!(player(&idle), Player { position_s: Some(0.0), ..Player::default() });
         assert_eq!(
-            start,
+            written(&play_writes(&idle, FILE)),
+            vec![("playerFilePath".into(), s(FILE)), ("playerState".into(), Value::Int(2))]
+        );
+        let playing = player_tree(2, FILE, 8.0);
+        let p = player(&playing);
+        assert_eq!((p.state, p.path.as_deref(), p.position_s), (PlayerState::Playing, Some(FILE), Some(8.0)));
+        assert_eq!(written(&play_writes(&playing, FILE)), vec![("playerState".into(), Value::Int(1))]);
+        assert_eq!(written(&pause_writes(&playing)), vec![("playerState".into(), Value::Int(1))]);
+        assert!(resume_writes(&playing).is_empty());
+        let paused = player_tree(1, FILE, 8.0);
+        assert_eq!(player(&paused).state, PlayerState::Paused);
+        assert_eq!(written(&play_writes(&paused, FILE)), vec![("playerState".into(), Value::Int(2))]);
+        assert_eq!(written(&resume_writes(&paused)), vec![("playerState".into(), Value::Int(2))]);
+        assert!(pause_writes(&paused).is_empty());
+        assert_eq!(play_writes(&playing, "/other.wav").len(), 2, "another recording is loaded first");
+        let finished = player_tree(0, FILE, 0.0);
+        assert_eq!(play_writes(&finished, FILE).len(), 2, "after the end it starts from the beginning");
+        assert!(play_writes(&idle, "").is_empty());
+        assert_eq!(
+            written(&player_stop_writes(&playing)),
+            vec![("playerState".into(), Value::Int(0)), ("playerFilePath".into(), s(""))]
+        );
+        assert!(player_stop_writes(&Node::new("Rodecaster")).is_empty());
+        assert!(pause_writes(&Node::new("Rodecaster")).is_empty());
+    }
+
+    #[test]
+    fn pause_and_resume_put_the_same_bytes_on_the_wire_as_the_capture_of_18_december() {
+        let wire = |changes: Vec<Change>| -> Vec<u8> {
+            assert_eq!(changes.len(), 1);
+            openstentor_protocol::encode(&changes[0])
+        };
+        let tail = |bytes: &[u8]| bytes[bytes.len() - 5..].to_vec();
+        let name = b"playerState";
+        let pause = wire(pause_writes(&player_tree(2, FILE, 8.0)));
+        let resume = wire(resume_writes(&player_tree(1, FILE, 8.0)));
+        assert!(pause.windows(name.len()).any(|w| w == name));
+        assert_eq!(tail(&pause), [0x01, 1, 0, 0, 0], "an Int of 1");
+        assert_eq!(tail(&resume), [0x01, 2, 0, 0, 0], "an Int of 2");
+        assert_eq!(pause[..pause.len() - 5], resume[..resume.len() - 5]);
+    }
+
+    #[test]
+    fn a_seek_counts_samples_at_48_khz_and_stays_inside_the_recording() {
+        assert_eq!(sample_at(10.0, Some(100.0)), Some(480_000));
+        assert_eq!(sample_at(-5.0, Some(100.0)), Some(0));
+        assert_eq!(sample_at(150.0, Some(100.0)), Some(4_800_000));
+        assert_eq!(sample_at(3.5, None), Some(168_000));
+        assert_eq!(sample_at(f64::NAN, None), None);
+        assert_eq!(sample_at(1.0e9, None), Some(i32::MAX));
+
+        let playing = player_tree(2, FILE, 5.0);
+        let change = seek_write(&playing, 2.0).expect("a seek");
+        let Change::PropertyChanged { path, name, value } = &change else { panic!("a property") };
+        assert_eq!((path.clone(), name.as_str()), (vec![0], "playerJumpToSample"));
+        assert_eq!(crate::controls::trigger_request(value), Some(Value::Int(96_000)));
+        assert_eq!(crate::controls::trigger_flag(value), Some(true));
+
+        let beyond = seek_write(&playing, 60.0).expect("a seek");
+        let Change::PropertyChanged { value, .. } = &beyond else { panic!("a property") };
+        assert_eq!(crate::controls::trigger_request(value), Some(Value::Int(357_280)), "7.44333 s at most");
+
+        let forward = seek_by_write(&playing, SEEK_STEP_S).expect("a seek");
+        let Change::PropertyChanged { value, .. } = &forward else { panic!("a property") };
+        assert_eq!(crate::controls::trigger_request(value), Some(Value::Int(357_280)), "held at the end");
+        let back = seek_by_write(&playing, -SEEK_STEP_S).expect("a seek");
+        let Change::PropertyChanged { value, .. } = &back else { panic!("a property") };
+        assert_eq!(crate::controls::trigger_request(value), Some(Value::Int(0)), "held at the start");
+
+        let half = seek_fraction_write(&playing, 0.5).expect("a seek");
+        let Change::PropertyChanged { value, .. } = &half else { panic!("a property") };
+        assert_eq!(crate::controls::trigger_request(value), Some(Value::Int(178_640)));
+
+        assert!(seek_write(&player_tree(0, "", 0.0), 1.0).is_none(), "nothing is loaded");
+        assert!(seek_write(&Node::new("Rodecaster"), 1.0).is_none());
+        let unlisted = player_tree(2, "/elsewhere.wav", 1.0);
+        assert!(seek_fraction_write(&unlisted, 0.5).is_none(), "its length is not known");
+        assert!(seek_write(&unlisted, 1.0).is_some());
+    }
+
+    #[test]
+    fn two_equal_seeks_differ_by_the_flag() {
+        let mut tree = player_tree(2, FILE, 1.0);
+        let first = seek_write(&tree, 3.0).expect("a seek");
+        let Change::PropertyChanged { value: v1, .. } = &first else { panic!("a property") };
+        tree.children[0].set("playerJumpToSample", v1.clone());
+        let second = seek_write(&tree, 3.0).expect("a seek");
+        let Change::PropertyChanged { value: v2, .. } = &second else { panic!("a property") };
+        tree.children[0].set("playerJumpToSample", v2.clone());
+        let third = seek_write(&tree, 3.0).expect("a seek");
+        let Change::PropertyChanged { value: v3, .. } = &third else { panic!("a property") };
+        assert_eq!(crate::controls::trigger_request(v1), crate::controls::trigger_request(v2));
+        assert_ne!(v1, v2);
+        assert_eq!(crate::controls::trigger_flag(v1), Some(true));
+        assert_eq!(crate::controls::trigger_flag(v2), Some(false));
+        assert_eq!(crate::controls::trigger_flag(v3), Some(true));
+    }
+
+    #[test]
+    fn deleting_asks_for_a_listed_recording_only() {
+        let tree = player_tree(0, "", 0.0);
+        assert_eq!(
+            delete_write(&tree, 2),
+            Some(Change::PropertyChanged {
+                path: vec![1],
+                name: "requestDeleteUID".into(),
+                value: Value::Int(2)
+            })
+        );
+        assert_eq!(delete_write(&tree, 9), None);
+        assert_eq!(delete_write(&Node::new("Rodecaster"), 1), None);
+        let refused = crate::guard::check(Some(&tree), &delete_write(&tree, 2).expect("a request"));
+        assert!(matches!(
+            refused,
+            Err(crate::guard::Refusal::NeedsPermit { danger: crate::guard::Danger::DeleteRecording, .. })
+        ));
+        let _permit = crate::guard::Permit::grant(crate::guard::Danger::DeleteRecording);
+        assert_eq!(crate::guard::check(Some(&tree), &delete_write(&tree, 2).expect("a request")), Ok(()));
+    }
+
+    fn without(tree: &mut Node, uid: i64) {
+        let list = &mut tree.children[1];
+        list.children.retain(|c| c.prop("recordingUID").and_then(Value::as_i64) != Some(uid));
+    }
+
+    #[test]
+    fn several_recordings_are_deleted_one_after_the_other() {
+        let mut tree = player_tree(0, "", 0.0);
+        let mut queue = DeleteQueue::new([3, 1]);
+        let t0 = Instant::now();
+        let DeleteStep::Send(first) = queue.next(&tree, t0) else { panic!("a first request") };
+        assert_eq!(written(&first), vec![("requestDeleteUID".into(), Value::Int(3))]);
+        assert_eq!((queue.current(), queue.waiting()), (Some(3), 1));
+        assert_eq!(queue.next(&tree, t0 + Duration::from_secs(1)), DeleteStep::Wait);
+        without(&mut tree, 3);
+        let DeleteStep::Send(second) = queue.next(&tree, t0 + Duration::from_secs(2)) else {
+            panic!("a second request once the first one left the list")
+        };
+        assert_eq!(written(&second), vec![("requestDeleteUID".into(), Value::Int(1))]);
+        without(&mut tree, 1);
+        assert_eq!(queue.next(&tree, t0 + Duration::from_secs(3)), DeleteStep::Done(2));
+        assert_eq!(recordings(&tree).len(), 1);
+    }
+
+    #[test]
+    fn a_recording_that_stays_ends_the_series_with_a_failure() {
+        let tree = player_tree(0, "", 0.0);
+        let mut queue = DeleteQueue::new([2, 3]);
+        let t0 = Instant::now();
+        assert!(matches!(queue.next(&tree, t0), DeleteStep::Send(_)));
+        assert_eq!(queue.next(&tree, t0 + DELETE_PATIENCE - Duration::from_millis(1)), DeleteStep::Wait);
+        assert_eq!(queue.next(&tree, t0 + DELETE_PATIENCE), DeleteStep::Failed(2));
+        assert_eq!(queue.next(&tree, t0 + DELETE_PATIENCE), DeleteStep::Done(0), "the rest was dropped");
+        let mut unknown = DeleteQueue::new([42]);
+        assert_eq!(unknown.next(&tree, t0), DeleteStep::Done(0), "a recording that is not listed is skipped");
+    }
+
+    #[test]
+    fn the_recording_that_plays_is_stopped_before_it_is_deleted() {
+        let tree = player_tree(2, FILE, 2.0);
+        let mut queue = DeleteQueue::new([2, 1]);
+        let t0 = Instant::now();
+        let DeleteStep::Send(other) = queue.next(&tree, t0) else { panic!("a request") };
+        assert_eq!(written(&other).len(), 1, "another recording does not touch the player");
+        let mut tree = tree;
+        without(&mut tree, 2);
+        let DeleteStep::Send(mine) = queue.next(&tree, t0) else { panic!("a request") };
+        assert_eq!(
+            written(&mine),
             vec![
-                Change::PropertyChanged {
-                    path: vec![0],
-                    name: "playerFilePath".into(),
-                    value: Value::String(file.into())
-                },
-                Change::PropertyChanged { path: vec![0], name: "playerState".into(), value: Value::Int(2) },
+                ("playerState".into(), Value::Int(0)),
+                ("playerFilePath".into(), s("")),
+                ("requestDeleteUID".into(), Value::Int(1)),
             ]
         );
-        for change in &start {
-            if let Change::PropertyChanged { name, value, .. } = change {
-                root.children[0].set(name, value.clone());
-            }
-        }
-        root.children[0].set("playerProgress", Value::Double(1.5));
-        let p = player(&root);
-        assert_eq!((p.state, p.path.as_deref(), p.progress), (PlayerState::Playing, Some(file), 1.0));
-        assert_eq!(play_writes(&root, file).len(), 1);
-        assert!(matches!(&play_writes(&root, file)[0], Change::PropertyChanged { value: Value::Int(0), .. }));
-        root.children[0].set("playerState", Value::Int(0));
-        assert!(matches!(&play_writes(&root, file)[0], Change::PropertyChanged { value: Value::Int(2), .. }));
-        assert_eq!(play_writes(&root, "/other.wav").len(), 2);
-        assert!(play_writes(&root, "").is_empty());
-        assert_eq!(player_stop_writes(&root).len(), 2);
-        assert!(player_stop_writes(&Node::new("Rodecaster")).is_empty());
     }
 }

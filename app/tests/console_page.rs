@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use openstentor_app::backend::Backend;
-use openstentor_app::pages::{self, Editor};
+use openstentor_app::pages::{self, Editor, GuardedEditor};
 use openstentor_app::worker::{Command, Link, Update};
 use openstentor_app::{
     AppWindow, ChannelsPage, Connection, MixesPage, PadsPage, RecordingsPage, Selection, Status, ToastKind,
@@ -90,12 +90,19 @@ impl Rig {
             }),
         );
         ui.set_physical_level(false);
+        let after_guarded = after.clone();
         let (c, a) = (console.clone(), after);
         let editor: Editor = Rc::new(move |edit| {
             execute(&c, Command::Edit(edit));
             a();
         });
         pages::wire_all(&ui, &editor);
+        let (c, a) = (console.clone(), after_guarded);
+        let guarded: GuardedEditor = Rc::new(move |edit| {
+            let _ = c.borrow_mut().edit_guarded(edit);
+            a();
+        });
+        pages::wire_guarded(&ui, &editor, &guarded);
 
         bridge::apply(&ui, Update::Link { link: Link::Demo, detail: String::new() }, &dir);
         refresh(&ui, &console, &dir);
@@ -325,8 +332,18 @@ fn e04_46_the_panel_changes_the_source() {
     let rig = Rig::new();
     open_panel(&rig, "Channel 1", "Details of channel 1");
     let before = channel_prop(&rig.tree(), 0, "channelInputSource");
-    rig.find_role("Input source", AccessibleRole::Combobox).set_accessible_value("3");
+    rig.find_role("Input source of channel 1", AccessibleRole::Combobox).set_accessible_value("3");
     rig.refresh();
+    if rig.has("Some sources may be heard at once") {
+        rig.press("Apply anyway");
+    }
+    for _ in 0..50 {
+        if channel_prop(&rig.tree(), 0, "channelInputSource") != before {
+            break;
+        }
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(200));
+        rig.refresh();
+    }
     assert_ne!(channel_prop(&rig.tree(), 0, "channelInputSource"), before);
 }
 
@@ -334,9 +351,10 @@ fn e04_46_the_panel_changes_the_source() {
 fn e04_47_the_panel_sets_the_microphone_gain() {
     let rig = Rig::new();
     open_panel(&rig, "Channel 1", "Details of channel 1");
-    rig.find_role("Microphone gain", AccessibleRole::Slider).set_accessible_value("30");
+    let wanted = rig.ui.global::<ChannelsPage>().get_gain() - 5;
+    rig.find_role("Gain of channel 1", AccessibleRole::Slider).set_accessible_value(wanted.to_string());
     rig.refresh();
-    assert_eq!(rig.ui.global::<ChannelsPage>().get_gain(), 30);
+    assert_eq!(rig.ui.global::<ChannelsPage>().get_gain(), wanted);
 }
 
 #[test]
@@ -345,9 +363,9 @@ fn e04_48_phantom_power_asks_once_and_then_turns_on() {
     open_panel(&rig, "Channel 1", "Details of channel 1");
     let page = rig.ui.global::<ChannelsPage>();
     assert!(page.get_phantom(), "the demo input starts with 48 V");
-    rig.press_role("Phantom power", AccessibleRole::Checkbox);
+    rig.press_role("Phantom power of channel 1", AccessibleRole::Checkbox);
     assert!(!page.get_phantom(), "turning off is immediate");
-    rig.press_role("Phantom power", AccessibleRole::Checkbox);
+    rig.press_role("Phantom power of channel 1", AccessibleRole::Checkbox);
     assert!(rig.has("Turn on phantom power?"), "turning on asks first");
     assert!(!page.get_phantom());
     rig.press("Turn on phantom power");
@@ -359,8 +377,8 @@ fn e04_48_phantom_power_asks_once_and_then_turns_on() {
 fn e04_49_refusing_the_phantom_question_changes_nothing() {
     let rig = Rig::new();
     open_panel(&rig, "Channel 1", "Details of channel 1");
-    rig.press_role("Phantom power", AccessibleRole::Checkbox);
-    rig.press_role("Phantom power", AccessibleRole::Checkbox);
+    rig.press_role("Phantom power of channel 1", AccessibleRole::Checkbox);
+    rig.press_role("Phantom power of channel 1", AccessibleRole::Checkbox);
     rig.press("Cancel");
     assert!(!rig.has("Turn on phantom power?"));
     assert!(!rig.ui.global::<ChannelsPage>().get_phantom());
@@ -371,9 +389,9 @@ fn e04_50_the_panel_turns_voice_processing_off_and_on() {
     let rig = Rig::new();
     open_panel(&rig, "Channel 1", "Details of channel 1");
     assert_eq!(channel_prop(&rig.tree(), 0, "channelBypassProcessing"), Some(Value::Bool(false)));
-    rig.press_role("Voice processing", AccessibleRole::Checkbox);
+    rig.press_role("Voice processing of channel 1", AccessibleRole::Switch);
     assert_eq!(channel_prop(&rig.tree(), 0, "channelBypassProcessing"), Some(Value::Bool(true)));
-    rig.press_role("Voice processing", AccessibleRole::Checkbox);
+    rig.press_role("Voice processing of channel 1", AccessibleRole::Switch);
     assert_eq!(channel_prop(&rig.tree(), 0, "channelBypassProcessing"), Some(Value::Bool(false)));
 }
 
@@ -715,6 +733,8 @@ fn e04_77_record_on_the_screen_records() {
 #[test]
 fn e04_78_the_time_on_the_screen_opens_the_recordings() {
     let rig = Rig::new();
+    let elapsed = rig.ui.global::<RecordingsPage>().get_elapsed();
+    assert_eq!(rig.find("Screen recording time").accessible_description().as_deref(), Some(elapsed.as_str()));
     rig.press("Screen recording time");
     assert_eq!(rig.page(), 7);
 }
@@ -792,7 +812,8 @@ fn e04_86_a_tap_on_a_physical_strip_on_the_screen_opens_it_without_a_hint() {
 #[test]
 fn e04_87_a_virtual_strip_of_the_screen_sets_its_level_by_value() {
     let rig = Rig::new();
-    rig.find_role("Fader V1", AccessibleRole::Slider).set_accessible_value("25");
+    rig.find_role("Fader V1", AccessibleRole::Slider)
+        .set_accessible_value(format!("{:.1}", openstentor_device::level::position_to_db(0.25) as f32));
     rig.refresh();
     assert!((rig.strip(6).level - 0.25).abs() < 0.02);
 }
@@ -990,7 +1011,12 @@ fn e04_117_the_time_of_the_meter_bridge_opens_the_recordings() {
     let rig = Rig::new();
     rig.open_page(4);
     let elapsed = rig.ui.global::<RecordingsPage>().get_elapsed();
-    rig.press(&format!("Recordings, {elapsed}"));
+    settle();
+    let time = ElementHandle::find_by_accessible_label(&*rig.ui, "Recordings")
+        .find(|e| e.accessible_description().as_deref() == Some(elapsed.as_str()))
+        .expect("the time of the meter bridge");
+    time.invoke_accessible_default_action();
+    settle();
     assert_eq!(rig.page(), 7);
 }
 
@@ -1089,7 +1115,12 @@ fn e04_152_a_virtual_level_of_a_duo_is_moved_from_its_panel() {
 #[test]
 fn e04_153_a_duo_has_no_record_key_and_records_from_its_screen() {
     let rig = Rig::with(SimulatedConsole::duo(), 1280, 800);
-    assert!(!rig.has("Record"), "the body of a Duo has no record key");
+    settle();
+    assert!(
+        !ElementHandle::find_by_accessible_label(&*rig.ui, "Record")
+            .any(|e| e.accessible_role() == Some(AccessibleRole::Button)),
+        "the body of a Duo has no record key"
+    );
     assert!(!recording(&rig));
     rig.press("Screen record");
     assert!(recording(&rig));

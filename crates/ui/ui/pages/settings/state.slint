@@ -5,6 +5,8 @@ export struct SettingsRow {
     label: string,
     value: string,
     raw: string,
+    /// A short explanation under the value, shown in every mode.
+    note: string,
     warn: bool,
     raw-only: bool,
     /// The line is the heading of a group of lines.
@@ -27,6 +29,33 @@ export struct SearchHit {
     section: string,
     section-index: int,
     console: bool,
+}
+
+/// One line of the local network settings; the kind says how it is drawn: 0 heading, 1 switch, 2 choice,
+/// 3 text, 4 number, 5 secret, 6 button, 7 line to copy, 8 line to read, 9 slider (`min`, `max` and `value` count in
+/// 1/`current` of the unit, `text` is the reading), 10 level meter (`value` from 0 to 1000), 11 the line of an output
+/// (`tip` says what it does, `state` and `tone` how it is doing: 0 off, 1 starting, 2 on, 3 problem; `text` is its
+/// address; `action` is "copy" to copy it or the key its main key presses).
+export struct LanRow {
+    key: string,
+    kind: int,
+    label: string,
+    tip: string,
+    checked: bool,
+    text: string,
+    choices: [string],
+    current: int,
+    min: int,
+    max: int,
+    value: int,
+    /// The key of the output line whose settings this is; empty for a line always shown.
+    group: string,
+    advanced: bool,
+    state: string,
+    tone: int,
+    detail: string,
+    action: string,
+    action-text: string,
 }
 
 export struct BindingRow {
@@ -137,6 +166,15 @@ export global SettingsPage {
     callback clock-24h-selected(bool);
     callback clock-home-toggled(bool);
     callback open-updater();
+    /// RØDE Central exists on this system (Windows and macOS), so the page offers to open it.
+    in property <bool> updater-app-available;
+    /// A step of the console settings changed here can be taken back, or made again, and what it is.
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <string> undo-text;
+    in property <string> redo-text;
+    callback undo();
+    callback redo();
 }
 
 /// Looking for a newer version: the button, the switch, what the last look said, and the quiet line
@@ -198,12 +236,16 @@ export global PrefsPage {
 
     /// The desktop has a portal for global shortcuts.
     in property <bool> keys-portal;
+    /// The keys are chosen here, not by the desktop.
+    in property <bool> keys-own;
     in property <bool> keys-ok;
     in property <string> keys-state;
     in property <string> keys-note;
     in property <[ShortcutRow]> shortcuts;
     in property <[string]> shortcut-names;
     in-out property <int> shortcut-pick;
+    /// Row of the shortcut whose keys are being recorded, -1 for none.
+    in-out property <int> shortcut-recording: -1;
 
     in property <string> socket-path;
     in property <bool> ws-enabled;
@@ -216,7 +258,21 @@ export global PrefsPage {
     in property <bool> osc-running;
     in property <int> osc-port;
     in property <string> osc-feedback;
+    in property <string> obs-address;
+    in property <bool> obs-password-set;
     in property <string> bridge-warning;
+    in property <bool> remote-enabled;
+    in property <bool> remote-running;
+    in property <int> remote-port;
+    in property <string> remote-code;
+    in property <string> remote-address;
+    in property <string> remote-devices;
+    in property <bool> remote-has-devices;
+    in property <[LanRow]> lan-rows;
+    /// The mixes made on this computer, drawn like the lines of the network outputs.
+    in property <[LanRow]> mix-rows;
+    in property <string> lan-error-key;
+    in property <string> lan-error;
     in-out property <bool> token-shown;
     in property <string> token;
 
@@ -278,18 +334,31 @@ export global PrefsPage {
     callback hidden-toggled(bool);
     callback notify-toggled(int, bool);
     callback keys-choose();
+    callback shortcut-key-recorded(int, string, bool, bool, bool, bool);
+    callback shortcut-key-clear(int);
     callback autostart-toggled(bool);
     callback ws-toggled(bool);
     callback ws-port-changed(int);
     callback listen-applied(string);
     callback origin-added(string);
     callback origin-removed(int);
+    callback remote-toggled(bool);
+    callback remote-port-changed(int);
+    callback remote-new-code();
+    callback remote-forget();
+    callback lan-switched(string, bool);
+    callback lan-chosen(string, int);
+    callback lan-texted(string, string);
+    callback lan-numbered(string, int);
+    callback lan-pressed(string);
     callback token-wanted();
     callback token-forget();
     callback token-regenerated();
     callback osc-toggled(bool);
     callback osc-port-changed(int);
     callback osc-feedback-applied(string);
+    callback obs-address-applied(string);
+    callback obs-password-applied(string);
     callback midi-toggled(bool);
     callback binding-new();
     callback binding-edit(int);

@@ -72,6 +72,11 @@ pub fn offered() -> bool {
         .is_ok()
 }
 
+/// Whether the keys are chosen in OpenStentor: with the portal, the desktop chooses them.
+pub fn own_keys() -> bool {
+    false
+}
+
 /// The shortcuts of this application as the portal knows them, until they are closed.
 pub struct Session {
     connection: Connection,

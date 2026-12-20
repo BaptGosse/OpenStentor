@@ -205,13 +205,18 @@ The trigger format is described in section 9.
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
 | `channelCueEnable` | bool | the channel is in listen mode, its Listen key is lit; the key writes `soloPressed` on the matching `SOLOMUTEBUTTON` | confirmed | dump; our own console, December 2026 |
-| effect on an output | | while at least one channel is in listen mode, headphones and speakers may play the listened channels instead of their mix | likely | one observation, below |
+| effect on an output | | while at least one channel is in listen mode, Headphones 1 plays only the listened channels, at the level of their faders, and not its mix | confirmed | two observations, below |
+| effect on the other outputs | | the other headphones and the speakers may do the same | likely | not tried |
 
 Observed on a Pro II by its owner, December 2026: Headphones 1 set to its own mix (`outputMixMinus` = 2), the cell
 unlinked with an own level written and received (read back correctly), and nothing was heard while six channels had
 `channelCueEnable` true. Likely: these headphones played the listened channels instead of the mix. `outputPrefader` is
-the setting that tells where the listened signal is taken, after or before its fader. Not settled: which outputs are
-concerned (the four headphones, the speakers, others), and whether the mix returns the moment listen is off. The
+the setting that tells where the listened signal is taken, after or before its fader. Again on 19 December 2026 (firmware 1.7.7): Headphones 1 on
+its own mix with an own level for Music, which had no effect and followed the fader while Music was in listen mode with
+five other channels; with the listen key of Music off and the five others on, Music was no longer heard at all.
+With every listen key off, the own level of Music was heard.
+Not settled: which other outputs are
+concerned (headphones 2 to 4, the speakers, others), and whether the mix returns the moment listen is off. The
 check is in [hardware-checks.md](hardware-checks.md), "Listen mode and the mixes". OpenStentor says it in one line on
 Headphones and Speakers, and offers "Turn listening off" with an undo; it never changes the listen mode by itself.
 
@@ -442,6 +447,12 @@ With preset 1 (Podcast Studio) the dump shows depth, sparkle and punch at 0.75, 
 
 `padIdx` 56 to 63 (bank 8) on a Pro II and 42 to 47 on a Duo are the factory video pads ([AC]).
 
+Seen on a RØDECaster Pro II 1.7.7 with no RØDECaster Video (capture, 19 Dec 2026): pressing a video pad of the bank
+shown gives `padButtonPressed` true then false on its `PADBUTTON` (`0,35+slot`), like any pad, and nothing else changes:
+the console keeps no "current scene" or "overlay shown" of its own. Choosing a video function on the console's screen
+writes `padRCVSyncPadType`, `padName` (the console's own label, "Overlay D", "Cut") and `padColourIndex` (7 for an
+overlay, -1 for a control) on the pad.
+
 Pad button order: the first eight `PADBUTTON` nodes are the pads of the current bank in order (confirmed for pad 1 on a
 Duo, [MCP]; likely for the others).
 
@@ -460,7 +471,7 @@ restarted a Pro II three times out of three for [AC], so leave it alone.
 | `requestRecordState` | 3 | idle: the console puts it back within 5 ms | confirmed | [MCP] |
 | `requestRecordState` | 255 | idle value before any request | confirmed | dump |
 | `requestDropMarker` | 1 | drops a marker | likely | [CM] writes 1.0; stored as an integer in the dump |
-| `recordTimeMs` | integer, ms | elapsed time, not pushed while recording | confirmed | [MCP] |
+| `recordTimeMs` | integer, ms | elapsed time, not pushed while recording (stays 0 on firmware 1.7.7); the application counts the time itself from the record state, and uses this value only when it is larger | confirmed | [MCP] |
 | `recordBytesPerSecond` | bytes/s | data rate of the next recording | likely | dump: 384000 |
 | `lastRecordingID` | integer | goes up at each start | confirmed | [MCP] |
 | `systemRecButtonSetting` | 0 | a short press pauses, a long press stops | confirmed | [AC] |
@@ -516,7 +527,9 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
-| `requestDeleteUID` | a `recordingUID` | deletes a recording | likely | name |
+| `requestDeleteUID` | a `recordingUID`, an integer on the `RECORDINGS` node | deletes a recording: written for recording 10, which left the list and the card; the others stayed | confirmed | capture, 18 Dec 2026, RØDECaster Pro II 1.7.7, `openstentor recording delete 10 --yes` |
+
+No property renames a recording on the console: neither the captures, the dumps nor the other software read or write one. OpenStentor renames the copies on this computer only.
 | `showControlImport`, `showControlDelete`, `showControlExportImport` | -1 idle, else a show | act on one show | likely | dump: -1; [AC] uses import |
 | `showControlExport` | bool | export in progress or requested | likely | dump; [LC]: writing an index returned false and error 8 |
 | `showControlNewFromDefault` | true | **restores the factory show** | confirmed | [AC] |
@@ -532,14 +545,16 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
-| `playerFilePath` | path on the console | file to open | confirmed | [AC] |
-| `playerState` | 0 | stopped | confirmed | [AC] |
-| `playerState` | 2 | plays; position is pushed every 50 ms | confirmed | [AC] |
-| `playerState` | 1 | paused, when the pause is asked on the console's screen | confirmed | capture: 2, 1, 2 while pausing and resuming a recording |
-| `playerState` | writing 1 or 3 | stored, no visible effect | likely | [AC]; to be tried again |
-| `playerProgress` | 0 to 1 | position | confirmed | [AC] |
-| `playerCurrentPositionTime` | seconds | position | confirmed | [AC] |
-| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz | likely | dump: integer plus flag (section 9); name |
+| `playerFilePath` | path on the console | file to open: the path field of `recordingContent`, such as `/Application/sd-card-mount/RODECaster/11 - 18 Dec 2026/Stereo Mix.wav` | confirmed | [AC]; capture, 18 Dec 2026 (firmware 1.7.7) |
+| `playerFilePath` | empty string | unloads the file, after `playerState` 0 | confirmed | capture, 18 Dec 2026 |
+| `playerState` | 0 | stopped; the console writes it by itself, with the position back at 0, at the end of the file | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerState` | 2 | plays once a file is loaded; position is pushed every 50 ms. Written while paused, it resumes from the same position | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerState` | 1 | pauses while playing: the state reads 1 and the position stays (8.043 s after two seconds of pause) | confirmed | capture: 2, 1, 2 on the console's screen; written, capture 18 Dec 2026 (firmware 1.7.7) |
+| sound of the player | none | while `playerState` is 2, the recording's sound does not reach the computer over USB: a 90 s capture of the 20-channel USB input during playback held only the music of the computer on the Music fader and in the main mix, nothing of the recording. It goes to the console's own outputs (headphones plugged into the console, monitor speakers, Bluetooth) | confirmed | capture, 18 Dec 2026 (firmware 1.7.7) |
+| `playerState` | 3 | stored, no visible effect | likely | [AC] |
+| `playerProgress` | 0 to 1 | position; advances in step with the time | confirmed | [AC]; capture, 18 Dec 2026 (2.5 s per 2.5 s) |
+| `playerCurrentPositionTime` | seconds | position | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz: written 288000 (6 s) while playing, the position jumped from 2.03 s to 6.09 s and kept playing | confirmed | capture, 18 Dec 2026, RØDECaster Pro II 1.7.7, `openstentor recording seek 11 6` |
 | `playerSpeed` | 0 observed | | unknown | dump |
 
 ## 8. Settings

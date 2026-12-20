@@ -12,7 +12,9 @@ fn window(path: &std::path::Path) -> (AppWindow, Rc<app_settings::Shared>) {
     let ui = AppWindow::new().expect("window");
     let shared = app_settings::open(path.to_path_buf(), Rc::new(RefCell::new(None)));
     app_settings::wire(&ui, &shared);
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 3000.0));
     ui.set_page(6);
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     (ui, shared)
 }
 
@@ -149,7 +151,7 @@ fn the_page_shows_what_each_control_does() {
     assert_eq!(page.get_folders().row_count(), 5);
     assert!(!page.get_version().is_empty());
     assert!(page.get_protection_state().contains("once a console is connected"));
-    ui.global::<openstentor_app::SettingsPage>().set_section(17);
+    ui.global::<openstentor_app::SettingsPage>().set_section(19);
     assert!(ElementHandle::find_by_accessible_label(&*ui, "Prepare the report").next().is_some());
 }
 

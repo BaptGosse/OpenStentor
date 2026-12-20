@@ -48,6 +48,8 @@ pub enum Action {
     StopSounds,
     /// Presses a tile of the soundboard of this computer, by its number.
     Tile(u32),
+    /// Runs a composition, by its number.
+    Composition(u32),
 }
 
 impl Action {
@@ -59,6 +61,7 @@ impl Action {
         all.extend((1..=LISTENS).map(Action::Listen));
         all.push(Action::StopSounds);
         all.extend(soundboard::snapshot().tiles().filter(|t| t.shortcut).map(|t| Action::Tile(t.id)));
+        all.extend(crate::compositions::snapshot().list.iter().map(|c| Action::Composition(c.id)));
         all
     }
 
@@ -73,6 +76,7 @@ impl Action {
             Action::Listen(n) => format!("listen-{n}"),
             Action::StopSounds => "stop-sounds".into(),
             Action::Tile(id) => format!("sound-{id}"),
+            Action::Composition(id) => format!("composition-{id}"),
         }
     }
 
@@ -90,6 +94,7 @@ impl Action {
                     "pad" => number(n, PADS).map(Action::Pad),
                     "listen" => number(n, LISTENS).map(Action::Listen),
                     "sound" => n.parse::<u32>().ok().map(Action::Tile),
+                    "composition" => n.parse::<u32>().ok().map(Action::Composition),
                     _ => None,
                 }
             }
@@ -110,6 +115,10 @@ impl Action {
                 Some(name) => tr!("Play {name} on the soundboard", name = name),
                 None => tr!("Play a tile of the soundboard"),
             },
+            Action::Composition(id) => match composition_name(id) {
+                Some(name) => tr!("Run the composition {name}", name = name),
+                None => tr!("Run a composition"),
+            },
         }
     }
 
@@ -129,8 +138,17 @@ impl Action {
                 Some(name) => format!("{program} sound play {}", quoted(&name)),
                 None => format!("{program} sound list"),
             },
+            Action::Composition(id) => match composition_name(id) {
+                Some(name) => format!("{program} composition run {}", quoted(&name)),
+                None => format!("{program} composition list"),
+            },
         }
     }
+}
+
+/// The name of the composition `id`.
+fn composition_name(id: u32) -> Option<String> {
+    crate::compositions::find(&crate::compositions::Reference::Id(id)).map(|c| c.name)
 }
 
 /// The name of the tile `id` of the soundboard.
@@ -298,6 +316,11 @@ impl Runner {
                 soundboard::stop(None);
                 return Ok(());
             }
+            Action::Composition(id) => {
+                return crate::compositions::run::runner()
+                    .start(&crate::compositions::Reference::Id(id))
+                    .map(|_| ());
+            }
             _ => {}
         }
         let api = lock(&self.api).clone().ok_or_else(|| tr!("OpenStentor is not ready yet."))?;
@@ -325,7 +348,7 @@ impl Runner {
                     strip(n).map(|s| s.listening).ok_or_else(|| tr!("This console has no such channel."))?;
                 vec![Command::ChannelListen { channel: u32::from(n).into(), on: !on }]
             }
-            Action::Tile(_) | Action::StopSounds => return Ok(()),
+            Action::Tile(_) | Action::StopSounds | Action::Composition(_) => return Ok(()),
             Action::Pad(n) => {
                 vec![Command::PadPress { bank: u8::try_from(state.bank + 1).unwrap_or(1), pad: n }]
             }
@@ -341,7 +364,7 @@ impl Runner {
             }
         };
         for command in commands {
-            api.execute(command, None, Access::Local).map_err(|e| e.message)?;
+            api.execute_at(console.remote.id(), command, Access::Local).map_err(|e| e.message)?;
         }
         Ok(())
     }
@@ -354,9 +377,10 @@ mod tests {
     #[test]
     fn every_action_has_a_name_that_leads_back_to_it() {
         let mut all = Action::all();
-        all.retain(|a| !matches!(a, Action::Tile(_)));
+        all.retain(|a| !matches!(a, Action::Tile(_) | Action::Composition(_)));
         assert_eq!(all.len(), 3 + 9 + 8 + 6 + 1);
         all.push(Action::Tile(12));
+        all.push(Action::Composition(3));
         for action in &all {
             assert_eq!(Action::from_id(&action.id()), Some(*action), "{}", action.id());
         }
@@ -365,8 +389,19 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), all.len());
         for wrong in [
-            "", "mute", "mute-0", "mute-10", "pad-9", "listen-7", "mute-x", "volume-1", "sound-", "sound-x",
+            "",
+            "mute",
+            "mute-0",
+            "mute-10",
+            "pad-9",
+            "listen-7",
+            "mute-x",
+            "volume-1",
+            "sound-",
+            "sound-x",
             "stop",
+            "composition-",
+            "composition-x",
         ] {
             assert_eq!(Action::from_id(wrong), None, "{wrong}");
         }

@@ -11,7 +11,9 @@
 	import { typo } from '#lib/i18n.ts';
 	import { DEFAULT } from '#lib/lang/languages.ts';
 	import { needed } from '#lib/lang/needed.ts';
+	import { pathOf } from '#lib/lang/links.ts';
 	import { homePath } from '#lib/lang/paths.ts';
+	import { href } from '#lib/lang/resolve.ts';
 	import { application, website } from '#lib/structured.ts';
 	import { nightly } from '#lib/theme.ts';
 	import { theme } from '#lib/theme.svelte.ts';
@@ -194,6 +196,10 @@
 						<div class="act"><Get {machine} {lang} large={scene === 'download'} /></div>
 						{#if scene === 'download' || !beta}<p class="note">{scene === 'download' ? copy.plain : copy.note}</p>{/if}
 					{/if}
+					{#if scene === 'everywhere'}
+						<p class="with">{typo(copy.everywhere.with, lang)} <a href={href(pathOf('guides', lang, page.data.offered))}>{copy.everywhere.guides}</a></p>
+						<p class="notice">{typo(copy.everywhere.notice, lang)}</p>
+					{/if}
 				</Words>
 				{#if scene === 'opening'}
 					<p class="pictured">{typo(copy.pictured, lang)}</p>
@@ -313,6 +319,28 @@
 		color: var(--quiet);
 		font-size: 0.9375rem;
 		text-wrap: balance;
+	}
+
+	/* What the sound goes to, by name, and the notice of a mark among them: small, under the words. */
+	.with {
+		max-width: 40em;
+		margin-top: 1.125rem;
+		color: var(--quiet);
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		opacity: var(--text, 1);
+		text-wrap: balance;
+	}
+
+	.with a {
+		white-space: nowrap;
+	}
+
+	.notice {
+		margin-top: 0.375rem;
+		color: var(--quiet);
+		font-size: 0.75rem;
+		opacity: var(--text, 1);
 	}
 
 	.pictured {
@@ -633,7 +661,8 @@
 		}
 
 		.act,
-		.note {
+		.note,
+		.with a {
 			pointer-events: auto;
 		}
 

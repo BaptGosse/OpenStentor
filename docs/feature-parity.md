@@ -101,7 +101,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Master Compellor (compressor on the Main Mix outputs) | both | 1.0.0 | yes (sim) | Applied to main-mix recording files since 1.3.2. |
 | Output delay, 0 to 2 s, 1 ms steps (100 ms buttons) | both | 1.0.0 | partial | The delay of the main mix goes by the millisecond or by 100 ms keys, from 0 to 2 s. The console keeps one delay (`masterDelayOn`, `masterDelaySeconds`) and no property of any other output is known, so there is no per-output delay to offer. |
 | USB 1 Main stereo or multitrack switch | both | 1.0.5 | yes (sim) | The console disconnects for a moment when it changes; OpenStentor asks first. |
-| Expanded (virtual device) USB 1 input mode | both | 1.3.4 | no | Windows and macOS driver feature. |
+| Expanded (virtual device) USB 1 input mode | both | 1.3.4 | partial | Windows and macOS driver feature. On Linux, the switch "Offer each channel to other software" (Computer page, at the foot of Virtual channels) makes one virtual microphone for the main mix and for each fader that carries a source, named after what the application shows ("RØDECaster: Alice"), with a key that copies the name. Written, not yet run; see [platforms.md](platforms.md#channels-offered-to-other-software). |
 | Listen mode (pre/post-fader) | both | 1.0.0 | yes (sim) | |
 
 ## 5. SMART pads (all types)
@@ -119,7 +119,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Sound pad: Replay or Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Sound pad: trim start and end, fade in and out, scrubber | both | 1.0.0 | yes (sim) | Own page. |
 | Sound pad: per-pad trim (gain) | both | 1.3.2 | yes (sim) | Trim kept across reboots since 1.4.4. |
-| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. Linux first. |
+| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. The main mix and the channels are recorded on Linux, Windows and macOS (written, to try on hardware); the computer’s own sound on Linux only. |
 | Sound pad: back-channel routing, including CallMe | both | 1.6.4 | no | |
 | Effects pad: choose one microphone channel (one per pad since 1.1.1) | both | 1.1.1 | yes (sim) | Four microphones and two wireless channels can be chosen. |
 | Effects pad: Latching or momentary | both | 1.0.0 | yes (sim) | |
@@ -134,7 +134,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Mixer pad: Ducking | both | 1.0.0 | yes (sim) | |
 | Trigger pad: MIDI message (CC or Note, number, channel, value, on / off / both) | both | 1.0.0 | yes (sim) | MIDI mapping starts at channel 1 since 1.0.8. |
 | Trigger pad: play a sound on the computer | none | - | partial | The editor of a trigger pad has "On this computer": a sound of the library, the output (the usual one or a channel of the console, Linux), the volume (Linux and macOS), toggle, one shot or hold, and stop all. Not an official feature. Never heard on a real console yet. |
-| Trigger pad: keyboard shortcut | none | - | partial | The shortcut is recorded by pressing it. It is pressed through the RemoteDesktop portal of the desktop (GNOME, KDE), which asks once; Windows, macOS and a desktop without the portal cannot press it, and the page says so. Not an official feature. |
+| Trigger pad: keyboard shortcut | none | - | partial | The shortcut is recorded by pressing it. It is pressed through the RemoteDesktop portal of the desktop (GNOME, KDE), which asks once, or by the system itself on Windows, macOS (Accessibility permission) and X11 desktops without the portal; Wayland without the portal cannot press it, and the page says so. Written, not yet run on Windows and macOS. Not an official feature. |
 | Trigger pad: run a command or an action of OpenStentor | none | - | yes (sim) | Set from the pad; the binding is the one of Settings, MIDI bindings. It only works while OpenStentor runs. |
 | Quick Dial pad (CallMe, with call-state indication since 1.7.0) | both | 1.6.5 | partial | The phone book entry and the call slot can be set. |
 | Video pad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in Sync mode | console | 1.7.3 | yes (sim) | The action and its input or letter can be chosen. |
@@ -146,6 +146,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Record to microSD (SDHC/SDXC) and to a USB-C drive, simultaneously | console | 1.0.0 | partial | Volumes, free space and destination are read. |
+| Card health and safe eject of the SD card | app | - | partial | A health line (free room, file system, errors the computer can read without writing) and "Eject the card" when the console lends it. Written, not tried on a real console. |
 | Format / erase a card or drive | console, app | 1.0.0 | no | Left out on purpose until each write is understood. |
 | Start, stop, pause with the REC button; two button modes (pause on short press, or stop on short press) | console | 1.0.0 | yes (sim) | Start, pause, resume and stop from the Console and Recordings pages. |
 | Minimum recording length 3 s | console | - | n/a | |
@@ -153,12 +154,12 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Multitrack on microSD / USB: off, pre-fader or post-fader | both | 1.0.0 | yes (sim) | |
 | Bypass processing in multitrack files | console | 1.0.0 | yes (sim) | Main mix file stays processed. |
 | Multitrack content follows mixer channel arrangement (CallMe and Wireless included) | console | 1.7.3 | no | CallMe channels are not in USB multitrack. |
-| Recording list and on-device playback, 15 s and 30 s jumps, marker jumps | console | 1.0.0 | partial | On the console: the list, play and stop. On the copies: play from any place, jumps of 15 and 30 seconds, 1x to 2x, markers. |
+| Recording list and on-device playback, 15 s and 30 s jumps, marker jumps | console | 1.0.0 | partial | On the console: the list, play, stop and moving to another moment (bar and keys of 10 seconds; confirmed on a console, 18 Dec 2026). What the console plays does not reach the computer over USB (capture, 18 Dec 2026): the page says so and, once a recording is copied, offers to play the copy on this computer. On the copies: play from any place, jumps of 15 and 30 seconds, 1x to 2x, markers. |
 | On-device non-destructive trim and fades | console | 1.0.0 | partial | Done on the copies on the computer, which are never changed: the cuts are applied to the export. |
-| Delete recordings (on console or from the app) | both | 1.0.0 | partial | A copy on the computer goes to the trash; deleting on the console is done on the console. |
+| Delete recordings (on console or from the app) | both | 1.0.0 | yes | A copy on the computer goes to the trash. Deleting on the console asks first, naming the recordings and saying it cannot be undone (confirmed on a console, 18 Dec 2026). |
 | Download recordings from the SD card | app | 1.0.0 | yes (sim) | Each file is checked after it is copied. |
 | Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, at the volume that podcasts or video sites ask for, with cuts, cover and chapters; in advanced mode the sample rate can be 44.1 or 48 kHz (as recorded by default; Opus is always 48 kHz and MP3 never above 48 kHz). |
-| USB multitrack to a DAW: 16 channels | both | 1.0.0 | no | Linux: PipeWire exposes the device. |
+| USB multitrack to a DAW: 16 channels | both | 1.0.0 | partial | Linux: PipeWire exposes the device as one input of 20 channels (16 in the older layout) whose ports are called `AUX0` and so on; the console then reads "Line 3" in a DAW. OpenStentor can offer each channel as a named microphone of its own (see the expanded mode above). Written, not yet run. |
 | REC button sends MIDI CC 17 (channel 1) to start a DAW | console | 1.0.0 | no | |
 | Upload recordings to RØDECaster Studio | both | 1.8.0 beta | out of scope | Cloud service of RØDE; out of scope. |
 
@@ -178,7 +179,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Transfer mode (console exposes storage; audio paused) | app | 1.0.1 | yes | Always taken out of transfer mode after use. |
-| Drag-and-drop sound files to pads | app | 1.0.0 | yes (sim) | File dialog (zenity or kdialog) or path field. |
+| Drag-and-drop sound files to pads | app | 1.0.0 | yes (sim) | File dialog (zenity or kdialog, several files at once) or path field; several files can also be dropped from the file manager on the pads (name order, skipping pads that have a sound, a question before replacing). Written; not yet run. |
 | Only WAV and MP3 accepted; corrupt files are removed | both | 1.0.1 | yes (sim) | OpenStentor converts to the console's native WAV format. |
 | 4 GB internal storage for pad sounds | both | 1.0.0 | partial | Space is checked before sending; unused files can be listed and deleted. |
 | Soundboard on the PC triggered by pads | none | - | yes (sim) | The Pads page has a second side, "On this computer": tiles in pages that you name, each with a name, a colour, a sound of the library, a volume and toggle, one shot or hold. A tile plays from a click, a MIDI trigger pad of the console, a global keyboard shortcut, the command line (`openstentor sound play NAME`) or the local API. The sounds play on the computer, through the usual output or a channel of the console, and nothing is written to the console. A tile can be copied to a pad, and a pad whose sound is in the library can become a tile. |
@@ -192,12 +193,12 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Wi-Fi (2.4 and 5 GHz) and Ethernet, with simultaneous connections | console | 1.6.3 | partial | Settings, Network and Bluetooth, says what is connected (Ethernet, Wi-Fi), with what to do when nothing is, and a refused Wi-Fi password is named. Names and addresses stay hidden until asked; passwords are never read, shown or logged. The signal strength is not sent by the console. WEP supported since 1.0.4; WPA3 networks not listed (1.6.6). |
 | Date and time, NTP sync, time zone, show on home screen | console | 1.0.7 | partial | Time zone, daylight saving, clock format and clock on the home screen are shown. The date, the time and the NTP setting are not in the console's state, so the application says so instead of showing a value. The clock format and the home-screen clock are written only behind Settings, Under test. The time zone is read, never written: only one zone is named and a write does not move the clock. |
 | Language (10 UI languages) | both | 1.0.0 | yes (sim) | Sets the language of the console screen. |
-| RØDE CallMe: RØDECaster-to-RØDECaster calls by code | console | 1.6.3 (final 1.6.5) | no | Needs device registration on RØDE's portal. |
-| CallMe web-browser guests (URL and QR code) | console | 1.6.3 | no | |
+| RØDE CallMe: RØDECaster-to-RØDECaster calls by code | console | 1.6.3 (final 1.6.5) | partial | Not reproduced: it needs device registration on RØDE's portal. The alternative is the Guests tab of the Broadcast page, which sends any call application (Discord, Zoom, Jitsi, a phone through Bluetooth) to the Chat channel and gives it USB 1 chat, a mix-minus, to listen to. Written, not yet run. See [guests.md](guests.md). |
+| CallMe web-browser guests (URL and QR code) | console | 1.6.3 | partial | The alternative is "Invite a guest": a VDO.Ninja room with a random name, a link to copy for the guest and the host's link opened in the browser, then the host's browser is sent to Chat and USB 1 chat. Also `openstentor guest invite`. No QR code. Written, not yet run. See [guests.md](guests.md). |
 | CallMe hosting toggle, accept or decline, queue up to two callers | console | 1.6.3 | partial | The hosting switch and the state of each call slot (free, connecting, in a call, about to end) are shown in plain words, never changed. The other side of a call is never read. |
 | CallMe Quick Dial slots, delete confirmation (1.6.8) | console | 1.6.3 | no | |
 | CallMe Pro: SIP (UDP, TCP, TLS, auto-answer), codecs (Opus, G.722, G.711, PCM), jitter buffer, up to three channels | console | 1.6.3 | partial | Whether an account is filled in and whether the console is registered are shown; the account name stays hidden until asked and the passwords are never read. Not changed. Payments are out of scope. |
-| CallMe: Icecast streaming output ("CALLME ICECAST") | console | 1.7.4 beta | no | |
+| CallMe: Icecast streaming output ("CALLME ICECAST") | console | 1.7.4 beta | partial | Written, not yet run. OpenStentor streams the main mix of the console to Icecast, SHOUTcast and AzuraCast servers itself, from this computer, instead of going through RØDE's cloud: see [streaming.md](streaming.md). |
 | End-to-end encryption of CallMe audio | console | 1.6.3 | n/a | |
 | Tailscale or other private-network use | none | - | n/a | Not an official feature. |
 
@@ -218,7 +219,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Sync mode: one USB-C cable to a RØDECaster Video CORE; shared nine-channel mixer | console | 1.7.3 | partial | The Sync state and the video channels are shown; Sync is switched on the console. |
 | Extended compatibility with RØDECaster Video and Video S (needs their 1.4 firmware) | console | 1.7.6 | no | |
 | Auto-mute fix with wireless and Sync | console | 1.7.7 | n/a | |
-| Video pads (see section 5), REC starts the video recording | console | 1.7.3 | partial | Video pads can be set, see section 5. |
+| Video pads (see section 5), REC starts the video recording | console | 1.7.3 | partial | Video pads can be set, see section 5. Used with OBS: with "Video pads drive OBS" a press switches scenes, restarts media, shows overlays, fades to black, takes or cuts in OBS (OBS, Scenes and pads). |
 | Scene Builder, ISO, switch-to and scene-audio items | app | app 2.0.65 | out of scope | Out of scope: video product. |
 | Control two RØDECaster units from one app | app | 1.3.4 | yes (sim) | Several consoles can be connected at once. |
 
@@ -228,8 +229,8 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 |---|---|---|---|---|
 | Stream mix and monitor mix faders per channel | app | - | partial | Stream mix presets are shown and can be chosen. |
 | Profiles: Streaming, Presentation, Video Call, Gaming, Custom (saved in the app) | app | app 2.0.62 | partial | The stream mix preset can be chosen. Your own profiles of a mix are kept on this computer: what an output plays is saved under a name and brought back on any output, after a question that says what would change; the factory profiles are not reproduced. |
-| Per-channel APHEX processing, phantom power, instrument mode, wireless pairing | app | - | no | |
-| Presentation mode for pads | app | - | no | |
+| Per-channel APHEX processing, phantom power, instrument mode, wireless pairing | app | - | partial | The processing, phantom power and input modes are set from the Channels page (see sections 1 and 2). Pairing a wireless transmitter is done on the console (see section 1). |
+| Presentation mode for pads | app | - | partial | Written, not yet run: the "Presentation" key of the Pads page (or Ctrl+Shift+P) shows the pads of the bank alone, as big as the window allows, for a touch screen or a second screen; Escape or "Leave" returns, with a full screen key. |
 | Firmware of the Streamer X | app | - | out of scope | Use the official RØDECaster App. |
 
 ## 13. Headphones and monitoring screen (console only)
@@ -262,7 +263,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
-| Firmware update from the console (Wi-Fi or Ethernet) | console | 1.0.0 | out of scope | Use the console or the official RØDECaster App. |
+| Firmware update from the console (Wi-Fi or Ethernet) | console | 1.0.0 | out of scope | Settings, Firmware says on every system to update on the console (Settings, System, Firmware update, console on Wi-Fi or Ethernet) and shows when an update is available; there is no RØDE Central on Linux and BSD, so the link to it appears on Windows and macOS only. |
 | Firmware update through the desktop app over USB | app | 1.0.0 | out of scope | OpenStentor links to the official tool. |
 | Beta channel (tap the info box in Device Information about a dozen times) | console | - | out of scope | |
 | Revert to stable via factory reset in the app | app | - | out of scope | |
@@ -274,9 +275,18 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream Deck control through MIDI | none (help article) | - | partial | A Stream Deck can run OpenStentor commands; it does not go through MIDI. |
-| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands, sounds and shortcuts through MIDI bindings, set from the Pads page or from Settings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
+| Stream Deck plugin for the console (RØDE's own plugin) | app | - | partial | OpenStentor's Bitfocus Companion module drives mutes, virtual faders, pads, banks and the recorder with live feedback and level bars. Not covered: anything the API does not expose (OBS, streaming, shows). RØDE's own plugin was not examined, and nothing was tried on a real console. |
+| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands, sounds and shortcuts through MIDI bindings, set from the Pads page or from Settings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE), and on Windows, macOS and X11 desktops with keys recorded in Settings (written, not yet run there). |
 | Command line: `save-show`, `info` | none | - | yes (sim) | Not an official feature. |
 | System tray, start at login, disconnect notifications | none | - | yes (sim) | Notifications each have their switch. GNOME shows no tray icon without its extension. |
+| OBS Studio: scenes switched by a bank of pads, studio mode with a take pad, cut or fade, and a tally on the pads | none | - | partial | From 0.7.0, through the WebSocket server built into OBS 28 and later, so nothing is installed in OBS. OBS, Scenes and pads: each pad of a bank gets a scene, a take pad puts the preview on air, the transition is a cut or a fade, and the pad of the scene on air is lit on the page and, if you ask, on the console. Written; not yet run with OBS and a real console. |
+| OBS Studio: show or hide a source, mute an input, replay buffer, screenshot, virtual camera, recording and streaming from a pad; a virtual fader that moves the volume of an input | none | - | partial | Each is a pad action under "Control OBS" in the editor of a pad. In advanced mode a virtual fader can be linked to an input of OBS, and a physical fader is never moved. Written; not yet run with OBS and a real console. |
+| Remote control from a phone or tablet: faders, mutes, pads, recorder | none | - | partial | A page served by OpenStentor on the same network, for Android and iOS with nothing to install. It is off until you turn it on, a 6-digit code pairs each device, and the traffic is plain HTTP, so use a network you trust. Settings, Remote control lists the paired devices and forgets them. Written; not yet run with a real console. |
+| Undo and redo of the console settings changed from OpenStentor | none | - | partial | Settings has Undo and Redo keys beside the search field, with Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y. A drag of a slider is one step. The history ends with the console, and the settings of OpenStentor itself are not part of it. Written; not yet run with a real console. |
+| Sharing the mix on the local network: an HTTP stream (browser, VLC, OBS), a low-latency RTP stream announced by SAP, the VBAN intercom both ways | none | - | partial | Not in the official tools. Off until turned on, local network only, written nowhere on the console. Broadcast, Local network. Written without a console and without being compiled: see [local-network.md](local-network.md) for what is unverified. |
+| Network sound outputs: an RTSP server (VLC, ffplay, OBS Media Source; UDP and over TCP, password and allow-list) and NDI audio through GStreamer when its NDI plugin and the NDI runtime are installed | none | - | partial | Not in the official tools. Advanced, off by default. NDI's library is never bundled and NDI® is a registered trademark of Vizrt NDI AB. Written without a console and without a compiler: see [local-network.md](local-network.md). |
+| Mixes made on this computer from the console's channels, to send what each output needs and leave channels out | none | - | partial | Nothing is written to the console: the mixes only exist on this computer. Each channel has an in-or-out switch and a level, and in advanced mode a mute and a pan; the mix is mono or stereo, with a limiter at -1 dBFS. The network outputs, the intercom and radio streaming can send it, and on Linux it can be offered to other software. Written without a console and without a compiler: see [local-network.md](local-network.md). |
+| Virtual channels: one microphone made of several channels of the console, with a low cut, noise reduction and other effects, for Discord, OBS or a call | none | - | partial | A tab of the Computer page, between Playback and Microphones; it is also a mix of Broadcast, Mixes, so the radio and the network outputs can send it. Eight effects in an order you choose, and a noise reduction (RNNoise) that is the same on every system and adds 20 ms. On Linux it is a microphone of its own; on Windows and macOS it is played into a virtual cable that you install. Nothing is written to the console. Written, effects tested on made sounds, not tried in a real call, on Windows or on macOS: see [virtual-channels.md](virtual-channels.md). |
 | macOS and Windows | app | - | partial | Both install and open on test machines; neither was used with a console yet. |
 
 ## Not reproduced on purpose

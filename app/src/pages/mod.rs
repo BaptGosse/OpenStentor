@@ -13,10 +13,12 @@ use crate::{AppWindow, RecordingsPage, ToastKind, Ui};
 
 pub mod app_settings;
 pub mod channels;
+pub mod compositions;
 pub mod computer;
 pub mod computer_sources;
 pub mod files;
 pub mod guide;
+pub mod history;
 pub mod midi_bindings;
 pub mod mixes;
 pub mod mixes_strips;
@@ -27,6 +29,7 @@ pub mod settings;
 pub mod settings_index;
 pub mod shows;
 pub mod trim;
+pub mod virtual_channels;
 
 /// The pages that offer an action on a message, such as `Undo`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -128,6 +131,7 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
     settings::apply(ui, tree);
     recordings::apply(ui, tree);
     computer::apply(ui, tree);
+    virtual_channels::apply(ui, tree);
     guide::apply(ui, tree);
 }
 
@@ -137,6 +141,7 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
 pub fn forget_console(ui: &AppWindow) {
     crate::gui::forget(ui);
     channels::forget(ui);
+    settings::forget(ui);
     mixes::forget(ui);
     pads::session::forget(ui);
     guide::forget(ui);
@@ -147,6 +152,16 @@ pub fn shown(ui: &AppWindow) {
     pads::sounds::shown(ui);
     if let Some(home) = ui.session().home() {
         shows::refresh(ui, &home.shows);
+        own_mixes(ui);
+        virtual_channels::shown(ui);
+    }
+}
+
+/// The mixes of this computer become those of the console of this window, read from its folder and kept
+/// there. Nothing happens when they already are.
+pub fn own_mixes(ui: &AppWindow) {
+    if let Some(home) = ui.session().home() {
+        crate::softmix::shared().use_folder(&home.config);
     }
 }
 
@@ -196,6 +211,9 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
     channels::wire(ui, edit.clone());
     pads::wire(ui, edit.clone());
     settings::wire(ui, edit.clone());
+    app_settings::wire_obs(ui, edit.clone());
+    app_settings::wire_streaming(ui);
+    compositions::wire(ui);
     recordings::wire(ui, edit.clone());
     guide::wire(ui);
 }
@@ -208,4 +226,5 @@ pub fn wire_reader(ui: &AppWindow, reader: &Reader) {
 /// Wires the pages whose edits hold consents.
 pub fn wire_guarded(ui: &AppWindow, edit: &Editor, guarded: &GuardedEditor) {
     mixes::wire(ui, edit.clone(), guarded.clone());
+    recordings::wire_guarded(ui, guarded.clone());
 }

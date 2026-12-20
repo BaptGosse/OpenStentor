@@ -219,7 +219,8 @@ impl fmt::Display for Doubt {
     }
 }
 
-fn attachment(console: &Place, thing: &Place) -> Option<Proof> {
+/// How `thing` is tied to `console`. A hub proves it only when no other of `consoles` is on it.
+fn attachment(console: &Place, thing: &Place, consoles: &[&Place]) -> Option<Proof> {
     if console.device == thing.device {
         return Some(Proof::SameDevice);
     }
@@ -228,7 +229,8 @@ fn attachment(console: &Place, thing: &Place) -> Option<Proof> {
     }
     let (ours, theirs) = (console.hub.as_ref()?, thing.hub.as_ref()?);
     let alone = ours.used.iter().all(|c| *c == console.connector || *c == thing.connector);
-    (ours.connector == theirs.connector && alone).then_some(Proof::SameHub)
+    let shared = consoles.iter().any(|o| o.device != console.device && ours.used.contains(&o.connector));
+    (ours.connector == theirs.connector && alone && !shared).then_some(Proof::SameHub)
 }
 
 /// Whether `thing` belongs to the console at `owner`. `others` are the places of every other
@@ -240,7 +242,10 @@ pub fn prove(
     others: &[Option<Place>],
     met_another: bool,
 ) -> Result<Proof, Doubt> {
-    let on = |console: Option<&Place>| console.zip(thing.place.as_ref()).and_then(|(c, t)| attachment(c, t));
+    let consoles: Vec<&Place> = owner.into_iter().chain(others.iter().flatten()).collect();
+    let on = |console: Option<&Place>| {
+        console.zip(thing.place.as_ref()).and_then(|(c, t)| attachment(c, t, &consoles))
+    };
     let elsewhere = others.iter().any(|o| on(o.as_ref()).is_some());
     match on(owner) {
         Some(_) if elsewhere => Err(Doubt::Unknown),

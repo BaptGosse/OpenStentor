@@ -37,7 +37,7 @@ fn voice(pitch: f64, turn: usize, seed: u32) -> Vec<i16> {
     let mut at = 0usize;
     while at < frames {
         let t = at as f64 / f64::from(RATE);
-        let speaker = ((t / 11.0) as usize + turn) % 2 == 0;
+        let speaker = ((t / 11.0) as usize + turn).is_multiple_of(2);
         let long = (0.12 + 0.14 * (noise(&mut state) + 0.5)) * f64::from(RATE);
         let length = (long as usize).max(1).min(frames - at);
         let pause = noise(&mut state) > 0.38;

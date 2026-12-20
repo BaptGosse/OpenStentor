@@ -203,7 +203,7 @@ fn without_a_console_the_library_stays_usable_and_says_why_the_rest_is_off() {
     let f = Fixture::new();
     f.save("Solo");
     f.apply(Update::Link { link: Link::Searching, detail: String::new() });
-    for label in ["Save show", "Restore…", "What changed since"] {
+    for label in ["Save show", "Restore…", "Compare with now"] {
         let enabled = buttons(&f.ui, label)[0].accessible_enabled();
         assert_eq!(enabled, Some(false), "{label}");
     }

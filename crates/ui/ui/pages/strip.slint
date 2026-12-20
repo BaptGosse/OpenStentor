@@ -1,8 +1,8 @@
-import { SoundColours, Theme, Hardware, Ui, Icons, CapFader, LampKey, IconButton, Button, ButtonKind } from "../components.slint";
+import { SoundColours, Theme, Hardware, Ui, Icons, CapFader, LampKey, IconButton, Button, ButtonKind, Meter, Tip } from "../components.slint";
 
 /// A strip of the console seen from the front, between two printed lines: what it is at the top
-/// (the children), a fader with the cap of the console, its reading, and a mute key. Mixes and
-/// Computer share it, so that a fader is the same object on both.
+/// (the children), a fader with the cap of the console, its reading, and a mute key. Mixes,
+/// Computer and the mixing desk of Broadcast share it, so that a fader is the same object on each.
 ///
 /// An outlined cap (`ghost`) follows another fader; a white one is set here. With `has-follow`
 /// the strip shows where the other fader is, and the gap in the colour of `tint`.
@@ -33,6 +33,9 @@ export component FaderStrip inherits Rectangle {
     in property <bool> has-mute: true;
     in property <bool> mute-on;
     in property <string> mute-label;
+    in property <string> mute-tip;
+    /// Tooltip of the fader; empty for none.
+    in property <string> fader-tip;
     in property <bool> mute-enabled: true;
     /// The strip under the pointer of a drag.
     in property <bool> lit;
@@ -40,6 +43,10 @@ export component FaderStrip inherits Rectangle {
     in property <bool> line: true;
     /// Pixels per unit of the cap drawing.
     in property <length> cap: 0.43px;
+    /// The level heard, from 0 to 1, lit beside the slot; negative for a strip without a meter.
+    in property <float> meter: -1;
+    /// The meter greyed out, for a channel that is cut.
+    in property <bool> meter-muted;
     out property <bool> dragging: fader.dragging;
     callback moved(float);
     callback restore-pressed();
@@ -85,6 +92,24 @@ export component FaderStrip inherits Rectangle {
                 root.moved(v);
             }
 
+            if root.fader-tip != "": Rectangle {
+                Tooltip {
+                    Tip {
+                        text: root.fader-tip;
+                    }
+                }
+            }
+
+            if root.meter >= 0: Meter {
+                x: fader.middle + 34px;
+                y: fader.top;
+                width: 5px;
+                height: fader.run;
+                thickness: 5px;
+                level: root.meter;
+                muted: root.meter-muted;
+                accessible-role: none;
+            }
             if root.has-follow && root.fader-enabled: Rectangle {
                 x: fader.middle - 3.5px;
                 y: fader.top + fader.run * (1 - max(fader.fraction, root.follow-fraction));
@@ -149,6 +174,7 @@ export component FaderStrip inherits Rectangle {
                 unlit-drawing: Theme.mute-off-drawing;
                 icon: Icons.muted;
                 label: root.mute-label;
+                tip: root.mute-tip;
                 enabled: root.mute-enabled;
                 clicked => {
                     root.mute-pressed();

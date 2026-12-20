@@ -12,7 +12,8 @@ use openstentor_computer::combined::{self, InstallStatus, InstalledSource};
 use openstentor_computer::console::{CaptureChannel, ChannelRef, Console, PlaybackChannel};
 use openstentor_computer::diagnosis::{self, UsbDevice};
 use openstentor_computer::flow::{ExistingSource, find_existing_sources};
-use openstentor_computer::graph::{Graph, NodeId, NodeState, TargetRef};
+use openstentor_computer::graph::{Graph, Node, NodeId, NodeState, TargetRef};
+use openstentor_computer::guest;
 use openstentor_computer::monitor::{Monitor, MonitorEvent};
 use openstentor_computer::presets::{self, AppKind, PRESETS};
 use openstentor_computer::rules::{Conflict, RuleStore, RuleTarget};
@@ -20,9 +21,12 @@ use openstentor_computer::tools::{SystemRunner, ToolReport, path_dirs};
 
 use super::icons::IconCache;
 use super::{
-    AppView, Backend, CombinedStatus, CombinedView, ComputerState, ConsoleView, Lane, ListenView, Polled,
-    PresetView, RuleView, SourceChoice, SourceId, SourceKind, finding_views,
+    AppView, Backend, CombinedStatus, CombinedView, ComputerState, ConsoleView, GuestApp, Lane, ListenView,
+    Polled, PresetView, RuleView, SourceChoice, SourceId, SourceKind, finding_views,
 };
+use crate::softmix::chain::EffectKind;
+use crate::softmix::{self, words};
+use crate::{channel_sources, meters};
 
 /// PipeWire through the engine's monitor and command line tools.
 pub(crate) struct RealBackend {
@@ -238,16 +242,40 @@ fn describe_channels(channels: &std::collections::BTreeSet<CaptureChannel>) -> S
 
 fn describe_existing(source: &ExistingSource) -> String {
     match (source.filtered.is_empty(), source.unfiltered.is_empty()) {
-        (false, false) => tr!(
+        (false, false) => trn!(
+            "{filtered} cleaned, then {unfiltered} added as it is",
             "{filtered} cleaned, then {unfiltered} added as they are",
+            source.unfiltered.len(),
             filtered = describe_channels(&source.filtered),
             unfiltered = describe_channels(&source.unfiltered)
         ),
         (false, true) => tr!("{filtered} cleaned", filtered = describe_channels(&source.filtered)),
-        (true, false) => {
-            tr!("{unfiltered} mixed as they are", unfiltered = describe_channels(&source.unfiltered))
-        }
+        (true, false) => trn!(
+            "{unfiltered} as it is",
+            "{unfiltered} mixed as they are",
+            source.unfiltered.len(),
+            unfiltered = describe_channels(&source.unfiltered)
+        ),
         (true, true) => String::new(),
+    }
+}
+
+/// Why a source does not carry what its name says: a part of it asks for a source that is not on the
+/// computer, and the system gave it another one, or none. Empty when nothing is wrong.
+fn trouble_of(source: &ExistingSource) -> String {
+    if source.missing.is_empty() {
+        return String::new();
+    }
+    let missing = source.missing.iter().cloned().collect::<Vec<_>>().join(", ");
+    let others = source.strangers.iter().map(|(name, _)| name.clone()).collect::<Vec<_>>().join(", ");
+    if others.is_empty() {
+        tr!("A part is silent: it needs “{missing}”, which is not there.", missing = missing)
+    } else {
+        tr!(
+            "It needs “{missing}”, which is not there, and hears {others} instead.",
+            missing = missing,
+            others = others
+        )
     }
 }
 
@@ -258,88 +286,127 @@ fn is_recommended(source: &ExistingSource) -> bool {
         && all.iter().all(|c| c.is_fader())
         && !source.filtered.is_empty()
         && !source.unfiltered.is_empty()
+        && source.missing.is_empty()
 }
 
+/// The sources of the console and of the computer that a program can hear, in the order of the
+/// Microphones tab.
 fn source_choices(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<SourceChoice> {
     let overview = input.overview;
+    let plain = |id: SourceId, name: String, detail: String, kind: SourceKind| SourceChoice {
+        id,
+        name,
+        detail,
+        kind,
+        recommended: false,
+        trouble: String::new(),
+    };
+    let ours = |name: &str| name.starts_with(channel_sources::NODE_PREFIX);
+    let devices = || overview.devices.iter().filter(|d| d.direction == Direction::Capture);
+    let mut out: Vec<SourceChoice> = devices()
+        .filter_map(|d| {
+            let (detail, recommended) = virtual_channel(&d.name)?;
+            let id = SourceId::Node(d.name.clone());
+            Some(SourceChoice {
+                recommended,
+                ..plain(id, d.description.clone(), detail, SourceKind::Virtual)
+            })
+        })
+        .collect();
+    let console = overview.console.as_ref();
+    let has = |channel: CaptureChannel| console.is_some_and(|c| c.capture_node(channel).is_some());
+    if has(CaptureChannel::ChatSend) {
+        out.push(plain(
+            SourceId::Console(CaptureChannel::ChatSend),
+            tr!("What the console prepares for calls"),
+            tr!("Chat send: everyone but the caller."),
+            SourceKind::Chat,
+        ));
+    }
+    if has(CaptureChannel::Main) {
+        out.push(plain(
+            SourceId::Console(CaptureChannel::Main),
+            tr!("Everything the console plays"),
+            tr!("Main mix, music and games included."),
+            SourceKind::Main,
+        ));
+    }
+    let mut combined: Vec<SourceChoice> = existing
+        .iter()
+        .filter(|s| !ours(&s.node_name))
+        .map(|s| SourceChoice {
+            recommended: is_recommended(s),
+            trouble: trouble_of(s),
+            ..plain(
+                SourceId::Node(s.node_name.clone()),
+                s.description.clone(),
+                describe_existing(s),
+                SourceKind::Combined,
+            )
+        })
+        .collect();
+    combined.sort_by_key(|c| !c.recommended);
+    out.extend(combined);
+    for channel in CaptureChannel::dynamic_layout().into_iter().filter(|c| c.is_fader() && has(*c)) {
+        out.push(plain(
+            SourceId::Console(channel),
+            channel.display_name(),
+            tr!("Only what comes in on this fader."),
+            SourceKind::Fader,
+        ));
+    }
     let default_input = input
         .graph
         .default_source_name()
         .and_then(|n| input.graph.node_by_name(&n).map(|n| n.label().to_owned()));
-    let mut out = vec![SourceChoice {
-        id: SourceId::Default,
-        name: tr!("System default input"),
-        detail: match default_input {
-            Some(name) => tr!("Follows the system's choice, now {name}.", name = name),
-            None => tr!("Follows the system's choice."),
-        },
-        kind: SourceKind::Default,
-        recommended: false,
-    }];
-    let mut combined_list: Vec<SourceChoice> = existing
+    out.push(plain(
+        SourceId::Default,
+        tr!("What the system chooses"),
+        default_input.map_or_else(String::new, |name| tr!("Now {name}.", name = name)),
+        SourceKind::Default,
+    ));
+    let known: Vec<String> = out
         .iter()
-        .map(|s| SourceChoice {
-            id: SourceId::Node(s.node_name.clone()),
-            name: s.description.clone(),
-            detail: describe_existing(s),
-            kind: SourceKind::Combined,
-            recommended: is_recommended(s),
+        .filter_map(|c| match &c.id {
+            SourceId::Node(name) => Some(name.clone()),
+            _ => None,
         })
         .collect();
-    combined_list.sort_by_key(|c| !c.recommended);
-    out.extend(combined_list);
-    if let Some(console) = &overview.console {
-        if console.capture_node(CaptureChannel::ChatSend).is_some() {
-            out.push(SourceChoice {
-                id: SourceId::Console(CaptureChannel::ChatSend),
-                name: CaptureChannel::ChatSend.display_name(),
-                detail: tr!("The mix the console prepares for calls."),
-                kind: SourceKind::Chat,
-                recommended: false,
-            });
-        }
-        if console.capture_node(CaptureChannel::Main).is_some() {
-            out.push(SourceChoice {
-                id: SourceId::Console(CaptureChannel::Main),
-                name: CaptureChannel::Main.display_name(),
-                detail: tr!("Everything the console plays, music and games included."),
-                kind: SourceKind::Main,
-                recommended: false,
-            });
-        }
-        for channel in CaptureChannel::dynamic_layout().into_iter().filter(|c| c.is_fader()) {
-            if console.capture_node(channel).is_some() {
-                out.push(SourceChoice {
-                    id: SourceId::Console(channel),
-                    name: channel.display_name(),
-                    detail: tr!("Only what comes in on this fader."),
-                    kind: SourceKind::Fader,
-                    recommended: false,
-                });
-            }
-        }
-    }
-    let known: Vec<&str> = existing.iter().map(|s| s.node_name.as_str()).collect();
-    for device in overview.devices.iter().filter(|d| d.direction == Direction::Capture) {
-        if known.contains(&device.name.as_str()) {
-            continue;
-        }
-        out.push(SourceChoice {
-            id: SourceId::Node(device.name.clone()),
-            name: device.description.clone(),
-            detail: if device.is_virtual {
-                tr!("A source made on this computer.")
-            } else {
-                i18n::t(bus_text(device))
-            },
-            kind: SourceKind::Device,
-            recommended: false,
-        });
+    for device in devices().filter(|d| !known.contains(&d.name)) {
+        let detail = if ours(&device.name) {
+            tr!("One channel of the console, as it is.")
+        } else if device.is_virtual {
+            tr!("A source made on this computer.")
+        } else {
+            i18n::t(bus_text(device))
+        };
+        out.push(plain(
+            SourceId::Node(device.name.clone()),
+            device.description.clone(),
+            detail,
+            SourceKind::Device,
+        ));
     }
     out
 }
 
-fn current_source(stream: &Stream, graph: &Graph) -> Option<SourceId> {
+/// What the virtual channel offered as the node `name` carries, and whether it suits a call; `None`
+/// for a node that is not one.
+fn virtual_channel(name: &str) -> Option<(String, bool)> {
+    let (_, id) = name.strip_prefix(channel_sources::NODE_PREFIX)?.rsplit_once(".mix-")?;
+    let registry = softmix::shared();
+    let made = id.parse().ok().and_then(|id| registry.get(id)).map(|live| live.mix());
+    Some(match made {
+        Some(mix) => {
+            let cleaned = mix.chain.effect(EffectKind::Noise).on;
+            (words::sentence(&mix, registry), cleaned && !mix.heard().contains(&meters::Source::MainMix))
+        }
+        None => (tr!("A virtual channel you made."), false),
+    })
+}
+
+/// The source a stream hears, or will hear when it starts: what it asks for, else what the system gives.
+fn current_source(stream: &Stream, graph: &Graph, console: Option<&Console>) -> Option<SourceId> {
     let explicit = stream.requested.is_some() || stream.declared.is_some();
     match &stream.destination {
         Destination::Console(ChannelRef::Capture(c)) => Some(SourceId::Console(*c)),
@@ -350,14 +417,28 @@ fn current_source(stream: &Stream, graph: &Graph) -> Option<SourceId> {
                 Some(SourceId::Node(name.clone()))
             }
         }
-        _ => None,
+        Destination::Console(ChannelRef::Playback(_)) => None,
+        Destination::Unlinked => Some(
+            [stream.requested.as_ref(), stream.declared.as_ref()]
+                .into_iter()
+                .flatten()
+                .find_map(|t| graph.resolve(t))
+                .map_or(SourceId::Default, |node| source_of_node(node, console)),
+        ),
+    }
+}
+
+fn source_of_node(node: &Node, console: Option<&Console>) -> SourceId {
+    match console.and_then(|c| c.channel_of_node(node.id)) {
+        Some(ChannelRef::Capture(channel)) => SourceId::Console(channel),
+        _ => SourceId::Node(node.name.clone()),
     }
 }
 
 fn listen_view(app: &Application, sources: &[SourceChoice], input: &mut Input<'_>) -> ListenView {
     let console = input.overview.console.as_ref();
     let stream = app.capture.iter().find(|s| s.state == NodeState::Running).or(app.capture.first());
-    let current_id = stream.and_then(|s| current_source(s, input.graph));
+    let current_id = stream.and_then(|s| current_source(s, input.graph, console));
     let current = current_id.as_ref().and_then(|id| sources.iter().position(|s| &s.id == id));
     let kind = presets::classify(app);
     let choice = current.and_then(|i| sources.get(i));
@@ -370,9 +451,11 @@ fn listen_view(app: &Application, sources: &[SourceChoice], input: &mut Input<'_
         Some(c) => c.detail.clone(),
         None => String::new(),
     };
-    let warning = (kind == AppKind::Chat && choice.is_some_and(|c| c.kind == SourceKind::Main)).then(|| {
-        tr!("Everyone on the call hears your music: the main mix carries everything the console plays.")
-    });
+    let warning = (kind == AppKind::Chat && choice.is_some_and(|c| c.kind == SourceKind::Main))
+        .then(|| {
+            tr!("Everyone on the call hears your music: the main mix carries everything the console plays.")
+        })
+        .or_else(|| choice.map(|c| c.trouble.clone()).filter(|t| !t.is_empty()));
     let rule = input.rules.rule_for(&app.identity, Direction::Capture);
     let remembered = rule.map(|r| match &r.target {
         RuleTarget::Node { name } => sources
@@ -382,10 +465,16 @@ fn listen_view(app: &Application, sources: &[SourceChoice], input: &mut Input<'_
         other => other.describe(),
     });
     let best = sources.iter().position(|s| s.recommended);
-    let suggestion = (kind == AppKind::Chat).then_some(best).flatten().filter(|i| Some(*i) != current);
+    let suits = choice.is_some_and(|c| c.recommended);
+    let suggestion = (kind == AppKind::Chat && !suits).then_some(best).flatten();
     let suggestion_text = suggestion
         .and_then(|i| sources.get(i))
-        .map(|s| tr!("{name} carries your microphones and pads, without the music.", name = s.name))
+        .map(|s| match s.kind {
+            SourceKind::Virtual => {
+                tr!("{name}, your virtual channel, carries your voices without the noise.", name = s.name)
+            }
+            _ => tr!("{name} carries your microphones and pads, without the music.", name = s.name),
+        })
         .unwrap_or_default();
     ListenView {
         key: app.key.clone(),
@@ -504,7 +593,11 @@ fn combined_views(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<Combine
         out.push(CombinedView {
             slug: String::new(),
             name: source.description.clone(),
-            summary: describe_existing(source),
+            summary: [describe_existing(source), trouble_of(source)]
+                .into_iter()
+                .filter(|t| !t.is_empty())
+                .collect::<Vec<_>>()
+                .join(". "),
             status: CombinedStatus::MadeByUser,
             status_text: tr!("Made by you. OpenStentor does not change it."),
             path: String::new(),
@@ -555,6 +648,20 @@ pub(crate) fn build(mut input: Input<'_>) -> ComputerState {
         .filter(|a| !a.capture.is_empty())
         .map(|a| listen_view(a, &sources, &mut input))
         .collect();
+    let mut guests: Vec<GuestApp> = overview
+        .applications
+        .iter()
+        .filter(|a| !a.playback.is_empty() || !a.capture.is_empty())
+        .map(|a| GuestApp {
+            key: a.key.clone(),
+            name: a.display_name.clone(),
+            icon: a.icon_name.as_deref().and_then(|n| input.icons.lookup(n)),
+            browser: guest::is_browser(&a.identity),
+            active: a.is_active(),
+            routed: guest::is_routed(input.rules, &a.identity),
+        })
+        .collect();
+    guests.sort_by_key(|g| !g.browser);
     let device_name = |name: Option<String>| {
         name.and_then(|n| input.graph.node_by_name(&n).map(|n| n.label().to_owned())).unwrap_or_default()
     };
@@ -572,6 +679,7 @@ pub(crate) fn build(mut input: Input<'_>) -> ComputerState {
                 description: p.description.to_owned(),
             })
             .collect(),
+        guests,
         findings: finding_views(&diagnosis),
         default_output: device_name(input.graph.default_sink_name()),
         default_input: device_name(input.graph.default_source_name()),
@@ -592,8 +700,12 @@ mod tests {
     use openstentor_computer::rules::RuleStore;
 
     fn state(scenario: Scenario) -> ComputerState {
+        state_of(scenario, false)
+    }
+
+    fn state_of(scenario: Scenario, duo: bool) -> ComputerState {
         let dir = tempfile::tempdir().expect("dir");
-        let mut backend = DemoBackend::new(scenario, dir.path());
+        let mut backend = DemoBackend::new(scenario, duo, dir.path());
         let graph = backend.graph();
         let overview = Overview::from_graph(&graph);
         let tools = backend.tools();
@@ -614,6 +726,19 @@ mod tests {
     }
 
     #[test]
+    fn the_guest_list_puts_browsers_first_and_tells_which_are_routed() {
+        let state = state(Scenario::Normal);
+        let browsers: Vec<&str> =
+            state.guests.iter().filter(|g| g.browser).map(|g| g.name.as_str()).collect();
+        assert!(browsers.contains(&"Google Chrome") && browsers.contains(&"Zen"), "{browsers:?}");
+        let first_other = state.guests.iter().position(|g| !g.browser).unwrap_or(state.guests.len());
+        assert!(state.guests[..first_other].iter().all(|g| g.browser));
+        assert!(state.guests.iter().all(|g| !g.routed));
+        let discord = state.guests.iter().find(|g| g.name == "Discord").expect("discord");
+        assert!(!discord.browser);
+    }
+
+    #[test]
     fn applications_are_placed_on_the_channel_they_play_on() {
         let state = state(Scenario::Normal);
         let lane = |name: &str| state.playback.iter().find(|a| a.name == name).map(|a| a.lane);
@@ -624,6 +749,18 @@ mod tests {
         let zen = state.playback.iter().find(|a| a.name == "Zen").expect("zen");
         assert_eq!(zen.streams, 2);
         assert!(state.findings.iter().all(|f| f.level <= Level::Info));
+    }
+
+    #[test]
+    fn a_duo_names_its_usb_outputs_after_itself_and_a_pro_ii_does_not() {
+        let duo = state_of(Scenario::Normal, true);
+        let pro = state_of(Scenario::Normal, false);
+        assert!(
+            duo.default_output.contains("Duo") && !duo.default_output.contains("Pro II"),
+            "{}",
+            duo.default_output
+        );
+        assert!(pro.default_output.contains("Pro II"), "{}", pro.default_output);
     }
 
     #[test]
@@ -643,6 +780,73 @@ mod tests {
         assert!(current.recommended);
         assert!(discord.suggestion.is_none());
         assert!(state.combined.iter().any(|c| c.status == CombinedStatus::MadeByUser));
+    }
+
+    fn existing(filtered: &[u8], unfiltered: &[u8], missing: &[&str], strangers: &[&str]) -> ExistingSource {
+        ExistingSource {
+            node_id: 1,
+            node_name: "MicrosPads".into(),
+            description: "Microphones and pads".into(),
+            filtered: filtered.iter().map(|n| CaptureChannel::Fader(*n)).collect(),
+            unfiltered: unfiltered.iter().map(|n| CaptureChannel::VirtualFader(*n)).collect(),
+            strangers: strangers.iter().map(|n| (n.to_string(), true)).collect(),
+            missing: missing.iter().map(|n| n.to_string()).collect(),
+            ours: false,
+        }
+    }
+
+    #[test]
+    fn a_source_is_described_in_the_singular_or_the_plural() {
+        assert_eq!(describe_existing(&existing(&[], &[2], &[], &[])), "Virtual fader 2 as it is");
+        assert_eq!(
+            describe_existing(&existing(&[], &[1, 2], &[], &[])),
+            "Virtual fader 1, Virtual fader 2 mixed as they are"
+        );
+        assert_eq!(
+            describe_existing(&existing(&[1, 2], &[2], &[], &[])),
+            "Fader 1, Fader 2 cleaned, then Virtual fader 2 added as it is"
+        );
+    }
+
+    #[test]
+    fn a_source_that_lost_its_microphones_says_so_and_is_not_recommended() {
+        let whole = existing(&[1], &[2], &[], &["Headset"]);
+        assert!(trouble_of(&whole).is_empty() && is_recommended(&whole));
+        let lost = existing(&[], &[2], &["Micros"], &["Turntable"]);
+        let text = trouble_of(&lost);
+        assert!(text.contains("“Micros”") && text.contains("hears Turntable instead"), "{text}");
+        assert!(!is_recommended(&lost));
+        assert!(trouble_of(&existing(&[], &[2], &["Micros"], &[])).contains("silent"));
+        assert!(!is_recommended(&existing(&[1], &[2], &["Pads"], &[])));
+    }
+
+    #[test]
+    fn the_sources_start_with_the_two_that_a_podcaster_needs_and_end_with_the_computers_own() {
+        let state = state(Scenario::Normal);
+        let kinds: Vec<SourceKind> = state.sources.iter().map(|s| s.kind).collect();
+        assert_eq!(kinds[..2], [SourceKind::Chat, SourceKind::Main]);
+        let place = |kind: SourceKind| kinds.iter().position(|k| *k == kind).expect("kind");
+        assert!(place(SourceKind::Main) < place(SourceKind::Combined));
+        assert!(place(SourceKind::Combined) < place(SourceKind::Fader));
+        assert!(place(SourceKind::Fader) < place(SourceKind::Default));
+        assert_eq!(state.sources[0].name, "What the console prepares for calls");
+    }
+
+    #[test]
+    fn every_program_that_listens_has_a_source_for_its_cable() {
+        let state = state(Scenario::Normal);
+        assert!(!state.listeners.is_empty());
+        for listener in state.listeners.iter().filter(|l| l.own_device.is_none()) {
+            assert!(listener.current.is_some(), "{} hears {}", listener.name, listener.listening);
+        }
+    }
+
+    #[test]
+    fn a_virtual_channel_is_known_by_its_node() {
+        assert!(virtual_channel("openstentor.pro-ii.mix-900").is_some());
+        assert!(virtual_channel("openstentor.pro-ii.fader-1").is_none());
+        assert!(virtual_channel("openstentor_clean_mics").is_none());
+        assert!(virtual_channel("alsa_input.usb").is_none());
     }
 
     #[test]

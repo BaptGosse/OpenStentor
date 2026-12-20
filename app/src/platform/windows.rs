@@ -14,11 +14,11 @@ use windows_registry::CURRENT_USER;
 
 use super::{Bases, PLAY_COMMAND};
 
-#[path = "no_keys.rs"]
+#[path = "enigo_keys.rs"]
 pub mod keys;
 #[path = "notify_windows.rs"]
 pub mod notify;
-#[path = "no_shortcuts.rs"]
+#[path = "hotkeys.rs"]
 pub mod shortcuts;
 
 pub use super::native::*;

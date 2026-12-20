@@ -156,6 +156,29 @@ impl OutputKind {
         }
     }
 
+    /// What the person or the place that listens hears, in one sentence, in the language in force.
+    /// Recording is the stereo mix the console writes; separate tracks do not follow this output.
+    pub fn purpose(self) -> String {
+        match self {
+            OutputKind::Headphones(n) => tr!(
+                "What comes out of headphone socket {number} of the console, not of headphones connected to the computer.",
+                number = n
+            ),
+            OutputKind::Monitor => tr!("Heard in the room, through the speakers."),
+            OutputKind::Recording => tr!("The stereo mix that the console records on its card."),
+            OutputKind::Bluetooth => tr!("Heard by the phone connected over Bluetooth, so by a caller."),
+            OutputKind::Usb1 => {
+                tr!("Sent to the computer on USB 1: what OBS, a stream or a recorder there receives.")
+            }
+            OutputKind::Usb1Chat => {
+                tr!("Sent to the call program on the computer: what your remote guest hears.")
+            }
+            OutputKind::Usb2 => tr!("Sent to the computer on USB 2."),
+            OutputKind::CallMe(n) => tr!("Heard by the guest of call {number}.", number = n),
+            OutputKind::Other(_) => String::new(),
+        }
+    }
+
     /// [`OutputKind::plain_name`] in few letters, to print under the key of the output.
     pub fn key_name(self) -> String {
         match self {
@@ -1528,6 +1551,24 @@ mod tests {
             ]
         );
         assert_eq!(OutputKind::from_index(20).plain_name(), "Output 21");
+        let purposes: Vec<String> = (0..OUTPUTS).map(|i| OutputKind::from_index(i).purpose()).collect();
+        assert_eq!(
+            purposes[0],
+            "What comes out of headphone socket 1 of the console, not of headphones connected to the computer."
+        );
+        assert_eq!(
+            purposes[3],
+            "What comes out of headphone socket 4 of the console, not of headphones connected to the computer."
+        );
+        assert_eq!(purposes[4], "Heard in the room, through the speakers.");
+        assert_eq!(purposes[5], "The stereo mix that the console records on its card.");
+        assert_eq!(purposes[12], "Heard by the guest of call 3.");
+        assert!(purposes.iter().all(|p| p.ends_with('.')), "{purposes:?}");
+        assert!(
+            (0..OUTPUTS).all(|i| purposes.iter().filter(|p| **p == purposes[i]).count() == 1),
+            "each output says something of its own"
+        );
+        assert_eq!(OutputKind::from_index(20).purpose(), "");
         for i in 0..OUTPUTS {
             let kind = OutputKind::from_index(i);
             assert_eq!(kind.supports_mix_minus(), kind.echo_source().is_some(), "{i}");

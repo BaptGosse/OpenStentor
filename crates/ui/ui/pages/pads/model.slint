@@ -4,6 +4,10 @@ export struct PadInfo {
     index: int,
     present: bool,
     name: string,
+    /// Longest word of the name, to make the name smaller rather than cut a word.
+    word: string,
+    /// Acts only while pressed: a sound in hold mode, a momentary effect or mixer action.
+    hold: bool,
     kind: int,
     colour: color,
     colour-index: int,
@@ -118,7 +122,7 @@ export struct UnusedRow {
     chosen: bool,
 }
 
-export enum PadConfirm { none, create, clear, change-type, delete-unused }
+export enum PadConfirm { none, create, clear, change-type, delete-unused, replace-drop }
 
 export enum BoardStep { none, importing, unused }
 
@@ -130,6 +134,10 @@ export global PadsPage {
     in-out property <int> console-bank: -1;
     in-out property <int> bank: 0;
     in-out property <int> selected-slot: -1;
+    /// The presentation mode is shown: the pads of the bank alone, over the whole window.
+    in-out property <bool> presenting: false;
+    /// The window is asked to fill the screen while presenting.
+    in-out property <bool> full-screen: false;
     in property <[int]> grid-slots: [0, 4, 1, 5, 2, 6, 3, 7];
     out property <int> bank-count: 8;
     in property <int> pads-per-bank: 8;
@@ -238,6 +246,8 @@ export global PadsPage {
 
     callback select-bank(int);
     callback press(int);
+    /// A pad that acts only while pressed went down or up.
+    callback held(int, bool);
     callback rename(int, string);
     callback set-colour(int, int);
     callback set-play-mode(int, int);
@@ -278,6 +288,8 @@ export global PadsPage {
     callback move-to-bank(int, int, bool);
     callback drop-on-pad(data-transfer, int, bool);
     callback drop-on-bank(data-transfer, int, bool);
+    /// The answer about the pads that have a sound under a drop of files: true replaces them.
+    callback answer-drop(bool);
     pure callback make-drag(string) -> data-transfer;
     pure callback drag-kind(data-transfer) -> int;
     callback drag-started(int);
@@ -350,7 +362,7 @@ export global PadsPage {
         if kind == 3 { return @tr("Mixer"); }
         if kind == 4 { return @tr("MIDI trigger"); }
         if kind == 5 { return @tr("Call"); }
-        if kind == 6 { return @tr("Sync"); }
+        if kind == 6 { return @tr("Video"); }
         if kind == 7 { return @tr("Icecast stream"); }
         return @tr("Type {}", kind);
     }
@@ -442,6 +454,22 @@ export global PadsComputer {
     in property <int> p1-max: 8;
     in property <bool> custom;
 
+    /// What OBS is asked: switch the scene, start or stop the recording, start or stop the stream.
+    in property <[string]> obs-actions;
+    in-out property <int> obs-action;
+    in-out property <string> scene;
+    /// The source of a scene, or the audio source to mute, and what is done to it: 0 on, 1 off, 2 the other one.
+    in-out property <string> obs-source;
+    in-out property <int> obs-toggle: 2;
+    /// The scenes OBS answered with, and what to say when it did not answer.
+    in property <[string]> obs-scenes;
+    in property <string> obs-note;
+    in property <bool> obs-busy;
+
+    /// The compositions that can be run, and the one this pad runs (-1 for none).
+    in property <[string]> compositions;
+    in-out property <int> composition: -1;
+
     /// The editor opens or the pad's message changed: fill everything again.
     callback refresh(int);
     /// The person chose what the pad does.
@@ -462,6 +490,8 @@ export global PadsComputer {
     callback keys-clear();
     callback allow-keys();
     callback action-selected(int);
+    callback obs-load-scenes();
+    callback obs-scene-picked(int);
 }
 
 export struct SoundTile {

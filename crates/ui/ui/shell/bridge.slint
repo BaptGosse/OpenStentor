@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Pages, Icon, Icons, Touchable, Meter, Disc, KeyFace, ChannelKey } from "../components.slint";
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Touchable, Meter, Disc, KeyFace } from "../components.slint";
 import { Strip } from "../state.slint";
 import { ChannelsPage, ChannelTab } from "../pages/channels.slint";
 import { RecordingsPage } from "../pages/recordings.slint";
@@ -60,18 +60,31 @@ export component BridgeChannel inherits Touchable {
         overflow: elide;
     }
 
-    ChannelKey {
+    KeyFace {
         x: root.key-x;
         y: root.key-y;
         width: root.key-width;
         height: 24px;
-        small: true;
-        enabled: false;
-        accessible-role: AccessibleRole.none;
-        over: root.hovered;
-        colour: root.tint;
+        u: 1px;
+        face: root.hovered ? Theme.lift(root.tint) : root.tint;
+        heart: 0.12;
+        corner: 4px;
+        bevel: 1.2px;
+        inset: 1.5px;
+    }
+
+    Text {
+        accessible-role: none;
+        x: root.key-x;
+        y: root.key-y;
+        width: root.key-width;
+        height: 24px;
         text: root.channel.label;
-        text-size: Theme.text-small;
+        color: Theme.ink-on(root.tint);
+        font-size: Theme.text-small;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
     }
 
     if root.has-strip: mute := Touchable {
