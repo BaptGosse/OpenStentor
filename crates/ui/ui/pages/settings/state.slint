@@ -268,6 +268,16 @@ export global PrefsPage {
     in property <string> remote-address;
     in property <string> remote-devices;
     in property <bool> remote-has-devices;
+    in property <bool> dock-enabled;
+    in property <bool> dock-running;
+    in property <int> dock-port;
+    /// The address of the dock for OBS as it is shown, without its key.
+    in property <string> dock-address;
+    in property <string> dock-error;
+    /// OBS has no browser docks in this session: the page goes in a browser window.
+    in property <bool> dock-in-browser;
+    /// The whole address of the dock, key included, only for the moment it is copied.
+    in property <string> dock-copy;
     in property <[LanRow]> lan-rows;
     /// The mixes made on this computer, drawn like the lines of the network outputs.
     in property <[LanRow]> mix-rows;
@@ -346,6 +356,11 @@ export global PrefsPage {
     callback remote-port-changed(int);
     callback remote-new-code();
     callback remote-forget();
+    callback dock-toggled(bool);
+    callback dock-port-changed(int);
+    callback dock-new-address();
+    callback dock-wanted();
+    callback dock-forget();
     callback lan-switched(string, bool);
     callback lan-chosen(string, int);
     callback lan-texted(string, string);

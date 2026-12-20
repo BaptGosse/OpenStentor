@@ -186,6 +186,9 @@ pub fn open_shared(
     command: fn(&Capture) -> Command,
     at_48k: bool,
 ) -> Result<Box<dyn AudioSource>, String> {
+    if capture.is_demo() {
+        return Ok(Box::new(Demo::new(capture.channels, capture.rate)));
+    }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
         let _ = command;

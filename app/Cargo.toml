@@ -48,6 +48,8 @@ ksni = { version = "0.3", default-features = false, features = ["async-io", "blo
 # the command line program.
 [features]
 desktop-executable = []
+# The gallery and design pages (`--page gallery`), left out of the interface otherwise.
+dev-pages = ["openstentor-ui/dev-pages"]
 
 [[bin]]
 name = "openstentor-desktop"
@@ -87,7 +89,7 @@ winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"
-openstentor-ui = { workspace = true, features = ["test-ids"] }
+openstentor-ui = { workspace = true, features = ["test-ids", "dev-pages"] }
 tempfile = "3"
 
 [lints]

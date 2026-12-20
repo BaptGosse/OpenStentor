@@ -59,19 +59,26 @@ pub fn remaining_short(seconds: u64) -> String {
 
 /// Creation date in `tz`, such as `4 Nov 2026, 00:59`.
 pub fn date_text(created_ms: Option<i64>, tz: &TimeZone) -> String {
-    created_ms
-        .and_then(|ms| Timestamp::from_millisecond(ms).ok())
-        .map(|t| t.to_zoned(tz.clone()))
-        .map(|z| {
-            i18n::date_time(
-                i32::from(z.year()),
-                u32::try_from(z.month()).unwrap_or(1),
-                u32::try_from(z.day()).unwrap_or(1),
-                u32::try_from(z.hour()).unwrap_or(0),
-                u32::try_from(z.minute()).unwrap_or(0),
-            )
-        })
+    date_parts(created_ms, tz).map(|(y, mo, d, h, mi)| i18n::date_time(y, mo, d, h, mi)).unwrap_or_default()
+}
+
+/// The same for a small window, seen from the year `this_year`.
+fn short_date_text(created_ms: Option<i64>, tz: &TimeZone, this_year: i32) -> String {
+    date_parts(created_ms, tz)
+        .map(|(y, mo, d, h, mi)| i18n::short_date_time(y, mo, d, h, mi, this_year))
         .unwrap_or_default()
+}
+
+/// The year, the month, the day, the hour and the minute in `tz`.
+fn date_parts(created_ms: Option<i64>, tz: &TimeZone) -> Option<(i32, u32, u32, u32, u32)> {
+    let z = Timestamp::from_millisecond(created_ms?).ok()?.to_zoned(tz.clone());
+    Some((
+        i32::from(z.year()),
+        u32::try_from(z.month()).unwrap_or(1),
+        u32::try_from(z.day()).unwrap_or(1),
+        u32::try_from(z.hour()).unwrap_or(0),
+        u32::try_from(z.minute()).unwrap_or(0),
+    ))
 }
 
 fn state_text(r: &Recorder) -> String {
@@ -99,7 +106,7 @@ fn volume_row(v: &Volume) -> RecordingVolume {
     }
 }
 
-fn recording_row(r: &Recording, tz: &TimeZone, player: &Player) -> RecordingRow {
+fn recording_row(r: &Recording, tz: &TimeZone, this_year: i32, player: &Player) -> RecordingRow {
     let path = r.path.clone().unwrap_or_default();
     let loaded = !path.is_empty() && player.path.as_deref() == Some(path.as_str());
     RecordingRow {
@@ -117,6 +124,7 @@ fn recording_row(r: &Recording, tz: &TimeZone, player: &Player) -> RecordingRow 
         path: path.into(),
         name: r.name.as_str().into(),
         date: date_text(r.created_ms, tz).into(),
+        short_date: short_date_text(r.created_ms, tz, this_year).into(),
         duration: r.duration_s.map(|d| clock_text((d * 1000.0) as i64)).unwrap_or_default().into(),
         folder: r.folder.clone().unwrap_or_default().into(),
     }
@@ -191,7 +199,8 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     let list = recordings::recordings(tree);
     let player = recordings::player(tree);
     show_player(ui, &page, &list, &player);
-    let mut rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, &player)).collect();
+    let this_year = i32::from(Timestamp::now().to_zoned(tz.clone()).year());
+    let mut rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, this_year, &player)).collect();
     crate::pages::files::mark_rows(ui, &mut rows, &list);
     set_rows(page.get_recordings(), rows, |m| page.set_recordings(m));
     page.set_totals(totals_text(recordings::totals(tree), &list).into());
@@ -547,6 +556,14 @@ mod tests {
         assert_eq!(date_text(Some(1_793_750_373_509), &TimeZone::UTC), "3 Nov 2026, 23:59");
         assert_eq!(date_text(None, &TimeZone::UTC), "");
         assert_eq!(date_text(Some(i64::MAX), &TimeZone::UTC), "");
+    }
+
+    #[test]
+    fn a_short_date_keeps_the_time_this_year_and_the_year_otherwise() {
+        let date = |year| short_date_text(Some(1_793_750_373_509), &TimeZone::UTC, year);
+        assert_eq!(date(2026), "3 Nov, 23:59");
+        assert_eq!(date(2027), "3 Nov 2026");
+        assert_eq!(short_date_text(None, &TimeZone::UTC, 2026), "");
     }
 
     #[test]

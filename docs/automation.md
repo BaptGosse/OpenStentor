@@ -331,10 +331,30 @@ while True:                       # events arrive as notifications
 
 ### OBS
 
-A browser dock (View, Docks, Custom Browser Docks) loading this page from a local file served by
-`python3 -m http.server --bind 127.0.0.1` (the page's origin must be `localhost`, `127.0.0.1` or
-listed in the preferences). Turn the WebSocket on first and copy the token from
-`~/.config/openstentor/api-token`:
+The application serves a dock for OBS itself. On the OBS page turn on **Dock in OBS** and press "Copy",
+then in OBS open the menu Docks, Custom Browser Docks, give the dock a name, paste the address and click Apply. The dock
+shows, from top to bottom, a status line; the scenes, the one on air marked and, in studio mode, the preview marked and a
+Take key (a sentence replaces them while "Control OBS" is off or OBS is not connected); the pads of the bank with their
+colours and names, and the previous and next bank; the recorder of the console (time, start, stop, marker); and a mute key
+for each channel. It is dark like OBS, light when the system asks, reconnects by itself and releases a held pad when OBS
+loses the focus.
+
+On Linux, OBS has these docks on X11 only. Under Wayland its menu is missing: paste the address in a browser window and keep it beside
+OBS, the page is the same. OBS started with `QT_QPA_PLATFORM=xcb` uses X11, but the OBS of Fedora 44 (32.1.1) then closes at start as
+soon as it has a browser dock. The dock was tried in the OBS 32.2.0 of its authors on Ubuntu, with the simulated console.
+
+The dock is a page of its own, off by default (`obs_dock_enabled`). It listens on `127.0.0.1` only, whatever `bridge_listen`
+says, on port 9176 (`obs_dock_port`, shown in advanced mode). Its address is `http://127.0.0.1:9176/dock?key=<secret>`.
+The secret is the dock's own, kept in `obs-dock-key` in the configuration folder (readable by you only); it is neither the
+API token nor a paired phone, and it appears in no log, report or answer. The page and its WebSocket (`/dock/ws`) answer 401
+without it. "New address" makes a new secret and cuts the open docks at once; turning the dock off cuts them too. The dock may
+call `state.get`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `pad.press`, `pad.hold`, `bank.select`,
+`bank.step`, `recorder.start`, `recorder.stop`, `recorder.marker`, `obs.state`, `obs.scene`, `obs.transition` and `obs.studio`,
+and subscribe to the topics `connection`, `channel`, `pad`, `bank`, `recorder` and `obs`; anything else is `not_allowed`.
+
+To make a dock of your own, load a page of yours in the same menu, served for instance by
+`python3 -m http.server --bind 127.0.0.1` (the page's origin must be `localhost`, `127.0.0.1` or listed in the preferences).
+Turn the WebSocket on first and copy the token from `~/.config/openstentor/api-token`:
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -461,6 +481,18 @@ choice, and it leaves `bridge_listen` and the WebSocket on `127.0.0.1` for every
   switch is off.
 - The traffic is plain HTTP: anyone on the network can read it. Use a network you trust, and forget the
   devices when you are done.
+
+Tried on 19 December 2026 on the whole application (0.7.0 build, Linux, demo console), from the same computer:
+
+- phone: no token, a wrong one and the token of the API are refused (401); a web site is refused even with the right token, and
+  so is a request made under the name of a web site (403); five wrong codes end the code, the next tries get 410, no device is
+  added, and a phone paired before still gets in; a paired phone mutes a channel and the console follows, moves a virtual
+  fader, and is refused a physical one, `raw.*`, `param.set`, `show.save`, `recording.delete`, `lan.*`, `obs.scene` and `mix.strip`;
+- WebSocket: no token and the token of the phone are refused (401), a web site too (403); with the token, writing raw properties,
+  deleting a recording, opening the intercom and moving a physical fader are refused; no token is in the answers of `state.get`,
+  `lan.state`, `streaming.state`, `mixes.list` and `obs.state`, nor in what the application prints.
+
+The pairing of a phone with the right code was not part of it.
 
 ## Sharing the sound on the local network
 
@@ -896,5 +928,10 @@ application keeps running.
 - Developer access (`raw.*`) needs the local socket and an explicit `unsafe: true` (`--unsafe`).
   Credentials (Wi-Fi, accounts) are never part of the normal answers; a saved show leaves them out
   unless you ask for `include_credentials`.
+- The dock for OBS is off by default and listens on `127.0.0.1` only. Its address carries a secret of its own, apart from the
+  API token and from the paired phones: the page and its WebSocket refuse a missing or wrong secret (401), a `Host` other than
+  `127.0.0.1:<port>` or `localhost:<port>` and an `Origin` other than its own (403), and it reaches only the methods and topics
+  listed under OBS above. Whoever holds the address can press your pads and the keys of the dock from this computer, so do not
+  share it; "New address" replaces it and cuts the open docks.
 - Requests are size limited and slow clients are dropped; there is no rate limit, so do not give
   the token to a program you do not trust.

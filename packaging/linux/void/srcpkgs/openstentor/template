@@ -1,7 +1,7 @@
 # Template file for 'openstentor'. For void-packages: copy srcpkgs/openstentor there, then `xgensum -i openstentor`
 # once the release of this version is published, and build with `./xbps-src pkg openstentor`.
 pkgname=openstentor
-version=0.7.0
+version=0.8.0
 revision=1
 build_style=cargo
 make_build_args="-p openstentor -p openstentor-device"

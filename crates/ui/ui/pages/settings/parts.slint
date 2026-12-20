@@ -1,14 +1,17 @@
-import { Theme, Ui, Icon, Icons, Legend, Touchable, Tip, IconButton, Switch, FocusRing } from "../../components.slint";
+import { Theme, Ui, Icon, Icons, Legend, Touchable, Tip, TipArea, CursorRing, IconButton, Switch, FocusRing } from "../../components.slint";
 import { SettingsPage, SettingsRow } from "state.slint";
 
-/// Anything the search can point at: lit for a moment when it is the setting found, scrolled
-/// into view, and given the keyboard focus, which the Tab key then carries to its first control.
-export component Findable inherits Rectangle {
-    in property <string> key;
-    property <bool> found: root.key != "" && SettingsPage.highlight == root.key;
-    border-radius: Theme.radius;
-    background: root.found ? Theme.plate : transparent;
-    animate background { duration: Theme.normal; }
+/// What the search draws on a `Findable`: the focus stop it moves to, the ring and the bar of the setting found.
+component FindMarks inherits Rectangle {
+    in property <bool> found;
+    in property <string> mark-label;
+    in property <string> mark-description;
+    Rectangle {
+        border-radius: Theme.radius;
+        background: root.found ? Theme.plate : transparent;
+        animate background { duration: Theme.normal; }
+    }
+
     changed found => {
         if root.found {
             locate.running = true;
@@ -31,8 +34,8 @@ export component Findable inherits Rectangle {
         focus-on-click: false;
         focus-on-tab-navigation: false;
         accessible-role: groupbox;
-        accessible-label: root.accessible-label;
-        accessible-description: root.accessible-description;
+        accessible-label: root.mark-label;
+        accessible-description: root.mark-description;
     }
 
     if mark.has-focus: FocusRing {
@@ -47,6 +50,19 @@ export component Findable inherits Rectangle {
         background: Theme.main-key;
         border-radius: Theme.radius-inner;
     }
+}
+
+/// Anything the search can point at: lit for a moment when it is the setting found, scrolled
+/// into view, and given the keyboard focus, which the Tab key then carries to its first control.
+export component Findable inherits Rectangle {
+    in property <string> key;
+    property <bool> found: root.key != "" && SettingsPage.highlight == root.key;
+    FindMarks {
+        found: root.found;
+        mark-label: root.accessible-label;
+        mark-description: root.accessible-description;
+    }
+
     @children
 }
 
@@ -66,7 +82,7 @@ export component Row inherits Findable {
     accessible-description: root.tip;
     /// Height of the name when it sits beside the control and takes more than one line.
     out property <length> label-need: root.stack ? 0px : label-probe.preferred-height + 4px;
-    min-height: root.row-height;
+    min-height: max(root.row-height, root.label-need + 2 * Theme.s2, body.min-height);
     label-probe := Text {
         visible: false;
         width: root.label-width;
@@ -75,12 +91,8 @@ export component Row inherits Findable {
         font-weight: Theme.heavy;
         wrap: word-wrap;
     }
-    if root.tip != "": Rectangle {
-        Tooltip {
-            Tip {
-                text: root.tip;
-            }
-        }
+    TipArea {
+        text: root.tip;
     }
     preferred-height: max(root.row-height, root.label-need + 2 * Theme.s2, body.preferred-height);
     body := HorizontalLayout {
@@ -338,10 +350,8 @@ export component NavRow inherits Touchable {
         }
     }
 
-    if root.cursor: Rectangle {
-        border-radius: Theme.radius;
-        border-width: Theme.focus-width;
-        border-color: Theme.focus;
+    CursorRing {
+        shown: root.cursor;
     }
 }
 
@@ -602,9 +612,7 @@ export component HitRow inherits Touchable {
         }
     }
 
-    if root.cursor: Rectangle {
-        border-radius: Theme.radius;
-        border-width: Theme.focus-width;
-        border-color: Theme.focus;
+    CursorRing {
+        shown: root.cursor;
     }
 }

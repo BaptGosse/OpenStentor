@@ -99,6 +99,28 @@ fn click(ui: &AppWindow, label: &str) {
     element(ui, label).invoke_accessible_default_action();
 }
 
+#[test]
+fn the_pads_and_their_banks_fit_in_the_smallest_window() {
+    let (ui, _backend) = setup();
+    let settle = || i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(200));
+    for advanced in [false, true] {
+        ui.global::<openstentor_app::Ui>().invoke_set_advanced(advanced);
+        for (width, height) in [(900.0, 600.0), (1280.0, 800.0), (900.0, 600.0)] {
+            ui.set_page(0);
+            ui.window().set_size(slint::LogicalSize::new(width, height));
+            settle();
+            ui.set_page(4);
+            settle();
+            settle();
+            let board = ElementHandle::find_by_accessible_label(&*ui, "Pads")
+                .find(|e| e.accessible_role() == Some(AccessibleRole::Groupbox))
+                .expect("the board");
+            let foot = board.absolute_position().y + board.size().height;
+            assert!(foot <= height, "{width}x{height}, advanced {advanced}: the board ends at {foot}");
+        }
+    }
+}
+
 fn sent(backend: &Console) -> Vec<Change> {
     std::mem::take(&mut backend.borrow_mut().transport_mut().received)
 }

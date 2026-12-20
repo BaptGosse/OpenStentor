@@ -128,9 +128,18 @@ pub fn output_for(names: &[String], channel: PlaybackChannel) -> Result<usize, S
     ))
 }
 
+/// Opens the playback of `channel`. The demo never plays into a real console.
+pub fn open(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
+    open_for(channel, crate::paths::is_demo())
+}
+
+fn open_for(channel: PlaybackChannel, demo: bool) -> Result<Box<dyn Player>, String> {
+    if demo { Err(tr!("Not in the demo: it would play into a real console")) } else { open_real(channel) }
+}
+
 /// Opens the playback of `channel`: `pw-cat` on the node of the channel.
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub fn open(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
+fn open_real(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
     let program = find_program("pw-cat")
         .or_else(|| find_program("pw-play"))
         .ok_or_else(|| tr!("{tool} is not installed", tool = "pw-cat"))?;
@@ -151,13 +160,19 @@ pub fn open(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
 
 /// Opens the playback of `channel`: the output device of the sound system whose name says so.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub fn open(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
+fn open_real(channel: PlaybackChannel) -> Result<Box<dyn Player>, String> {
     crate::platform::open_player(channel)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_demo_never_plays_into_a_console() {
+        let refused = open_for(PlaybackChannel::Chat, true).err().expect("refused");
+        assert!(refused.contains("demo"), "{refused}");
+    }
 
     #[test]
     fn the_player_is_pinned_to_its_target() {

@@ -25,6 +25,13 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Move fader 1 to the 0 dB mark printed on the console: expect an anchor between 0.66 and 0.74.
 - [ ] **W** Fader 1 at half, quiet sound playing: send `mixUnlinkRequest` on its 13 cells, then levels 0.4 and 0.6 with the
       current anchor, then `mixLinkRequest`: expect smooth level changes, no cut, and a return to the fader level at the end.
+- [ ] **W** The short cut heard while a mix level is dragged in the application (heard by the owner of a Pro II on Headphones 1,
+      December 2026, cause unknown). Save the show first. On the Computer output, which this computer can record: play a steady
+      tone on one channel, record the output, then try apart, two seconds between each: the switch from "Everything" to "My own
+      choice" alone; `mixUnlinkRequest` alone; one level write; 5, 20 and 60 level writes a second over the same range. Look in
+      the recording for a gap or a step in the level at each of them. Up to 0.7.0 the application sends the
+      unlink once, then one level write for each movement of the pointer; after it, the movements that come together make
+      one write, with the newest position.
 
 - [ ] **W** Listen mode and the mixes. Headphones 1 in "My own choice" (`outputMixMinus` = 2), a source that makes sound
       with its own level (cell unlinked, level written and read back), then press Listen on one channel: expect

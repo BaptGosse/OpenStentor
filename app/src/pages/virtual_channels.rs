@@ -546,6 +546,7 @@ pub fn wire_to(ui: &AppWindow, registry: &'static Registry) {
     timer.start(TimerMode::Repeated, TICK, move || {
         if let Some(ui) = weak.upgrade() {
             tick(&ui);
+            super::computer::follow_songs(&ui);
         }
     });
     with(ui, |m| m.timer = Some(timer));

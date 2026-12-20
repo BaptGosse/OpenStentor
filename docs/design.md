@@ -86,7 +86,7 @@ was chosen for what it does.
 **A channel colour is never a line or a word on the light desk.** It is the face of a key with its gap,
 the ring of a knob, or it is lit in a black slot or on glass. That is the answer to yellow and lime.
 
-Contrast is computed for each pair of tokens by `app/tests/theme.rs`: 4.5 for text, 3 for controls and
+Contrast is computed for each pair of tokens by `app/tests/all/theme.rs`: 4.5 for text, 3 for controls and
 signs, in both themes (7 and 4.5 with more contrast, see below). Bars that are not lit (`dial-unlit`) and lines that only separate (`line`, `seam`,
 `lane`) are lighter on purpose: nothing is lost without them. Four pairs of the dark theme are under
 these limits and are named in the test.
@@ -108,7 +108,7 @@ stays the one described here, only firmer, in the light and in the dark theme:
 - a few grounds (`key-hover`, `nav-plate-hover`) go one step away from their text so that 7 holds on them too; the
   lines that only separate (`line`) are firmer.
 
-`app/tests/theme.rs` computes 7 for text and 4.5 for controls on each pair, for both themes, with more contrast on.
+`app/tests/all/theme.rs` computes 7 for text and 4.5 for controls on each pair, for both themes, with more contrast on.
 
 Values with more contrast (the ones of the normal themes are above):
 
@@ -174,7 +174,7 @@ sooner.
 
 ## Tokens
 
-Every colour is in one of two files, and `app/tests/theme.rs` refuses one anywhere else:
+Every colour is in one of two files, and `app/tests/all/theme.rs` refuses one anywhere else:
 
 - `crates/ui/ui/theme.slint`, global `Theme`: what belongs to the desk. A token is named after what it does
   (`plate` is under the selected line, `trough` under a choice), and holds its light and its dark value.

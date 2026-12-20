@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**Dette er en betaversion (0.7.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows, macOS og BSD er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
+**Dette er en betaversion (0.8.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows, macOS og BSD er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD og DragonFly](#openbsd-netbsd-and-dragonfly) eller Linux længere nede. Hvad der virker på hvert system, står i
 [platforms.md](platforms.md).

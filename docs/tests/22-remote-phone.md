@@ -26,7 +26,7 @@ without compiling it on the development computer.
 | E22-15 | unit | `cargo test -p openstentor api::remote::tests::the_page_is_self_contained_and_carries_the_texts` | no external address, under 40 KB, texts injected safely, no unscoped method named | to run |
 | E22-16 | unit | `cargo test -p openstentor api::remote::tests::the_strings_are_there` | every text of the page is filled, 12 pad colours | to run |
 | E22-17 | unit | `cargo test -p openstentor api::service` | off by default, the WebSocket keeps `127.0.0.1` | to run |
-| E22-18 | unit | `cargo test -p openstentor --test api the_remote_page_pairs_a_phone_and_keeps_it_to_its_scope` | on a demo console: page served, 404 elsewhere, rebinding refused, pairing works, `state.get` works, `raw.get`, `param.set`, `show.save`, `pad.save` and a physical level are refused, forgetting cuts the token | to run |
+| E22-18 | unit | `cargo test -p openstentor --test all api::the_remote_page_pairs_a_phone_and_keeps_it_to_its_scope` | on a demo console: page served, 404 elsewhere, rebinding refused, pairing works, `state.get` works, `raw.get`, `param.set`, `show.save`, `pad.save` and a physical level are refused, forgetting cuts the token | to run |
 | E22-19 | unit | `cargo test -p openstentor api::exec::tests::a_hold_edge_needs_a_pad_that_exists` | `pad.hold` on an empty pad or a bad bank is refused | to run |
 | E22-20 | unit | `cargo test -p openstentor prefs` | the remote is off by default; old files still load | to run |
 | E22-21 | static | `just translations-check` | the new texts are translated in the eight languages | to run |

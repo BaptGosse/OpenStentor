@@ -14,6 +14,8 @@ import { SoundboardView } from "pads/soundboard.slint";
 export { PadsPage, PadsComputer, PadInfo, PadConfirm, Soundboard, SoundTile, PadsPresentation }
 
 export component PadsView inherits Rectangle {
+    /// The keys take their size from the height of the page: it must not take its own from them.
+    min-height: 0px;
     property <int> selected-index: PadsPage.selected-slot < 0 ? -1 : PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot;
     property <PadInfo> selected-pad: PadsPage.pads[max(0, root.selected-index)];
     property <PadInfo> confirm-pad: PadsPage.pads[max(0, PadsPage.confirm-index)];

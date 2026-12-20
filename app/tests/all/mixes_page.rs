@@ -199,6 +199,43 @@ fn outputs_are_people_and_places_and_sources_follow_the_faders() {
 }
 
 #[test]
+fn the_mute_of_a_strip_can_be_reached_in_the_smallest_window() {
+    let (ui, _queue) = harness();
+    page::apply(&ui, &console());
+    let settle = || mock_elapsed_time(Duration::from_millis(200));
+    let foot = || {
+        let page = ui.global::<MixesPage>();
+        let strip = page.get_strips().row_data(0).expect("a strip");
+        let label = format!(
+            "Take {} out of {} only. The channel stays on everywhere else.",
+            strip.name,
+            page.get_current().name
+        );
+        let key = i_slint_backend_testing::ElementHandle::find_by_accessible_label(&*ui, &label)
+            .next()
+            .expect("the mute of the first strip");
+        key.absolute_position().y + key.size().height
+    };
+    ui.set_page(5);
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
+    settle();
+    let whole = foot();
+    assert!(whole > 600.0 && whole <= 800.0, "the strips fill the page: {whole}");
+    ui.window().set_size(slint::LogicalSize::new(900.0, 600.0));
+    settle();
+    let position = slint::LogicalPosition::new(500.0, 560.0);
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
+    ui.window().dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+        position,
+        delta_x: 0.0,
+        delta_y: -600.0,
+    });
+    settle();
+    let low = foot();
+    assert!(low > 64.0 && low <= 600.0, "scrolled to its end, the page shows the mute: {low}");
+}
+
+#[test]
 fn a_mix_minus_output_is_said_in_words_and_leaves_out_its_own_source() {
     let (ui, _) = harness();
     let tree = console();

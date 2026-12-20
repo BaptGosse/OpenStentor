@@ -1377,6 +1377,8 @@ mod tests {
             playing,
             artist: "Jean-Jacques Goldman".into(),
             title: title.into(),
+            process: None,
+            known_as: Vec::new(),
         };
         let mut setup = Setup { show_name: "Late show".into(), ..Setup::default() };
         let playing = [player("chromium", true, "Envole-moi"), player("firefox", true, "Positif")];

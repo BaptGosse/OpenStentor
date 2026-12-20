@@ -3,7 +3,7 @@ import type { TourCopy } from '../types.ts';
 
 export const TOUR: TourCopy = {
 	title: `Visite d’${NAME}`,
-	description: `${NAME} page par page, en images de l’application elle-même : console, canaux, pads, mixages, enregistrements, shows, ordinateur, diffusion et réglages.`,
+	description: `${NAME} page par page, en images de l’application elle-même : console, voies, pads, mixages, enregistrements, shows, ordinateur, diffusion et réglages.`,
 	heading: 'Visite de l’application',
 	lead: 'Voici les pages de l’application, telles qu’elles s’affichent avec la console simulée. Chaque image suit votre thème clair ou sombre.',
 	simple: 'Mode simple',
@@ -12,12 +12,12 @@ export const TOUR: TourCopy = {
 	pages: {
 		console: {
 			title: 'Console',
-			text: 'La première page montre votre console telle qu’elle est : les six canaux, leurs niveaux et leurs touches. Choisissez un canal pour le régler.',
+			text: 'La première page montre votre console telle qu’elle est : les six voies, leurs niveaux et leurs touches. Choisissez un canal pour le régler.',
 			alt: 'La page Console : un dessin de la console avec ses faders, ses niveaux et ses touches.'
 		},
 		channels: {
 			title: 'Canaux',
-			text: 'Choisissez la source, le micro et le traitement de la voix, et regardez le niveau pendant que vous parlez. La page vous prévient quand un canal sature ou qu’un micro à condensateur n’a pas son 48 V.',
+			text: 'Choisissez la source, le micro et le traitement de la voix, et regardez le niveau pendant que vous parlez. La page vous prévient quand une voie sature ou qu’un micro à condensateur n’a pas son 48 V.',
 			alt: 'La page Canaux : le bouton de gain cerclé de son niveau, la source, le micro et le traitement de la voix.'
 		},
 		pads: {

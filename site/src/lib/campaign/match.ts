@@ -47,6 +47,16 @@ function isTestName(span: string): boolean {
 	return /^[\w*-]+(::[\w*/-]+)+$/.test(span);
 }
 
+/** The name of a test alone, such as `a_frozen_console_is_declared_stalled`: three words at least. */
+function isBareName(span: string): boolean {
+	return /^[a-z][a-z0-9]*(_[a-z0-9]+){2,}$/.test(span);
+}
+
+/** The files of tests a line names: `tests/x.test.ts` of the site, `test/x.test.ts` of the Companion module. */
+function testFiles(check: string): string[] {
+	return codeSpans(check).flatMap((s) => s.match(/(?<![\w/])tests?\/[\w-]+\.test\.ts\b/g) ?? []);
+}
+
 function matchesQuery(run: Run, query: TestQuery): boolean {
 	const cut = run.suite.indexOf('::');
 	const pkg = cut < 0 ? run.suite : run.suite.slice(0, cut);
@@ -79,7 +89,9 @@ function groups(check: Check, runs: Run[]): Run[][] {
 				return query ? own.filter((r) => matchesQuery(r, query)) : own;
 			});
 		}
-		return spans.filter(isTestName).map((name) => {
+		const files = testFiles(check.check);
+		if (files.length) return files.map((file) => own.filter((r) => r.suite === file));
+		return spans.filter((s) => isTestName(s) || isBareName(s)).map((name) => {
 			const pattern = globToRegExp(name);
 			return own.filter((r) => pattern.test(`${r.suite}::${r.name}`));
 		});
@@ -94,7 +106,8 @@ function groups(check: Check, runs: Run[]): Run[][] {
 export function isLinkable(check: Check): boolean {
 	if (check.kind === 'static') return plainCommands(check.check).length > 0;
 	if (check.kind !== 'unit') return true;
-	return codeSpans(check.check).some((s) => s === 'just test' || parseCargoTest(s) !== null || isTestName(s));
+	if (testFiles(check.check).length) return true;
+	return codeSpans(check.check).some((s) => s === 'just test' || parseCargoTest(s) !== null || isTestName(s) || isBareName(s));
 }
 
 /**

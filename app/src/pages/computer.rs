@@ -29,11 +29,12 @@ use crate::computer::{
 };
 use crate::meters::Source as MeterSource;
 use crate::pages::settings::open_url;
+use crate::platform::now_playing::{self, Player, Watch};
 use crate::prefs::{self, Preferences};
 use crate::window::At;
 use crate::{
-    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, GuestItem, ListenItem, OfferItem, PickItem,
-    PresetItem, PreviewItem, RuleItem, ToastKind, Ui,
+    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, GuestItem, ListenItem, OfferItem, Pages,
+    PickItem, PresetItem, PreviewItem, RuleItem, ToastKind, Ui,
 };
 
 /// How long what the user just did is shown before the computer is believed again.
@@ -189,6 +190,8 @@ struct Memory {
     send: Option<Sender<Command>>,
     unfolded: HashSet<usize>,
     offered_names: Option<Vec<(MeterSource, String)>>,
+    watch: Option<Watch>,
+    players: Vec<Player>,
 }
 
 fn with<R>(at: &impl At, f: impl FnOnce(&mut Memory) -> R) -> R {
@@ -355,6 +358,40 @@ fn guest_item(memory: &mut Memory, g: &crate::computer::GuestApp) -> GuestItem {
     }
 }
 
+/// The songs of the demo, which tells nothing of what this computer plays.
+fn demo_players() -> Vec<Player> {
+    let (name, artist, title) = ("spotify".to_string(), "The Paper Boats".into(), "Harbour Lights".into());
+    vec![Player { id: name.clone(), name, playing: true, artist, title, ..Player::default() }]
+}
+
+/// Looks at what the applications are playing while the Playback tab is open, and shows what changed.
+pub fn follow_songs(ui: &AppWindow) {
+    let page = ui.global::<ComputerPage>();
+    let here = ui.get_page() == ui.global::<Pages>().get_computer() && page.get_tab() == 0;
+    let changed = with(ui, |m| {
+        let demo = m.state.as_ref().is_some_and(|s| s.demo);
+        if !here || demo || !now_playing::KNOWN {
+            m.watch = None;
+        }
+        if !here {
+            return false;
+        }
+        let players = if demo {
+            demo_players()
+        } else if now_playing::KNOWN {
+            m.watch.get_or_insert_with(Watch::start).every_player()
+        } else {
+            Vec::new()
+        };
+        let changed = players != m.players;
+        m.players = players;
+        changed
+    });
+    if changed {
+        render(ui);
+    }
+}
+
 fn app_item(memory: &mut Memory, app: &AppView) -> AppItem {
     let (icon, has_icon) = image_of(memory, &app.icon);
     let lane = fresh(&memory.held.lane, &app.key).unwrap_or_else(|| app.lane.index());
@@ -369,6 +406,13 @@ fn app_item(memory: &mut Memory, app: &AppView) -> AppItem {
         lane: lane as i32,
         device: app.device.as_str().into(),
         active: app.active,
+        song: if app.apart {
+            SharedString::default()
+        } else {
+            now_playing::song_of(&memory.players, app.process, &app.known_as).into()
+        },
+        apart: app.apart,
+        several: app.apart || app.streams > 1,
         volume: volume.unwrap_or(0.0),
         has_volume: volume.is_some(),
         muted,
@@ -975,6 +1019,10 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let tell = send.clone();
     page.on_forget_rule(move |id| {
         let _ = tell.send(Command::Forget { rule_id: id.to_string() });
+    });
+    let tell = send.clone();
+    page.on_set_apart(move |key, on| {
+        let _ = tell.send(Command::Separate { key: key.to_string(), on });
     });
     let tell = send.clone();
     let weak = ui.as_weak();

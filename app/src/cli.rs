@@ -157,7 +157,7 @@ pub enum Page {
     Computer,
     Broadcast,
     Obs,
-    /// Every component in every state, for screenshots
+    /// Every component in every state, for screenshots; only in a build with the `dev-pages` feature
     #[value(hide = true)]
     Gallery,
     /// The setup guide, as on a first start
@@ -967,6 +967,12 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
         shows_state,
         command,
     } = cli;
+    if page == Some(Page::Gallery) && !cfg!(feature = "dev-pages") {
+        return Err(Cli::command().error(
+            ErrorKind::InvalidValue,
+            "the gallery is not in this build: build with `--features dev-pages` (cargo build -p openstentor)",
+        ));
+    }
     let Some(command) = command else {
         return Ok(Action::Gui(gui::Options {
             demo,

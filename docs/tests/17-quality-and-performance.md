@@ -52,3 +52,21 @@ the time and everything is drawn by the processor, so that is not an idle figure
 |----|------|-------|----------|--------|
 | E17-08 | hardware | OpenStentor on Fedora x86-64, a RØDECaster Pro II connected and silent, the window open on the Console page for several minutes: PSS and processor time over 30 s | under 100 MB, close to 0 % of a processor | to run |
 | E17-09 | static | `file` and `readelf -S` on `target/release/openstentor` after `cargo build --release` | "stripped", no `.symtab` and no `.strtab` section; the file is about 55 MB smaller | to run |
+
+## Size of the generated interface code
+
+The interface is turned into Rust at build time, and its size drives the memory and the time of the build. Each
+step of the `ui/lean` branch is measured on the generated `app.rs` (bytes and item trees, counted as
+`ItemTreeVTable_static ! (static VT`). A change of the interface code that must change nothing is proved by the
+accessibility tree and the Tab order of every page (`app/tests/all/ui_tree.rs`), dumped on the base commit and on the
+branch by the Interface identity workflow (started by hand), and by the screenshots of the Integration workflow.
+Once the reference of the base commit exists, commit it as `app/tests/snapshots/ui_tree.txt` so that the test also
+runs in the campaign.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E17-10 | static | `ocslint`, then count the item trees of `app.rs`: base 109,622,206 bytes and 2505 item trees | after the steps of `ui/lean`: 83,883,025 bytes and 1598 item trees without `dev-pages` | to run |
+| E17-11 | e2e | Interface identity workflow on `ui/lean` | the two dumps are identical (`cmp` succeeds) | to run |
+| E17-12 | e2e | Integration workflow before and after: the pictures of every page and theme, compared pixel by pixel | no different pixel apart from the meters and the clock | to run |
+| E17-13 | unit | `cargo test -p openstentor --test all ui_tree::` | passes (compares with `app/tests/snapshots/ui_tree.txt` once it exists) | to run |
+| E17-14 | e2e | `openstentor --demo --page gallery` built without the `dev-pages` feature | stops with "the gallery is not in this build"; with `--features dev-pages` the gallery opens | to run |

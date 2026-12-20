@@ -65,6 +65,14 @@ are in `lan-secrets` in the configuration folder (mode 0600), not in `preference
   header they get the stream route only (the page and the playlists need the host to write their addresses). `HEAD`
   answers the headers alone and starts no encode.
 
+Tried on 19 December 2026 on the whole application (0.7.0 build, Linux, demo), asked from several addresses of the same computer
+with requests that open no sound: without the key of the private link, or with a wrong one, the stream, the page and the playlist
+are refused (403); without the right name and password HTTP and RTSP are refused (401), six wrong tries in a row are slowed down
+and another address is not held back by them; an address outside the list gets no answer; a request made under the name of a web
+site is refused even from an address of the list. Three players at once, over HTTP, RTSP over TCP and RTSP over UDP, got the stream.
+With "Most listeners" at 2, over HTTP then RTSP: a third player is refused (503), the two others keep the sound, the number of
+listeners follows within 0.1 s, and the place of the one that leaves is given to the next.
+
 The first time the port is opened, Windows asks whether to allow the application through its firewall: allow private
 networks only.
 

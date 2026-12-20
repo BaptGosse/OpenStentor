@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{MutexGuard, PoisonError};
 
 use openstentor_app::language;
 use openstentor_app::pages::app_settings;
@@ -11,8 +11,7 @@ use openstentor_app::{AppWindow, PrefsPage, UnderTest};
 use openstentor_i18n::{self as i18n, tr};
 use slint::{ComponentHandle, Model};
 
-/// The language is one for the whole program: the tests that change it wait for each other.
-static LANGUAGE: Mutex<()> = Mutex::new(());
+use crate::process_lock::LANGUAGE;
 
 fn alone() -> MutexGuard<'static, ()> {
     LANGUAGE.lock().unwrap_or_else(PoisonError::into_inner)

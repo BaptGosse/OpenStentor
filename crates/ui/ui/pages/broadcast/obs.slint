@@ -1,6 +1,6 @@
-import { Theme, Ui, Button, ButtonKind, Segmented, Select, NumberField, TextField, Lamp, Legend, Heading, Rule } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, Icons, ToastKind, Segmented, Select, NumberField, TextField, Lamp, Legend, Heading, Rule } from "../../components.slint";
 import { PrefsPage, SettingsPage } from "../settings/state.slint";
-import { Row, ToggleRow } from "../settings/parts.slint";
+import { Row, ToggleRow, Warning } from "../settings/parts.slint";
 import { StateLine } from "parts.slint";
 
 /// A pad of the bank that switches scenes: the scene it holds and whether OBS shows it on air.
@@ -92,6 +92,7 @@ export component ObsSection inherits VerticalLayout {
     in-out property <string> obs-password-draft;
     spacing: 0px;
     property <bool> connection-open;
+    property <bool> dock-open;
     init => {
         root.connection-open = SettingsPage.highlight == "obs-address" || SettingsPage.highlight == "obs-password" || (ObsPage.control && !ObsPage.connected);
     }
@@ -504,6 +505,133 @@ export component ObsSection inherits VerticalLayout {
                     }
                 }
             }
+        }
+    }
+
+    StateLine {
+        key: "obs-dock";
+        name: @tr("Dock in OBS");
+        means: @tr("Serves a small page on this computer only, to load in OBS as a dock: the scenes, the pads, the recorder and the mute keys.");
+        checked: PrefsPage.dock-enabled;
+        state: !PrefsPage.dock-enabled ? @tr("Off") : PrefsPage.dock-running ? @tr("On") : @tr("On, not listening");
+        tone: !PrefsPage.dock-enabled ? 0 : PrefsPage.dock-running ? 2 : 3;
+        error: PrefsPage.dock-error;
+        has-settings: Ui.advanced;
+        settings-text: @tr("Port");
+        open: root.dock-open;
+        toggled(on) => {
+            PrefsPage.dock-toggled(on);
+        }
+        settings-toggled(open) => {
+            root.dock-open = open;
+        }
+    }
+
+    if Ui.advanced && root.dock-open: VerticalLayout {
+        padding-left: Theme.s3 + 50px + Theme.s2;
+        spacing: 0px;
+        Row {
+            key: "obs-dock-port";
+            label: @tr("Dock port");
+            tip: @tr("The port of the dock on this computer. Paste the address again in OBS after changing it.");
+            VerticalLayout {
+                alignment: center;
+                NumberField {
+                    label: @tr("Dock port");
+                    minimum: 1024;
+                    maximum: 65535;
+                    step: 1;
+                    value: PrefsPage.dock-port;
+                    committed(v) => {
+                        PrefsPage.dock-port-changed(round(v));
+                    }
+                }
+            }
+        }
+    }
+
+    if PrefsPage.dock-enabled && PrefsPage.dock-running: VerticalLayout {
+        padding-left: Theme.s3 + 50px + Theme.s2;
+        spacing: 0px;
+        Row {
+            key: "obs-dock-address";
+            label: @tr("Address of the dock");
+            tip: @tr("The address holds a secret key. Whoever has it can use the dock from this computer, so keep it to yourself.");
+            VerticalLayout {
+                spacing: Theme.s2;
+                padding-top: Theme.s2;
+                padding-bottom: Theme.s2;
+                Text {
+                    text: PrefsPage.dock-address;
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    font-weight: Theme.bold;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.s3;
+                    alignment: start;
+                    Button {
+                        text: @tr("Copy");
+                        icon: Icons.copy;
+                        label: @tr("Copy") + ", " + @tr("Address of the dock");
+                        clicked => {
+                            PrefsPage.dock-wanted();
+                            dock-holder.copy-all();
+                            PrefsPage.dock-forget();
+                            Ui.notify(ToastKind.success, @tr("Address copied"));
+                        }
+                    }
+
+                    Button {
+                        text: @tr("New address");
+                        icon: Icons.refresh;
+                        label: @tr("New address") + ", " + @tr("Address of the dock");
+                        clicked => {
+                            PrefsPage.dock-new-address();
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 0px;
+            clip: true;
+            dock-holder := TextField {
+                enabled: false;
+                visible: false;
+                text: PrefsPage.dock-copy;
+            }
+        }
+    }
+
+    if PrefsPage.dock-enabled && !PrefsPage.dock-in-browser: VerticalLayout {
+        padding-left: 2 * Theme.s3 + 50px + Theme.s2;
+        padding-top: Theme.s1;
+        padding-bottom: Theme.s3;
+        spacing: Theme.s1;
+        Warning {
+            text: "1. " + @tr("In OBS, open the menu Docks, then Custom Browser Docks.");
+        }
+
+        Warning {
+            text: "2. " + @tr("Give the dock a name and paste the address.");
+        }
+
+        Warning {
+            text: "3. " + @tr("Click Apply. The dock appears in OBS and you can move it.");
+        }
+    }
+
+    if PrefsPage.dock-enabled && PrefsPage.dock-in-browser: VerticalLayout {
+        padding-left: 2 * Theme.s3 + 50px + Theme.s2;
+        padding-right: Theme.s3;
+        padding-top: Theme.s1;
+        padding-bottom: Theme.s3;
+        Warning {
+            text: @tr("Under Wayland, the display system of this session, OBS has no browser docks. Paste the address in a browser window and keep it beside OBS.");
         }
     }
 }

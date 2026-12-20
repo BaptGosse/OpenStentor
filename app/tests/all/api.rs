@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use openstentor_app::api::dock::{Dock, DockServer};
 use openstentor_app::api::exec::Access;
 use openstentor_app::api::osc::{self, Arg, OscConfig, OscServer};
 use openstentor_app::api::remote::{Pairing, RemoteServer};
@@ -599,6 +600,97 @@ fn the_remote_page_pairs_a_phone_and_keeps_it_to_its_scope() {
     pairing.forget_all().expect("forget");
     let (_, reply) = upgrade(addr, &format!("/remote/ws?token={token}"), "");
     assert!(reply.starts_with("HTTP/1.1 401"), "{reply}");
+    server.stop();
+    rig.finish();
+}
+
+#[test]
+fn the_obs_dock_answers_only_to_its_own_key_and_keeps_to_its_scope() {
+    let rig = rig();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let dock = Arc::new(Dock::load(dir.path().join("obs-dock-key")).expect("dock"));
+    let server = DockServer::start(0, rig.service.api().clone(), dock.clone()).expect("start");
+    let addr = server.addr();
+    assert!(addr.ip().is_loopback());
+    let key = dock.secret();
+    let get =
+        |target: &str, host: &str| http(addr, &format!("GET {target} HTTP/1.1\r\nHost: {host}\r\n\r\n"));
+
+    let page = get(&format!("/dock?key={key}"), &addr.to_string());
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert!(page.contains("text/html") && page.contains("Content-Security-Policy"));
+    assert!(page.contains("frame-ancestors 'none'") && page.contains("Cache-Control: no-store"));
+    assert!(page.contains("pad.hold") && page.contains("obs.scene"));
+    assert!(!page.contains(&key), "the page is never served with the key");
+    let by_name = get(&format!("/dock?key={key}"), &format!("localhost:{}", addr.port()));
+    assert!(by_name.starts_with("HTTP/1.1 200"), "{by_name}");
+
+    for target in ["/dock", "/dock?key=", "/dock?key=nope", "/dock/ws"] {
+        let refused = get(target, &addr.to_string());
+        assert!(refused.starts_with("HTTP/1.1 401"), "{target}: {refused}");
+        assert!(!refused.contains("<html"), "{target}");
+    }
+    let rebound = get(&format!("/dock?key={key}"), "evil.example.com");
+    assert!(rebound.starts_with("HTTP/1.1 403"), "{rebound}");
+    let other_port = get(&format!("/dock?key={key}"), &format!("127.0.0.1:{}", addr.port().wrapping_add(1)));
+    assert!(other_port.starts_with("HTTP/1.1 403"), "{other_port}");
+    assert!(get("/api-token", &addr.to_string()).starts_with("HTTP/1.1 404"));
+
+    let (_, reply) = upgrade(addr, "/dock/ws?key=nope", "");
+    assert!(reply.starts_with("HTTP/1.1 401"), "{reply}");
+    let (_, reply) = upgrade(addr, &format!("/dock/ws?key={key}"), "Origin: https://evil.example\r\n");
+    assert!(reply.starts_with("HTTP/1.1 403"), "{reply}");
+
+    let own = format!("Origin: http://{addr}\r\n");
+    let (mut stream, reply) = upgrade(addr, &format!("/dock/ws?key={key}"), &own);
+    assert!(reply.starts_with("HTTP/1.1 101"), "{reply}");
+    stream.write_all(&masked_text(r#"{"jsonrpc":"2.0","id":1,"method":"state.get"}"#)).expect("send");
+    let answer: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+    assert_eq!(answer["result"]["connection"]["state"], "demo");
+    stream.write_all(&masked_text(r#"{"jsonrpc":"2.0","id":2,"method":"obs.state"}"#)).expect("send");
+    let answer: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+    assert!(answer["result"]["state"].is_string(), "{answer}");
+    for (id, method) in [
+        (3, "raw.get"),
+        (4, "param.set"),
+        (5, "streaming.start"),
+        (6, "channel.level"),
+        (7, "lan.output"),
+        (8, "show.save"),
+    ] {
+        let line = format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{}}}}"#);
+        stream.write_all(&masked_text(&line)).expect("send");
+        let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+        assert_eq!(refused["error"]["data"]["code"], "not_allowed", "{method}");
+    }
+    stream
+        .write_all(&masked_text(
+            r#"{"jsonrpc":"2.0","id":9,"method":"events.subscribe","params":{"topics":["obs","streaming"]}}"#,
+        ))
+        .expect("send");
+    let refused: Value = serde_json::from_str(&server_text(&mut stream)).expect("json");
+    assert_eq!(refused["error"]["data"]["code"], "not_allowed");
+
+    let renewed = dock.renew().expect("renew");
+    loop {
+        let mut byte = [0u8; 1];
+        match stream.read(&mut byte) {
+            Ok(0) => break,
+            Ok(_) => continue,
+            Err(e) => {
+                assert!(
+                    !matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut),
+                    "the dock is still open after a new address"
+                );
+                break;
+            }
+        }
+    }
+    let (_, reply) = upgrade(addr, &format!("/dock/ws?key={key}"), "");
+    assert!(reply.starts_with("HTTP/1.1 401"), "{reply}");
+    let (_, reply) = upgrade(addr, &format!("/dock/ws?key={renewed}"), &own);
+    assert!(reply.starts_with("HTTP/1.1 101"), "{reply}");
+
     server.stop();
     rig.finish();
 }

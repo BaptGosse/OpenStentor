@@ -33,7 +33,7 @@ export const BRAND: BrandCopy = {
 	colours: {
 		title: 'Les couleurs',
 		lead: 'Le blanc, le gris clair et l’encre occupent les neuf dixièmes de la surface. Les couleurs vives servent à ce qui fait du son, à ce qui s’allume et à ce qu’on peut toucher.',
-		text: 'Le premier projet d’interface ressemblait à beaucoup d’applications audio sombres, avec un fond presque noir, un accent violet et des cartes arrondies. Rien n’y faisait penser à une table de mixage. L’accent a donc été remplacé par les couleurs des canaux, et le violet ne sert plus que pour le bouton principal et les liens.',
+		text: 'Le premier projet d’interface ressemblait à beaucoup d’applications audio sombres, avec un fond presque noir, un accent violet et des cartes arrondies. Rien n’y faisait penser à une table de mixage. L’accent a donc été remplacé par les couleurs des voies, et le violet ne sert plus que pour le bouton principal et les liens.',
 		press: 'Appuyez sur une couleur pour copier sa valeur.',
 		copied: '{value} copié',
 		names: { paper: 'Papier', mist: 'Brume', ink: 'Encre', graphite: 'Graphite', violet: 'Violet', blue: 'Bleu', teal: 'Turquoise', green: 'Vert', sun: 'Soleil', coral: 'Corail', raspberry: 'Framboise' },

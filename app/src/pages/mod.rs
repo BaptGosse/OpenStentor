@@ -121,6 +121,18 @@ pub struct GuardedEdit {
     pub gesture: Option<Gesture>,
 }
 
+impl GuardedEdit {
+    /// A step of a drag: it sets a level, whatever the steps before it would have set.
+    pub fn is_drag(&self) -> bool {
+        matches!(self.gesture, Some(Gesture::Level { .. }))
+    }
+
+    /// Whether it leaves nothing of `before`, which is not sent yet.
+    pub fn replaces(&self, before: &GuardedEdit) -> bool {
+        self.is_drag() && self.gesture == before.gesture
+    }
+}
+
 /// Queues a guarded edit for the console.
 pub type GuardedEditor = Rc<dyn Fn(GuardedEdit)>;
 

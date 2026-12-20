@@ -11,6 +11,7 @@ component FileRow inherits Rectangle {
     height: Ui.compact ? 54px : 67px;
     accessible-role: list-item;
     accessible-label: root.entry.name;
+    accessible-description: root.entry.date;
     accessible-item-selectable: true;
     accessible-item-selected: root.entry.selected;
     HorizontalLayout {
@@ -42,7 +43,7 @@ component FileRow inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.s3;
                 Text {
-                    text: root.plays ? root.entry.position : root.entry.date;
+                    text: root.plays ? root.entry.position : Ui.compact ? root.entry.short-date : root.entry.date;
                     color: Theme.legend-soft;
                     font-size: Theme.text-body;
                     overflow: elide;

@@ -740,7 +740,7 @@ msgstr "Lien pour votre invité"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 #: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Copy"
 msgstr "Copier"
 
@@ -786,7 +786,7 @@ msgstr "Aucune application ne produit encore de son. Lancez votre appel : elle a
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 msgid "The application plays on the Chat channel, so the guest is heard on the console, and it listens to USB 1 chat, which is everything except the guest. The guest hears everyone but themselves. Other applications are never moved."
-msgstr "L’application joue sur le canal Chat, donc l’invité s’entend sur la console, et elle écoute USB 1 chat, c’est-à-dire tout sauf l’invité. L’invité entend tout le monde sauf lui-même. Les autres applications ne sont jamais déplacées."
+msgstr "L’application joue sur la voie Chat, donc l’invité s’entend sur la console, et elle écoute USB 1 chat, c’est-à-dire tout sauf l’invité. L’invité entend tout le monde sauf lui-même. Les autres applications ne sont jamais déplacées."
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
 msgid "A password is set"
@@ -799,6 +799,7 @@ msgid "No password"
 msgstr "Pas de mot de passe"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/parts.slint
 msgid "Address copied"
 msgstr "Adresse copiée"
@@ -886,6 +887,8 @@ msgstr "À l’antenne"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/api/dock.rs
+#, rust-format
 msgid "Preview"
 msgstr "Aperçu"
 
@@ -989,6 +992,67 @@ msgstr "Volumes d’OBS sur les faders virtuels"
 msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
 msgstr "Le volume de ce fader virtuel pilote le volume de la source d’OBS. Aucun fader de la console n’est jamais déplacé."
 
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/api/dock.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock in OBS"
+msgstr "Dock dans OBS"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Serves a small page on this computer only, to load in OBS as a dock: the scenes, the pads, the recorder and the mute keys."
+msgstr "Sert une petite page sur cet ordinateur seulement, à charger dans OBS comme un dock : les scènes, les pads, l’enregistreur et les touches de mute."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "On, not listening"
+msgstr "Activé, n’écoute pas"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr "Port"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock port"
+msgstr "Port du dock"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The port of the dock on this computer. Paste the address again in OBS after changing it."
+msgstr "Le port du dock sur cet ordinateur. Collez de nouveau l’adresse dans OBS après l’avoir changé."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Address of the dock"
+msgstr "Adresse du dock"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The address holds a secret key. Whoever has it can use the dock from this computer, so keep it to yourself."
+msgstr "L’adresse contient une clé secrète. Quiconque l’a peut se servir du dock depuis cet ordinateur : gardez-la pour vous."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "New address"
+msgstr "Nouvelle adresse"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In OBS, open the menu Docks, then Custom Browser Docks."
+msgstr "Dans OBS, ouvrez le menu Docks, puis Docks de navigateur personnalisés."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Give the dock a name and paste the address."
+msgstr "Donnez un nom au dock et collez l’adresse."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Click Apply. The dock appears in OBS and you can move it."
+msgstr "Cliquez sur Appliquer. Le dock apparaît dans OBS et vous pouvez le déplacer."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Under Wayland, the display system of this session, OBS has no browser docks. Paste the address in a browser window and keep it beside OBS."
+msgstr "Sous Wayland, le système d’affichage de cette session, OBS n’a pas de docks de navigateur. Collez l’adresse dans une fenêtre de navigateur et gardez-la à côté d’OBS."
+
 #: crates/ui/ui/pages/broadcast/parts.slint
 #: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/shell/navigation.slint
@@ -1012,7 +1076,7 @@ msgstr "Retirer {}"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Nothing is sent until you press this key. The main mix of the console goes to the server, encoded on this computer."
-msgstr "Rien n’est envoyé tant que vous n’appuyez pas sur cette touche. Le mix principal de la console part vers le serveur, encodé sur cet ordinateur."
+msgstr "Rien n’est envoyé tant que vous n’appuyez pas sur cette touche. Le mixage principal de la console part vers le serveur, encodé sur cet ordinateur."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: crates/ui/ui/pages/broadcast.slint
@@ -1081,7 +1145,7 @@ msgstr "Ce qui est envoyé au serveur de radio : le mixage principal de la conso
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Make a mix for this"
-msgstr "Faire un mixage pour ceci"
+msgstr "Créer un mixage"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1210,12 +1274,6 @@ msgstr "Saisir les détails à la main"
 #, rust-format
 msgid "Server address"
 msgstr "Adresse du serveur"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr "Port"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -1381,7 +1439,7 @@ msgstr "Faites entendre la console aux ordinateurs, aux téléphones et aux logi
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Make a mix of only some channels on this computer, to send something other than the main mix to an output."
-msgstr "Faites sur cet ordinateur un mixage avec seulement certains canaux, pour envoyer à une sortie autre chose que le mixage principal."
+msgstr "Faites sur cet ordinateur un mixage avec seulement certaines voies, pour envoyer à une sortie autre chose que le mixage principal."
 
 #: crates/ui/ui/pages/broadcast.slint
 msgid "Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves."
@@ -2011,7 +2069,7 @@ msgstr "Canal virtuel"
 
 #: crates/ui/ui/pages/computer/capture.slint
 msgid "Just one channel"
-msgstr "Un seul canal"
+msgstr "Une seule voie"
 
 #: crates/ui/ui/pages/computer/capture.slint
 msgid "The program hears only the key its cable ends on, for example only your microphone."
@@ -2088,7 +2146,7 @@ msgstr "Créer un canal virtuel"
 
 #: crates/ui/ui/pages/computer/capture.slint
 msgid "Several channels as one microphone, cleaned of background noise if you like, with or without your pads."
-msgstr "Plusieurs canaux réunis en un seul micro, sans bruit de fond si vous voulez, avec ou sans vos pads."
+msgstr "Plusieurs voies réunies en un seul micro, sans bruit de fond si vous voulez, avec ou sans vos pads."
 
 #: crates/ui/ui/pages/computer/checks.slint
 msgid "Fine"
@@ -2202,6 +2260,10 @@ msgid "Playing"
 msgstr "En lecture"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "On several channels"
+msgstr "Sur plusieurs voies"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Ignores its rule"
 msgstr "Ignore sa règle"
 
@@ -2237,6 +2299,10 @@ msgstr "Déplacer vers"
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "now {}"
 msgstr "maintenant {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "One line for each sound"
+msgstr "Une ligne par son"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "Hide the silent applications"
@@ -2290,7 +2356,7 @@ msgstr "Proposer chaque voie aux autres logiciels"
 
 #: crates/ui/ui/pages/computer/offer.slint
 msgid "One microphone for each channel of the console, as it is: nothing is mixed and no effect is added. For a recorder that wants every voice apart. They disappear when you turn this off or quit."
-msgstr "Un micro pour chaque canal de la console, tel quel : rien n’est mélangé et aucun effet n’est ajouté. Pour un enregistreur qui veut chaque voix à part. Ils disparaissent quand vous désactivez ceci ou quittez."
+msgstr "Un micro pour chaque voie de la console, telle quelle : rien n’est mélangé et aucun effet n’est ajouté. Pour un enregistreur qui veut chaque voix à part. Ils disparaissent quand vous désactivez ceci ou quittez."
 
 #: crates/ui/ui/pages/computer/sheets.slint
 msgid "A preset sends each kind of application to its own channel. You see the result before anything moves."
@@ -2415,7 +2481,7 @@ msgstr "Terminé"
 
 #: crates/ui/ui/pages/computer/virtual.slint
 msgid "Channels of the console"
-msgstr "Canaux de la console"
+msgstr "Voies de la console"
 
 #: crates/ui/ui/pages/computer/virtual.slint
 msgid "{} goes in"
@@ -2447,7 +2513,7 @@ msgstr "Ce qui entre"
 
 #: crates/ui/ui/pages/computer/virtual.slint
 msgid "Press the keys of the channels that go in."
-msgstr "Appuyez sur les touches des canaux qui entrent."
+msgstr "Appuyez sur les touches des voies qui entrent."
 
 #: crates/ui/ui/pages/computer/virtual.slint
 msgid "{} now takes away {}"
@@ -2590,7 +2656,7 @@ msgstr "Nettoyer {} pour les appels"
 
 #: crates/ui/ui/pages/computer/virtual.slint
 msgid "One key makes it. Then change its channels, its effects and its name as you like."
-msgstr "Une touche suffit pour le créer. Changez ensuite ses canaux, ses effets et son nom comme vous voulez."
+msgstr "Une touche suffit pour le créer. Changez ensuite ses voies, ses effets et son nom comme vous voulez."
 
 #: crates/ui/ui/pages/computer/virtual.slint
 msgid "New"
@@ -2606,7 +2672,7 @@ msgstr "Une source combinée est fabriquée par PipeWire lui-même : elle march
 
 #: crates/ui/ui/pages/computer/virtual.slint
 msgid "One microphone made of the channels you choose, cleaned and levelled, for Discord, OBS or a call."
-msgstr "Un seul micro fait des canaux que vous choisissez, nettoyé et mis à niveau, pour Discord, OBS ou un appel."
+msgstr "Un seul micro fait des voies que vous choisissez, nettoyé et mis à niveau, pour Discord, OBS ou un appel."
 
 #: crates/ui/ui/pages/computer.slint
 msgid "No application is playing sound. Start one: it appears on the fader it plays on."
@@ -2752,7 +2818,7 @@ msgstr "Muet"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/compositions/catalogue.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Muted"
 msgstr "Muet"
@@ -2898,7 +2964,7 @@ msgstr "Enregistrer"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Ready"
 msgstr "Prêt"
@@ -3140,14 +3206,14 @@ msgstr "{}, joue tant qu’il est enfoncé"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Next bank"
 msgstr "Banque suivante"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Previous bank"
 msgstr "Banque précédente"
@@ -3580,15 +3646,15 @@ msgstr "Appelants"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "It plays the main mix: each source at the level of its fader on the console."
-msgstr "Elle joue le mix principal : chaque source au niveau de son fader sur la console."
+msgstr "Elle joue le mixage principal : chaque source au niveau de son fader sur la console."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "It plays the main mix without {}, so that they do not hear themselves."
-msgstr "Elle joue le mix principal sans {}, pour qu’on ne s’entende pas soi-même."
+msgstr "Elle joue le mixage principal sans {}, pour qu’on ne s’entende pas soi-même."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "It plays the main mix without the source that comes from the same place, so that nobody hears themselves."
-msgstr "Elle joue le mix principal sans la source qui vient du même endroit, pour que personne ne s’entende soi-même."
+msgstr "Elle joue le mixage principal sans la source qui vient du même endroit, pour que personne ne s’entende soi-même."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "It has its own levels. White cap: a level for {} only. Outlined cap: the same level as on the console."
@@ -3661,7 +3727,7 @@ msgstr "Pourquoi n’entend-on pas {} sur {}"
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
 msgid "Take {} out of {} only. The channel stays on everywhere else."
-msgstr "Retirer {} de {} seulement. Le canal reste actif partout ailleurs."
+msgstr "Retirer {} de {} seulement. La voie reste active partout ailleurs."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/sources.slint
@@ -4051,7 +4117,7 @@ msgstr "Un réglage fait ici ne change que la sortie choisie, jamais un fader de
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "The faders of the console make the main mix. Each output plays it as it is, or with levels of its own set here. A change here only changes the output you chose and never moves a fader of the console."
-msgstr "Les faders de la console font le mix principal. Chaque sortie le joue tel quel, ou avec des niveaux à elle réglés ici. Un changement ici ne change que la sortie choisie et ne bouge jamais un fader de la console."
+msgstr "Les faders de la console font le mixage principal. Chaque sortie le joue tel quel, ou avec des niveaux à elle réglés ici. Un changement ici ne change que la sortie choisie et ne bouge jamais un fader de la console."
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Understood"
@@ -5907,8 +5973,8 @@ msgid "Press to record"
 msgstr "Appuyer pour enregistrer"
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
-#: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
 msgstr "Marqueur"
@@ -6561,6 +6627,7 @@ msgid "Under test"
 msgstr "En test"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6956,10 +7023,6 @@ msgid "WebSocket"
 msgstr "WebSocket"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "On, not listening"
-msgstr "Activé, n’écoute pas"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "WebSocket port"
 msgstr "Port WebSocket"
 
@@ -7293,7 +7356,7 @@ msgstr "Non indiqué par cette console."
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Connected"
 msgstr "Connectée"
@@ -8237,6 +8300,68 @@ msgstr "Renommer la console"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "Pas encore éprouvé sur une vraie console. Activez-le dans Réglages, En test."
 
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr "Connexion en cours"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr "Connexion perdue. Nouvelle tentative."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "This address is no longer valid. Copy the new one from OpenStentor."
+msgstr "Cette adresse n’est plus valable. Copiez la nouvelle depuis OpenStentor."
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr "Aucune console connectée"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Scenes"
+msgstr "Scènes"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Control OBS is off in OpenStentor, so the scenes are hidden."
+msgstr "Le contrôle d’OBS est désactivé dans OpenStentor : les scènes sont masquées."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "OpenStentor is not connected to OBS, so the scenes are hidden."
+msgstr "OpenStentor n’est pas connecté à OBS : les scènes sont masquées."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Take"
+msgstr "Take"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr "Banque {n}"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr "Couper le son de {name}"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr "La console n’a pas accepté cette commande."
+
 #: app/src/api/midi.rs
 #, rust-format
 msgid "A composition cannot start another composition."
@@ -8348,22 +8473,6 @@ msgid "Pairing did not work. Try again."
 msgstr "L’appairage a échoué. Réessayez."
 
 #: app/src/api/remote.rs
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
-msgstr "Connexion en cours"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Connection lost. Trying again."
-msgstr "Connexion perdue. Nouvelle tentative."
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "No console connected"
-msgstr "Aucune console connectée"
-
-#: app/src/api/remote.rs
 #, rust-format
 msgid "Forget this pairing"
 msgstr "Oublier cet appairage"
@@ -8380,28 +8489,13 @@ msgstr "Niveau de {name}"
 
 #: app/src/api/remote.rs
 #, rust-format
-msgid "Mute {name}"
-msgstr "Couper le son de {name}"
-
-#: app/src/api/remote.rs
-#, rust-format
 msgid "Listen to {name}"
 msgstr "Écouter {name}"
 
 #: app/src/api/remote.rs
 #, rust-format
-msgid "Bank {n}"
-msgstr "Banque {n}"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "The console did not accept this."
-msgstr "La console n’a pas accepté cette commande."
-
-#: app/src/api/remote.rs
-#, rust-format
 msgid "Listen to the mix"
-msgstr "Écouter le mix"
+msgstr "Écouter le mixage"
 
 #: app/src/api/sounds.rs
 #, rust-format
@@ -9686,7 +9780,7 @@ msgstr "Actuellement {name}."
 #: app/src/computer/snapshot.rs
 #, rust-format
 msgid "One channel of the console, as it is."
-msgstr "Un canal de la console, tel quel."
+msgstr "Une voie de la console, telle quelle."
 
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -10183,12 +10277,12 @@ msgstr "Le son de la console est introuvable"
 #: app/src/lan/bus.rs
 #, rust-format
 msgid "These channels are not all on the same sound device of the console"
-msgstr "Ces canaux ne sont pas tous sur le même périphérique audio de la console"
+msgstr "Ces voies ne sont pas toutes sur le même périphérique audio de la console"
 
 #: app/src/lan/bus.rs
 #, rust-format
 msgid "A mix of this computer cannot be sent together with other channels"
-msgstr "Un mixage de cet ordinateur ne peut pas être envoyé avec d’autres canaux"
+msgstr "Un mixage de cet ordinateur ne peut pas être envoyé avec d’autres voies"
 
 #: app/src/lan/ffmpeg.rs
 #, rust-format
@@ -10370,6 +10464,11 @@ msgstr "PipeWire ne répond pas"
 msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
 msgstr "Aucune sortie son de la console ne s’appelle {channel}. Sorties de la console sur cet ordinateur : {list}"
 
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Not in the demo: it would play into a real console"
+msgstr "Pas dans la démo : le son irait dans une vraie console"
+
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs
@@ -10386,7 +10485,7 @@ msgstr "Capture USB 2"
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Main mix and faders 1 to 8"
-msgstr "Mix principal et faders 1 à 8"
+msgstr "Mixage principal et faders 1 à 8"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/app_settings/streaming_page.rs
@@ -10397,7 +10496,7 @@ msgstr "{name} (mixage sur cet ordinateur)"
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Another list of channels"
-msgstr "Une autre liste de canaux"
+msgstr "Une autre liste de voies"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/app_settings/streaming_page.rs
@@ -10755,17 +10854,17 @@ msgstr "Entendre quelqu’un dans une autre pièce"
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "What another computer sends you plays on a channel of the console, with its own fader."
-msgstr "Ce qu’un autre ordinateur vous envoie est joué sur un canal de la console, avec son propre fader."
+msgstr "Ce qu’un autre ordinateur vous envoie est joué sur une voie de la console, avec son propre fader."
 
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Console channel"
-msgstr "Canal de la console"
+msgstr "Voie de la console"
 
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "The channel has its own fader on the console."
-msgstr "Ce canal a son propre fader sur la console."
+msgstr "Cette voie a son propre fader sur la console."
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -10905,12 +11004,12 @@ msgstr "Le nom du flux fait de 1 à 16 caractères"
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "Give at least one channel"
-msgstr "Indiquez au moins un canal"
+msgstr "Indiquez au moins une voie"
 
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "\"{name}\" is not a channel of the console"
-msgstr "« {name} » n’est pas un canal de la console"
+msgstr "« {name} » n’est pas une voie de la console"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/app_settings.rs
@@ -11008,7 +11107,7 @@ msgstr "Le port {port} est déjà utilisé"
 #: app/src/platform/audio.rs
 #, rust-format
 msgid "The console's channel is not there"
-msgstr "Le canal de la console est introuvable"
+msgstr "La voie de la console est introuvable"
 
 #: app/src/lan/vban_send.rs
 #: app/src/pages/app_settings.rs
@@ -11724,6 +11823,16 @@ msgstr "Aucun préréglage ne peut être gardé sans console"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The port {port} is already in use. Choose another port."
+msgstr "Le port {port} est déjà utilisé. Choisissez-en un autre."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The dock could not start: {error}"
+msgstr "Le dock n’a pas pu démarrer : {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "On the phone, open {address}"
 msgstr "Sur le téléphone, ouvrez {address}"
 
@@ -11804,6 +11913,16 @@ msgstr "Les appareils appairés n’ont pas pu être oubliés : {error}"
 #, rust-format
 msgid "Paired devices forgotten."
 msgstr "Appareils appairés oubliés."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The address could not be replaced: {error}"
+msgstr "L’adresse n’a pas pu être remplacée : {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "New address made. Copy it and paste it again in OBS: the docks that were open are cut."
+msgstr "Nouvelle adresse créée. Copiez-la et collez-la de nouveau dans OBS : les docks ouverts sont coupés."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -13648,7 +13767,7 @@ msgstr "Cette action ne peut pas être créée ici"
 #: app/src/pages/mixes.rs
 #, rust-format
 msgid "{output} now has its own mix. The other sources still follow the console. Undo brings it back."
-msgstr "{output} a maintenant son propre mix. Les autres sources suivent toujours la console. Annuler le rétablit."
+msgstr "{output} a maintenant son propre mixage. Les autres sources suivent toujours la console. Annuler le rétablit."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -16482,6 +16601,16 @@ msgstr "obs scène pads sélecteur vidéo banque"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs browser custom docks web page scenes pads recorder mute address key"
+msgstr "obs navigateur docks personnalisés page web scènes pads enregistreur mute adresse clé"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs dock web page address"
+msgstr "obs dock port page web adresse"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "obs studio mode preview transition"
 msgstr "obs mode studio aperçu transition prise take"
 
@@ -17478,7 +17607,7 @@ msgstr "Le mixage a besoin d’un nom"
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Level of this channel"
-msgstr "Niveau de ce canal"
+msgstr "Niveau de cette voie"
 
 #: app/src/softmix/rows.rs
 #, rust-format
@@ -17503,7 +17632,7 @@ msgstr "Mixages sur cet ordinateur"
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Mixes that OpenStentor makes from the channels of the console, to choose exactly what an output sends, even leaving channels out. They are not the Mixes page of the console: nothing is written to the console."
-msgstr "Des mixages que OpenStentor fabrique à partir des canaux de la console, pour choisir exactement ce qu’une sortie envoie, même en laissant des canaux de côté. Ce n’est pas la page Mixages de la console : rien n’est écrit sur la console."
+msgstr "Des mixages que OpenStentor fabrique à partir des voies de la console, pour choisir exactement ce qu’une sortie envoie, même en laissant des voies de côté. Ce n’est pas la page Mixages de la console : rien n’est écrit sur la console."
 
 #: app/src/softmix/rows.rs
 #, rust-format
@@ -17538,7 +17667,7 @@ msgstr "Limiteur à {db} dBFS"
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Keeps the mix from clipping when many channels add up."
-msgstr "Évite la saturation du mixage quand beaucoup de canaux s’additionnent."
+msgstr "Évite la saturation du mixage quand beaucoup de voies s’additionnent."
 
 #: app/src/softmix/rows.rs
 #, rust-format
@@ -17573,12 +17702,12 @@ msgstr "Les mêmes voix, avec vos pads sonores ajoutés tels quels. Pour un appe
 #: app/src/softmix/starts.rs
 #, rust-format
 msgid "Every channel of the console, without any effect. For a recorder or a stream."
-msgstr "Tous les canaux de la console, sans aucun effet. Pour un enregistreur ou une diffusion."
+msgstr "Toutes les voies de la console, sans aucun effet. Pour un enregistreur ou une diffusion."
 
 #: app/src/softmix/starts.rs
 #, rust-format
 msgid "Nothing yet: you choose the channels and the effects."
-msgstr "Rien encore : vous choisissez les canaux et les effets."
+msgstr "Rien encore : vous choisissez les voies et les effets."
 
 #: app/src/softmix/starts.rs
 #, rust-format
@@ -17755,7 +17884,7 @@ msgstr "{n} dB par octave"
 #: app/src/softmix/words.rs
 #, rust-format
 msgid "No channel goes in yet"
-msgstr "Aucun canal n’entre encore"
+msgstr "Aucune voie n’entre encore"
 
 #: app/src/softmix/words.rs
 #, rust-format
@@ -18556,6 +18685,11 @@ msgstr "Comme la séparation en quatre, avec la musique sur Virtual A pour pouvo
 msgid "the console has no {channel} channel in its current mode"
 msgstr "la console n’a pas de voie {channel} dans son mode actuel"
 
+#: crates/computer/src/sounds.rs
+#, rust-format
+msgid "{app}, sound {n}"
+msgstr "{app}, son {n}"
+
 #: crates/computer/src/system/linux.rs
 #, rust-format
 msgid "Applications and console channels"
@@ -19180,7 +19314,7 @@ msgstr "Ce qu’on entend dans la pièce, par les enceintes."
 #: crates/device/src/mixes.rs
 #, rust-format
 msgid "The stereo mix that the console records on its card."
-msgstr "Le mix stéréo que la console enregistre sur sa carte."
+msgstr "Le mixage stéréo que la console enregistre sur sa carte."
 
 #: crates/device/src/mixes.rs
 #, rust-format
@@ -21633,6 +21767,18 @@ msgstr "nov."
 msgctxt "month"
 msgid "Dec"
 msgstr "déc."
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date and time"
+msgid "{day} {month}, {time}"
+msgstr "{day} {month}, {time}"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date"
+msgid "{day} {month} {year}"
+msgstr "{day} {month} {year}"
 
 #: crates/i18n/src/lib.rs
 #, rust-format

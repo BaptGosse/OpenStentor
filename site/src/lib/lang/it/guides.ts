@@ -334,7 +334,8 @@ export const LIBRARY: Library = {
 				title: `Con ${NAME}`,
 				blocks: [
 					{ p: 'La pagina Computer ha, nella scheda Riproduzione, una banda per ogni canale della console, una sotto l’altra, del colore del suo fader. Ogni applicazione è una riga nella banda su cui suona, con il suo nome, «In riproduzione» e una spia finché fa suono, il suo volume e il suo tasto mute. Le applicazioni che suonano vengono prima. Trascina una riga su un’altra banda (una banda vuota dice «Trascina qui un’applicazione») oppure usa il suo menu. Con «Sempre qui», l’applicazione tornerà sullo stesso fader la volta dopo e la sua riga dice «Suona su …». Se un’applicazione insiste sul suo dispositivo, la sua riga lo dice e ti indica quale impostazione cambiare.' },
-					{ note: `Lo spostamento di un’applicazione non è ancora stato verificato con un ${COMPATIBLE} vero. OpenStentor non sposta nulla finché non glielo chiedi.` }
+					{ p: 'Quando un’applicazione comunica al sistema che cosa riproduce, la sua riga mostra il brano o il video al posto di «In riproduzione». Così riconosci un’applicazione web, che porta il nome del suo browser. Se un’applicazione produce più suoni, come due schede di un browser, scegli «Una riga per ogni suono» nel suo menu: ogni suono ha allora il proprio canale, il proprio volume e il proprio tasto di silenziamento.' },
+					{ note: 'OpenStentor non sposta nulla finché non glielo chiedi.' }
 				]
 			}
 		],
@@ -728,6 +729,21 @@ export const LIBRARY: Library = {
 						}
 					},
 					{ p: 'Per lanciarne più d’una con una sola pressione, fai una composizione: la scheda Composizioni della pagina OBS esegue un elenco di passi (una scena di OBS, un mute, un mix, la registrazione) da un pad, una scorciatoia o la sua stessa riga.' }
+				]
+			},
+			{
+				id: 'dock',
+				title: '9. Le scene e i pad dentro OBS',
+				blocks: [
+					{ p: 'Dalla 0.8.0 l’applicazione dà a OBS un dock: un pannello stretto che mostra le scene, i pad del banco con i loro colori, il registratore della console e un tasto mute per ogni canale. Conduci la trasmissione senza uscire da OBS.' },
+					{
+						ol: [
+							'Nella pagina OBS dell’applicazione attiva «Dock in OBS» e premi «Copia».',
+							'In OBS apri Dock, poi Dock browser personalizzati.',
+							'Dai un nome al dock, incolla l’indirizzo e fai clic su Applica.'
+						]
+					},
+					{ p: 'Il dock risponde solo su questo computer e il suo indirizzo contiene una chiave segreta: non mostrarlo in diretta. «Nuovo indirizzo» lo sostituisce e chiude i dock aperti. Su Linux con Wayland, OBS non ha dock del browser: incolla l’indirizzo in una finestra del browser. È stato provato in OBS 32.2 con la console simulata, non ancora con una vera.' }
 				]
 			},
 			{

@@ -109,6 +109,43 @@ fn applications_appear_in_the_bands_of_the_channels_they_play_on() {
 }
 
 #[test]
+fn an_application_that_tells_its_song_shows_it() {
+    let mut h = start(Scenario::Normal);
+    h.pump_until("the applications", ready);
+    page::follow_songs(&h.ui);
+    assert_eq!(h.app("spotify").expect("spotify").song, "The Paper Boats - Harbour Lights");
+    assert_eq!(h.app("Discord").expect("discord").song, "", "it tells nothing");
+}
+
+#[test]
+fn one_sound_of_an_application_moves_alone() {
+    fn lines(ui: &AppWindow) -> Vec<openstentor_app::AppItem> {
+        let apps = ui.global::<ComputerPage>().get_apps();
+        apps.iter().filter(|a| a.name.starts_with("Zen")).collect()
+    }
+    let mut h = start(Scenario::Normal);
+    h.pump_until("the applications", ready);
+    let whole = lines(&h.ui);
+    assert!(whole.len() == 1 && whole[0].several && !whole[0].apart && !whole[0].split);
+    h.page().invoke_set_apart(whole[0].key.clone(), true);
+    h.pump_until("a line for each sound", |ui| lines(ui).len() == 2);
+    let before = lines(&h.ui);
+    assert!(before.iter().all(|line| line.apart) && before[0].name != before[1].name);
+    let to = if before[0].lane == 4 { 3 } else { 4 };
+    h.page().invoke_move_app(before[0].key.clone(), to);
+    h.page().invoke_set_apart(before[0].key.clone(), false);
+    h.pump_until("one line again, its sounds on two channels", |ui| {
+        let now = lines(ui);
+        now.len() == 1 && now[0].split
+    });
+    let name = lines(&h.ui)[0].name.clone();
+    let told = i_slint_backend_testing::ElementHandle::find_by_accessible_label(&*h.ui, &name)
+        .filter_map(|e| e.accessible_description())
+        .any(|text| text == "Playing, On several channels");
+    assert!(told, "the line does not pretend that one channel has it all");
+}
+
+#[test]
 fn what_plays_comes_first_in_every_band() {
     let mut h = start(Scenario::Normal);
     h.pump_until("the applications", ready);

@@ -1,7 +1,7 @@
 //! The real PipeWire backend, and the conversion of the engine's overview into what the page shows.
 
 use openstentor_i18n::{self as i18n, tr, tr_noop, trn};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use openstentor_computer::Controller;
@@ -17,6 +17,7 @@ use openstentor_computer::guest;
 use openstentor_computer::monitor::{Monitor, MonitorEvent};
 use openstentor_computer::presets::{self, AppKind, PRESETS};
 use openstentor_computer::rules::{Conflict, RuleStore, RuleTarget};
+use openstentor_computer::sounds;
 use openstentor_computer::tools::{SystemRunner, ToolReport, path_dirs};
 
 use super::icons::IconCache;
@@ -102,6 +103,7 @@ pub(crate) struct Input<'a> {
     pub tools: Option<&'a ToolReport>,
     pub rules: &'a RuleStore,
     pub conflicts: &'a BTreeMap<NodeId, (String, Conflict)>,
+    pub apart: &'a HashSet<String>,
     pub installed: &'a [InstalledSource],
     pub config_dir: &'a Path,
     pub noise_plugin: Option<PathBuf>,
@@ -206,9 +208,13 @@ fn playback_view(app: &Application, input: &mut Input<'_>) -> AppView {
     });
     let conflict =
         app.playback.iter().find_map(|s| input.conflicts.get(&s.node_id)).map(|(_, c)| c.message());
+    let called = &app.identity;
     AppView {
         key: app.key.clone(),
         name: app.display_name.clone(),
+        process: app.process_id,
+        apart: sounds::is_sound(&app.key),
+        known_as: [&called.name, &called.binary, &called.app_id].into_iter().flatten().cloned().collect(),
         icon: app.icon_name.as_deref().and_then(|n| input.icons.lookup(n)),
         lane,
         device,
@@ -636,11 +642,13 @@ pub(crate) fn build(mut input: Input<'_>) -> ComputerState {
     let diagnosis = diagnosis::diagnose(input.graph, input.usb, input.tools);
     let existing = find_existing_sources(input.graph);
     let sources = source_choices(&input, &existing);
+    let apart = input.apart;
     let playback: Vec<AppView> = overview
         .applications
         .iter()
         .filter(|a| !a.playback.is_empty())
-        .map(|a| playback_view(a, &mut input))
+        .flat_map(|a| sounds::lines(a, apart))
+        .map(|a| playback_view(&a, &mut input))
         .collect();
     let listeners: Vec<ListenView> = overview
         .applications
@@ -717,6 +725,7 @@ mod tests {
             tools: tools.as_ref(),
             rules: &RuleStore::new(),
             conflicts: &BTreeMap::new(),
+            apart: &HashSet::new(),
             installed: &[],
             config_dir: dir.path(),
             noise_plugin: backend.noise_plugin(),

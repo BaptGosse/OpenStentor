@@ -120,3 +120,14 @@ December 2026 with DNAS 2.6.1.777 for Linux: it takes the legacy source on the l
 genre, the site and the title, and players read the stream at 128 and 320 kbit/s. The same server refuses or cuts an MP3
 stream that starts with an ID3 tag or a Xing header ("Unable to sync to the stream"), which is why OpenStentor writes
 neither. SHOUTcast 1 has not been tried against a real DNAS yet.
+
+Tried on 19 December 2026 with an AzuraCast in a container on the same computer, its API key and a DJ account, with the sound
+of the demo and without the page: the station was read and turned into a destination by the code of the application, with the DJ
+mount point `/` of a default installation, then `/live`. Both times AzuraCast showed a live DJ and the show name, a listener
+heard the sound in MP3 at 128 kbit/s, and the station went back to its own songs after the stop. The same through the page, with
+a real console, is check E49-20.
+
+The same day, in the same way: the station was restarted while on air, the application said "The server closed the connection.
+Trying again in 2 s" within a tenth of a second and was live again 2.5 s after the cut; the application was ended while on air, no
+`ffmpeg` stayed and the station was free; a wrong password was told as "Refused: wrong password"; the password was in no command
+line, and in no file of the settings folder but `streaming-secrets.json`.

@@ -736,6 +736,29 @@ fn a_wireless_channel_without_a_transmitter_says_what_to_do() {
 }
 
 #[test]
+fn in_a_small_window_the_input_stands_beside_the_gain_and_the_processors_follow() {
+    let (ui, _queue, _editor) = window();
+    channels::apply(&ui, &tree());
+    ui.set_page(3);
+    ui.global::<Ui>().invoke_set_advanced(true);
+    ui.window().set_size(slint::LogicalSize::new(900.0, 600.0));
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
+    let dial = ElementHandle::find_by_element_type_name(&*ui, "GainBlock").next().expect("the gain");
+    let source = ElementHandle::find_by_accessible_label(&*ui, "Source").next().expect("the source");
+    let right = dial.absolute_position().x + dial.size().width;
+    assert!(source.absolute_position().x >= right, "{} beside {right}", source.absolute_position().x);
+    assert!(source.absolute_position().y + source.size().height <= 600.0, "without scrolling");
+    // What is below the window is not found: it is made higher to see the processors.
+    ui.window().set_size(slint::LogicalSize::new(900.0, 1200.0));
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
+    let dial = ElementHandle::find_by_element_type_name(&*ui, "GainBlock").next().expect("the gain");
+    let glass = ElementHandle::find_by_element_id(&*ui, "AdvancedPanel::glass").next().expect("the glass");
+    // Side by side, the gain and the input take about 480; one under the other, 800.
+    let below = glass.absolute_position().y - dial.absolute_position().y;
+    assert!(below < 600.0, "the processors follow the gain: {below}");
+}
+
+#[test]
 fn the_chain_of_processors_shows_on_every_stage_in_advanced_mode() {
     let (ui, _queue, _editor) = window();
     channels::apply(&ui, &tree());

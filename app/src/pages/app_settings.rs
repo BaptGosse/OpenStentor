@@ -21,7 +21,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::api::Service;
 use crate::api::midi::{self, Binding, Kind, Message};
 use crate::api::obs;
-use crate::api::{remote, token};
+use crate::api::{dock, remote, token};
 use crate::background::{self, Tray, TrayActions};
 use crate::chord::{Chord, Modifiers};
 use crate::desk;
@@ -749,8 +749,10 @@ impl Shared {
         let changed = self.service.borrow().as_ref().is_some_and(|s| s.lan().lost() != lost.as_slice());
         if changed {
             self.reconfigure();
+        } else if let Some(service) = self.service.borrow_mut().as_mut() {
+            service.try_lan_again(&self.prefs.borrow());
         }
-        self.show_alert();
+        self.show_on_air();
     }
 
     /// The outputs that are on and do not run: a warning on the Broadcast page, and a notice the first
@@ -824,11 +826,7 @@ impl Shared {
         self.ticks.set(ticks);
         if ticks.is_multiple_of(4) {
             self.watch_outputs();
-            let tabs = self.broadcast_tabs();
-            if !tabs.is_empty() {
-                self.show_on_air();
-            }
-            if tabs.contains(&1) {
+            if self.broadcast_tabs().contains(&1) {
                 self.refresh_lan();
             }
         }
@@ -1044,6 +1042,15 @@ impl Shared {
             Some((_, pairing)) if prefs.remote_enabled => (pairing.code(), pairing.device_count()),
             _ => (String::new(), 0),
         };
+        let dock_state = self.service.borrow().as_ref().map(|s| (s.dock_running(), s.dock_error().cloned()));
+        let dock_running = dock_state.as_ref().is_some_and(|d| d.0);
+        let dock_error = match dock_state.and_then(|d| d.1) {
+            Some(e) if e.in_use => {
+                tr!("The port {port} is already in use. Choose another port.", port = e.port)
+            }
+            Some(e) => tr!("The dock could not start: {error}", error = e.detail),
+            None => String::new(),
+        };
         let remote_address = if prefs.remote_enabled {
             remote::lan_address(prefs.remote_port)
                 .map(|address| tr!("On the phone, open {address}", address = address))
@@ -1103,6 +1110,19 @@ impl Shared {
             page.set_remote_code(remote_code.as_str().into());
             page.set_remote_address(remote_address.as_str().into());
             page.set_remote_has_devices(remote_devices > 0);
+            page.set_dock_enabled(prefs.obs_dock_enabled);
+            page.set_dock_running(prefs.obs_dock_enabled && dock_running);
+            page.set_dock_port(i32::from(prefs.obs_dock_port));
+            page.set_dock_address(
+                if prefs.obs_dock_enabled && dock_running {
+                    dock::shown_address(prefs.obs_dock_port)
+                } else {
+                    String::new()
+                }
+                .into(),
+            );
+            page.set_dock_error(dock_error.as_str().into());
+            page.set_dock_in_browser(crate::platform::obs_hides_its_docks());
             page.set_lan_rows(ModelRc::from(self.lan_model.clone()));
             page.set_mix_rows(ModelRc::from(self.mix_model.clone()));
             page.set_lan_error_key(lan_error_key.as_str().into());
@@ -1777,6 +1797,43 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
                 )
             }),
             _ => s.with_ui(|ui| notify(ui, ToastKind::Success, tr!("Paired devices forgotten."))),
+        }
+        s.show();
+    });
+    let s = shared.clone();
+    page.on_dock_toggled(move |on| s.change(|p| p.obs_dock_enabled = on));
+    let s = shared.clone();
+    page.on_dock_port_changed(move |n| {
+        s.change(|p| p.obs_dock_port = u16::try_from(n).unwrap_or(dock::DEFAULT_PORT))
+    });
+    let s = shared.clone();
+    page.on_dock_wanted(move || {
+        let port = s.prefs.borrow().obs_dock_port;
+        let address = s
+            .service
+            .borrow()
+            .as_ref()
+            .and_then(|service| service.dock().map(|d| dock::full_address(port, &d.secret())))
+            .unwrap_or_default();
+        s.with_ui(|ui| ui.global::<PrefsPage>().set_dock_copy(address.into()));
+    });
+    let s = shared.clone();
+    page.on_dock_forget(move || s.with_ui(|ui| ui.global::<PrefsPage>().set_dock_copy(SharedString::new())));
+    let s = shared.clone();
+    page.on_dock_new_address(move || {
+        let renewed = s.service.borrow().as_ref().and_then(|service| service.dock().map(|d| d.renew()));
+        match renewed {
+            Some(Err(e)) => s.with_ui(|ui| {
+                notify(ui, ToastKind::Error, tr!("The address could not be replaced: {error}", error = e))
+            }),
+            Some(Ok(_)) => s.with_ui(|ui| {
+                notify(
+                    ui,
+                    ToastKind::Success,
+                    tr!("New address made. Copy it and paste it again in OBS: the docks that were open are cut."),
+                )
+            }),
+            None => {}
         }
         s.show();
     });

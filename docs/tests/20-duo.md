@@ -50,10 +50,10 @@ the simulator. Nothing below has been run yet.
 | E20-20 | unit | `cargo test -p openstentor-computer console` | every Pro II and Duo id has the mode `alsa-ucm-conf` gives it; half multitrack modes have only the channels they carry; the Duo's lines, PCM positions and names; line numbering follows the UCM priorities for both models | to run |
 | E20-21 | unit | `cargo test -p openstentor-computer diagnosis` | unchanged diagnosis for Pro II modes; the two half modes are warnings with their own advice | to run |
 | E20-22 | unit | `cargo test -p openstentor meters` | the Duo's 20 channels map to 4 faders and 5 virtual faders; legacy Duo layout is shown as unknown channels; USB 2 of both models | to run |
-| E20-23 | unit | `cargo test -p openstentor --test duo` | boards between models: preview names the pads that do not fit, nothing is cleared beyond the slots both consoles share, format 2 for a Duo and 1 for a Pro II, invalid pads per bank refused; view of the bank and strips; meter frames | to run |
+| E20-23 | unit | `cargo test -p openstentor --test all duo::` | boards between models: preview names the pads that do not fit, nothing is cleared beyond the slots both consoles share, format 2 for a Duo and 1 for a Pro II, invalid pads per bank refused; view of the bank and strips; meter frames | to run |
 | E20-24 | unit | `cargo test -p openstentor cli` | `--demo`, `--demo pro-ii`, `--demo duo`, before or after the command, never eats the command name; unknown model refused | to run |
 | E20-25 | unit | `cargo test -p openstentor api::socket` | one socket per simulated console | to run |
-| E20-26 | unit | `cargo test -p openstentor --test connection` | the protection remedy still carries the Pro II ids | to run |
+| E20-26 | unit | `cargo test -p openstentor --test all connection::` | the protection remedy still carries the Pro II ids | to run |
 
 ## Demo scenarios
 

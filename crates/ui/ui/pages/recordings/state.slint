@@ -13,6 +13,8 @@ export struct RecordingRow {
     uid: int,
     name: string,
     date: string,
+    /// The date for a small window: `4 Nov, 00:59`, or `4 Nov 2025` in another year.
+    short-date: string,
     duration: string,
     folder: string,
     path: string,

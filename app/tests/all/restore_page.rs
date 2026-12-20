@@ -1,14 +1,12 @@
-mod shows_common;
-
 use std::time::Duration;
 
+use crate::shows_common::{Fixture, buttons, checkbox, click, close, element, lines, tick};
 use openstentor_app::shows::{RestoreEvent, RestoreOutcome, ShowsEvent, StageSummary};
 use openstentor_app::worker::{Purpose, Update};
 use openstentor_app::{AppWindow, UnderTest};
 use openstentor_device::restore::execute::Progress;
 use openstentor_device::restore::{Category, ItemRef, Selection, Stage};
 use openstentor_protocol::{Change, Value};
-use shows_common::{Fixture, buttons, checkbox, click, close, element, lines, tick};
 use slint::{ComponentHandle, Model};
 
 fn undo(ui: &AppWindow) {

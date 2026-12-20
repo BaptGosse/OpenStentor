@@ -740,7 +740,7 @@ msgstr "[Líñk för ýöür güéšt ñöñöé ñ]"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 #: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Copy"
 msgstr "[Çöpý ñöñ]"
 
@@ -799,6 +799,7 @@ msgid "No password"
 msgstr "[Ñö páššwörd ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/parts.slint
 msgid "Address copied"
 msgstr "[Áddréšš çöpíéd ñöñöé]"
@@ -886,6 +887,8 @@ msgstr "[Öñ áír ñöñö]"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/api/dock.rs
+#, rust-format
 msgid "Preview"
 msgstr "[Prévíéw ñöñöé ñ]"
 
@@ -988,6 +991,67 @@ msgstr "[Völüméš öf ÖBŠ öñ thé vírtüál fádérš ñöñöé ñöÿ�
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
 msgstr "[Thé völümé öf thíš vírtüál fádér mövéš thé völümé öf thé íñpüt öf ÖBŠ. Á fádér öf thé çöñšölé íš ñévér mövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/api/dock.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock in OBS"
+msgstr "[Döçk íñ ÖBŠ ñöñöé ñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Serves a small page on this computer only, to load in OBS as a dock: the scenes, the pads, the recorder and the mute keys."
+msgstr "[Šérvéš á šmáll págé öñ thíš çömpütér öñlý, tö löád íñ ÖBŠ áš á döçk: thé šçéñéš, thé pádš, thé réçördér áñd thé müté kéýš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "On, not listening"
+msgstr "[Öñ, ñöt líštéñíñg ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr "[Pört ñöñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock port"
+msgstr "[Döçk pört ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The port of the dock on this computer. Paste the address again in OBS after changing it."
+msgstr "[Thé pört öf thé döçk öñ thíš çömpütér. Pášté thé áddréšš ágáíñ íñ ÖBŠ áftér çháñgíñg ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Address of the dock"
+msgstr "[Áddréšš öf thé döçk ñöñöé ñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The address holds a secret key. Whoever has it can use the dock from this computer, so keep it to yourself."
+msgstr "[Thé áddréšš höldš á šéçrét kéý. Whöévér háš ít çáñ üšé thé döçk fröm thíš çömpütér, šö kéép ít tö ýöüršélf. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "New address"
+msgstr "[Ñéw áddréšš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In OBS, open the menu Docks, then Custom Browser Docks."
+msgstr "[Íñ ÖBŠ, öpéñ thé méñü Döçkš, théñ Çüštöm Bröwšér Döçkš. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Give the dock a name and paste the address."
+msgstr "[Gívé thé döçk á ñámé áñd pášté thé áddréšš. ñöñöé ñöÿñö ñöéñ]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Click Apply. The dock appears in OBS and you can move it."
+msgstr "[Çlíçk Ápplý. Thé döçk áppéárš íñ ÖBŠ áñd ýöü çáñ mövé ít. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Under Wayland, the display system of this session, OBS has no browser docks. Paste the address in a browser window and keep it beside OBS."
+msgstr "[Üñdér Wáýláñd, thé díšpláý šýštém öf thíš šéššíöñ, ÖBŠ háš ñö bröwšér döçkš. Pášté thé áddréšš íñ á bröwšér wíñdöw áñd kéép ít béšídé ÖBŠ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
 
 #: crates/ui/ui/pages/broadcast/parts.slint
 #: crates/ui/ui/pages/broadcast.slint
@@ -1210,12 +1274,6 @@ msgstr "[Éñtér thé détáílš bý háñd ñöñöé ñöÿ]"
 #, rust-format
 msgid "Server address"
 msgstr "[Šérvér áddréšš ñöñöé]"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr "[Pört ñöñ]"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -2202,6 +2260,10 @@ msgid "Playing"
 msgstr "[Pláýíñg ñöñöé ñ]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "On several channels"
+msgstr "[Öñ šévérál çháññélš ñöñöé ñö]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Ignores its rule"
 msgstr "[Ígñöréš ítš rülé ñöñöé ñ]"
 
@@ -2237,6 +2299,10 @@ msgstr "[Mövé tö ñöñöé]"
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "now {}"
 msgstr "[ñöw {} ñö]"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "One line for each sound"
+msgstr "[Öñé líñé för éáçh šöüñd ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "Hide the silent applications"
@@ -2752,7 +2818,7 @@ msgstr "[Müté ñöñ]"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/compositions/catalogue.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Muted"
 msgstr "[Mütéd ñöñö]"
@@ -2898,7 +2964,7 @@ msgstr "[Réçörd ñöñöé]"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Ready"
 msgstr "[Réádý ñöñö]"
@@ -3140,14 +3206,14 @@ msgstr "[{}, pláýš whílé préššéd ñöñöé ñö]"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Next bank"
 msgstr "[Ñéxt báñk ñöñöé ñ]"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Previous bank"
 msgstr "[Prévíöüš báñk ñöñöé]"
@@ -5907,8 +5973,8 @@ msgid "Press to record"
 msgstr "[Préšš tö réçörd ñöñöé]"
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
-#: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
 msgstr "[Márkér ñöñöé]"
@@ -6561,6 +6627,7 @@ msgid "Under test"
 msgstr "[Üñdér téšt ñöñöé ñö]"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6956,10 +7023,6 @@ msgid "WebSocket"
 msgstr "[WébŠöçkét ñöñöé ñö]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "On, not listening"
-msgstr "[Öñ, ñöt líštéñíñg ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "WebSocket port"
 msgstr "[WébŠöçkét pört ñöñöé]"
 
@@ -7293,7 +7356,7 @@ msgstr "[Ñöt répörtéd bý thíš çöñšölé. ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Connected"
 msgstr "[Çöññéçtéd ñöñöé ñö]"
@@ -8237,6 +8300,68 @@ msgstr "[Réñámé thé çöñšölé ñöñöé ñ]"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "[Ñöt prövéñ öñ á réál çöñšölé ýét. Türñ ít öñ íñ Šéttíñgš, Üñdér téšt. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr "[Çöññéçtíñg ñöñöé ñöÿ]"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr "[Çöññéçtíöñ löšt. Trýíñg ágáíñ. ñöñöé ñöÿñö]"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "This address is no longer valid. Copy the new one from OpenStentor."
+msgstr "[Thíš áddréšš íš ñö löñgér válíd. Çöpý thé ñéw öñé fröm ÖpéñŠtéñtör. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr "[Ñö çöñšölé çöññéçtéd ñöñöé ñö]"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Scenes"
+msgstr "[Šçéñéš ñöñöé]"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Control OBS is off in OpenStentor, so the scenes are hidden."
+msgstr "[Çöñtröl ÖBŠ íš öff íñ ÖpéñŠtéñtör, šö thé šçéñéš áré híddéñ. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "OpenStentor is not connected to OBS, so the scenes are hidden."
+msgstr "[ÖpéñŠtéñtör íš ñöt çöññéçtéd tö ÖBŠ, šö thé šçéñéš áré híddéñ. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Take"
+msgstr "[Táké ñöñ]"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr "[Báñk {n} ñöñö]"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr "[Müté {name} ñöñöé ñ]"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr "[Thé çöñšölé díd ñöt áççépt thíš. ñöñöé ñöÿñö]"
+
 #: app/src/api/midi.rs
 #, rust-format
 msgid "A composition cannot start another composition."
@@ -8348,22 +8473,6 @@ msgid "Pairing did not work. Try again."
 msgstr "[Páíríñg díd ñöt wörk. Trý ágáíñ. ñöñöé ñöÿñö]"
 
 #: app/src/api/remote.rs
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
-msgstr "[Çöññéçtíñg ñöñöé ñöÿ]"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Connection lost. Trying again."
-msgstr "[Çöññéçtíöñ löšt. Trýíñg ágáíñ. ñöñöé ñöÿñö]"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "No console connected"
-msgstr "[Ñö çöñšölé çöññéçtéd ñöñöé ñö]"
-
-#: app/src/api/remote.rs
 #, rust-format
 msgid "Forget this pairing"
 msgstr "[Förgét thíš páíríñg ñöñöé ñö]"
@@ -8380,23 +8489,8 @@ msgstr "[Lévél öf {name} ñöñö]"
 
 #: app/src/api/remote.rs
 #, rust-format
-msgid "Mute {name}"
-msgstr "[Müté {name} ñöñöé ñ]"
-
-#: app/src/api/remote.rs
-#, rust-format
 msgid "Listen to {name}"
 msgstr "[Líštéñ tö {name} ñöñöé]"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Bank {n}"
-msgstr "[Báñk {n} ñöñö]"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "The console did not accept this."
-msgstr "[Thé çöñšölé díd ñöt áççépt thíš. ñöñöé ñöÿñö]"
 
 #: app/src/api/remote.rs
 #, rust-format
@@ -10370,6 +10464,11 @@ msgstr "[PípéWíré döéš ñöt áñšwér ñöñöé ñöÿ]"
 msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
 msgstr "[Ñö šöüñd öütpüt öf thé çöñšölé íš ñáméd {channel}. Öütpütš öf thé çöñšölé öñ thíš çömpütér: {list} ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Not in the demo: it would play into a real console"
+msgstr "[Ñöt íñ thé démö: ít wöüld pláý íñtö á réál çöñšölé ñöñöé ñöÿñö ñöéñö ÿ]"
+
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs
@@ -11724,6 +11823,16 @@ msgstr "[Ñö préšét çáñ bé képt wíthöüt á çöñšölé ñöñöé 
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The port {port} is already in use. Choose another port."
+msgstr "[Thé pört {port} íš álréádý íñ üšé. Çhööšé áñöthér pört. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The dock could not start: {error}"
+msgstr "[Thé döçk çöüld ñöt štárt: {error} ñöñöé ñöÿñö]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "On the phone, open {address}"
 msgstr "[Öñ thé phöñé, öpéñ {address} ñöñöé ñöÿ]"
 
@@ -11804,6 +11913,16 @@ msgstr "[Thé páíréd dévíçéš çöüld ñöt bé förgöttéñ: {error} �
 #, rust-format
 msgid "Paired devices forgotten."
 msgstr "[Páíréd dévíçéš förgöttéñ. ñöñöé ñöÿñ]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The address could not be replaced: {error}"
+msgstr "[Thé áddréšš çöüld ñöt bé répláçéd: {error} ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "New address made. Copy it and paste it again in OBS: the docks that were open are cut."
+msgstr "[Ñéw áddréšš mádé. Çöpý ít áñd pášté ít ágáíñ íñ ÖBŠ: thé döçkš thát wéré öpéñ áré çüt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -16482,6 +16601,16 @@ msgstr "[öbš šçéñé pádš šwítçhér vídéö ñöñöé ñöÿñö]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs browser custom docks web page scenes pads recorder mute address key"
+msgstr "[öbš bröwšér çüštöm döçkš wéb págé šçéñéš pádš réçördér müté áddréšš kéý ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs dock web page address"
+msgstr "[öbš döçk wéb págé áddréšš ñöñöé ñöÿ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "obs studio mode preview transition"
 msgstr "[öbš štüdíö mödé prévíéw tráñšítíöñ ñöñöé ñöÿñö ñö]"
 
@@ -18555,6 +18684,11 @@ msgstr "[Líké thé föür-wáý šplít, wíth müšíç öñ Vírtüál Á š
 #, rust-format
 msgid "the console has no {channel} channel in its current mode"
 msgstr "[thé çöñšölé háš ñö {channel} çháññél íñ ítš çürréñt mödé ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/computer/src/sounds.rs
+#, rust-format
+msgid "{app}, sound {n}"
+msgstr "[{app}, šöüñd {n} ñöñöé ñö]"
 
 #: crates/computer/src/system/linux.rs
 #, rust-format
@@ -21635,6 +21769,18 @@ msgstr "[Ñöv ñö]"
 msgctxt "month"
 msgid "Dec"
 msgstr "[Déç ñö]"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date and time"
+msgid "{day} {month}, {time}"
+msgstr "[{day} {month}, {time} ñöñöé]"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date"
+msgid "{day} {month} {year}"
+msgstr "[{day} {month} {year} ñöñöé]"
 
 #: crates/i18n/src/lib.rs
 #, rust-format

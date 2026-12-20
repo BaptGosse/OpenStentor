@@ -13,6 +13,7 @@ pub mod bus;
 pub mod ffmpeg;
 pub mod http;
 pub mod jitter;
+pub mod names;
 pub mod ndi;
 pub mod outputs;
 pub mod playback;
@@ -28,6 +29,7 @@ use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};
+use std::time::{Duration, Instant};
 
 use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
@@ -242,6 +244,9 @@ pub fn host_name() -> String {
         .unwrap_or_else(|| "computer".into())
 }
 
+/// Between two tries of an output that could not start.
+const TRY_AGAIN: Duration = Duration::from_secs(5);
+
 /// Every output and what they say.
 pub struct Lan {
     buses: Arc<Buses>,
@@ -249,6 +254,8 @@ pub struct Lan {
     errors: HashMap<&'static str, String>,
     /// The outputs that were not started because their mix does not exist.
     lost: Vec<&'static str>,
+    /// When the outputs were last started.
+    tried: Option<Instant>,
     secrets_path: PathBuf,
     failures: Arc<Failures>,
     sdp: rtp::Published,
@@ -272,6 +279,7 @@ impl Lan {
             ],
             errors: HashMap::new(),
             lost: Vec::new(),
+            tried: None,
             secrets_path,
             failures: Arc::default(),
             sdp: Arc::default(),
@@ -296,15 +304,8 @@ impl Lan {
             self.stop();
             return;
         }
-        let ctx = Context {
-            buses: self.buses.clone(),
-            ffmpeg: ffmpeg::find(),
-            secrets: Secrets::load(&self.secrets_path),
-            host: host_name(),
-            ip: access::lan_ip(),
-            failures: self.failures.clone(),
-            sdp: self.sdp.clone(),
-        };
+        let ctx = self.context();
+        self.tried = Some(Instant::now());
         self.errors.clear();
         for output in &mut self.outputs {
             let applied = if self.lost.contains(&output.id()) {
@@ -315,6 +316,42 @@ impl Lan {
             if let Err(why) = applied {
                 output.stop();
                 self.errors.insert(output.id(), why);
+            }
+        }
+    }
+
+    fn context(&self) -> Context {
+        Context {
+            buses: self.buses.clone(),
+            ffmpeg: ffmpeg::find(),
+            secrets: Secrets::load(&self.secrets_path),
+            host: host_name(),
+            ip: access::lan_ip(),
+            failures: self.failures.clone(),
+            sdp: self.sdp.clone(),
+        }
+    }
+
+    /// Starts again, every few seconds, the outputs that are on and were refused: the port may be free
+    /// again, the console back. The others are left alone, and so are those without a mix.
+    pub fn try_again(&mut self, prefs: &LanPrefs, now: Instant) {
+        let refused: Vec<&'static str> =
+            self.errors.keys().copied().filter(|id| !self.lost.contains(id)).collect();
+        let early = self.tried.is_some_and(|at| now.saturating_duration_since(at) < TRY_AGAIN);
+        if refused.is_empty() || early {
+            return;
+        }
+        self.tried = Some(now);
+        let ctx = self.context();
+        for output in self.outputs.iter_mut().filter(|o| refused.contains(&o.id())) {
+            match output.apply(prefs, &ctx) {
+                Ok(()) => {
+                    self.errors.remove(output.id());
+                }
+                Err(why) => {
+                    output.stop();
+                    self.errors.insert(output.id(), why);
+                }
             }
         }
     }
@@ -405,6 +442,26 @@ mod tests {
         lan.apply_without(&prefs, vec!["rtsp"]);
         assert!(!lan.state("rtsp").running, "the server that ran is stopped");
         assert_eq!(lan.state("rtsp").address, "");
+    }
+
+    #[test]
+    fn an_output_starts_by_itself_once_its_port_is_free() {
+        let dir = tempfile::tempdir().expect("dir");
+        let mut lan = Lan::new(dir.path().join("secrets"));
+        let taken = std::net::TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).expect("a port");
+        let rtsp_port = taken.local_addr().expect("address").port();
+        let prefs = LanPrefs { rtsp_on: true, rtsp_port, ..LanPrefs::default() };
+        lan.apply_without(&prefs, Vec::new());
+        assert!(!lan.state("rtsp").running && !lan.state("rtsp").text.is_empty());
+        let later = Instant::now() + TRY_AGAIN;
+        lan.try_again(&prefs, later);
+        assert!(!lan.state("rtsp").running, "the port is still taken");
+        drop(taken);
+        lan.try_again(&prefs, later);
+        assert!(!lan.state("rtsp").running, "it waits between two tries");
+        lan.try_again(&prefs, later + TRY_AGAIN);
+        assert!(lan.state("rtsp").running, "{}", lan.state("rtsp").text);
+        assert_eq!(lan.state("rtsp").text, "");
     }
 
     #[test]

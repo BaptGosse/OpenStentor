@@ -1,12 +1,13 @@
 //! Starts and stops everything that serves the automation interface, according to the
 //! preferences.
 
-use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::broadcast::Watch;
 use super::dispatch::Api;
+use super::dock::{Dock, DockServer, StartError};
 use super::midi::MidiService;
 use super::obs_show::Show;
 use super::osc::{OscConfig, OscServer};
@@ -23,6 +24,9 @@ pub struct Service {
     websocket: Option<WebSocketServer>,
     osc: Option<OscServer>,
     remote: Option<RemoteServer>,
+    dock: Option<Arc<Dock>>,
+    dock_server: Option<DockServer>,
+    dock_error: Option<StartError>,
     pairing: Arc<Pairing>,
     lan: crate::lan::Lan,
     midi: Option<MidiService>,
@@ -40,6 +44,7 @@ struct Bridges {
     websocket: Option<(u16, Vec<String>)>,
     osc: Option<(u16, String)>,
     remote: Option<u16>,
+    dock: Option<u16>,
     midi: Option<Vec<super::midi::Binding>>,
 }
 
@@ -52,6 +57,7 @@ impl Bridges {
                 .then(|| (prefs.websocket_port, prefs.websocket_origins.clone())),
             osc: prefs.osc_enabled.then(|| (prefs.osc_port, prefs.osc_feedback.trim().to_string())),
             remote: prefs.remote_enabled.then_some(prefs.remote_port),
+            dock: prefs.obs_dock_enabled.then_some(prefs.obs_dock_port),
             midi: (prefs.midi_enabled && !prefs.midi_bindings.is_empty())
                 .then(|| prefs.midi_bindings.clone()),
         }
@@ -85,6 +91,30 @@ fn start_remote(port: u16, api: &Arc<Api>, pairing: &Arc<Pairing>) -> Result<Rem
         .map_err(|e| format!("cannot open the remote control port {port}: {e}"))
 }
 
+/// The dock listens on this computer only, whatever `bridge_listen` says. Its secret is read, or
+/// made, the first time it is needed.
+fn start_dock(
+    port: u16,
+    api: &Arc<Api>,
+    access: &mut Option<Arc<Dock>>,
+    key_path: &std::path::Path,
+) -> Result<DockServer, StartError> {
+    let dock = match access {
+        Some(dock) => dock.clone(),
+        None => {
+            let dock = Dock::load(key_path.to_path_buf()).map_err(|e| StartError {
+                port,
+                in_use: false,
+                detail: format!("cannot prepare the key of the dock: {e}"),
+            })?;
+            let dock = Arc::new(dock);
+            *access = Some(dock.clone());
+            dock
+        }
+    };
+    DockServer::start(port, api.clone(), dock)
+}
+
 fn start_osc(
     ip: IpAddr,
     port: u16,
@@ -94,7 +124,7 @@ fn start_osc(
 ) -> Option<OscServer> {
     let feedback = match feedback.trim() {
         "" => None,
-        target => match target.to_socket_addrs().ok().and_then(|mut a| a.next()) {
+        target => match crate::lan::names::find(target, None).into_iter().next() {
             Some(addr) => Some(addr),
             None => {
                 warnings.push(format!("the OSC feedback address \"{target}\" is not valid"));
@@ -132,6 +162,9 @@ impl Service {
             websocket: None,
             osc: None,
             remote: None,
+            dock: None,
+            dock_server: None,
+            dock_error: None,
             pairing: Arc::new(Pairing::load(super::remote::devices_path())),
             lan: crate::lan::Lan::new(crate::lan::access::secrets_path()),
             midi: None,
@@ -141,6 +174,7 @@ impl Service {
                 websocket_enabled: false,
                 osc_enabled: false,
                 remote_enabled: false,
+                obs_dock_enabled: false,
                 midi_enabled: false,
                 ..prefs.clone()
             }),
@@ -208,6 +242,25 @@ impl Service {
                 }
             }
         }
+        if wanted.dock != self.applied.dock {
+            if let Some(s) = self.dock_server.take() {
+                s.stop();
+            }
+            self.dock_error = None;
+            if let Some(port) = wanted.dock {
+                let key_path = token_path.with_file_name(super::dock::KEY_FILE);
+                match start_dock(port, &self.api, &mut self.dock, &key_path) {
+                    Ok(server) => self.dock_server = Some(server),
+                    Err(error) => {
+                        warnings.push(format!("cannot open the dock port {port}: {}", error.detail));
+                        self.dock_error = Some(error);
+                    }
+                }
+            }
+        }
+        if wanted.dock.is_none() {
+            self.dock_error = None;
+        }
         if wanted.midi != self.applied.midi {
             let before = self.midi.take();
             match &wanted.midi {
@@ -227,6 +280,7 @@ impl Service {
             websocket: wanted.websocket.filter(|_| self.websocket.is_some()),
             osc: wanted.osc.filter(|_| self.osc.is_some()),
             remote: wanted.remote.filter(|_| self.remote.is_some()),
+            dock: wanted.dock.filter(|_| self.dock_server.is_some()),
             ..wanted
         };
         self.warnings = warnings;
@@ -246,6 +300,11 @@ impl Service {
         &self.pairing
     }
 
+    /// Starts again the outputs of the local network that were refused, when it is time.
+    pub fn try_lan_again(&mut self, prefs: &Preferences) {
+        self.lan.try_again(&prefs.lan, std::time::Instant::now());
+    }
+
     /// The sharing of the sound on the local network.
     pub fn lan(&self) -> &crate::lan::Lan {
         &self.lan
@@ -254,6 +313,21 @@ impl Service {
     /// Whether the remote page is served.
     pub fn remote_running(&self) -> bool {
         self.remote.is_some()
+    }
+
+    /// Whether the dock for OBS is served.
+    pub fn dock_running(&self) -> bool {
+        self.dock_server.is_some()
+    }
+
+    /// Why the dock could not start, when it was asked for and did not.
+    pub fn dock_error(&self) -> Option<&StartError> {
+        self.dock_error.as_ref()
+    }
+
+    /// The secret of the dock, once the dock was turned on.
+    pub fn dock(&self) -> Option<&Arc<Dock>> {
+        self.dock.as_ref()
     }
 
     /// Whether the WebSocket and OSC bridges are listening.
@@ -286,6 +360,9 @@ impl Service {
         if let Some(s) = self.remote {
             s.stop();
         }
+        if let Some(s) = self.dock_server {
+            s.stop();
+        }
         if let Some(s) = self.midi {
             s.stop();
         }
@@ -305,6 +382,21 @@ mod tests {
         assert_eq!(Bridges::of(&Preferences::default()).remote, None);
         let on = Preferences { remote_enabled: true, remote_port: 9300, ..Preferences::default() };
         assert_eq!(Bridges::of(&on).remote, Some(9300));
+    }
+
+    #[test]
+    fn the_dock_is_off_unless_asked_for_and_ignores_the_listen_address() {
+        assert_eq!(Bridges::of(&Preferences::default()).dock, None);
+        let on = Preferences {
+            obs_dock_enabled: true,
+            obs_dock_port: 9500,
+            bridge_listen: "0.0.0.0".into(),
+            ..Preferences::default()
+        };
+        assert_eq!(Bridges::of(&on).dock, Some(9500));
+        assert_eq!(Bridges::of(&on).websocket, None);
+        let port_only = Preferences { obs_dock_port: 9500, ..Preferences::default() };
+        assert_eq!(Bridges::of(&port_only).dock, None);
     }
 
     #[test]

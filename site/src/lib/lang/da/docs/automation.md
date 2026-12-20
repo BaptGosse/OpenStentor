@@ -243,10 +243,13 @@ while True:                       # begivenhederne kommer som notifikationer
 
 ### OBS
 
-Et browserpanel (View, Docks, Custom Browser Docks), der indlæser denne side fra en lokal fil, som serveres af
-`python3 -m http.server --bind 127.0.0.1` (sidens oprindelse skal være `localhost`, `127.0.0.1` eller
-stå i indstillingerne). Slå først WebSocket til, og kopier tokenet fra
-`~/.config/openstentor/api-token`:
+Programmet serverer selv en dok til OBS. Slå **Dok i OBS** til på OBS-siden, og tryk på «Kopiér». Åbn derefter menuen Dokker i OBS, vælg Brugerdefinerede browserdokker, giv doken et navn, indsæt adressen og klik på Anvend. Doken viser oppefra og ned en statuslinje; scenerne, hvor den, der er i luften, er markeret, og i studietilstand er forhåndsvisningen markeret og der er en Take-tast (en sætning erstatter dem, mens «Styr OBS» er slået fra, eller OBS ikke er forbundet); banken pads med deres farver og navne samt forrige og næste bank; konsollens optager (tid, start, stop, markør); og en tast til lydløs for hver kanal. Den er mørk som OBS, lys når systemet beder om det, forbinder sig selv igen og slipper en holdt pad, når OBS mister fokus.
+
+På Linux har OBS kun disse dokker med X11. Under Wayland mangler menuen: indsæt adressen i et browservindue, og hav det ved siden af OBS, siden er den samme. Startet med `QT_QPA_PLATFORM=xcb` bruger OBS X11, men OBS fra Fedora 44 (32.1.1) lukker så ved start, så snart den har en browserdok. Dokken er prøvet i OBS 32.2.0 fra dens egne udviklere på Ubuntu, med den simulerede konsol.
+
+Doken er en side for sig og er slået fra som standard (`obs_dock_enabled`). Den lytter kun på `127.0.0.1`, uanset hvad `bridge_listen` siger, på port 9176 (`obs_dock_port`, synlig i avanceret tilstand). Dens adresse er `http://127.0.0.1:9176/dock?key=<hemmelighed>`. Hemmeligheden er dokens egen og ligger i `obs-dock-key` i konfigurationsmappen (kun læsbar for dig). Den er hverken API-tokenet eller en parret telefon, og den optræder i ingen log, rapport eller svar. Uden den svarer siden og dens WebSocket (`/dock/ws`) 401. «Ny adresse» laver en ny hemmelighed og afbryder de åbne dokker med det samme, og at slå doken fra afbryder dem også. Doken må kalde `state.get`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `pad.press`, `pad.hold`, `bank.select`, `bank.step`, `recorder.start`, `recorder.stop`, `recorder.marker`, `obs.state`, `obs.scene`, `obs.transition` og `obs.studio` og abonnere på emnerne `connection`, `channel`, `pad`, `bank`, `recorder` og `obs`; alt andet er `not_allowed`.
+
+Vil du lave din egen dok, så indlæs en side af dig selv i samme menu, serveret for eksempel af `python3 -m http.server --bind 127.0.0.1` (sidens oprindelse skal være `localhost`, `127.0.0.1` eller stå i indstillingerne). Slå først WebSocket til, og kopier tokenet fra `~/.config/openstentor/api-token`:
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -609,3 +612,4 @@ programmet bliver ved med at køre.
   medmindre du beder om `include_credentials`.
 - Forespørgsler har en størrelsesgrænse, og langsomme klienter afbrydes; der er ingen grænse for antallet, så giv
   ikke tokenet til et program, du ikke stoler på.
+- Doken til OBS er slået fra som standard og lytter kun på `127.0.0.1`. Dens adresse bærer en hemmelighed for sig, adskilt fra API-tokenet og de parrede telefoner: siden og dens WebSocket afviser en manglende eller forkert hemmelighed (401), en anden `Host` end `127.0.0.1:<port>` eller `localhost:<port>` og en anden `Origin` end deres egen (403), og de når kun de metoder og emner, der står ovenfor under OBS. Den, der har adressen, kan trykke på dine pads og dokens taster fra denne computer, så del den ikke. «Ny adresse» erstatter den og afbryder de åbne dokker.

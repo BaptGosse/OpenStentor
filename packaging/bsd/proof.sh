@@ -10,6 +10,7 @@ version=${2:?usage: proof.sh OS VERSION [--no-pages]}
 pages=${3:-yes}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
+# shellcheck source=packaging/bsd/env.sh
 . "$here/env.sh"
 cd "$root"
 work=$(mktemp -d "${TMPDIR:-/tmp}/openstentor-proof.XXXXXX")

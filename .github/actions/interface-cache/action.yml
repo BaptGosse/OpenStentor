@@ -1,0 +1,70 @@
+name: Restore the compiled interface
+description: >
+  Restores the compiled output of the interface crate (crates/ui) from a cache keyed on its content, and
+  makes its files look fresh to cargo. Run it after checkout, the toolchain and rust-cache, before the build.
+
+inputs:
+  kind:
+    description: build for a normal build, clippy for a lint run; they leave different files
+    required: true
+  dir:
+    description: folder of the profile under target (debug, release, fast)
+    required: true
+  variant:
+    description: name of the feature set and backend, so that each one has its own entry
+    required: true
+  flags:
+    description: the RUSTFLAGS of the build (cargo rebuilds when they change)
+    required: false
+    default: ""
+
+outputs:
+  key:
+    description: the cache key
+    value: ${{ steps.key.outputs.key }}
+  hit:
+    description: true when the interface was restored
+    value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env:
+        SOURCES: ${{ hashFiles('crates/ui/**', 'translations/**', 'Cargo.lock', 'Cargo.toml') }}
+        KIND: ${{ inputs.kind }}
+        DIR: ${{ inputs.dir }}
+        VARIANT: ${{ inputs.variant }}
+        FLAGS: ${{ inputs.flags }}
+      run: |
+        toolchain=$(rustc -vV | sha256sum | cut -c1-12)
+        flags=$(printf '%s' "$FLAGS" | sha256sum | cut -c1-8)
+        echo "key=ui-$RUNNER_OS-$RUNNER_ARCH-$KIND-$DIR-$VARIANT-$toolchain-$flags-$SOURCES" >> "$GITHUB_OUTPUT"
+    - id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: ${{ steps.key.outputs.key }}
+        path: |
+          target/${{ inputs.dir }}/deps/libopenstentor_ui-*
+          target/${{ inputs.dir }}/.fingerprint/openstentor-ui-*
+          target/${{ inputs.dir }}/build/openstentor-ui-*
+    # Cargo compares the time of the sources with the time of what it built. A checkout dates every
+    # source from now, which would make the restored files look old: the sources of the interface are
+    # dated in the past and the restored files now.
+    - name: Date the sources and the restored files
+      shell: bash
+      env:
+        DIR: ${{ inputs.dir }}
+        HIT: ${{ steps.restore.outputs.cache-hit }}
+      run: |
+        find crates/ui translations -xdev -exec touch -h -d 2000-01-01T00:00:00Z {} +
+        if [ "$HIT" = true ]; then
+          # One date for all: what the build script wrote must not look newer than its last start.
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          find "target/$DIR/deps" "target/$DIR/.fingerprint" "target/$DIR/build" -xdev -maxdepth 1 -name '*openstentor[-_]ui-*' -exec touch -h -d "$now" {} +
+          find "target/$DIR/.fingerprint" "target/$DIR/build" -xdev -mindepth 2 -path '*openstentor-ui-*' -exec touch -h -d "$now" {} +
+          echo "The interface comes from the cache."
+        else
+          echo "No cache for the interface: it is compiled."
+        fi

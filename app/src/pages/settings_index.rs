@@ -348,6 +348,13 @@ pub const ENTRIES: &[Entry] = &[
         tr_noop!("obs scene pads switcher video"),
         Section::Obs,
     ),
+    entry(
+        "obs-dock",
+        tr_noop!("Dock in OBS"),
+        tr_noop!("obs browser custom docks web page scenes pads recorder mute address key"),
+        Section::Obs,
+    ),
+    entry("obs-dock-port", tr_noop!("Dock port"), tr_noop!("obs dock web page address"), Section::Obs),
     entry("obs-take", tr_noop!("Take pad"), tr_noop!("obs studio mode preview transition"), Section::Obs),
     entry("obs-transition", tr_noop!("Transition"), tr_noop!("obs cut fade duration"), Section::Obs),
     entry(
@@ -599,6 +606,8 @@ mod tests {
         assert!(keys("zzzz").is_empty());
         assert!(keys("   ").is_empty());
         assert!(keys("obs").contains(&"websocket"));
+        assert_eq!(keys("dock").first(), Some(&"obs-dock"));
+        assert!(keys("browser dock").contains(&"obs-dock"));
         assert_eq!(keys("dark theme").first(), Some(&"app-theme"));
         assert!(keys("wizard").contains(&"setup-guide"));
     }

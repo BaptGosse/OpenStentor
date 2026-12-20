@@ -6,6 +6,7 @@ set -eu
 
 os=${1:?usage: swap.sh OS}
 here=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=packaging/bsd/env.sh
 . "$here/env.sh"
 
 echo "== memory and disks"
