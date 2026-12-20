@@ -94,9 +94,12 @@ real console.
 | Wireless microphones, network, Bluetooth, calls and date shown, with what to do when nothing is connected | Under test, read only: nothing is changed |
 | Changing the Wi-Fi, Bluetooth, CallMe and SIP settings, firmware check | Planned |
 | The look without a graphics card | Under test |
-| Playing recordings on the console, deleting them there | Planned |
+| Playing recordings on the console, deleting them there | Proven |
 | Notifications, global shortcuts, tray icon | Under test; the shortcuts need a desktop with the GlobalShortcuts portal (GNOME 48 and later, KDE) |
-| Full keyboard and screen reader use, text size | Planned |
+| Full keyboard and screen reader use, text size | Under test |
+| On air on a SHOUTcast radio, RTSP on the local network | Proven |
+| Icecast, AzuraCast, VBAN, NDI®, guests, intercom, mixes made on the computer | Under test |
+| OBS from the pads and the faders, video pads that drive OBS, the dock for OBS | Under test; checked with OBS itself, with the simulated console |
 
 | System | State |
 |--------|-------|
