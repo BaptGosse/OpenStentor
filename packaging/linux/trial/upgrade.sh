@@ -9,8 +9,9 @@
 set -eu
 family=${1:?family}
 version=${2:?version}
-old=${3:?old folder}
-new=${4:?new folder}
+# Whole paths: apt takes "folder/file.deb" for the name of a package.
+old=$(cd "${3:?old folder}" && pwd)
+new=$(cd "${4:?new folder}" && pwd)
 
 fail() {
     echo "FAILED: $*" >&2
