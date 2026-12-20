@@ -98,8 +98,10 @@ export interface HomeCopy {
 	/** The controls of the console for the keyboard and for screen readers. */
 	controls: { record: string; fader: string; pad: string };
 	scenes: Record<Scene, Chapter>;
-	/** Under the words of the scene that sends the sound everywhere: what it works with, the notice of a mark it names, the link to the guides. */
-	everywhere: { with: string; notice: string; guides: string };
+	/** The four scenes of OBS that the pads put on air, and what is written on the one that is seen. */
+	obs: { scenes: [string, string, string, string]; live: string };
+	/** Under the words of the scene that sends the sound everywhere: where it goes and by what, the notice of a mark it names, the link to the guides. */
+	everywhere: { places: [place: string, means: string][]; notice: string; guides: string };
 	/** Names of the six channels that have a fader. */
 	channels: string[];
 }

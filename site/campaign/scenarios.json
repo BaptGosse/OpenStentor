@@ -134,6 +134,153 @@
 				"nowhere"
 			],
 			"exitCode": "failure"
+		},
+		{
+			"name": "Duo: status",
+			"args": [
+				"info",
+				"--demo",
+				"duo"
+			],
+			"stdout": "RØDECaster Duo[\\s\\S]*Faders:\\s+9\\s[\\s\\S]*\\s4\\s+4\\s[\\s\\S]*\\s5\\s+V1\\s[\\s\\S]*\\s9\\s+V5\\s",
+			"proves": [
+				"E20-30"
+			]
+		},
+		{
+			"name": "Duo: the sixth pad of a bank is pressed",
+			"args": [
+				"--demo",
+				"duo",
+				"pad",
+				"press",
+				"1",
+				"6"
+			],
+			"stdout": "^Pad 6 of bank 1 pressed\\.",
+			"proves": [
+				"E20-31"
+			]
+		},
+		{
+			"name": "Duo: there is no seventh pad in a bank",
+			"args": [
+				"--demo",
+				"duo",
+				"pad",
+				"press",
+				"1",
+				"7"
+			],
+			"exitCode": "failure",
+			"stderr": "pad must be between 1 and 6\\b",
+			"proves": [
+				"E20-31"
+			]
+		},
+		{
+			"name": "Duo: six pads a bank in the list",
+			"args": [
+				"--demo",
+				"duo",
+				"--json",
+				"pads"
+			],
+			"stdout": "^(?![\\s\\S]*\"pad\": [78]\\b)[\\s\\S]*\"bank\": 1,\\s*\"pad\": 6\\b",
+			"proves": [
+				"E20-32"
+			]
+		},
+		{
+			"name": "Pro II: eight pads a bank in the list",
+			"args": [
+				"--demo",
+				"--json",
+				"pads"
+			],
+			"stdout": "\"bank\": 1,\\s*\"pad\": 8\\b",
+			"proves": [
+				"E20-32"
+			]
+		},
+		{
+			"name": "Duo: a virtual fader is moved",
+			"args": [
+				"--demo",
+				"duo",
+				"channel",
+				"V5",
+				"level",
+				"50%"
+			],
+			"stdout": "^Channel V5 level set to 0\\.50\\.",
+			"proves": [
+				"E20-33"
+			]
+		},
+		{
+			"name": "Duo: a physical fader is not moved by a program",
+			"args": [
+				"--demo",
+				"duo",
+				"channel",
+				"4",
+				"level",
+				"50%"
+			],
+			"exitCode": "failure",
+			"stderr": "channels 5 to 9\\b",
+			"proves": [
+				"E20-33"
+			]
+		},
+		{
+			"name": "Duo: console page",
+			"args": [
+				"--demo",
+				"duo",
+				"--theme=dark",
+				"--page=console",
+				"--size",
+				"1280x800"
+			],
+			"screenshot": "duo-console"
+		},
+		{
+			"name": "Duo: pads page",
+			"args": [
+				"--demo",
+				"duo",
+				"--theme=dark",
+				"--page=pads",
+				"--size",
+				"1280x800"
+			],
+			"screenshot": "duo-pads"
+		},
+		{
+			"name": "Duo: mixes page",
+			"args": [
+				"--demo",
+				"duo",
+				"--theme=dark",
+				"--page=mixes",
+				"--size",
+				"1280x800"
+			],
+			"screenshot": "duo-mixes"
+		},
+		{
+			"name": "Duo: computer page",
+			"args": [
+				"--demo",
+				"duo",
+				"--theme=dark",
+				"--page=computer",
+				"--size",
+				"1280x800"
+			],
+			"screenshot": "duo-computer"
 		}
 	]
 }

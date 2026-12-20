@@ -28,7 +28,19 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pads om te vullen',
-			text: `Kies een bestand op je computer, knip het bij en geef de pad een kleur. MP3, FLAC of iets anders: ${NAME} zet het om voor de console. Een pad kan ook de scène in OBS wisselen.`
+			text: `Kies een bestand op je computer, knip het bij en geef de pad een kleur. MP3, FLAC of iets anders: ${NAME} zet het om voor de console.`
+		},
+		obs: {
+			title: 'Bedien OBS vanaf de console',
+			text: 'Een pad zet een scène in de uitzending en blijft branden zolang die te zien is. Een andere start de stream of de opname, en een fader regelt het volume van een bron in OBS.'
+		},
+		everywhere: {
+			title: 'Stuur het geluid van de console overal heen',
+			text: 'Naar een internetradio of naar elk apparaat in huis, met de mix van de console of je eigen mix.'
+		},
+		guests: {
+			title: 'Haal een gast erbij met een link',
+			text: 'Je gast opent de link in de browser, zonder account en zonder installatie, en de stem komt binnen op een fader. De regie praat terug via de intercom.'
 		},
 		record: {
 			title: 'Opnames kopiëren, kaart blijft zitten',
@@ -46,14 +58,16 @@ export const COPY: HomeCopy = {
 			title: 'Zet de game zachter, niet je vrienden.',
 			text: 'Op Linux kan elke app een eigen fader krijgen, de muziek op de ene en Discord op een andere.'
 		},
-		everywhere: {
-			title: 'Stuur het geluid van de console overal heen',
-			text: 'Naar een internetradio of naar elk apparaat in huis, met de mix van de console of je eigen mix. Een gast doet mee via een link, en de regie praat terug via de intercom. In OBS heeft elk kanaal zijn naam.'
-		},
 		download: { title: `${NAME} downloaden`, text: '' }
 	},
+	obs: { scenes: ['Camera', 'Game', 'Scherm', 'Pauze'], live: 'Live' },
 	everywhere: {
-		with: 'Werkt met Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP en NDI®.',
+		places: [
+			['Internetradio', 'Icecast, SHOUTcast, AzuraCast'],
+			['Lokaal netwerk', 'VLC, VBAN, RTSP, NDI®'],
+			['Telefoon', 'een link om in de browser te openen'],
+			['OBS', 'elk kanaal op zijn eigen spoor, met zijn naam']
+		],
 		notice: 'NDI® is een gedeponeerd handelsmerk van Vizrt NDI AB.',
 		guides: 'Handleidingen stap voor stap'
 	},

@@ -71,7 +71,13 @@ export const DISPLAY: Point[] = [...FRAME, ...along(8, [337, 519], [1076, 519])]
 export const VOICE: Point[] = [...DISPLAY, { x: -90, y: 700, lift: 0 }, { x: 297, y: 900, lift: 0 }];
 const FADER = area(226, 690, 372, 1230, 60);
 const KNOB_ROW = area(1112, 150, 1669, 296, 70);
-const PADS = area(1258, 534, 1631, 1290, 17);
+export const PADS = area(1258, 534, 1631, 1290, 17);
+/** The strip of the guest, with the key that says who it is, and its neighbours. */
+export const GUEST = area(236, 540, 700, 1180, 60);
+/** The rear of the console as seen behind the strips and behind the pads: what must stay under the words. */
+const rearOf = (from: number, to: number): Point[] => [...along(4, [from, 122], [to, 122], lean(122)), ...KNOBS.filter(({ x }) => x > from && x < to + 600).map(({ x }) => ({ x, y: 184, lift: 70 }))];
+export const GUEST_SIDE = [...along(4, [350, 122], [900, 122], lean(122)), ...GUEST];
+export const PADS_SIDE = [...rearOf(760, 1063), ...PADS];
 export const RECORD = [...DISPLAY, ...area(150, 330, 282, 474, 20), ...area(263, 562, 331, 630, 13)];
 export const STRIPS = area(714, 540, 1200, 1180, 60);
 
@@ -87,6 +93,9 @@ export const spread = (around: number): Partial<Shot> => ({
 	ringLines: 1,
 	ringGather: -1
 });
+
+/** The ring around the key of the guest, its circles coming to it: a voice from far away that lands on a channel. */
+export const come: Partial<Shot> = { ringLaid: 1, ringX: 461, ringY: 596, ringLift: 3, ringTilt: 0, ringTurn: 0, ringAround: 120, ringLines: 1, ringGather: 1 };
 
 /** How far its circles go, in radii: the largest fades out there. */
 const WAVES = 1.68;
@@ -205,16 +214,20 @@ export function narrowKeys(size: Size, { ring, rooms, beside = false, edge: wait
 	const toFaders = between('voice', 'faders', 4, 13);
 	const toMixes = between('faders', 'mixes', 6, -6);
 	const toPads = between('mixes', 'pads', 4, 13);
-	const toRecord = between('pads', 'record', 2, -10);
+	const toObs = between('pads', 'obs', 4, -4);
+	const toEverywhere = between('obs', 'everywhere', 4, -5);
+	const toGuests = between('everywhere', 'guests', 4, -8);
+	const toRecord = between('guests', 'record', 2, -10);
 	const toApp = between('record', 'app', -12, -4);
 	const toSetup = between('app', 'setup', 2, -8);
 	const toApps = between('setup', 'apps', 13, 17);
-	const toEverywhere = between('apps', 'everywhere', 4, -5);
-	const toEnd = between('everywhere', 'everywhere', 4, -5);
+	const toEnd = between('apps', 'apps', 4, -5);
 	const voice = close('voice', VOICE, { x: 480, y: 500, lift: 0, elevation: 42, azimuth: -24, lens: 22 }, { azimuth: -14 });
 	const faders = close('faders', FADER, { x: 299, y: 960, lift: 20, elevation: 30, azimuth: 38, lens: 30 }, { azimuth: 26, elevation: 34 });
 	const mixes = close('mixes', KNOB_ROW, { x: 1390, y: 223, lift: 20, elevation: 38, azimuth: -20, lens: 24 }, { azimuth: 4, elevation: 42 }, [0.5, 0.2]);
 	const pads = close('pads', PADS, { x: 1445, y: 930, lift: 8, elevation: 42, azimuth: 20, lens: 30 }, { azimuth: 8 });
+	const obs = close('obs', PADS, { x: 1445, y: 930, lift: 8, elevation: 54, azimuth: -12, lens: 28 }, { azimuth: 4, elevation: 58 });
+	const guests = close('guests', GUEST, { x: 461, y: 860, lift: 14, elevation: 38, azimuth: -20, lens: 26 }, { azimuth: -8, elevation: 42 });
 	const record = close('record', RECORD, { x: 400, y: 380, lift: 10, elevation: 32, azimuth: -56, lens: 38 }, { azimuth: -42, elevation: 35 }, [0.5, 0.35]);
 	const app = close('app', DISPLAY, { x: 707, y: 317, lift: 61, elevation: 62, azimuth: -10, lens: 17 }, { azimuth: 6, elevation: 70 }, [0.5, 0.2]);
 	const apps = close('apps', STRIPS, { x: 957, y: 860, lift: 14, elevation: 40, azimuth: 18, lens: 24 }, { azimuth: 6 });
@@ -267,7 +280,26 @@ export function narrowKeys(size: Size, { ring, rooms, beside = false, edge: wait
 			[0.06, { ...toPads[1], studio: 0.9, pads: 0.8, sweep: 40 }],
 			[0.26, { ...pads[0], studio: 0.6, pads: 0.72 }],
 			[0.66, { ...pads[1], studio: 0.6, pads: 0.72 }],
-			[0.86, { ...toRecord[0], studio: 1, pads: 1 }]
+			[0.86, { ...toObs[0], studio: 0.8, pads: 1 }]
+		],
+		obs: [
+			[0.06, { ...toObs[1], sweep: 20 }],
+			[0.26, { ...obs[0], studio: 0.5, pads: 1 }],
+			[0.74, { ...obs[1], sweep: -20 }],
+			[0.88, { ...toEverywhere[0], studio: 1 }]
+		],
+		everywhere: [
+			[0.06, { ...toEverywhere[1], ...spread(700), ringAlpha: 0, sweep: 0 }],
+			[0.28, { ...out(-8, 56, 760), ...spread(760), ringAlpha: 1 }],
+			[0.7, { ...out(6, 60, 900), ...spread(900), sweep: 20 }],
+			[0.86, { ...toGuests[0], ringAlpha: 0 }]
+		],
+		guests: [
+			[0.06, { ...toGuests[1], ...come, ringAlpha: 0, sweep: 0 }],
+			[0.28, { ...guests[0], ringAlpha: 1 }],
+			[0.66, { ...guests[1], sweep: 20 }],
+			[0.74, { ringAlpha: 0 }],
+			[0.86, toRecord[0]]
 		],
 		record: [
 			[0.06, { ...toRecord[1], sweep: -20 }],
@@ -293,13 +325,7 @@ export function narrowKeys(size: Size, { ring, rooms, beside = false, edge: wait
 			[0.28, { ...apps[0], names: 1 }],
 			[0.66, { ...apps[1], sweep: -20 }],
 			[0.74, { names: 0 }],
-			[0.86, toEverywhere[0]]
-		],
-		everywhere: [
-			[0.06, { ...toEverywhere[1], ...spread(700), ringAlpha: 0, sweep: 0 }],
-			[0.28, { ...out(-8, 56, 760), ...spread(760), ringAlpha: 1 }],
-			[0.66, { ...out(6, 60, 900), ...spread(900), sweep: 20 }],
-			[0.86, { ...toEnd[0], ringAlpha: 0 }],
+			[0.86, { ...toEnd[0], sweep: 0 }],
 			[0.99, toEnd[1]]
 		],
 		download: [

@@ -28,7 +28,19 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pads to fill',
-			text: `Choose a file on your computer, trim it and give the pad a colour. MP3, FLAC or something else, ${NAME} converts it for the console. A pad can also switch the scene in OBS.`
+			text: `Choose a file on your computer, trim it and give the pad a colour. MP3, FLAC or something else, ${NAME} converts it for the console.`
+		},
+		obs: {
+			title: 'Run OBS from the console',
+			text: 'A pad puts a scene on air and stays lit while it is seen. Another one starts the stream or the recording, and a fader sets the volume of an OBS source.'
+		},
+		everywhere: {
+			title: 'Send the console’s sound everywhere',
+			text: 'To an online radio or to every device in the house, with the console’s mix or your own.'
+		},
+		guests: {
+			title: 'Bring in a guest with a link',
+			text: 'They open it in their browser, with no account and nothing to install, and their voice arrives on a fader. The control room talks back over the intercom.'
 		},
 		record: {
 			title: 'Copy your recordings without taking the card out',
@@ -46,14 +58,16 @@ export const COPY: HomeCopy = {
 			title: 'Turn down the game, not your friends.',
 			text: 'On Linux, each application can have its own fader, with the music on one and Discord on another.'
 		},
-		everywhere: {
-			title: 'Send the console’s sound everywhere',
-			text: 'To an online radio or to every device in the house, with the console’s mix or your own. A guest joins you from a link, and the control room talks back over the intercom. In OBS, each channel has its name.'
-		},
 		download: { title: `Download ${NAME}`, text: '' }
 	},
+	obs: { scenes: ['Camera', 'Game', 'Screen', 'Break'], live: 'On air' },
 	everywhere: {
-		with: 'Works with Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP and NDI®.',
+		places: [
+			['Online radio', 'Icecast, SHOUTcast, AzuraCast'],
+			['Local network', 'VLC, VBAN, RTSP, NDI®'],
+			['Phone', 'a link to open in the browser'],
+			['OBS', 'each channel on its own track, with its name']
+		],
 		notice: 'NDI® is a registered trademark of Vizrt NDI AB.',
 		guides: 'Step-by-step guides'
 	},

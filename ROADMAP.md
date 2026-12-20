@@ -5,6 +5,16 @@ The work is organised in epics. Each one is an issue with a checklist and a line
 first version holds, and what comes after it, in the order the issues give. There are no dates: a function is
 ready when it has passed its check on a real console, not before.
 
+## Where it goes
+
+OpenStentor wants to become a free audio mixer for every desktop system that knows the hardware in front of you. A
+software mixer such as Voicemeeter treats a console as one more sound card. OpenStentor talks to the console itself, so
+that you can use all of it, and adds on the computer what the hardware cannot do: mixes, effects on virtual channels,
+network outputs, scenes of OBS on the pads.
+
+The RØDECaster Pro II is the first console, and the Duo comes next. Others can follow. If you own another console and
+want to help, [open an issue](https://github.com/BaptGosse/OpenStentor/issues) and say which one.
+
 ## The first version
 
 A RØDECaster Pro II on Linux, with the whole interface, the command line and the packages. Almost everything in it

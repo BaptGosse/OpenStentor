@@ -28,7 +28,19 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pads at fylde',
-			text: `Vælg en fil på din computer, klip den til, og giv padden en farve. Om det er MP3, FLAC eller noget andet, konverterer ${NAME} den til konsollen. En pad kan også skifte scenen i OBS.`
+			text: `Vælg en fil på din computer, klip den til, og giv padden en farve. Om det er MP3, FLAC eller noget andet, konverterer ${NAME} den til konsollen.`
+		},
+		obs: {
+			title: 'Styr OBS fra konsollen',
+			text: 'En pad sender en scene i luften og bliver ved med at lyse, så længe den ses. En anden starter streamen eller optagelsen, og en fader styrer lydstyrken for en kilde i OBS.'
+		},
+		everywhere: {
+			title: 'Send konsollens lyd ud overalt',
+			text: 'Til en netradio eller til alle apparater i huset, med konsollens mix eller dit eget.'
+		},
+		guests: {
+			title: 'Få en gæst med via et link',
+			text: 'Gæsten åbner det i sin browser, uden konto og uden at installere noget, og stemmen kommer ind på en fader. Kontrolrummet svarer over samtaleanlægget.'
 		},
 		record: {
 			title: 'Kopier optagelser, kortet bliver siddende',
@@ -46,14 +58,16 @@ export const COPY: HomeCopy = {
 			title: 'Skru ned for spillet, ikke for vennerne.',
 			text: 'På Linux kan hvert program få sin egen fader, musikken på én og Discord på en anden.'
 		},
-		everywhere: {
-			title: 'Send konsollens lyd ud overalt',
-			text: 'Til en netradio eller til alle apparater i huset, med konsollens mix eller dit eget. En gæst kommer med via et link, og kontrolrummet svarer over samtaleanlægget. I OBS har hver kanal sit navn.'
-		},
 		download: { title: `Download ${NAME}`, text: '' }
 	},
+	obs: { scenes: ['Kamera', 'Spil', 'Skærm', 'Pause'], live: 'I luften' },
 	everywhere: {
-		with: 'Virker med Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP og NDI®.',
+		places: [
+			['Netradio', 'Icecast, SHOUTcast, AzuraCast'],
+			['Lokalt netværk', 'VLC, VBAN, RTSP, NDI®'],
+			['Telefon', 'et link, der åbnes i browseren'],
+			['OBS', 'hver kanal på sit eget spor, med sit navn']
+		],
 		notice: 'NDI® er et registreret varemærke tilhørende Vizrt NDI AB.',
 		guides: 'Vejledninger trin for trin'
 	},

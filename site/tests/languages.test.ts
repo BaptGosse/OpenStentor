@@ -10,16 +10,16 @@ import { pieces } from '../src/lib/guides/index.ts';
 import { ALL, done, leaves, load, modelPath, part, shape, type Messages, type PageId } from './support.ts';
 
 /** Words that are the same in every language of sound people, or that no one translates. */
-const KEPT = [HOST.name, HOST.street, PUBLISHER.form === 'named' ? PUBLISHER.name : '', NAME, COMPATIBLE, 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'BSD', 'FreeBSD', 'OpenBSD', 'NetBSD', 'DragonFly', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'Intel', 'AMD', 'ARM', 'RISC-V', 'PipeWire', 'GitHub', 'USB', 'SHA-256', 'PKGBUILD', 'Rust', 'Pro', 'II', 'Duo', 'EQ', 'RHEL', 'AlmaLinux', 'Rocky', 'openSUSE', 'Alpine', 'postmarketOS', 'NixOS', 'Nix', 'Void', 'Slackware'];
+const KEPT = [HOST.name, HOST.street, PUBLISHER.form === 'named' ? PUBLISHER.name : '', NAME, COMPATIBLE, 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'BSD', 'FreeBSD', 'OpenBSD', 'NetBSD', 'DragonFly', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'Intel', 'AMD', 'ARM', 'RISC-V', 'PipeWire', 'GitHub', 'USB', 'SHA-256', 'PKGBUILD', 'Rust', 'Pro', 'II', 'Duo', 'EQ', 'RHEL', 'AlmaLinux', 'Rocky', 'openSUSE', 'Alpine', 'postmarketOS', 'NixOS', 'Nix', 'Void', 'Slackware', 'OBS', 'Icecast', 'SHOUTcast', 'AzuraCast', 'VLC', 'VBAN', 'RTSP', 'NDI®'];
 /** Loanwords that stay the same where the sound people of a country use them. A translator may add one here, with a reason in the commit. */
 const LOANWORDS = new Set(['web', 'tests', 'test', 'guides', 'guide', 'shows', 'show', 'fader', 'faders', 'pad', 'pads', 'mix', 'mixes', 'chat', 'gain', 'firmware', 'mute', 'download', 'distribution', 'contact', 'console', 'source', 'version', 'no', 'ok', 'vu', 'file', 'beta', 'commit', 'crate', 'hardware', 'total']);
 
 /** Words that one language writes like English, because its speakers do. Each translator keeps their own line. */
 const OWN: Partial<Record<string, readonly string[]>> = {
 	de: ['host', 'system', 'simulator', 'game', 'hosting', 'in', 'unit'],
-	nl: ['violet', 'help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit', 'effect', 'low cut'],
+	nl: ['violet', 'help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit', 'effect', 'low cut', 'camera'],
 	da: ['violet', 'processor', 'system', 'simulator', 'host'],
-	it: ['home', 'in', 'area', 'end to end'],
+	it: ['home', 'in', 'area', 'end to end', 'camera'],
 	fr: ['notes', 'date', 'violet', 'graphite', 'licence', 'documentation', 'compositions'],
 	es: ['coral'],
 	ru: [],
