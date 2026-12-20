@@ -7,7 +7,7 @@
 //! stored number that the console would show as that value. The shapes to draw (EQ, compressor,
 //! gate, de-esser) are in [`crate::response`].
 
-use openstentor_i18n::tr_noop;
+use openstentor_i18n::{decimal, decimal_signed, tr, tr_noop};
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::Certainty;
@@ -391,8 +391,16 @@ pub static PARAMS: &[Param] = &[
     value("channelSparkle", S::Simple, PERCENT, Unit::Percent, 0, 0.6, D),
     value("channelPunch", S::Simple, PERCENT, Unit::Percent, 0, 0.6, D),
     flag("hpfOn", S::Hpf, true, C),
-    value("hpfFrequency", S::Hpf, Curve::Square { min: 20.0, max: 200.0 }, Unit::Hz, 0, 0.527_046, C)
-        .on("hpfOn"),
+    value(
+        "hpfFrequency",
+        S::Hpf,
+        Curve::Square { min: 20.0, max: 200.0 },
+        Unit::Hz,
+        0,
+        0.527_046_276_694_729_9,
+        C,
+    )
+    .on("hpfOn"),
     value(
         "hpfSlope",
         S::Hpf,
@@ -657,21 +665,21 @@ impl Param {
         self.curve.display_range((self.min, self.max))
     }
 
-    /// The shown value as text, with its unit: `-19.8 dB`, `2.0:1`, `12 dB/oct`, `+3.0 dB`.
+    /// The shown value as text, in the language in use, with its unit: `-19.8 dB`, `2.0:1`, `+3.0 dB`.
     pub fn format(&self, raw: f64) -> String {
         let shown = self.to_display(raw);
         let digits = usize::from(self.decimals);
         let zero = (shown * 10f64.powi(i32::from(self.decimals))).round() == 0.0;
         let shown = if zero { 0.0 } else { shown };
         let number = if self.unit == Unit::Db && !zero {
-            format!("{shown:+.digits$}")
+            decimal_signed(shown, digits)
         } else {
-            format!("{shown:.digits$}")
+            decimal(shown, digits)
         };
         match self.unit {
             Unit::None | Unit::Position => number,
             Unit::Ratio => format!("{number}:1"),
-            Unit::Percent => format!("{number}%"),
+            Unit::Percent => tr!("{percent}%", percent = number),
             unit => format!("{number} {}", unit.symbol()),
         }
     }

@@ -1,5 +1,5 @@
 //! The Channels page: source, microphone, gain, voice processing, and in advanced mode every
-//! processor of the channel. State lives here, drawing in [`render`], undo in [`history`], own
+//! processor of the channel. State lives here, drawing in [`render`], undo in [`super::history`], own
 //! presets in [`presets`].
 
 use openstentor_i18n::{self as i18n, tr};
@@ -8,30 +8,32 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use openstentor_device::advice::{self, Accumulator, Fix, Measure, Suggestion, Verdict};
+use openstentor_device::arrange::Arrangement;
 use openstentor_device::channel_state::{self, Values};
 use openstentor_device::inputs::{self, MicrophoneType};
 use openstentor_device::layout::Layout;
+use openstentor_device::mixes;
 use openstentor_device::processing::{self, FxPreset, Mode, ParamValue, Scope, Section, Simple};
 use openstentor_protocol::{Change, Node};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::dialogs::{Picker, Request};
-use crate::pages::Editor;
+use crate::pages::{Editor, Reader};
 use crate::window::{At, WeakWindow};
 use crate::worker::MeterFrame;
 use crate::{AppWindow, ChannelsPage, Pages, ToastKind, Ui};
 
+pub mod arrange;
 mod climb;
 mod groups;
 mod handles;
-mod history;
 pub mod plots;
 pub mod presets;
 mod render;
 
+use super::history::History;
 use climb::Climb;
-use history::History;
-pub use render::{channel_label_for, param_label, preset_entries};
+pub use render::{channel_label_for, param_label, preset_entries, sync};
 
 /// Largest gain change sent in one write, whatever the slider asks for.
 pub const GAIN_STEP_LIMIT_DB: i64 = 6;
@@ -60,6 +62,7 @@ struct Assist {
     phase: Phase,
 }
 
+#[derive(Default)]
 struct State {
     last: Option<Node>,
     editor: Option<Editor>,
@@ -69,6 +72,7 @@ struct State {
     before: Option<usize>,
     /// A channel left without its processing when the link was lost, and the console it is on.
     left_before: Option<(usize, String)>,
+    arrange: arrange::Working,
     assist: Option<Assist>,
     measures: HashMap<usize, Measure>,
     findings: Vec<advice::Finding>,
@@ -81,30 +85,6 @@ struct State {
     live_timer: Timer,
 }
 
-impl Default for State {
-    fn default() -> Self {
-        State {
-            last: None,
-            editor: None,
-            history: Arc::default(),
-            climb: Arc::default(),
-            clipboard: None,
-            before: None,
-            left_before: None,
-            assist: None,
-            measures: HashMap::new(),
-            findings: Vec::new(),
-            own: Vec::new(),
-            message: String::new(),
-            last_frame: None,
-            clip_until: None,
-            listen_timer: Timer::default(),
-            step_timer: Timer::default(),
-            live_timer: Timer::default(),
-        }
-    }
-}
-
 fn with<R>(at: &impl At, f: impl FnOnce(&State) -> R) -> R {
     f(&at.state::<State>().borrow())
 }
@@ -113,12 +93,13 @@ fn with_mut<R>(at: &impl At, f: impl FnOnce(&mut State) -> R) -> R {
     f(&mut at.state::<State>().borrow_mut())
 }
 
-fn last_tree(at: &impl At) -> Option<Node> {
+pub fn last_tree(at: &impl At) -> Option<Node> {
     with(at, |s| s.last.clone())
 }
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
     let left = with_mut(ui, |s| {
+        s.arrange.follow(s.last.as_ref(), tree);
         s.last = Some(tree.clone());
         s.left_before.take().zip(s.editor.clone())
     });
@@ -129,6 +110,7 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
         release_before(ui, &editor);
     }
     render::render(ui, tree);
+    arrange::on_state(ui, tree);
 }
 
 /// True when a channel of this console still has to get its processing back, whether somebody
@@ -158,13 +140,18 @@ fn say_undoable(ui: &AppWindow, text: impl Into<String>) {
     super::notify_action(ui, super::ToastOwner::Channels, ToastKind::Success, &text, &super::undo_action());
 }
 
+/// How a channel is told in a message: its label, and the name given to it when it has one.
 fn name_of(at: &impl At, channel: usize) -> String {
-    with(at, |s| {
-        s.last.as_ref().map_or_else(
-            || (channel + 1).to_string(),
-            |t| channel_label_for(channel, Layout::of(t).physical_faders),
-        )
-    })
+    let tree = last_tree(at);
+    let label = tree.as_ref().map_or_else(
+        || (channel + 1).to_string(),
+        |t| channel_label_for(channel, Layout::of(t).physical_faders),
+    );
+    let names = crate::channel_names::of(at).get();
+    match tree.as_ref().and_then(|t| names.name(t, channel)) {
+        Some(name) => format!("{label} ({name})"),
+        None => label,
+    }
 }
 
 /// Sends the writes `f` makes, and remembers how to take them back. Writes made with the same
@@ -198,6 +185,17 @@ fn channel_of(channel: i32) -> Option<usize> {
     usize::try_from(channel).ok()
 }
 
+/// Gives the page the way to ask the console for its whole state, once its steps are written.
+pub fn wire_reader(ui: &AppWindow, reader: &Reader) {
+    with_mut(ui, |s| s.arrange.read_with(reader.clone()));
+}
+
+/// Puts `source` on the fader of `channel` from another page: the plan, the question and the steps are
+/// those of a choice made here.
+pub fn put_source(ui: &AppWindow, edit: &Editor, channel: usize, source: i64) {
+    arrange::make(ui, edit, arrange::Pending::Source { channel, source: Some(source) }, false);
+}
+
 /// Moves the gain of the channel's source towards `db`, at most [`GAIN_STEP_LIMIT_DB`] away from
 /// its current value.
 pub fn gain_change(tree: &Node, channel: usize, db: i32) -> Option<Change> {
@@ -226,13 +224,13 @@ fn climbing(tree: &Node, channel: usize, change: Option<Change>, climb: &Mutex<C
     target.and_then(|db| inputs::gain_write(tree, id, db)).into_iter().collect()
 }
 
-/// Assigns the source at `index` of the page's source list (0 is "None").
-pub fn source_change(tree: &Node, channel: usize, index: i32) -> Option<Change> {
-    let source = match usize::try_from(index).ok()? {
-        0 => None,
-        i => Some(*render::source_choices(tree, channel).get(i - 1)?),
-    };
-    inputs::channel_source_write(tree, channel, source)
+/// The source at `index` of the page's source list (0 is "None"): `Some(None)` for none, `None` when
+/// the list has no such place.
+pub fn source_pick(tree: &Node, channel: usize, index: i32) -> Option<Option<i64>> {
+    match usize::try_from(index).ok()? {
+        0 => Some(None),
+        i => render::source_choices(tree, channel).get(i - 1).map(|id| Some(*id)),
+    }
 }
 
 /// Selects the preset at `index` of the page's preset list. The values of a preset are written
@@ -433,6 +431,18 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
 
     let (w, e) = (weak.clone(), edit.clone());
+    page.on_rename(move |channel, name| {
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree(&w)) else {
+            return;
+        };
+        if let Err(error) = crate::channel_names::of(&ui).rename(&tree, ch, &name) {
+            say(&ui, ToastKind::Warning, tr!("The name could not be kept: {error}", error = error));
+        }
+        send(&e, |_| Vec::new());
+        rerender(&ui);
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_select(move |index| {
         let Some(ui) = w.upgrade() else { return };
         release_before(&w, &e);
@@ -448,28 +458,26 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
 
     let (w, e) = (weak.clone(), edit.clone());
     page.on_source_selected(move |channel, index| {
-        let Some(ch) = channel_of(channel) else { return };
-        record(
-            &w,
-            &e,
-            format!("source:{ch}"),
-            tr!("source of channel {channel}", channel = name_of(&w, ch)),
-            move |tree| source_change(tree, ch, index).into_iter().collect(),
-        );
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree(&w)) else {
+            return;
+        };
+        match source_pick(&tree, ch, index) {
+            Some(source) => arrange::make(&ui, &e, arrange::Pending::Source { channel: ch, source }, false),
+            None => rerender(&ui),
+        }
     });
 
     let (w, e) = (weak.clone(), edit.clone());
     page.on_pair_requested(move |channel| {
         let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
-        let label = tr!("stereo pair on channel {channel}", channel = name_of(&w, ch));
-        record(&w, &e, format!("pair:{ch}"), label, move |tree| {
-            match (inputs::unpair_channels_writes(tree, ch), inputs::pair_offer(tree, ch)) {
-                (Some(writes), _) => writes,
-                (None, Some(offer)) => inputs::pair_channels_writes(tree, ch, offer.pair).unwrap_or_default(),
-                (None, None) => Vec::new(),
-            }
-        });
-        say_undoable(&ui, tr!("Inputs linked or split"));
+        arrange::make(&ui, &e, arrange::Pending::Pair { channel: ch }, false);
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_source_confirmed(move || {
+        if let Some(ui) = w.upgrade() {
+            arrange::confirm(&ui, &e);
+        }
     });
 
     let (w, e) = (weak.clone(), edit.clone());
@@ -853,29 +861,30 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     let (w, e) = (weak.clone(), edit.clone());
     page.on_undo(move || {
         if let Some(ui) = w.upgrade() {
-            step_history(&ui, &e, true);
+            step_history(&ui, &e, true, false);
         }
     });
     let (w, e) = (weak.clone(), edit.clone());
     page.on_redo(move || {
         if let Some(ui) = w.upgrade() {
-            step_history(&ui, &e, false);
+            step_history(&ui, &e, false, false);
         }
     });
     let (w, e) = (weak.clone(), edit.clone());
     page.on_step_confirmed(move |redo| {
         if let Some(ui) = w.upgrade() {
-            take_step(&ui, &e, !redo);
+            step_history(&ui, &e, !redo, true);
         }
     });
     let e = edit.clone();
     super::on_toast_action(ui, super::ToastOwner::Channels, move |ui| {
         if ui.global::<Ui>().get_toast_action().as_str() == super::undo_action() {
-            step_history(ui, &e, true);
+            step_history(ui, &e, true, false);
         }
     });
 
     handles::wire(ui, &edit);
+    arrange::wire(ui, &edit);
     wire_presets(ui, &weak, &edit);
 }
 
@@ -914,21 +923,56 @@ fn apply_fix(ui: &AppWindow, edit: &Editor, channel: usize, index: usize) {
     say_undoable(ui, label);
 }
 
-/// Takes a step of the history back, or makes it again. When it would turn 48 V on or raise a gain
-/// by a lot, the user is asked first, as for the change itself.
-fn step_history(ui: &AppWindow, edit: &Editor, undo: bool) {
+/// Takes a step of the history back, or makes it again. When it would turn 48 V on, raise a gain by a
+/// lot or bring a source where it is heard at once, the user is asked first; `answered` says that they
+/// were and accepted. A step that would put a source on two channels is left alone: the console was
+/// changed since.
+fn step_history(ui: &AppWindow, edit: &Editor, undo: bool, answered: bool) {
     let Some(tree) = last_tree(ui) else { return };
-    let risks = with(ui, |s| {
-        let history = s.history.lock().ok()?;
-        Some(inputs::risks_of(&tree, history.peek(undo)?))
-    });
-    if let Some(risks) = risks.filter(|r| !r.is_empty()) {
-        let page = ui.global::<ChannelsPage>();
-        page.set_confirm_step_text(listing(&risks).into());
-        page.set_confirm_step_redo(!undo);
-        return page.set_confirm_step(true);
+    if arrange::retrace(ui, edit, undo, answered) {
+        return;
     }
-    take_step(ui, edit, undo);
+    let history = with(ui, |s| s.history.clone());
+    let Some(changes) = history.lock().ok().and_then(|h| h.peek(undo).map(<[Change]>::to_vec)) else {
+        return;
+    };
+    let (now, then) = (Arrangement::of(&tree), Arrangement::of(&mixes::carried_out(&tree, &changes)));
+    if now.check().is_ok() && then.check().is_err() {
+        return arrange::left_alone(ui, undo);
+    }
+    let risks = inputs::risks_of(&tree, &changes);
+    let heard = arrange::heard(ui, &tree, &now, &then);
+    let told = arrange::accepted(ui, &heard, answered);
+    if told && (answered || risks.is_empty()) {
+        return take_step(ui, edit, undo);
+    }
+    let mut question = Vec::new();
+    if !risks.is_empty() {
+        question.push(listing(&risks));
+    }
+    if !heard.is_empty() {
+        question.push(arrange::question(ui, &tree, &then, &heard, answered));
+    }
+    ask_step(ui, undo, &question.join("\n\n"));
+}
+
+/// Asks before a step of the history, on the page that can show the question: the step may have been
+/// asked for from the message of another one.
+fn ask_step(ui: &AppWindow, undo: bool, question: &str) {
+    ui.set_page(ui.global::<Pages>().get_channels());
+    let page = ui.global::<ChannelsPage>();
+    page.set_confirm_step_text(question.into());
+    page.set_confirm_step_redo(!undo);
+    page.set_confirm_step(true);
+}
+
+/// Asks before a source arrives where it is heard at once, on the page that shows the question: the
+/// choice may have been made on the Console page.
+fn ask_source(ui: &AppWindow, question: &str) {
+    ui.set_page(ui.global::<Pages>().get_channels());
+    let page = ui.global::<ChannelsPage>();
+    page.set_confirm_source_text(question.into());
+    page.set_confirm_source(true);
 }
 
 fn take_step(ui: &AppWindow, edit: &Editor, undo: bool) {
@@ -1154,11 +1198,13 @@ pub fn forget(ui: &AppWindow) {
         }
     });
     cancel_assist(ui);
+    arrange::forgotten(ui);
     let page = ui.global::<ChannelsPage>();
     page.set_before(false);
     page.set_can_undo(false);
     page.set_can_redo(false);
     page.set_confirm_step(false);
+    page.set_confirm_source(false);
     page.set_confirm_phantom(false);
     page.set_confirm_model(false);
     page.set_confirm_fix(-1);

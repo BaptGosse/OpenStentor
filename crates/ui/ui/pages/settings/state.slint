@@ -5,8 +5,14 @@ export struct SettingsRow {
     label: string,
     value: string,
     raw: string,
+    /// A short explanation under the value, shown in every mode.
+    note: string,
     warn: bool,
     raw-only: bool,
+    /// The line is the heading of a group of lines.
+    group: bool,
+    /// The complete name, when `label` is short because a heading says the rest.
+    full: string,
 }
 
 export struct SettingsVolume {
@@ -23,6 +29,33 @@ export struct SearchHit {
     section: string,
     section-index: int,
     console: bool,
+}
+
+/// One line of the local network settings; the kind says how it is drawn: 0 heading, 1 switch, 2 choice,
+/// 3 text, 4 number, 5 secret, 6 button, 7 line to copy, 8 line to read, 9 slider (`min`, `max` and `value` count in
+/// 1/`current` of the unit, `text` is the reading), 10 level meter (`value` from 0 to 1000), 11 the line of an output
+/// (`tip` says what it does, `state` and `tone` how it is doing: 0 off, 1 starting, 2 on, 3 problem; `text` is its
+/// address; `action` is "copy" to copy it or the key its main key presses).
+export struct LanRow {
+    key: string,
+    kind: int,
+    label: string,
+    tip: string,
+    checked: bool,
+    text: string,
+    choices: [string],
+    current: int,
+    min: int,
+    max: int,
+    value: int,
+    /// The key of the output line whose settings this is; empty for a line always shown.
+    group: string,
+    advanced: bool,
+    state: string,
+    tone: int,
+    detail: string,
+    action: string,
+    action-text: string,
 }
 
 export struct BindingRow {
@@ -54,6 +87,8 @@ export global SettingsPage {
     in-out property <int> reveal-serial;
     in-out property <length> reveal-y;
     callback query-changed(string);
+    /// Shows a setting, found by the key of its line: its section, with the line lit.
+    callback open-setting(string);
 
     in property <bool> has-data;
 
@@ -97,6 +132,17 @@ export global SettingsPage {
     in property <string> network-warning;
     in-out property <bool> reveal-names;
     in property <[SettingsRow]> network-rows;
+    /// What to do when nothing is connected; empty when something is.
+    in property <string> network-help;
+
+    in property <bool> wireless-known;
+    in property <[SettingsRow]> wireless-rows;
+    in-out property <bool> reveal-serials;
+
+    in property <bool> clock-known;
+    in property <bool> clock-24h;
+    in property <bool> clock-home-known;
+    in property <bool> clock-home;
 
     in property <[SettingsRow]> calls-rows;
     in property <[SettingsRow]> sync-rows;
@@ -116,7 +162,43 @@ export global SettingsPage {
     callback midi-control-toggled(bool);
     callback language-selected(int);
     callback reveal-toggled(bool);
+    callback reveal-serials-toggled(bool);
+    callback clock-24h-selected(bool);
+    callback clock-home-toggled(bool);
     callback open-updater();
+    /// RØDE Central exists on this system (Windows and macOS), so the page offers to open it.
+    in property <bool> updater-app-available;
+    /// A step of the console settings changed here can be taken back, or made again, and what it is.
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <string> undo-text;
+    in property <string> redo-text;
+    callback undo();
+    callback redo();
+}
+
+/// Looking for a newer version: the button, the switch, what the last look said, and the quiet line
+/// across the window when a version came out.
+export global UpdatePage {
+    /// Looks once a day while the application runs.
+    in property <bool> daily;
+    in property <bool> looking;
+    /// False in a Flatpak, which has no network: the switch is off and cannot be turned on.
+    in property <bool> can-look: true;
+    /// What the last look found, in one sentence; empty before the first look.
+    in property <string> result;
+    /// The last look found a version that is offered as a download.
+    in property <bool> download;
+    /// The quiet line is shown.
+    in property <bool> offered;
+    in property <string> notice;
+    in property <bool> notice-download;
+    /// What is sent by a look, under the switch.
+    out property <string> daily-note: @tr("Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version.");
+    callback look();
+    callback daily-toggled(bool);
+    callback open-download();
+    callback dismiss();
 }
 
 /// Settings of OpenStentor itself.
@@ -124,11 +206,19 @@ export global PrefsPage {
     /// 0 follows the system, 1 is light, 2 is dark.
     in property <int> theme;
     in property <[string]> theme-choices;
+    /// Place of the size of the interface among 90, 100, 115, 130, 150 and 175 %.
+    in property <int> size: 1;
+    in property <[string]> size-choices;
+    /// 0 follows the system, 1 is on, 2 is off.
+    in property <int> contrast;
+    in property <[string]> contrast-choices;
     in property <int> language;
     in property <[string]> language-choices;
     in property <bool> auto-backup;
     in property <int> backups-kept;
     in property <[FolderRow]> folders;
+    in property <bool> portable;
+    in property <string> portable-note;
 
     in property <bool> keep-background;
     in property <bool> start-hidden;
@@ -146,12 +236,16 @@ export global PrefsPage {
 
     /// The desktop has a portal for global shortcuts.
     in property <bool> keys-portal;
+    /// The keys are chosen here, not by the desktop.
+    in property <bool> keys-own;
     in property <bool> keys-ok;
     in property <string> keys-state;
     in property <string> keys-note;
     in property <[ShortcutRow]> shortcuts;
     in property <[string]> shortcut-names;
     in-out property <int> shortcut-pick;
+    /// Row of the shortcut whose keys are being recorded, -1 for none.
+    in-out property <int> shortcut-recording: -1;
 
     in property <string> socket-path;
     in property <bool> ws-enabled;
@@ -164,7 +258,31 @@ export global PrefsPage {
     in property <bool> osc-running;
     in property <int> osc-port;
     in property <string> osc-feedback;
+    in property <string> obs-address;
+    in property <bool> obs-password-set;
     in property <string> bridge-warning;
+    in property <bool> remote-enabled;
+    in property <bool> remote-running;
+    in property <int> remote-port;
+    in property <string> remote-code;
+    in property <string> remote-address;
+    in property <string> remote-devices;
+    in property <bool> remote-has-devices;
+    in property <bool> dock-enabled;
+    in property <bool> dock-running;
+    in property <int> dock-port;
+    /// The address of the dock for OBS as it is shown, without its key.
+    in property <string> dock-address;
+    in property <string> dock-error;
+    /// OBS has no browser docks in this session: the page goes in a browser window.
+    in property <bool> dock-in-browser;
+    /// The whole address of the dock, key included, only for the moment it is copied.
+    in property <string> dock-copy;
+    in property <[LanRow]> lan-rows;
+    /// The mixes made on this computer, drawn like the lines of the network outputs.
+    in property <[LanRow]> mix-rows;
+    in property <string> lan-error-key;
+    in property <string> lan-error;
     in-out property <bool> token-shown;
     in property <string> token;
 
@@ -187,6 +305,8 @@ export global PrefsPage {
     in-out property <string> e-program;
     in-out property <string> e-args;
     in property <bool> e-custom;
+    /// The action is set from a pad of the Pads page: the sound or the keys it plays.
+    in property <bool> e-from-pad;
     in property <string> e-error;
     in property <string> e-p1-label;
     in property <string> e-p2-label;
@@ -212,6 +332,10 @@ export global PrefsPage {
     in property <string> notices;
 
     callback theme-selected(int);
+    callback contrast-selected(int);
+    callback size-selected(int);
+    /// A key asks for a larger size (1), a smaller one (-1), or 100 % (0).
+    callback size-step(int);
     callback language-selected(int);
     callback auto-backup-toggled(bool);
     callback backups-kept-changed(int);
@@ -220,22 +344,42 @@ export global PrefsPage {
     callback hidden-toggled(bool);
     callback notify-toggled(int, bool);
     callback keys-choose();
+    callback shortcut-key-recorded(int, string, bool, bool, bool, bool);
+    callback shortcut-key-clear(int);
     callback autostart-toggled(bool);
     callback ws-toggled(bool);
     callback ws-port-changed(int);
     callback listen-applied(string);
     callback origin-added(string);
     callback origin-removed(int);
+    callback remote-toggled(bool);
+    callback remote-port-changed(int);
+    callback remote-new-code();
+    callback remote-forget();
+    callback dock-toggled(bool);
+    callback dock-port-changed(int);
+    callback dock-new-address();
+    callback dock-wanted();
+    callback dock-forget();
+    callback lan-switched(string, bool);
+    callback lan-chosen(string, int);
+    callback lan-texted(string, string);
+    callback lan-numbered(string, int);
+    callback lan-pressed(string);
     callback token-wanted();
     callback token-forget();
     callback token-regenerated();
     callback osc-toggled(bool);
     callback osc-port-changed(int);
     callback osc-feedback-applied(string);
+    callback obs-address-applied(string);
+    callback obs-password-applied(string);
     callback midi-toggled(bool);
     callback binding-new();
     callback binding-edit(int);
     callback binding-saved();
+    /// Where the keyboard focus goes once a binding is deleted: the index of a row, -2 for the key that adds one, -1 for nowhere.
+    in-out property <int> binding-focus: -1;
     callback binding-deleted(int);
     callback binding-undo();
     callback editor-closed();

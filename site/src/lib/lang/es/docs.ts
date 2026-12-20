@@ -10,10 +10,10 @@ export const DOCS: DocsCopy = {
 	pages: {
 		install: {
 			description: `Instalar ${NAME} en Linux: el paquete para Fedora, Debian o Arch, un AppImage, Flatpak o Nix, y después el ajuste que evita que la consola se bloquee.`,
-			summary: 'Paquetes, repositorios y archivos para cada sistema, acceso a la consola y protección contra el bloqueo.'
+			summary: 'Los paquetes y repositorios de cada sistema, el acceso a la consola y la protección contra el bloqueo.'
 		},
 		automation: {
-			description: `Controlar la ${COMPATIBLE} con scripts y ${NAME}: línea de comandos, socket local, WebSocket, OSC y MIDI, con ejemplos para el shell, Python, OBS y Stream Deck.`,
+			description: `Controlar la ${COMPATIBLE} con scripts: línea de comandos, socket local, WebSocket, OSC y MIDI, con ejemplos para el shell, Python, OBS y Stream Deck.`,
 			summary: 'Línea de comandos, socket local, WebSocket, OSC y MIDI, con ejemplos para el shell, Python, OBS y Stream Deck.'
 		},
 		platforms: {
@@ -25,7 +25,7 @@ export const DOCS: DocsCopy = {
 	navigation: 'Ayuda',
 	onThisPage: 'En esta página',
 	table: 'Tabla',
-	soon: `${NAME} todavía no ha salido. Esta página está escrita para su primera versión: los archivos, los comandos y los repositorios que nombra no funcionan antes.`,
+	soon: `${NAME} todavía no ha salido. Los archivos, comandos y repositorios que nombra esta página solo funcionarán con la primera versión.`,
 	repository: '{file} en el repositorio',
 	results: {
 		title: 'Búsqueda',

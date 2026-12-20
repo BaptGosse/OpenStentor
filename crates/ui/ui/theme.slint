@@ -1,3 +1,4 @@
+import { Ui } from "state.slint";
 import "fonts/RadioCanada.ttf";
 import { Palette } from "std-widgets.slint";
 import { Hardware } from "materials.slint";
@@ -7,6 +8,9 @@ export { Hardware, SoundColours } from "materials.slint";
 /// What the person chose in the settings.
 export enum ThemeChoice { system, light, dark }
 
+/// More contrast: as the system says, always, never.
+export enum ContrastChoice { system, on, off }
+
 /// Design tokens. The reasons are in docs/design.md. A colour here belongs to the theme: each has a
 /// value for a dark desk and one for a light desk, chosen apart. The colours of the objects standing
 /// on the desk are in materials.slint and never change.
@@ -15,6 +19,11 @@ export global Theme {
     in property <bool> reduced-motion;
 
     in property <ThemeChoice> choice: ThemeChoice.system;
+    /// The size of the interface as a factor, applied to the window as a whole by the application.
+    in property <float> zoom: 1.0;
+    in property <ContrastChoice> contrast: ContrastChoice.system;
+    in property <bool> system-contrast;
+    out property <bool> hc: root.contrast == ContrastChoice.on || (root.contrast == ContrastChoice.system && root.system-contrast);
     /// The ground of the widgets of Slint, which follows the desktop live: the portal on Linux, the
     /// system elsewhere. It is light when the desktop does not answer. `Palette.color-scheme` cannot
     /// be read for that: once a theme is chosen by hand, the window tells it which one.
@@ -34,18 +43,18 @@ export global Theme {
     out property <color> bar: root.light ? #ffffff : #000000;
     out property <color> bar-selected: root.light ? #e4e4e9 : #242424;
     out property <color> bar-hover: root.light ? #f0f0f3 : #141414;
-    out property <color> bar-text: root.light ? #55555c : #cfcfcf;
-    out property <color> bar-clock: root.light ? #55555c : #b5b5b5;
+    out property <color> bar-text: root.hc ? (root.light ? #26262b : #f0f0f0) : (root.light ? #55555c : #cfcfcf);
+    out property <color> bar-clock: root.hc ? (root.light ? #26262b : #e6e6e6) : (root.light ? #55555c : #b5b5b5);
     /// The slot of a meter in the channel bar.
     out property <color> bar-slot: root.light ? #1d1d21 : #232323;
     /// Between the frame and the desk, where a dark theme needs no line.
     out property <color> seam: root.light ? #dcdce1 : transparent;
     /// Dialogs, menus, panels that slide in.
     out property <color> sheet: root.light ? #ffffff : #333333;
-    out property <color> sheet-edge: root.light ? #7f7f87 : #3a3a3a;
+    out property <color> sheet-edge: root.hc ? (root.light ? #4a4a52 : #a8a8a8) : (root.light ? #7f7f87 : #3a3a3a);
     /// Lists that open, and messages.
     out property <color> menu: root.light ? #ffffff : #121212;
-    out property <color> toast-edge: root.light ? #17171b : #7c7c7c;
+    out property <color> toast-edge: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #17171b : #7c7c7c);
     /// A message across the top of a page, then the same when it matters.
     out property <color> notice: root.light ? #ffffff : #333333;
     out property <color> success-ground: root.light ? #d9f2e1 : #173a22;
@@ -54,32 +63,34 @@ export global Theme {
     /// Holds a list: black glass in the dark, paper in the light.
     out property <color> tray: root.light ? #ffffff : #060606;
     out property <color> tray-bezel: root.light ? #ffffff : #1a1a1a;
-    out property <brush> tray-edge: root.light ? #b9b9c0 : @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
+    out property <brush> tray-edge: root.light ? #b9b9c0 : Ui.software ? #3a3a3a : @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
     /// One step above a tray: a cell, or the line under the pointer.
     out property <color> tray-step: root.light ? #eeeef1 : #1f1f1f;
     /// Behind the level of a cell and the small pads of a bank, so that their colours stay true.
     out property <color> cell-slot: root.light ? #1d1d21 : transparent;
+    /// Under the white of the badge that tells a tile is gone, whatever colour the tile has.
+    out property <color> tile-badge: #000000b3;
     out property <color> scrim: root.light ? #17171b73 : #000000a8;
 
     // What can be pressed or filled in.
     /// An ordinary key: dark plastic in the dark, white in the light.
     out property <color> key: root.light ? #ffffff : #3d3d3d;
     out property <color> key-pressed: root.light ? #d4d4db : #323232;
-    out property <color> key-hover: root.light ? #e9e9ed : #4a4a4a;
+    out property <color> key-hover: root.hc ? (root.light ? #e0e0e6 : #444444) : (root.light ? #e9e9ed : #4a4a4a);
     out property <color> key-disabled: root.light ? #ebebef : #3d3d3d;
     /// The one main key of a page, the furthest from its ground.
-    out property <color> main-key: root.light ? #1f1f23 : #e6e6e6;
-    out property <color> main-key-hover: root.light ? #34343a : #f5f5f5;
-    out property <color> on-main: root.light ? #ffffff : #141414;
+    out property <color> main-key: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #1f1f23 : #e6e6e6);
+    out property <color> main-key-hover: root.hc ? (root.light ? #26262b : #e6e6e6) : (root.light ? #34343a : #f5f5f5);
+    out property <color> on-main: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : #141414);
     /// How much the lamp whitens it at its centre.
     out property <float> main-heart: root.light ? 0 : 0.5;
     /// The chosen option in a trough.
-    out property <color> chosen-key: root.light ? #1f1f23 : #ececec;
-    out property <color> on-chosen: root.light ? #ffffff : #0a0a0a;
+    out property <color> chosen-key: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #1f1f23 : #ececec);
+    out property <color> on-chosen: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : #0a0a0a);
     /// Under the options of a choice, a switch that is off, a bar of progress.
     out property <color> trough: root.light ? #e2e2e7 : #121212;
     out property <color> trough-hover: root.light ? #d4d4db : #1f1f1f;
-    out property <color> trough-edge: root.light ? #7f7f87 : #6a6a6a;
+    out property <color> trough-edge: root.hc ? (root.light ? #4a4a52 : #a8a8a8) : (root.light ? #7f7f87 : #6a6a6a);
     out property <color> thumb: root.light ? #ffffff : #f4f4f4;
     out property <color> thumb-off: root.light ? #c4c4cb : #7c7c7c;
     /// Where one types.
@@ -91,7 +102,7 @@ export global Theme {
     out property <color> plate: root.light ? #e4e4e9 : #3d3d3d;
     out property <color> plate-pressed: root.light ? #d4d4db : #323232;
     out property <color> nav-plate: root.light ? #e4e4e9 : #414141;
-    out property <color> nav-plate-hover: root.light ? #d4d4db : #4e4e4e;
+    out property <color> nav-plate-hover: root.hc ? (root.light ? #d0d0d8 : #444444) : (root.light ? #d4d4db : #4e4e4e);
     /// The key of a channel that has no colour.
     out property <color> blank-key: root.light ? #c9c9d0 : #3d3d3d;
     out property <color> blank-pad: root.light ? #c9c9d0 : #3a3a3a;
@@ -103,47 +114,49 @@ export global Theme {
     /// The square of a recording that is not ticked.
     out property <color> tick: root.light ? #ffffff : #161616;
     /// Edge of fields and empty boxes.
-    out property <color> edge: root.light ? #7f7f87 : #7c7c7c;
-    out property <color> edge-hover: root.light ? #4c4c53 : #a8a8a8;
+    out property <color> edge: root.hc ? (root.light ? #4a4a52 : #a8a8a8) : (root.light ? #7f7f87 : #7c7c7c);
+    out property <color> edge-hover: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #4c4c53 : #a8a8a8);
     /// Printed lines that only separate.
-    out property <color> line: root.light ? #d0d0d7 : #3a3a3a;
+    out property <color> line: root.hc ? (root.light ? #8a8a92 : #7c7c7c) : (root.light ? #d0d0d7 : #3a3a3a);
     /// Selected text, then its letters.
-    out property <color> selection: root.light ? #17171b : #f2f2f2;
-    out property <color> on-selection: root.light ? #ffffff : #141414;
+    out property <color> selection: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #17171b : #f2f2f2);
+    out property <color> on-selection: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : #141414);
     /// Mark of the keyboard focus.
-    out property <color> focus: root.light ? #17171b : #f2f2f2;
+    out property <color> focus: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #17171b : #f2f2f2);
+    /// Thickness of the mark of the keyboard focus.
+    out property <length> focus-width: root.hc ? 3px : 2px;
     /// Around the mark, so that it shows on the black console too.
-    out property <color> focus-halo: root.light ? #ffffff : transparent;
+    out property <color> focus-halo: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : transparent);
     /// A tooltip, or a reading beside the pointer.
-    out property <color> tip: root.light ? #1f1f23 : #e6e6e6;
-    out property <color> on-tip: root.light ? #ffffff : #141414;
+    out property <color> tip: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #1f1f23 : #e6e6e6);
+    out property <color> on-tip: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : #141414);
 
     // Lettering, and what is printed on the desk.
-    out property <color> legend: root.light ? #17171b : #f2f2f2;
-    out property <color> legend-soft: root.light ? #55555c : #bdbdbd;
-    out property <color> legend-faint: root.light ? #62626a : #9c9c9c;
-    out property <color> legend-off: root.light ? #7c7c84 : #7c7c7c;
+    out property <color> legend: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #17171b : #f2f2f2);
+    out property <color> legend-soft: root.hc ? (root.light ? #26262b : #f0f0f0) : (root.light ? #55555c : #bdbdbd);
+    out property <color> legend-faint: root.hc ? (root.light ? #2e2e34 : #e6e6e6) : (root.light ? #62626a : #9c9c9c);
+    out property <color> legend-off: root.hc ? (root.light ? #5c5c63 : #b4b4b4) : (root.light ? #7c7c84 : #7c7c7c);
     /// Scales, frames, the ring of what is selected.
-    out property <color> print: root.light ? #17171b : #f4f4f4;
-    out property <color> print-strong: root.light ? #000000 : #ffffff;
-    out property <color> print-soft: root.light ? #55555c : #b4b4b4;
-    out property <color> print-minor: root.light ? #7f7f87 : #8e8e8e;
-    out property <color> print-off: root.light ? #a6a6ae : #6a6a6a;
+    out property <color> print: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #17171b : #f4f4f4);
+    out property <color> print-strong: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #000000 : #ffffff);
+    out property <color> print-soft: root.hc ? (root.light ? #26262b : #f0f0f0) : (root.light ? #55555c : #b4b4b4);
+    out property <color> print-minor: root.hc ? (root.light ? #55555c : #bdbdbd) : (root.light ? #7f7f87 : #8e8e8e);
+    out property <color> print-off: root.hc ? (root.light ? #6a6a72 : #9a9a9a) : (root.light ? #a6a6ae : #6a6a6a);
     /// Between the columns of the mixes and of the applications.
     out property <color> lane: root.light ? #b9b9c0 : #f4f4f4;
 
     // Lamps printed on the desk. The same inside a black slot are in `Hardware`.
-    out property <color> green: root.light ? #159447 : #35d05f;
-    out property <color> orange: root.light ? #d05c00 : #ff8a1f;
-    out property <color> red: root.light ? #d92b1f : #ff4b3e;
+    out property <color> green: root.hc ? (root.light ? #08602a : #5cf283) : (root.light ? #159447 : #35d05f);
+    out property <color> orange: root.hc ? (root.light ? #8c3a00 : #ffa84d) : (root.light ? #d05c00 : #ff8a1f);
+    out property <color> red: root.hc ? (root.light ? #a8160c : #ff7468) : (root.light ? #d92b1f : #ff4b3e);
     /// The seconds around the record dial.
-    out property <color> rec-bar: root.light ? #d92b1f : #ff3a33;
-    out property <color> rec-bar-paused: root.light ? #d05c00 : #ff9a1f;
-    out property <color> rec-bar-live: root.light ? #d92b1f : #ff3b30;
-    out property <color> green-text: root.light ? #0f7a38 : #35d05f;
-    out property <color> orange-text: root.light ? #a84a00 : #ff8a1f;
-    out property <color> red-text: root.light ? #b3261a : #ff8a80;
-    out property <color> on-lamp: root.light ? #ffffff : #141414;
+    out property <color> rec-bar: root.hc ? (root.light ? #b01a10 : #ff6a5e) : (root.light ? #d92b1f : #ff3a33);
+    out property <color> rec-bar-paused: root.hc ? (root.light ? #8c3a00 : #ffa84d) : (root.light ? #d05c00 : #ff9a1f);
+    out property <color> rec-bar-live: root.hc ? (root.light ? #b01a10 : #ff6a5e) : (root.light ? #d92b1f : #ff3b30);
+    out property <color> green-text: root.hc ? (root.light ? #00541d : #5cf283) : (root.light ? #0f7a38 : #35d05f);
+    out property <color> orange-text: root.hc ? (root.light ? #762f00 : #ffd08a) : (root.light ? #a84a00 : #ff8a1f);
+    out property <color> red-text: root.hc ? (root.light ? #8a1a10 : #ffb0a8) : (root.light ? #b3261a : #ff8a80);
+    out property <color> on-lamp: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : #141414);
     out property <color> on-red: #ffffff;
     out property <color> info: root.light ? #17171b : #4a4a4a;
     out property <color> lamp-unlit: root.light ? #ffffff : #121212;
@@ -152,24 +165,24 @@ export global Theme {
     /// A lying fader without a colour. On paper the eye takes the darkest part for the full one, so the
     /// full part is black there and the slot is light.
     out property <brush> plain-slot: root.light ? #c4c4cb : Hardware.slot-lying;
-    out property <color> plain-fill: root.light ? #17171b : #f2f2f2;
+    out property <color> plain-fill: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #17171b : #f2f2f2);
     /// The mute key of a page, not lit: a white key with a red drawing in the light.
     out property <color> mute-off: root.light ? #ffffff : #6f1c17;
-    out property <color> mute-off-drawing: root.light ? #a3231a : #0a0a0a;
+    out property <color> mute-off-drawing: root.hc ? (root.light ? #8a1a10 : #ffffff) : (root.light ? #a3231a : #0a0a0a);
     /// The bars around a dial: not lit, not lit but in the zone to aim for.
     out property <color> dial-unlit: root.light ? #d3d3d9 : #141414;
-    out property <color> dial-zone: root.light ? #85858d : #8c8c8c;
+    out property <color> dial-zone: root.hc ? (root.light ? #5a5a62 : #b0b0b0) : (root.light ? #85858d : #8c8c8c);
 
     // The edges of the objects that stand on the desk.
     /// A white cap needs an outline on a light desk.
-    out property <color> cap-edge: root.light ? #6f6f76 : transparent;
+    out property <color> cap-edge: root.hc ? (root.light ? #4a4a52 : transparent) : (root.light ? #6f6f76 : transparent);
     out property <color> cap-ground: root.light ? #4c4c53 : #101010;
     out property <color> cap-shadow: root.light ? #00000066 : #000000b0;
     /// In units of the drawing of the cap.
     out property <float> cap-blur: root.light ? 6 : 14;
     /// The outline of a cap that follows another fader.
     out property <color> ghost: root.light ? #f5f5f7 : #2a2a2a;
-    out property <color> ghost-edge: root.light ? #7f7f87 : #9c9c9c;
+    out property <color> ghost-edge: root.hc ? (root.light ? #4a4a52 : #c4c4c4) : (root.light ? #7f7f87 : #9c9c9c);
     /// Under the drawn console.
     out property <color> body-shadow: root.light ? #00000059 : transparent;
     /// Under the keys of the picture of the Settings page.
@@ -274,6 +287,9 @@ export global Theme {
     public pure function gap(face: color) -> color {
         if !root.light {
             return Hardware.gap;
+        }
+        if root.hc {
+            return root.edge;
         }
         if face.to-hsv().saturation < 0.1 && face.to-hsv().value > 0.7 {
             return root.edge;

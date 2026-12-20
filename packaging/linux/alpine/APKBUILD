@@ -1,0 +1,36 @@
+# Maintainer: BaptGosse <baptgosse@users.noreply.github.com>
+# Packages the musl build of the release: apk-build.sh fills in the version and the checksums, and
+# puts the archive of the release next to this file. Nothing is compiled here.
+pkgname=openstentor
+pkgver=@VERSION@
+pkgrel=0
+pkgdesc="Unofficial desktop companion for RODECaster Pro II consoles"
+url="https://github.com/BaptGosse/OpenStentor"
+arch="x86_64 aarch64"
+license="MPL-2.0"
+depends="ffmpeg pipewire-tools udisks2 xdg-utils zenity hicolor-icon-theme"
+subpackages="$pkgname-openrc"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.post-deinstall"
+options="!check !strip"
+source="
+	openstentor-$pkgver-linux-musl-$CARCH.tar.gz
+	openstentor-guard.initd
+	openstentor-guard-supervisor
+"
+builddir="$srcdir"
+
+package() {
+	mkdir -p "$pkgdir"
+	# The archive was staged for a system with systemd: its unit is of no use here.
+	tar -xzf "$srcdir/openstentor-$pkgver-linux-musl-$CARCH.tar.gz" -C "$pkgdir" --no-same-owner --exclude=usr/lib/systemd
+	[ ! -f "$pkgdir/usr/share/man/man1/openstentor.1" ] || gzip -9 "$pkgdir/usr/share/man/man1/openstentor.1"
+	install -Dm755 "$srcdir/openstentor-guard-supervisor" "$pkgdir/usr/libexec/openstentor/openstentor-guard-supervisor"
+}
+
+openrc() {
+	install_if="openrc $pkgname=$pkgver-r$pkgrel"
+	depends=""
+	install -Dm755 "$srcdir/openstentor-guard.initd" "$subpkgdir/etc/init.d/openstentor-guard"
+}
+
+sha512sums="@SUMS@"

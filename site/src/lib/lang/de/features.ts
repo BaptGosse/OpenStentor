@@ -3,43 +3,43 @@ import type { FeaturesCopy } from '../types.ts';
 
 export const FEATURES: FeaturesCopy = {
 	title: `${NAME}: Funktionen für den ${COMPATIBLE}`,
-	description: `Alle Funktionen des ${COMPATIBLE}: was ${NAME} heute abdeckt, was bisher nur in Tests funktioniert und was der Konsole selbst vorbehalten bleibt.`,
+	description: `Die Funktionen des ${COMPATIBLE}: was in ${NAME} unter Linux heute funktioniert, was noch getestet wird und was nur an der Konsole geht.`,
 	heading: 'Funktionen',
-	lead: `Was die Konsole kann und wo ${NAME} bei jedem Punkt steht. „Simulator“ heißt: Die Funktion läuft mit der eingebauten simulierten Konsole und muss an einer echten erst noch bestätigt werden. „Nur am Gerät“ heißt: Für den Computer gibt es dabei nichts zu tun.`,
+	lead: `Ein paar Seiten der Anwendung, dann die Liste von allem, was die Konsole kann, und wie viel davon ${NAME} abdeckt. „Simulator“ heißt: Die Funktion läuft mit der eingebauten simulierten Konsole und muss an einer echten erst noch bestätigt werden. „Nur am Gerät“ heißt: Für den Computer gibt es dabei nichts zu tun.`,
 	looks: {
 		pads: {
-			title: 'Forme jeden Sound.',
-			text: 'Schneide die Stille weg, blende ein und aus und lege fest, was ein Druck auslöst. Die Pads liegen dort, wo deine Finger sie erwarten, in den Farben der Konsole.',
+			title: 'Die Sounds der Pads',
+			text: 'Du kannst die Stille wegschneiden, eine Blende an den Anfang oder ans Ende setzen, den Gain ändern und festlegen, was beim Drücken passiert. Die Pads liegen wie an der Konsole, in ihren eigenen Farben.',
 			alt: 'Die Seite Pads: die acht farbigen Pads einer Bank und der Sound „Applause“ mit seinen Griffen für Schnitt und Blende, seinem Gain und dem, was ein Druck auslöst.'
 		},
 		mixes: {
-			title: 'Bestimme, wer was hört.',
-			text: 'Wähle einen Ausgang und stell seinen Mix ein. Eine umrandete Faderkappe folgt ihrem Fader. Eine weiße hat einen eigenen Pegel, nur für diese Ohren.',
+			title: 'Ein Mix pro Ausgang',
+			text: 'Wähle Kopfhörer, Lautsprecher oder einen Anruf und stell ein, wie laut dort was zu hören ist. Ist die Faderkappe nur umrandet, folgt die Quelle ihrem Fader. Ist sie weiß, hat sie in diesem Mix einen eigenen Pegel.',
 			alt: 'Die Seite Mixe: oben die Kopfhörer, die Lautsprecher und die Anrufe, darunter ein Fader für jede Quelle, die der erste Kopfhörer hört.'
 		},
 		recordings: {
-			title: 'Sieh, dass die Aufnahme läuft.',
-			text: 'Die Zeit, groß in einem Ring, der die Sekunden zählt, und die Stunden, die noch auf die Karte passen. Hak die gewünschten Aufnahmen an und kopiere sie.',
+			title: 'Aufnahme',
+			text: 'Während die Konsole aufnimmt, steht die Zeit groß auf dem Bildschirm, dazu die Stunden, die auf der Karte noch frei sind. Daneben liegt die Liste der Aufnahmen: Hak an, was du auf den Computer kopieren willst.',
 			alt: 'Die Seite Aufnahmen, während die Konsole aufnimmt: ein roter Ring um die Zeit, mit Stopp und Marker, und die Liste der Aufnahmen auf der Karte.'
 		},
 		cuts: {
-			title: 'Nimm heraus, was danebenging.',
-			text: 'Hör dir deine Kopie an, schneide den Anfang, das Ende oder eine Stelle heraus und exportiere sie in der Lautstärke, die Podcasts verlangen. Die Kopie selbst ändert sich nie.',
+			title: 'Eine Aufnahme schneiden',
+			text: 'Hör dir deine Kopie an, schneide den Anfang, das Ende oder eine Stelle heraus und exportiere das Ergebnis in der Lautstärke, die Podcast-Plattformen verlangen. Die Schnitte gelten nur für den Export, die ganze Kopie bleibt dir erhalten.',
 			alt: 'Eine Folge auf der Seite Aufnahmen: ihre Wellenform in Farben, mit den Markern, den schon geschnittenen Stellen und einer, die gleich wegfällt.'
 		},
 		computer: {
-			title: 'Lege jede Anwendung auf einen Fader.',
-			text: 'Zieh die Musik, das Spiel oder den Anruf auf den Fader deiner Wahl. Jede Anwendung behält ihre eigene Lautstärke. Für Linux, mit PipeWire.',
+			title: 'Eine Anwendung pro Fader',
+			text: 'Zieh die Musik oder das Spiel auf den Fader, den du willst. Jede Anwendung behält außerdem ihre eigene Lautstärke. Das geht nur unter Linux, mit PipeWire.',
 			alt: 'Die Seite Computer: ein Streifen für jeden Fader, mit den Anwendungen, die dort spielen, und der Lautstärke jeder einzelnen.'
 		},
 		shows: {
-			title: 'Sieh dir eine Show an, bevor du sie zurückholst.',
-			text: 'Jede Show wird so gezeichnet, wie die Konsole dann eingestellt wäre. Vergleiche sie mit dem, was du jetzt hast, und stell sie dann wieder her.',
+			title: 'Gespeicherte Shows',
+			text: 'Eine Show erscheint als Zeichnung der Konsole, mit ihren Fadern an Ort und Stelle und ihren Pads in Farbe. Du kannst sie mit den aktuellen Einstellungen vergleichen, bevor du sie wiederherstellst.',
 			alt: 'Die Seite Shows: zwei gespeicherte Shows und eine Zeichnung der Konsole, so wie „Solo“ sie einstellen würde.'
 		}
 	},
 	today: 'Was heute funktioniert',
-	point: 'Punkt für Punkt',
+	point: 'Die ganze Liste',
 	state: 'Stand',
 	all: 'Alle',
 	states: { available: 'Verfügbar', partial: 'Teilweise', planned: 'Geplant', 'out-of-scope': 'Nicht vorgesehen', 'console-only': 'Nur am Gerät' },

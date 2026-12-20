@@ -3,6 +3,8 @@
 export struct MixOutput {
     index: int,
     name: string,
+    /// Who hears it, in one sentence; empty when the console does not say.
+    purpose: string,
     /// The name under its key, in few letters.
     key-name: string,
     device: string,
@@ -128,6 +130,22 @@ export struct MixPreset {
     active: bool,
 }
 
+/// A mix kept under a name.
+export struct MixProfileRow {
+    name: string,
+    detail: string,
+}
+
+/// One source in the question asked before a mix is brought back.
+export struct MixChangeRow {
+    name: string,
+    /// Its level then, after the one it has now when they differ.
+    level: string,
+    detail: string,
+    /// It plays louder than now.
+    louder: bool,
+}
+
 export struct MixInfoRow {
     label: string,
     value: string,
@@ -167,7 +185,10 @@ export global MixesPage {
     in property <MixOutput> current;
     in property <[MixStrip]> strips;
     in property <int> hidden-sources;
+    /// The source a mix-minus output leaves out, whatever its mode.
     in property <string> echo-name;
+    /// The first-visit note was dismissed.
+    in-out property <bool> intro-seen;
 
     in property <[MixSourceItem]> sources;
     in property <MixSourceItem> current-source;
@@ -221,13 +242,27 @@ export global MixesPage {
     in property <string> sync-summary;
     in property <[MixInfoRow]> output-rows;
 
+    /// The sheet of the mixes kept under a name.
+    in-out property <bool> profiles-open;
+    in property <[MixProfileRow]> profiles;
+    in property <string> profiles-message;
+    /// Position, among `copy-targets`, of the output shown.
+    in property <int> profile-output: -1;
+    in-out property <int> profile-delete: -1;
+
     in property <bool> asking;
     in property <string> ask-title;
     in property <string> ask-message;
     in property <string> ask-confirm;
     in property <bool> ask-danger;
+    /// Every source with its level, when the question is about a whole mix.
+    in property <[MixChangeRow]> ask-rows;
+    /// The question has just been asked again with other levels: for a moment it takes no answer.
+    in-out property <bool> ask-again;
 
     callback refresh();
+    /// The first-visit note was dismissed: kept for the next start.
+    callback intro-understood();
     callback why(int, int);
     callback set-mode(int, int);
     callback power(int, int, bool);
@@ -238,6 +273,13 @@ export global MixesPage {
     callback copy-column(int, int);
     callback reset-column(int);
     callback undo();
+    /// A name: keeps what the output shown plays.
+    callback profile-saved(string);
+    /// Position of a profile: brings it back on the output shown, after the question.
+    callback profile-applied(int);
+    callback profile-deleted(int);
+    /// Position, among `copy-targets`, of the output to show.
+    callback profile-output-picked(int);
     callback ask-accepted();
     callback ask-cancelled();
 
@@ -263,6 +305,6 @@ export global MixesPage {
         if kind == 2 {
             return @tr("Listen is on for {n} channel: the speakers may play it instead of this mix." | "Listen is on for {n} channels: the speakers may play them instead of this mix." % count);
         }
-        return @tr("Listen is on for {n} channel: these headphones may play it instead of this mix." | "Listen is on for {n} channels: these headphones may play them instead of this mix." % count);
+        return @tr("Listen is on for {n} channel: the headphones play only this channel, not the mix set here." | "Listen is on for {n} channels: the headphones play only these channels, not the mix set here." % count);
     }
 }

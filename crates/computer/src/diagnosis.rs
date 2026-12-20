@@ -95,7 +95,9 @@ impl Finding {
             Finding::Ready { channels } => {
                 tr!("The console is ready: {channels} playback channels available", channels = channels)
             }
-            Finding::ToolMissing { binary, .. } => tr!("`{binary}` is not installed", binary = binary),
+            Finding::ToolMissing { binary, .. } => {
+                tr!("A part of PipeWire is missing ({binary})", binary = binary)
+            }
             Finding::PipeWireUnreachable => tr!("PipeWire does not answer"),
             Finding::ConsoleAbsent => tr!("No console found"),
             Finding::ConsoleNotSeen { .. } => {
@@ -330,16 +332,17 @@ mod tests {
         assert!(d.findings[0].to_string().contains("pw-dump"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn scans_usb_without_reading_serials() {
         let dir = tempfile::tempdir().unwrap();
-        let dev = dir.path().join("1-1");
+        let dev = dir.path().join("8-1.1");
         std::fs::create_dir(&dev).unwrap();
         std::fs::write(dev.join("idVendor"), "19f7\n").unwrap();
         std::fs::write(dev.join("idProduct"), "0094\n").unwrap();
         std::fs::write(dev.join("product"), "RODECaster Pro II\n").unwrap();
         std::fs::write(dev.join("serial"), "SECRET\n").unwrap();
-        std::fs::create_dir(dir.path().join("1-1:1.0")).unwrap();
+        std::fs::create_dir(dir.path().join("8-1.1:1.0")).unwrap();
         let found = scan_usb(dir.path()).unwrap();
         assert_eq!(found, usb(0x0094));
     }

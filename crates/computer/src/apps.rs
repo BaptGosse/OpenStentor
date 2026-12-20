@@ -180,7 +180,7 @@ fn icon_of(node: &Node, identity: &AppIdentity) -> Option<String> {
         .find_map(|k| node.props.str(k))
         .map(str::to_owned)
         .or_else(|| identity.app_id.clone())
-        .or_else(|| identity.binary.as_deref().map(|b| normalise(b)).filter(|b| !b.is_empty()))
+        .or_else(|| identity.binary.as_deref().map(normalise).filter(|b| !b.is_empty()))
 }
 
 fn destination_of(graph: &Graph, console: Option<&Console>, peer: Option<NodeId>) -> Destination {

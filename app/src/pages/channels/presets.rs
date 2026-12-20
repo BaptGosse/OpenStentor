@@ -103,16 +103,16 @@ pub fn parse(text: &str) -> Result<File, Error> {
     let file: File = serde_json::from_str(text)
         .map_err(|e| Error::Format(tr!("not a voice preset: {error}", error = e)))?;
     if ![FORMAT, FORMER_FORMAT].contains(&file.format.as_str()) {
-        return Err(Error::Format(tr!("this file is not a voice preset of OpenStentor").into()));
+        return Err(Error::Format(tr!("this file is not a voice preset of OpenStentor")));
     }
     if file.version > VERSION {
-        return Err(Error::Format(tr!("this preset was made by a newer version of OpenStentor").into()));
+        return Err(Error::Format(tr!("this preset was made by a newer version of OpenStentor")));
     }
     if file.name.trim().is_empty() {
-        return Err(Error::Format(tr!("the preset has no name").into()));
+        return Err(Error::Format(tr!("the preset has no name")));
     }
     if to_values(&file).is_empty() {
-        return Err(Error::Format(tr!("the preset holds no setting this version knows").into()));
+        return Err(Error::Format(tr!("the preset holds no setting this version knows")));
     }
     Ok(file)
 }
@@ -175,7 +175,7 @@ pub fn save(folder: &Path, file: &File) -> Result<PathBuf, Error> {
             return Ok(path);
         }
     }
-    Err(Error::Format(tr!("too many presets share this name").into()))
+    Err(Error::Format(tr!("too many presets share this name")))
 }
 
 /// Copies the preset at `source` into `folder` after checking it.
@@ -199,7 +199,7 @@ pub fn export(source: &Path, destination: &Path) -> Result<(), Error> {
 /// Removes one preset file of `folder`: the path must be a file directly inside it.
 pub fn delete(folder: &Path, path: &Path) -> Result<(), Error> {
     if path.parent() != Some(folder) || path.extension().is_none_or(|e| e != EXTENSION) {
-        return Err(Error::Format(tr!("this file is not in the presets folder").into()));
+        return Err(Error::Format(tr!("this file is not in the presets folder")));
     }
     fs::remove_file(path)?;
     Ok(())

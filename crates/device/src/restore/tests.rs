@@ -239,6 +239,16 @@ fn physical_faders_are_reported_and_virtual_faders_written() {
 }
 
 #[test]
+fn a_physical_fader_without_a_source_is_not_to_be_moved_by_hand() {
+    let tree = live();
+    let mut saved = tree.clone();
+    set(&mut saved, "CHANNEL", 0, "channelInputSource", Value::Int(-1));
+    let plan =
+        plan_with(&tree, &show_of(&saved), None, &Options::allowing(Danger::Louder), &Selection::all());
+    assert!(plan.faders.is_empty(), "nothing says where it stood: {:#?}", plan.faders);
+}
+
+#[test]
 fn the_offset_strip_targets_what_was_heard() {
     let tree = live();
     let strip = controls::strips(&tree)[4].clone();
@@ -299,7 +309,7 @@ fn a_different_layout_restores_what_both_share_and_says_what_it_skipped() {
 
     let mut other = tree.clone();
     other.name = "Duo".into();
-    assert!(super::plan(&tree, &show_of(&other), None).not_restorable.iter().any(|n| n.what == "Show"));
+    assert!(super::plan(&tree, &show_of(&other), None).not_restorable.iter().any(|n| n.what == "The show"));
 }
 
 #[test]
@@ -607,13 +617,16 @@ fn im9_a_source_that_would_be_heard_waits_for_the_user_and_a_muted_channel_is_mu
 }
 
 #[test]
-fn im10_a_show_of_another_model_is_refused_whatever_is_allowed() {
+fn im10_a_show_of_a_model_that_is_not_known_is_refused_whatever_is_allowed() {
     let pro = live();
-    let duo = SimulatedConsole::duo().tree.expect("tree");
-    for (console, show) in [(&pro, &duo), (&duo, &pro)] {
+    let mut other = pro.clone();
+    set(&mut other, "SYSTEM", 0, "boardType", Value::Int(77));
+    set(&mut other, "CHANNEL", 0, "eqOn", Value::Bool(get(&pro, "CHANNEL", 0, "eqOn") != Value::Bool(true)));
+    for (console, show) in [(&pro, &other), (&other, &pro)] {
         let plan = plan_with(console, &show_of(show), None, &Options::everything(), &Selection::all());
-        assert!(plan.steps.is_empty() && plan.dangerous.is_empty() && plan.faders.is_empty());
+        assert!(plan.is_identical());
         assert!(plan.not_restorable[0].reason.contains("another model"), "{:?}", plan.not_restorable);
+        assert_eq!(plan.other_model, None);
         assert!(differs(console, &show_of(show)));
     }
 }

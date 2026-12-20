@@ -12,18 +12,14 @@ export component LevelGauge inherits Rectangle {
     in property <bool> has-zone: true;
     in property <float> zone-from: 0.7;
     in property <float> zone-to: 0.85;
+    /// Kept for the callers: a meter moves many times a second, so it is not exposed to assistive technology.
     in property <string> label;
     in property <string> reading;
     /// On black glass, where the scale keeps the same grey in every theme.
     in property <bool> on-black;
     min-height: 32px;
     horizontal-stretch: 1;
-    accessible-role: progress-indicator;
-    accessible-label: root.label;
-    accessible-value: root.reading;
-    accessible-value-minimum: 0;
-    accessible-value-maximum: 1;
-    accessible-value-step: 0.01;
+    accessible-role: none;
     property <color> lit: root.clipping ? Hardware.red
         : !root.has-zone ? Hardware.green
         : root.level < root.zone-from ? Hardware.glass-soft

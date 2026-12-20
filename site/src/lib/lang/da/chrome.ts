@@ -3,6 +3,7 @@ import type { Chrome } from '../types.ts';
 
 export const CHROME: Chrome = {
 	features: 'Funktioner',
+	tour: 'Rundtur',
 	docs: 'Hjælp',
 	guides: 'Guides',
 	linux: 'Brug RØDECaster Pro II på Linux',
@@ -11,15 +12,19 @@ export const CHROME: Chrome = {
 	main: 'Hovedmenu',
 	more: 'Sidefod',
 	motto: ['Højt, klart', 'og frit som en fugl'],
-	story: 'I Iliaden havde Stentor en stemme som halvtreds mænd. Halvtreds streger, én stemme.',
+	story: 'I Iliaden råber Stentor lige så højt som halvtreds mænd, derfor har tegningen halvtreds streger.',
+	brandStory: 'Sådan blev logoet til',
+	brand: 'Logo og designguide',
 	skip: 'Gå til indholdet',
 	legal:
-		`${NAME} er et uafhængigt projekt. Det er ikke tilknyttet RØDE Microphones og er hverken godkendt eller understøttet af virksomheden. RØDE og RØDECaster er varemærker, der tilhører deres ejer.`,
+		`${NAME} er et uafhængigt projekt. Det er ikke tilknyttet RØDE Microphones og er hverken godkendt eller understøttet af virksomheden. RØDE og RØDECaster er varemærker, der tilhører deres ejer. Konsollen på dette websted er RØDECaster Pro II, udviklet og fremstillet af RØDE.`,
 	sourceSoon: 'Kildekoden udgives sammen med den første version.',
 	licence: ['Fri software under', 'Mozilla Public License, version 2.0'],
 	reserved: 'Alle rettigheder til navn og logo forbeholdes.',
 	source: 'Kildekode',
 	thirdParty: 'Tredjepartsværker',
+	licencePage: 'Licens',
+	footer: { app: 'Programmet', docs: 'Dokumentation', project: 'Projektet', legal: 'Juridisk' },
 	language: 'Sprog',
 	languages: 'Sprog',
 	theme: 'Tema',
@@ -33,7 +38,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'Siden findes ikke',
 			seo: 'Siden blev ikke fundet',
-			text: 'Den er måske flyttet med en ny version af dokumentationen. Led efter den i [hjælpen](docs), eller begynd forfra på [forsiden](home).'
+			text: 'Adressen kan være ændret, da dokumentationen blev opdateret. Led efter siden i [hjælpen](docs), eller begynd forfra på [forsiden](home).'
 		},
 		failed: 'Siden kunne ikke vises',
 		home: 'Gå til forsiden'

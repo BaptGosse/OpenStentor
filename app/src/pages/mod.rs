@@ -13,18 +13,23 @@ use crate::{AppWindow, RecordingsPage, ToastKind, Ui};
 
 pub mod app_settings;
 pub mod channels;
+pub mod compositions;
 pub mod computer;
 pub mod computer_sources;
 pub mod files;
+pub mod guide;
+pub mod history;
 pub mod midi_bindings;
 pub mod mixes;
 pub mod mixes_strips;
+pub mod pad_actions;
 pub mod pads;
 pub mod recordings;
 pub mod settings;
 pub mod settings_index;
 pub mod shows;
 pub mod trim;
+pub mod virtual_channels;
 
 /// The pages that offer an action on a message, such as `Undo`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +37,7 @@ pub enum ToastOwner {
     Console,
     Channels,
     Pads,
+    Mixes,
     Shows,
     /// The desk, for what happens on a console that is not shown.
     Desk,
@@ -85,12 +91,50 @@ pub type EditFn = Box<dyn FnOnce(&Node) -> Vec<Change> + Send>;
 /// Queues an edit for the console.
 pub type Editor = Rc<dyn Fn(EditFn)>;
 
+/// Takes the whole state that the console gave again, or `None` when it did not answer. Runs on the
+/// connection thread.
+pub type ReadFn = Box<dyn FnOnce(Option<&Node>) + Send>;
+
+/// Asks the console for its whole state. What is known of it here after an edit is what was asked of it:
+/// it never answers a write.
+pub type Reader = Rc<dyn Fn(ReadFn)>;
+
 /// Like [`EditFn`], with the consents the writes need while they are sent.
 pub type GuardedEditFn =
     Box<dyn FnOnce(&Node) -> (Vec<Change>, Vec<openstentor_device::guard::Danger>) + Send>;
 
+/// What an edit is a step of. Once a step is given up, those of the same gesture that wait behind it
+/// go with it: they would be given up in their turn, or count on what it was to leave.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gesture {
+    /// The level of a source on an output.
+    Level { source: i64, output: usize },
+    /// The level of a physical strip.
+    Strip(usize),
+    /// Taking a step back.
+    Undo,
+}
+
+/// A guarded edit that is made when its turn comes.
+pub struct GuardedEdit {
+    pub make: GuardedEditFn,
+    pub gesture: Option<Gesture>,
+}
+
+impl GuardedEdit {
+    /// A step of a drag: it sets a level, whatever the steps before it would have set.
+    pub fn is_drag(&self) -> bool {
+        matches!(self.gesture, Some(Gesture::Level { .. }))
+    }
+
+    /// Whether it leaves nothing of `before`, which is not sent yet.
+    pub fn replaces(&self, before: &GuardedEdit) -> bool {
+        self.is_drag() && self.gesture == before.gesture
+    }
+}
+
 /// Queues a guarded edit for the console.
-pub type GuardedEditor = Rc<dyn Fn(GuardedEditFn)>;
+pub type GuardedEditor = Rc<dyn Fn(GuardedEdit)>;
 
 pub fn apply_all(ui: &AppWindow, tree: &Node) {
     channels::apply(ui, tree);
@@ -99,6 +143,8 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
     settings::apply(ui, tree);
     recordings::apply(ui, tree);
     computer::apply(ui, tree);
+    virtual_channels::apply(ui, tree);
+    guide::apply(ui, tree);
 }
 
 /// The link to the console changed: forgets every undo, question and value that was about the
@@ -107,8 +153,10 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
 pub fn forget_console(ui: &AppWindow) {
     crate::gui::forget(ui);
     channels::forget(ui);
+    settings::forget(ui);
     mixes::forget(ui);
     pads::session::forget(ui);
+    guide::forget(ui);
 }
 
 /// The window now shows this console: lists that another console may have changed are read again.
@@ -116,6 +164,16 @@ pub fn shown(ui: &AppWindow) {
     pads::sounds::shown(ui);
     if let Some(home) = ui.session().home() {
         shows::refresh(ui, &home.shows);
+        own_mixes(ui);
+        virtual_channels::shown(ui);
+    }
+}
+
+/// The mixes of this computer become those of the console of this window, read from its folder and kept
+/// there. Nothing happens when they already are.
+pub fn own_mixes(ui: &AppWindow) {
+    if let Some(home) = ui.session().home() {
+        crate::softmix::shared().use_folder(&home.config);
     }
 }
 
@@ -165,10 +223,20 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
     channels::wire(ui, edit.clone());
     pads::wire(ui, edit.clone());
     settings::wire(ui, edit.clone());
+    app_settings::wire_obs(ui, edit.clone());
+    app_settings::wire_streaming(ui);
+    compositions::wire(ui);
     recordings::wire(ui, edit.clone());
+    guide::wire(ui);
+}
+
+/// Wires the pages that compare what they wrote with what the console has.
+pub fn wire_reader(ui: &AppWindow, reader: &Reader) {
+    channels::wire_reader(ui, reader);
 }
 
 /// Wires the pages whose edits hold consents.
-pub fn wire_guarded(ui: &AppWindow, edit: &GuardedEditor) {
-    mixes::wire(ui, edit.clone());
+pub fn wire_guarded(ui: &AppWindow, edit: &Editor, guarded: &GuardedEditor) {
+    mixes::wire(ui, edit.clone(), guarded.clone());
+    recordings::wire_guarded(ui, guarded.clone());
 }

@@ -10,6 +10,7 @@ pub enum Section {
     Behaviour,
     Storage,
     Network,
+    Wireless,
     Calls,
     Sync,
     Firmware,
@@ -20,6 +21,8 @@ pub enum Section {
     Shortcuts,
     Remote,
     Midi,
+    Obs,
+    Streaming,
     Protection,
     UnderTest,
     Diagnostics,
@@ -27,11 +30,12 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 18] = [
+    pub const ALL: [Section; 21] = [
         Section::Screen,
         Section::Behaviour,
         Section::Storage,
         Section::Network,
+        Section::Wireless,
         Section::Calls,
         Section::Sync,
         Section::Firmware,
@@ -42,6 +46,8 @@ impl Section {
         Section::Shortcuts,
         Section::Remote,
         Section::Midi,
+        Section::Obs,
+        Section::Streaming,
         Section::Protection,
         Section::UnderTest,
         Section::Diagnostics,
@@ -55,6 +61,7 @@ impl Section {
             Section::Behaviour => tr_noop!("Behaviour"),
             Section::Storage => tr_noop!("Storage"),
             Section::Network => tr_noop!("Network and Bluetooth"),
+            Section::Wireless => tr_noop!("Wireless microphones"),
             Section::Calls => tr_noop!("Calls"),
             Section::Sync => tr_noop!("RØDECaster Sync"),
             Section::Firmware => tr_noop!("Firmware"),
@@ -65,6 +72,8 @@ impl Section {
             Section::Shortcuts => tr_noop!("Keyboard shortcuts"),
             Section::Remote => tr_noop!("Remote control"),
             Section::Midi => tr_noop!("MIDI bindings"),
+            Section::Obs => tr_noop!("OBS"),
+            Section::Streaming => tr_noop!("Streaming"),
             Section::Protection => tr_noop!("Freeze protection"),
             Section::UnderTest => tr_noop!("Under test"),
             Section::Diagnostics => tr_noop!("Diagnostics"),
@@ -139,6 +148,14 @@ pub const ENTRIES: &[Entry] = &[
     ),
     entry("timezone", tr_noop!("Time zone"), tr_noop!("clock hour date"), Section::Behaviour),
     entry("clock", tr_noop!("Clock format"), tr_noop!("24 hour 12 time"), Section::Behaviour),
+    entry("clock-home", tr_noop!("Clock on the home screen"), tr_noop!("hour display"), Section::Behaviour),
+    entry("daylight", tr_noop!("Daylight saving"), tr_noop!("summer winter hour"), Section::Behaviour),
+    entry(
+        "datetime",
+        tr_noop!("Date and time"),
+        tr_noop!("clock ntp automatic internet"),
+        Section::Behaviour,
+    ),
     entry(
         "locks",
         tr_noop!("Locked keys and silenced outputs"),
@@ -163,6 +180,56 @@ pub const ENTRIES: &[Entry] = &[
         tr_noop!("phone pair pairing connect wireless"),
         Section::Network,
     ),
+    entry(
+        "wireless-1",
+        tr_noop!("Wireless 1"),
+        tr_noop!("transmitter receiver battery mute recording lavalier"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-1-battery",
+        tr_noop!("Battery, wireless 1"),
+        tr_noop!("charge level low"),
+        Section::Wireless,
+    ),
+    entry("wireless-1-mute", tr_noop!("Mute, wireless 1"), tr_noop!("silence muted"), Section::Wireless),
+    entry(
+        "wireless-1-recording",
+        tr_noop!("Recording, wireless 1"),
+        tr_noop!("record transmitter"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-1-serial",
+        tr_noop!("Serial number, wireless 1"),
+        tr_noop!("hidden reveal show identity"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-2",
+        tr_noop!("Wireless 2"),
+        tr_noop!("transmitter receiver battery mute recording lavalier"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-2-battery",
+        tr_noop!("Battery, wireless 2"),
+        tr_noop!("charge level low"),
+        Section::Wireless,
+    ),
+    entry("wireless-2-mute", tr_noop!("Mute, wireless 2"), tr_noop!("silence muted"), Section::Wireless),
+    entry(
+        "wireless-2-recording",
+        tr_noop!("Recording, wireless 2"),
+        tr_noop!("record transmitter"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-2-serial",
+        tr_noop!("Serial number, wireless 2"),
+        tr_noop!("hidden reveal show identity"),
+        Section::Wireless,
+    ),
     entry("callme", tr_noop!("CallMe"), tr_noop!("call phone guest remote"), Section::Calls),
     entry("sip", tr_noop!("SIP account"), tr_noop!("call register phone voip"), Section::Calls),
     entry("call-slots", tr_noop!("Call lines"), tr_noop!("slot busy hang up answer dial"), Section::Calls),
@@ -171,7 +238,7 @@ pub const ENTRIES: &[Entry] = &[
     entry("updater", tr_noop!("Firmware update"), tr_noop!("rode central install"), Section::Firmware),
     entry(
         "app-theme",
-        tr_noop!("Theme of OpenStentor"),
+        tr_noop!("Theme"),
         tr_noop!("light dark white black night appearance colour system"),
         Section::Appearance,
     ),
@@ -182,6 +249,12 @@ pub const ENTRIES: &[Entry] = &[
         Section::Appearance,
     ),
     entry("interface-mode", tr_noop!("Interface mode"), tr_noop!("simple advanced"), Section::Appearance),
+    entry(
+        "setup-guide",
+        tr_noop!("Setup guide"),
+        tr_noop!("welcome wizard first start help"),
+        Section::Appearance,
+    ),
     entry("auto-backup", tr_noop!("Automatic backups"), tr_noop!("show save connect"), Section::General),
     entry("backups-kept", tr_noop!("Backups kept"), tr_noop!("history trash"), Section::General),
     entry("folders", tr_noop!("Folders"), tr_noop!("data config cache shows open"), Section::General),
@@ -256,6 +329,131 @@ pub const ENTRIES: &[Entry] = &[
     ),
     entry("origins", tr_noop!("Allowed origins"), tr_noop!("web page cors browser"), Section::Remote),
     entry("token", tr_noop!("Access token"), tr_noop!("secret password copy regenerate"), Section::Remote),
+    entry(
+        "obs-control",
+        tr_noop!("Control OBS"),
+        tr_noop!("obs scene switcher video stream deck studio take tally"),
+        Section::Obs,
+    ),
+    entry(
+        "obs-address",
+        tr_noop!("OBS address"),
+        tr_noop!("obs websocket scene pad studio host port"),
+        Section::Obs,
+    ),
+    entry("obs-password", tr_noop!("OBS password"), tr_noop!("obs websocket scene secret"), Section::Obs),
+    entry(
+        "obs-video",
+        tr_noop!("Video pads drive OBS"),
+        tr_noop!("obs video camera scene media overlay bank tally"),
+        Section::Obs,
+    ),
+    entry(
+        "obs-switch",
+        tr_noop!("Scenes on ordinary pads"),
+        tr_noop!("obs scene pads switcher bank take studio mode preview tally colour red on air"),
+        Section::Obs,
+    ),
+    entry(
+        "obs-faders",
+        tr_noop!("Volumes of OBS on the virtual faders"),
+        tr_noop!("obs volume input fader"),
+        Section::Obs,
+    ),
+    entry(
+        "obs-dock",
+        tr_noop!("Dock in OBS"),
+        tr_noop!("obs browser custom docks web page scenes pads recorder mute address key"),
+        Section::Obs,
+    ),
+    entry("obs-dock-port", tr_noop!("Dock port"), tr_noop!("obs dock web page address"), Section::Obs),
+    entry("obs-transition", tr_noop!("Transition"), tr_noop!("obs cut fade duration"), Section::Obs),
+    entry(
+        "streaming-go",
+        tr_noop!("On air"),
+        tr_noop!("streaming radio icecast shoutcast azuracast broadcast live go start stop"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-where",
+        tr_noop!("Where do you stream?"),
+        tr_noop!("radio server icecast shoutcast azuracast"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-address",
+        tr_noop!("Paste the address you were given"),
+        tr_noop!("url link server radio"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-azura-url",
+        tr_noop!("AzuraCast address"),
+        tr_noop!("panel server station"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-azura-key",
+        tr_noop!("AzuraCast API key"),
+        tr_noop!("secret token stations"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-host",
+        tr_noop!("Server address"),
+        tr_noop!("host port radio icecast shoutcast"),
+        Section::Streaming,
+    ),
+    entry("streaming-mount", tr_noop!("Mount point"), tr_noop!("icecast stream path"), Section::Streaming),
+    entry(
+        "streaming-password",
+        tr_noop!("Password"),
+        tr_noop!("source secret radio server"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-test",
+        tr_noop!("Test the connection"),
+        tr_noop!("radio server check"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-show",
+        tr_noop!("Show name"),
+        tr_noop!("now playing title metadata radio"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-title",
+        tr_noop!("What is playing"),
+        tr_noop!("now playing song title artist metadata youtube spotify radio"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-codec",
+        tr_noop!("Audio format"),
+        tr_noop!("mp3 opus aac codec radio"),
+        Section::Streaming,
+    ),
+    entry("streaming-bitrate", tr_noop!("Bit rate"), tr_noop!("kbit quality radio"), Section::Streaming),
+    entry(
+        "streaming-follow",
+        tr_noop!("Go on air when the console starts recording"),
+        tr_noop!("radio automatic record"),
+        Section::Streaming,
+    ),
+    entry(
+        "streaming-pads",
+        tr_noop!("Show the name of the sound that plays"),
+        tr_noop!("now playing title soundboard radio"),
+        Section::Streaming,
+    ),
+    entry(
+        "remote",
+        tr_noop!("Remote control from a phone or tablet"),
+        tr_noop!("phone tablet web page pairing code android ios network"),
+        Section::Remote,
+    ),
     entry("osc", tr_noop!("OSC"), tr_noop!("open sound control udp port feedback"), Section::Remote),
     entry(
         "midi-bindings",
@@ -295,12 +493,36 @@ pub const ENTRIES: &[Entry] = &[
         Section::UnderTest,
     ),
     entry(
+        "voice-effects",
+        tr_noop!("Reverb size and robot voice"),
+        tr_noop!("experimental pads effects reverb robot level voice"),
+        Section::UnderTest,
+    ),
+    entry(
+        "clock-display",
+        tr_noop!("Clock format and home screen clock"),
+        tr_noop!("experimental time hours 24 12 clock home screen"),
+        Section::UnderTest,
+    ),
+    entry(
         "diagnostics",
         tr_noop!("Diagnostics report"),
         tr_noop!("bug issue copy support"),
         Section::Diagnostics,
     ),
     entry("about", tr_noop!("About and licences"), tr_noop!("version licence independence"), Section::About),
+    entry(
+        "update-look",
+        tr_noop!("Look for a new version"),
+        tr_noop!("update upgrade release newer check download"),
+        Section::About,
+    ),
+    entry(
+        "update-daily",
+        tr_noop!("Look once a day"),
+        tr_noop!("update upgrade release newer automatic check network"),
+        Section::About,
+    ),
 ];
 
 /// A found setting.
@@ -311,6 +533,11 @@ pub struct Hit {
 
 fn fold(text: &str) -> String {
     text.to_lowercase().replace(['ø', 'Ø'], "o")
+}
+
+/// The setting whose line has this key.
+pub fn find(key: &str) -> Option<Entry> {
+    ENTRIES.iter().find(|entry| entry.key == key).copied()
 }
 
 /// Settings matching every word of `query`, best matches first. A match on the name beats one
@@ -366,6 +593,13 @@ mod tests {
     }
 
     #[test]
+    fn the_settings_other_pages_lead_to_are_found_by_their_key() {
+        assert_eq!(find("keep-background").map(|e| e.section), Some(Section::Background));
+        assert_eq!(find("midi-bindings").map(|e| e.section), Some(Section::Midi));
+        assert_eq!(find("no-such-setting"), None);
+    }
+
+    #[test]
     fn search_finds_by_name_keyword_and_section() {
         let keys = |q: &str| search(q, true).iter().map(|h| h.entry.key).collect::<Vec<_>>();
         assert_eq!(keys("night").first(), Some(&"brightness"));
@@ -377,7 +611,10 @@ mod tests {
         assert!(keys("zzzz").is_empty());
         assert!(keys("   ").is_empty());
         assert!(keys("obs").contains(&"websocket"));
+        assert_eq!(keys("dock").first(), Some(&"obs-dock"));
+        assert!(keys("browser dock").contains(&"obs-dock"));
         assert_eq!(keys("dark theme").first(), Some(&"app-theme"));
+        assert!(keys("wizard").contains(&"setup-guide"));
     }
 
     #[test]

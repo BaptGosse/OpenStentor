@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 use openstentor_device::recfiles::{free_name, safe_name};
 use openstentor_device::transfer::free_space;
 use openstentor_device::wavwriter::{WavWriter, push_pcm24};
+use openstentor_i18n::tr;
 
 use crate::copies::{Note, NoteFile, OPEN_FILE, Origin, write_note};
 use crate::local::now_ms;
@@ -55,6 +56,9 @@ pub fn source_label(source: Source) -> String {
         Source::Usb2 => "USB 2".into(),
         Source::ChatSend => "Chat send".into(),
         Source::Secondary => "USB 2 capture".into(),
+        Source::Unknown(n) if n >= crate::lan::bus::SOFT_BASE => crate::softmix::shared()
+            .get(n - crate::lan::bus::SOFT_BASE)
+            .map_or_else(|| format!("Mix {}", n - crate::lan::bus::SOFT_BASE), |l| l.mix().name),
         Source::Unknown(n) => format!("Channel {}", n + 1),
     }
 }
@@ -111,7 +115,10 @@ pub fn choose(captures: &[Capture]) -> Option<&Capture> {
 /// The capture to take the main mix from: the multitrack one when the console sends several, else
 /// the first stereo main mix. A recording of one sound needs no more.
 pub fn choose_main(captures: &[Capture]) -> Option<&Capture> {
-    choose(captures)
+    captures
+        .iter()
+        .filter(|c| c.kind == CaptureKind::Multitrack)
+        .max_by_key(|c| c.channels)
         .or_else(|| captures.iter().find(|c| c.tracks().iter().any(|t| t.source == Source::MainMix)))
 }
 
@@ -168,6 +175,318 @@ pub fn record_command(capture: &Capture) -> Command {
         "-",
     ]);
     command
+}
+
+/// The sound of `capture` as raw 32-bit float frames of all its channels, from the one stream the
+/// readers share. On Linux that is a `pw-record` of its own made by `command`; on Windows and macOS
+/// the stream of the sound system, opened for the first reader and closed for the last. `at_48k`
+/// says the reader needs the console at 48 kHz: PipeWire converts, the sound system does not.
+pub fn open_shared(
+    capture: &Capture,
+    command: fn(&Capture) -> Command,
+    at_48k: bool,
+) -> Result<Box<dyn AudioSource>, String> {
+    if capture.is_demo() {
+        return Ok(Box::new(Demo::new(capture.channels, capture.rate)));
+    }
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        let _ = command;
+        if at_48k && capture.rate != 48_000 {
+            return Err(tr!(
+                "The console's sound runs at {rate} Hz and sharing it needs 48000 Hz",
+                rate = capture.rate
+            ));
+        }
+        let reader = crate::platform::console_hub().read(&capture.node_name)?;
+        Ok(Box::new(reader))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = at_48k;
+        let source = PipeWire::start_command(command(capture))
+            .map_err(|_| tr!("{tool} is not installed", tool = "pw-record"))?;
+        Ok(Box::new(source))
+    }
+}
+
+/// Why the console's devices could not be listed.
+pub fn cannot_read() -> String {
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        tr!("The sound of the console cannot be read")
+    } else {
+        tr!("The sound of the console cannot be read: PipeWire does not answer")
+    }
+}
+
+/// What a page says when the console's USB audio is not among the computer's sound devices.
+pub fn console_not_found() -> String {
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        tr!(
+            "The console's USB audio was not found. Connect the console with its USB 1 cable and check that this computer lists it among its sound devices."
+        )
+    } else {
+        tr!(
+            "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running."
+        )
+    }
+}
+
+/// Whether this system has a way to record what this computer plays: PipeWire on Linux, WASAPI
+/// loopback on Windows, a virtual sound device on macOS.
+pub const fn records_computer_sound() -> bool {
+    crate::platform::RECORDS
+}
+
+/// Start of the name under which the shared streams know a source of the computer's own sound.
+pub const COMPUTER_PREFIX: &str = "computer:";
+
+/// How a source records what this computer plays.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ComputerKind {
+    /// `pw-record` on the monitor of the default output (Linux).
+    PipeWire,
+    /// An output device, read as WASAPI loopback (Windows).
+    Output,
+    /// A process tap on the default output (macOS 14.6 and later).
+    Tap,
+    /// A virtual loopback device installed by the user, read as an input (macOS).
+    Virtual,
+}
+
+/// A way to record what this computer plays.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ComputerSource {
+    /// Name to give [`crate::platform::console_hub`]; see [`computer_key`].
+    pub key: String,
+    /// Name of the sound device, as the system gives it.
+    pub name: String,
+    pub kind: ComputerKind,
+}
+
+/// The name of a shared stream that records `device`; empty for the default output.
+pub fn computer_key(device: &str) -> String {
+    format!("{COMPUTER_PREFIX}{device}")
+}
+
+/// The device of a name made by [`computer_key`]; `None` for the console's own streams.
+pub fn computer_device(key: &str) -> Option<&str> {
+    key.strip_prefix(COMPUTER_PREFIX)
+}
+
+/// A number that names a source and does not depend on the place it has in the list (FNV-1a).
+pub fn source_id(key: &str) -> u64 {
+    key.bytes()
+        .fold(0xcbf2_9ce4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// Whether `name` is a virtual device made to carry the system's sound to a recorder (BlackHole,
+/// Loopback, Soundflower).
+pub fn is_virtual_loopback(name: &str) -> bool {
+    let name = name.to_lowercase();
+    ["blackhole", "loopback", "soundflower"].iter().any(|known| name.contains(known))
+}
+
+/// Whether a macOS of this version (`14.6.1`) can tap the sound of an output: cpal asks for 14.6.
+pub fn tap_supported(version: &str) -> bool {
+    let mut numbers = version.trim().split('.').map(|part| part.parse::<u32>().ok());
+    match (numbers.next().flatten(), numbers.next().flatten().or(Some(0))) {
+        (Some(major), Some(minor)) => (major, minor) >= (14, 6),
+        _ => false,
+    }
+}
+
+/// Windows: every output can be recorded as it plays (WASAPI loopback). The default output comes
+/// first, as the one that follows the choice of the system; the others follow in their order.
+pub fn windows_computer_sources(outputs: &[String], default: Option<&str>) -> Vec<ComputerSource> {
+    let mut list = Vec::new();
+    if let Some(name) = default {
+        list.push(ComputerSource {
+            key: computer_key(""),
+            name: name.to_string(),
+            kind: ComputerKind::Output,
+        });
+    }
+    for name in outputs {
+        if Some(name.as_str()) != default && !list.iter().any(|s| s.name == *name) {
+            list.push(ComputerSource {
+                key: computer_key(name),
+                name: name.clone(),
+                kind: ComputerKind::Output,
+            });
+        }
+    }
+    list
+}
+
+/// macOS: the tap on the default output first when the system allows it and there is an output,
+/// then every input that is a virtual loopback device.
+pub fn macos_computer_sources(
+    inputs: &[String],
+    default_output: Option<&str>,
+    tap: bool,
+) -> Vec<ComputerSource> {
+    let mut list: Vec<ComputerSource> = Vec::new();
+    if let (true, Some(name)) = (tap, default_output) {
+        list.push(ComputerSource { key: computer_key(""), name: name.to_string(), kind: ComputerKind::Tap });
+    }
+    for name in inputs {
+        if is_virtual_loopback(name) && !list.iter().any(|s| s.name == *name) {
+            list.push(ComputerSource {
+                key: computer_key(name),
+                name: name.clone(),
+                kind: ComputerKind::Virtual,
+            });
+        }
+    }
+    list
+}
+
+/// `list` with the source whose key is `preferred` first, the others in their order.
+pub fn prefer(mut list: Vec<ComputerSource>, preferred: &str) -> Vec<ComputerSource> {
+    if let Some(at) = list.iter().position(|s| s.key == preferred) {
+        let source = list.remove(at);
+        list.insert(0, source);
+    }
+    list
+}
+
+/// The source of number `id` (see [`source_id`]) when it is there, else the first.
+pub fn pick_computer_source(list: &[ComputerSource], id: Option<u64>) -> Option<&ComputerSource> {
+    id.and_then(|id| list.iter().find(|s| source_id(&s.key) == id)).or_else(|| list.first())
+}
+
+/// What the line of a source says it records.
+pub fn computer_detail(source: &ComputerSource) -> String {
+    match source.kind {
+        ComputerKind::PipeWire => tr!("What this computer plays"),
+        ComputerKind::Output => tr!("What plays on {device}", device = source.name.as_str()),
+        ComputerKind::Tap => tr!("Everything this Mac plays"),
+        ComputerKind::Virtual => tr!("What plays through {device}", device = source.name.as_str()),
+    }
+}
+
+/// What the panel offers for the sound of this computer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ComputerOffer {
+    /// Nothing is offered.
+    Absent,
+    /// It can be recorded from these sources, the preferred one first.
+    Ready(Vec<ComputerSource>),
+    /// It cannot be recorded now; the text says what to do.
+    Missing(String),
+}
+
+/// The offer on a system that has the `sources` now.
+pub fn computer_offer_for(sources: Vec<ComputerSource>, macos: bool) -> ComputerOffer {
+    match (sources.is_empty(), macos) {
+        (false, _) => ComputerOffer::Ready(sources),
+        (true, true) => ComputerOffer::Missing(tr!(
+            "To record the sound of this Mac, install a virtual sound device such as BlackHole, then set it as the sound output (or add it to a multi-output device in Audio MIDI Setup). macOS 14.6 or later can also record it without one."
+        )),
+        (true, false) => ComputerOffer::Missing(tr!("This computer has no sound output.")),
+    }
+}
+
+/// The sources of the sound of this computer now, in the order the system gives them. On Linux the
+/// one source is `pw-record`.
+fn all_computer_sources() -> Vec<ComputerSource> {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        crate::platform::computer_sources()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        vec![ComputerSource { key: computer_key(""), name: String::new(), kind: ComputerKind::PipeWire }]
+    }
+}
+
+/// The sources of the sound of this computer now, the one chosen last time first.
+pub fn computer_sources() -> Vec<ComputerSource> {
+    let saved = crate::prefs::Preferences::load(&crate::prefs::path()).computer_source;
+    prefer(all_computer_sources(), &saved)
+}
+
+/// What the panel offers for the sound of this computer now.
+pub fn computer_offer() -> ComputerOffer {
+    if records_computer_sound() {
+        computer_offer_for(computer_sources(), cfg!(target_os = "macos"))
+    } else {
+        ComputerOffer::Absent
+    }
+}
+
+/// Remembers the source of number `id` as the one to offer first.
+pub fn remember_computer_source(id: u64) {
+    let Some(source) = all_computer_sources().into_iter().find(|s| source_id(&s.key) == id) else {
+        return;
+    };
+    let path = crate::prefs::path();
+    let current = crate::prefs::Preferences::load(&path);
+    if current.computer_source != source.key {
+        let _ = crate::prefs::Preferences { computer_source: source.key, ..current }.save(&path);
+    }
+}
+
+/// The sound of this computer as stereo 48 kHz frames, from the shared stream of the source of number
+/// `id` (the first when it is gone) on Windows and macOS and from `pw-record` on Linux.
+pub fn open_computer(id: Option<u64>) -> io::Result<Box<dyn AudioSource>> {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        let sources = computer_sources();
+        let source = pick_computer_source(&sources, id).ok_or_else(|| {
+            io::Error::other(match computer_offer_for(Vec::new(), cfg!(target_os = "macos")) {
+                ComputerOffer::Missing(why) => why,
+                _ => tr!("the sound of this computer cannot be recorded here"),
+            })
+        })?;
+        let reader = crate::platform::console_hub().read(&source.key).map_err(io::Error::other)?;
+        Ok(Box::new(reader))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = id;
+        let source = PipeWire::start_command(computer_command())
+            .map_err(|_| io::Error::other(tr!("{tool} is not installed", tool = "pw-record")))?;
+        Ok(Box::new(source))
+    }
+}
+
+/// Turns the frames of a sound device (any rate, any number of channels) into the stereo frames at
+/// [`COMPUTER_RATE`] that [`open_computer`] promises: the first two channels (a mono sound on
+/// both sides), the rate by linear interpolation.
+pub struct Stereo48 {
+    channels: usize,
+    step: f64,
+    position: f64,
+    last: [f32; 2],
+}
+
+impl Stereo48 {
+    pub fn new(rate: u32, channels: usize) -> Stereo48 {
+        Stereo48 {
+            channels: channels.max(1),
+            step: f64::from(rate.max(1)) / f64::from(COMPUTER_RATE),
+            position: 0.0,
+            last: [0.0; 2],
+        }
+    }
+
+    /// Appends to `out` the stereo frames of the interleaved `input`.
+    pub fn push(&mut self, input: &[f32], out: &mut Vec<f32>) {
+        for frame in input.chunks_exact(self.channels) {
+            let left = frame[0];
+            let next = [left, frame.get(1).copied().unwrap_or(left)];
+            while self.position < 1.0 {
+                let t = self.position as f32;
+                out.push(self.last[0] + (next[0] - self.last[0]) * t);
+                out.push(self.last[1] + (next[1] - self.last[1]) * t);
+                self.position += self.step;
+            }
+            self.position -= 1.0;
+            self.last = next;
+        }
+    }
 }
 
 /// One step of an audio source.
@@ -446,7 +765,7 @@ impl Recorder {
     /// Creates the folder (which must not exist), then records from `source` until stopped.
     pub fn start(spec: Spec, source: Box<dyn AudioSource>) -> io::Result<Recorder> {
         if spec.tracks.is_empty() || spec.channels == 0 {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "there is nothing to record"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, tr!("there is nothing to record")));
         }
         fs::create_dir_all(spec.folder.parent().unwrap_or(Path::new(".")))?;
         fs::create_dir(&spec.folder)?;
@@ -643,6 +962,19 @@ mod tests {
     }
 
     #[test]
+    fn a_track_file_carries_the_name_given_to_its_channel_and_stays_a_safe_file_name() {
+        let c = capture(20, CaptureKind::Multitrack);
+        let names = HashMap::from([
+            (Source::Fader(1), "Alice".to_string()),
+            (Source::Fader(2), "AC/DC: live? <1>".to_string()),
+        ]);
+        let all = plan_tracks(&c, Mode::EveryChannel, &names);
+        assert_eq!(all[1].name, "Fader 1 Alice");
+        assert!(all[2].name.starts_with("Fader 2 AC DC"), "{}", all[2].name);
+        assert!(!all[2].name.contains(['/', ':', '?', '<', '>']));
+    }
+
+    #[test]
     fn two_channels_with_one_name_stay_two_files() {
         let c = capture(20, CaptureKind::Multitrack);
         let names =
@@ -680,9 +1012,16 @@ mod tests {
         };
         let mut recorder = Recorder::start(spec, Box::new(Demo::new(20, 48_000))).expect("start");
         assert!(base.path().join("take").join(OPEN_FILE).exists());
-        thread::sleep(Duration::from_millis(700));
-        let live = recorder.status();
-        assert!(live.running && live.bytes > 0 && live.level_db > SILENCE_DB, "{live:?}");
+        let patience = Instant::now() + Duration::from_secs(20);
+        let heard = |live: &Status| live.level_db > SILENCE_DB && live.elapsed >= Duration::from_millis(500);
+        let live = loop {
+            let live = recorder.status();
+            if heard(&live) || Instant::now() > patience {
+                break live;
+            }
+            thread::sleep(Duration::from_millis(20));
+        };
+        assert!(live.running && live.bytes > 0 && heard(&live), "{live:?}");
         for file in &live.files {
             assert!(audio::info(file).is_ok(), "{} is valid while recording", file.display());
         }
@@ -710,6 +1049,68 @@ mod tests {
             .is_err(),
             "a folder that exists is never reused"
         );
+    }
+
+    struct Feeder;
+
+    impl crate::capture_hub::Opener for Feeder {
+        fn open(
+            &self,
+            _device: &str,
+            fanout: Arc<crate::capture_hub::Fanout>,
+        ) -> Result<Box<dyn Send>, String> {
+            let stop = Arc::new(AtomicBool::new(false));
+            let flag = stop.clone();
+            let worker = thread::spawn(move || {
+                let mut frame = 0usize;
+                while !flag.load(Ordering::SeqCst) && !fanout.ended() {
+                    let mut block = Vec::with_capacity(480 * 20);
+                    for _ in 0..480 {
+                        block.extend((0..20).map(|c| 0.01 * (c + 1) as f32 + (frame % 7) as f32 * 1e-4));
+                        frame += 1;
+                    }
+                    fanout.push(&block);
+                    thread::sleep(Duration::from_millis(5));
+                }
+            });
+            struct Stream(Arc<AtomicBool>, Option<JoinHandle<()>>);
+            impl Drop for Stream {
+                fn drop(&mut self) {
+                    self.0.store(true, Ordering::SeqCst);
+                    if let Some(h) = self.1.take() {
+                        let _ = h.join();
+                    }
+                }
+            }
+            Ok(Box::new(Stream(stop, Some(worker))))
+        }
+    }
+
+    #[test]
+    fn every_channel_is_recorded_from_the_shared_reader_in_step_with_the_mix() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let hub = crate::capture_hub::Hub::new(Arc::new(Feeder));
+        let c = capture(20, CaptureKind::Multitrack);
+        let reader = hub.read("console").expect("reader");
+        let spec = Spec {
+            name: "Take".into(),
+            folder: base.path().join("take"),
+            channels: 20,
+            rate: 48_000,
+            tracks: plan_tracks(&c, Mode::EveryChannel, &HashMap::new()),
+        };
+        let mut recorder = Recorder::start(spec, Box::new(reader)).expect("start");
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while recorder.status().elapsed < Duration::from_millis(300) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        let done = recorder.stop();
+        assert_eq!(done.ended, Some(Ended::Stopped));
+        assert_eq!(done.files.len(), 10);
+        let frames: Vec<u64> = done.files.iter().map(|f| audio::info(f).expect("valid").frames()).collect();
+        assert!(frames[0] > 10_000, "{frames:?}");
+        assert!(frames.iter().all(|n| *n == frames[0]), "every file has the same length: {frames:?}");
+        assert_eq!(hub.streams(), 0, "the stream closes with the last reader");
     }
 
     struct Dies(u32);
@@ -754,7 +1155,7 @@ mod tests {
     fn the_main_mix_is_found_even_when_the_console_sends_nothing_else() {
         let stereo = capture(2, CaptureKind::Multitrack);
         let many = capture(20, CaptureKind::Multitrack);
-        assert_eq!(choose_main(&[stereo.clone()]).map(|c| c.channels), Some(2));
+        assert_eq!(choose_main(std::slice::from_ref(&stereo)).map(|c| c.channels), Some(2));
         assert_eq!(choose_main(&[stereo, many]).map(|c| c.channels), Some(20));
         assert!(choose_main(&[capture(2, CaptureKind::Chat)]).is_none());
         assert!(choose_main(&[]).is_none());
@@ -819,5 +1220,135 @@ mod tests {
         assert_eq!(status.time_left(), Some(Duration::from_secs(600)));
         assert_eq!(Status { free: Some(RESERVE / 2), ..status.clone() }.time_left(), Some(Duration::ZERO));
         assert_eq!(Status { free: None, ..status }.time_left(), None);
+    }
+
+    fn names(list: &[&str]) -> Vec<String> {
+        list.iter().map(|n| n.to_string()).collect()
+    }
+
+    #[test]
+    fn virtual_loopback_devices_are_known_by_their_name() {
+        for name in
+            ["BlackHole 2ch", "BlackHole 16ch", "Loopback Audio", "Soundflower (2ch)", "blackhole 64ch"]
+        {
+            assert!(is_virtual_loopback(name), "{name}");
+        }
+        for name in ["MacBook Pro Microphone", "RØDECaster Pro II", "Speakers (Realtek)", ""] {
+            assert!(!is_virtual_loopback(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_stream_key_round_trips_and_leaves_the_consoles_alone() {
+        assert_eq!(computer_device(&computer_key("Speakers (Realtek)")), Some("Speakers (Realtek)"));
+        assert_eq!(computer_device(&computer_key("")), Some(""));
+        assert_eq!(computer_device("RØDECaster Pro II Multitrack"), None);
+    }
+
+    #[test]
+    fn a_source_number_depends_on_its_key_only() {
+        assert_eq!(source_id("computer:"), source_id("computer:"));
+        assert_ne!(source_id("computer:"), source_id("computer:BlackHole 2ch"));
+    }
+
+    #[test]
+    fn the_tap_needs_macos_14_6() {
+        for version in ["14.6", "14.6.1\n", "15.0", "26.1", "15"] {
+            assert!(tap_supported(version), "{version}");
+        }
+        for version in ["14.5", "14.2.1", "13.6", "12", "", "unknown"] {
+            assert!(!tap_supported(version), "{version}");
+        }
+    }
+
+    #[test]
+    fn on_windows_the_default_output_comes_first_and_every_output_is_offered_once() {
+        let outputs = names(&["Headphones (USB)", "Speakers (Realtek)", "Speakers (Realtek)"]);
+        let list = windows_computer_sources(&outputs, Some("Speakers (Realtek)"));
+        let keys: Vec<&str> = list.iter().map(|s| s.key.as_str()).collect();
+        assert_eq!(keys, ["computer:", "computer:Headphones (USB)"]);
+        assert_eq!(list[0].name, "Speakers (Realtek)");
+        assert!(list.iter().all(|s| s.kind == ComputerKind::Output));
+        assert!(windows_computer_sources(&[], None).is_empty());
+        let without_default = windows_computer_sources(&outputs, None);
+        assert_eq!(without_default.len(), 2);
+        assert_eq!(without_default[0].key, "computer:Headphones (USB)");
+    }
+
+    #[test]
+    fn on_macos_the_tap_comes_first_then_the_virtual_devices() {
+        let inputs =
+            names(&["MacBook Pro Microphone", "BlackHole 2ch", "RØDECaster Pro II", "BlackHole 2ch"]);
+        let list = macos_computer_sources(&inputs, Some("MacBook Pro Speakers"), true);
+        let kinds: Vec<ComputerKind> = list.iter().map(|s| s.kind).collect();
+        assert_eq!(kinds, [ComputerKind::Tap, ComputerKind::Virtual]);
+        assert_eq!(list[0].key, "computer:");
+        assert_eq!(list[1].key, "computer:BlackHole 2ch");
+        let old = macos_computer_sources(&inputs, Some("MacBook Pro Speakers"), false);
+        assert_eq!(old.len(), 1);
+        assert_eq!(old[0].kind, ComputerKind::Virtual);
+        assert_eq!(macos_computer_sources(&inputs, None, true).len(), 1);
+        assert!(macos_computer_sources(&names(&["MacBook Pro Microphone"]), None, true).is_empty());
+    }
+
+    #[test]
+    fn the_source_chosen_last_time_comes_first() {
+        let list =
+            macos_computer_sources(&names(&["Soundflower (2ch)", "BlackHole 2ch"]), Some("Speakers"), true);
+        let first: Vec<String> =
+            prefer(list.clone(), "computer:BlackHole 2ch").into_iter().map(|s| s.name).collect();
+        assert_eq!(first, ["BlackHole 2ch", "Speakers", "Soundflower (2ch)"]);
+        assert_eq!(prefer(list.clone(), "gone"), list);
+        assert_eq!(prefer(list.clone(), ""), prefer(list, "computer:"));
+    }
+
+    #[test]
+    fn the_source_of_a_number_wins_and_the_first_is_the_fallback() {
+        let list = macos_computer_sources(&names(&["Soundflower (2ch)", "BlackHole 2ch"]), None, false);
+        let id = source_id("computer:BlackHole 2ch");
+        assert_eq!(pick_computer_source(&list, Some(id)).map(|s| s.name.as_str()), Some("BlackHole 2ch"));
+        assert_eq!(pick_computer_source(&list, Some(1)).map(|s| s.name.as_str()), Some("Soundflower (2ch)"));
+        assert_eq!(pick_computer_source(&list, None).map(|s| s.name.as_str()), Some("Soundflower (2ch)"));
+        assert_eq!(pick_computer_source(&[], Some(id)), None);
+    }
+
+    #[test]
+    fn the_offer_lists_the_sources_or_says_how_to_get_one() {
+        let device = macos_computer_sources(&names(&["BlackHole 2ch"]), None, false);
+        assert_eq!(computer_detail(&device[0]), "What plays through BlackHole 2ch");
+        assert_eq!(computer_offer_for(device.clone(), true), ComputerOffer::Ready(device));
+        let ComputerOffer::Missing(why) = computer_offer_for(Vec::new(), true) else { panic!("missing") };
+        assert!(why.contains("BlackHole") && why.contains("Audio MIDI Setup"), "{why}");
+        let speakers = windows_computer_sources(&names(&["Speakers"]), Some("Speakers"));
+        assert_eq!(computer_detail(&speakers[0]), "What plays on Speakers");
+        assert!(matches!(computer_offer_for(speakers, false), ComputerOffer::Ready(_)));
+        assert!(matches!(computer_offer_for(Vec::new(), false), ComputerOffer::Missing(_)));
+    }
+
+    #[test]
+    fn a_device_sound_becomes_stereo_at_48_khz() {
+        let mut same = Stereo48::new(48_000, 2);
+        let mut out = Vec::new();
+        same.push(&[0.1, -0.1, 0.2, -0.2], &mut out);
+        assert_eq!(out, [0.0, 0.0, 0.1, -0.1]);
+
+        let mut mono = Stereo48::new(48_000, 1);
+        out.clear();
+        mono.push(&[0.5, 0.5, 0.5], &mut out);
+        assert_eq!(out, [0.0, 0.0, 0.5, 0.5, 0.5, 0.5]);
+
+        let mut surround = Stereo48::new(48_000, 6);
+        out.clear();
+        surround.push(&[0.3, 0.4, 0.9, 0.9, 0.9, 0.9, 0.3, 0.4, 0.9, 0.9, 0.9, 0.9], &mut out);
+        assert_eq!(out, [0.0, 0.0, 0.3, 0.4]);
+
+        let mut up = Stereo48::new(24_000, 2);
+        out.clear();
+        up.push(&vec![0.25; 2 * 100], &mut out);
+        assert_eq!(out.len(), 2 * 200);
+        let mut down = Stereo48::new(96_000, 2);
+        out.clear();
+        down.push(&vec![0.25; 2 * 100], &mut out);
+        assert_eq!(out.len(), 2 * 50);
     }
 }

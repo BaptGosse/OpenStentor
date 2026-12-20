@@ -3,7 +3,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writ
 import { basename, dirname, join } from 'node:path';
 import { loadBook, loadHardware } from '../src/lib/campaign/load.ts';
 import { evaluateBook, tally } from '../src/lib/campaign/match.ts';
-import { parseCoverage, parseJunit, parseRuns } from '../src/lib/campaign/reports.ts';
+import { lostReports, parseCoverage, parseJunit, parseRuns } from '../src/lib/campaign/reports.ts';
 import type { Campaign, CoverageLine, Run } from '../src/lib/campaign/types.ts';
 import { options } from './args.ts';
 
@@ -40,6 +40,11 @@ const runs: Run[] = [
 	}),
 	...e2eFiles.flatMap((f) => read(f, (s) => parseRuns(s, 'e2e'), []))
 ];
+const lost = lostReports(runs);
+if (lost.length) {
+	console.error(lost.join('\n'));
+	process.exit(1);
+}
 const coverage = get('coverage').flatMap((f) => read<CoverageLine[]>(f, parseCoverage, []));
 
 const epics = loadBook();

@@ -24,7 +24,7 @@ openstentor --demo
 | E01-10 | unit | `cargo test -p openstentor-device settings recordings` | record state 0 stopped, 1 paused, 2 recording, 3 no storage; requests 0 1 2; player never gets the pause code; volume flags inserted, mounted, formatted; dim timer 0, 30, 60, 300, 900, 1800; brightness 8 to 255 | to run |
 | E01-11 | unit | `cargo test -p openstentor-device --test coverage` | every property of the reference state is read or listed as ignored with a reason, no stale ignore entry; the third test prints the documented names the code does not mention | to run |
 | E01-12 | unit | `cargo test -p openstentor-device --test simulator --test inputs --test mixes --test processing --test settings` | all pass, including the Duo simulator, the link and unlink behaviour and the refusal of a level on a linked cell | to run |
-| E01-13 | unit | `cargo test -p openstentor --test channels_page --test mixes_page` | pages show console names and units, no "unverified" label | to run |
+| E01-13 | unit | `cargo test -p openstentor --test all channels_page:: mixes_page::` | pages show console names and units, no "unverified" label | to run |
 
 ## Demo mode
 
@@ -35,7 +35,7 @@ openstentor --demo
 | E01-22 | e2e | Mixes page | outputs read Headphones 1 to 4, Monitor, Recording, Bluetooth, USB 1, USB 1 chat, USB 2, CallMe 1 to 3; mix-minus on Bluetooth, USB 1 chat, USB 2, CallMe | to run |
 | E01-23 | e2e | `openstentor realign --demo` | the outputs of channel 5 are listed with their level, the command says that nothing was changed, and a second run lists the same | to run |
 | E01-117 | unit | `cargo test -p openstentor-device im6_` | only the cells OpenStentor unlinked are given back to the fader, with a link request and never with a level; unheard levels of custom mixes are told and left alone | to run |
-| E01-118 | unit | `cargo test -p openstentor --test console_page im6_` | "Give back to the fader" is offered only for a channel OpenStentor unlinked, writes nothing otherwise, and its message offers an undo | to run |
+| E01-118 | unit | `cargo test -p openstentor --test all console_page::im6_` | "Give back to the fader" is offered only for a channel OpenStentor unlinked, writes nothing otherwise, and its message offers an undo | to run |
 | E01-24 | e2e | Faders: try to move a physical fader from the interface | nothing is written (the capability is off) | to run |
 | E01-25 | e2e | Run the demo with the Duo simulator (`SimulatedConsole::duo()` in a test harness) | 4 sliders then 5 virtual faders labelled V1 to V5, 2 headphone outputs, no crash on the missing ones | to run |
 

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { parseSpot, pictured, reading } from '../src/lib/home/place.ts';
-import { Journey } from '../src/lib/studio/journey.ts';
+import { Journey, play } from '../src/lib/studio/journey.ts';
 import { bounds, REACH, WHOLE, type Layout, type Room, type Size } from '../src/lib/studio/narrow.ts';
 import { Pace } from '../src/lib/studio/pace.ts';
-import { SCENES, type Scene } from '../src/lib/studio/scenes.ts';
+import { CUTS, onAir, SCENES, SWITCHER, type Scene } from '../src/lib/studio/scenes.ts';
 
 const BAR = 52;
 
@@ -54,15 +54,46 @@ describe('the film of a narrow window', () => {
 });
 
 describe('the film of a wide window', () => {
-	/* Read from the film as it was before narrow windows had their own. */
+	/* Read from the film, so that a change made for the narrow windows leaves the wide ones alone. */
 	test.each([
 		[1440, 900, 0.36, [0.5234, 901, 728, 720, 477, 90, 0]],
 		[1440, 900, 2.28, [5.4, 297, 900, 640, 738, 22, 54]],
-		[1440, 900, 6.3, [1.3, 705, 317, 720, 684, 54, 0]]
+		[1440, 900, SCENES.indexOf('app') + 0.3, [1.3, 705, 317, 720, 684, 66, 0]]
 	] as const)('at %i by %i, position %f', (w, h, at, [zoom, x, y, left, top, elevation, azimuth]) => {
 		const shot = new Journey({ w, h }, page({ w, h }, false)).at(at);
 		expect(shot.zoom).toBeCloseTo(zoom, 3);
 		expect([shot.x, shot.y, shot.left, shot.top, shot.elevation, shot.azimuth].map((v) => Math.round(v * 10) / 10)).toEqual([x, y, left, top, elevation, azimuth]);
+	});
+});
+
+describe('the pads as a video switcher', () => {
+	const obs = SCENES.indexOf('obs');
+	const at = (position: number) => {
+		const act = { faders: [], press: [], knobs: [], awake: [], lit: [], colours: [] };
+		play(act, position);
+		return act as { lit: number[]; press: number[]; awake: number[] };
+	};
+
+	test('one scene after the other goes on air, and its pad alone is lit', () => {
+		for (const [cut, from] of [0.2, ...CUTS].entries()) {
+			const { lit } = at(obs + from + 0.02);
+			expect(onAir(obs + from + 0.02)).toBe(cut);
+			const brightest = lit.indexOf(Math.max(...lit));
+			expect(brightest).toBe(SWITCHER[cut] ?? -1);
+			expect(Math.max(...lit.filter((_, i) => i !== brightest))).toBeLessThan(0.3);
+		}
+	});
+
+	test('every pad is lit in the scenes around it', () => {
+		for (const position of [obs - 0.5, obs + 0.99, obs + 1.5]) expect(Math.min(...at(position).lit)).toBeGreaterThan(0.9);
+	});
+
+	test('a guest has the stage alone, then gives it back', () => {
+		const guests = SCENES.indexOf('guests');
+		const { awake } = at(guests + 0.4);
+		expect(awake[1]).toBeCloseTo(1);
+		expect(awake[0]).toBeLessThan(0.3);
+		expect(Math.min(...at(guests + 0.98).awake)).toBeGreaterThan(0.95);
 	});
 });
 

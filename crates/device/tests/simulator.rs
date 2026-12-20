@@ -142,7 +142,12 @@ fn mix_blocks_follow_the_faders() {
         let fader = tree.at(&strip.fader).expect("fader");
         let position = fader.prop("faderLevel").and_then(Value::as_i64).expect("level") as f32 / 127.0;
         let (level, anchor) = controls::mix_level(&tree, strip).expect("mix");
-        assert!((anchor - position).abs() < 1e-5, "strip {}", strip.index);
+        if strip.is_virtual {
+            assert!((anchor - position).abs() < 1e-5, "strip {}", strip.index);
+        } else {
+            assert_eq!(position, 0.0, "a physical fader reads 0, whatever its place");
+            assert!(anchor > 0.4, "strip {}", strip.index);
+        }
         if strip.index != 4 {
             assert!((level - anchor).abs() < 1e-6, "strip {}", strip.index);
         }
@@ -188,6 +193,7 @@ fn strings_are_invented() {
                     || s.starts_with("home-network")
                     || s.starts_with("network-")
                     || s == "demo-user"
+                    || s == "Studio"
                     || s.chars().all(|c| c == '0' || c == '1');
                 assert!(fake, "{}.{k} does not look invented", node.name);
             }
@@ -214,14 +220,19 @@ fn virtual_fader_writes_update_the_mix_block_without_echo() {
 }
 
 #[test]
-fn physical_moves_report_the_fader_and_its_outputs() {
+fn physical_moves_report_the_outputs_of_the_fader_and_not_the_fader() {
     let mut session = connected();
     session.transport_mut().move_fader(0, 0);
     let changes = drain(&mut session);
-    assert_eq!(changes.len(), 14);
+    assert_eq!(changes.len(), 13);
     let tree = session.tree().expect("tree");
     let strip = &controls::strips(tree)[0];
     assert_eq!(controls::mix_level(tree, strip), Some((0.0, 0.0)));
+    session.transport_mut().move_fader(0, 127);
+    drain(&mut session);
+    let tree = session.tree().expect("tree");
+    assert_eq!(controls::mix_level(tree, strip), Some((1.0, 1.0)));
+    assert_eq!(tree.at(&strip.fader).and_then(|f| f.prop("faderLevel")), Some(&Value::Int(0)));
 }
 
 #[test]
@@ -420,6 +431,105 @@ fn record_presses_start_and_stop_a_recording() {
     assert_eq!(recordings::totals(tree).count, Some(4));
     assert!(recordings::volumes(tree)[0].free < free_before);
     assert_eq!(recordings::marker_write(tree), None);
+}
+
+#[test]
+fn a_slow_computer_does_not_take_the_simulated_time_back() {
+    let mut session = connected();
+    let press = recordings::record_press_writes(session.tree().expect("tree"));
+    send(&mut session, press);
+    session.transport_mut().tick(Instant::now() + Duration::from_secs(5));
+    std::thread::sleep(Duration::from_millis(250));
+    drain(&mut session);
+    let elapsed = recordings::recorder(session.tree().expect("tree")).elapsed_ms;
+    assert!((5000..6000).contains(&elapsed), "{elapsed}");
+}
+
+#[test]
+fn the_player_plays_pauses_resumes_seeks_and_stops_like_the_console() {
+    use openstentor_device::recordings::PlayerState;
+    let mut session = connected();
+    let list = recordings::recordings(session.tree().expect("tree"));
+    let file = list[1].path.clone().expect("path");
+    let writes = recordings::play_writes(session.tree().expect("tree"), &file);
+    send(&mut session, writes);
+    let player = recordings::player(session.tree().expect("tree"));
+    assert_eq!((player.state, player.path.as_deref()), (PlayerState::Playing, Some(file.as_str())));
+
+    let start = Instant::now();
+    session.transport_mut().tick(start + Duration::from_secs(5));
+    drain(&mut session);
+    let at = recordings::player(session.tree().expect("tree")).position_s.expect("position");
+    assert!((4.9..6.0).contains(&at), "{at}");
+
+    let pause = recordings::pause_writes(session.tree().expect("tree"));
+    send(&mut session, pause);
+    let held = recordings::player(session.tree().expect("tree"));
+    assert_eq!(held.state, PlayerState::Paused);
+    session.transport_mut().tick(start + Duration::from_secs(30));
+    drain(&mut session);
+    let still = recordings::player(session.tree().expect("tree")).position_s.expect("position");
+    assert!((still - held.position_s.expect("position")).abs() < 1e-9, "paused: the position stays");
+
+    let resume = recordings::resume_writes(session.tree().expect("tree"));
+    send(&mut session, resume);
+    assert_eq!(recordings::player(session.tree().expect("tree")).state, PlayerState::Playing);
+
+    let seek = recordings::seek_write(session.tree().expect("tree"), 100.0).expect("seek");
+    send(&mut session, vec![seek]);
+    let jumped = recordings::player(session.tree().expect("tree"));
+    assert!((jumped.position_s.expect("position") - 100.0).abs() < 1e-9);
+    assert!(jumped.progress > 0.05 && jumped.progress < 0.06, "{}", jumped.progress);
+    let again = recordings::seek_write(session.tree().expect("tree"), 100.0).expect("seek");
+    send(&mut session, vec![again]);
+    assert!(
+        (recordings::player(session.tree().expect("tree")).position_s.expect("position") - 100.0).abs()
+            < 1e-9
+    );
+
+    session.transport_mut().tick(Instant::now() + Duration::from_secs(4000));
+    drain(&mut session);
+    let end = recordings::player(session.tree().expect("tree"));
+    assert_eq!((end.state, end.position_s, end.progress), (PlayerState::Stopped, Some(0.0), 0.0));
+    assert_eq!(end.path.as_deref(), Some(file.as_str()), "the file stays loaded");
+
+    let stop = recordings::player_stop_writes(session.tree().expect("tree"));
+    send(&mut session, stop);
+    assert_eq!(recordings::player(session.tree().expect("tree")).path, None);
+}
+
+#[test]
+fn deleting_recordings_removes_them_one_at_a_time_and_needs_the_permit() {
+    use openstentor_device::guard::{Danger, Permit};
+    use openstentor_device::recordings::{DeleteQueue, DeleteStep};
+    let mut session = connected();
+    let ids: Vec<i64> =
+        recordings::recordings(session.tree().expect("tree")).iter().filter_map(|r| r.uid).collect();
+    let request = recordings::delete_write(session.tree().expect("tree"), ids[0]).expect("request");
+    let Change::PropertyChanged { path, name, value } = request.clone() else { panic!("a property") };
+    assert!(matches!(
+        session.set_property(path, &name, value),
+        Err(openstentor_device::SessionError::Refused(Refusal::NeedsPermit { .. }))
+    ));
+
+    let _permit = Permit::grant(Danger::DeleteRecording);
+    let mut queue = DeleteQueue::new([ids[0], ids[2]]);
+    let mut finished = None;
+    for _ in 0..6 {
+        match queue.next(session.tree().expect("tree"), Instant::now()) {
+            DeleteStep::Send(writes) => send(&mut session, writes),
+            DeleteStep::Wait => {}
+            other => {
+                finished = Some(other);
+                break;
+            }
+        }
+    }
+    assert_eq!(finished, Some(DeleteStep::Done(2)));
+    let tree = session.tree().expect("tree");
+    let left = recordings::recordings(tree);
+    assert_eq!(left.iter().filter_map(|r| r.uid).collect::<Vec<_>>(), [ids[1]]);
+    assert_eq!(recordings::totals(tree).count, Some(1));
 }
 
 fn physical_level(tree: &Node, strip: &controls::Strip, output: usize) -> Anchored {

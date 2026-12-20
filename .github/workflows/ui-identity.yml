@@ -1,0 +1,79 @@
+name: Interface identity
+
+# Proves that a change of the interface code that must change nothing changes nothing: the
+# accessibility tree and the Tab order of every page (app/tests/all/ui_tree.rs) are dumped on the base
+# commit and on this one, and compared. Started by hand; `base` is a commit or a branch, by default
+# the merge base with main.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Commit or branch to compare with (default, the merge base with main)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-identity-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  compare:
+    name: Compare the trees
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          workspaces: |
+            .
+            ../base
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+      - name: Add swap, the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 14 ? 14 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
+      - name: Make the reference on the base commit
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          base="${BASE:-$(git merge-base HEAD origin/main)}"
+          echo "base: $(git rev-parse "$base")"
+          git worktree add ../base "$base"
+          cp app/tests/all/ui_tree.rs ../base/app/tests/ui_tree.rs
+          cd ../base
+          OPENSTENTOR_UI_TREE_OUT="$GITHUB_WORKSPACE/ui_tree_base.txt" \
+            /usr/bin/time -v cargo test -j 1 --locked -p openstentor --test ui_tree 2>&1 | tail -40
+          test -s "$GITHUB_WORKSPACE/ui_tree_base.txt"
+      - name: Dump the tree here and compare it with the reference
+        run: |
+          OPENSTENTOR_UI_TREE_OUT="$PWD/ui_tree_head.txt" \
+            cargo test -j 1 --locked -p openstentor --test all ui_tree:: 2>&1 | tail -20
+          diff -u ui_tree_base.txt ui_tree_head.txt | head -200
+          cmp ui_tree_base.txt ui_tree_head.txt
+          echo "identical: $(wc -l < ui_tree_head.txt) lines"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ui-tree
+          path: |
+            ui_tree_base.txt
+            ui_tree_head.txt
+          retention-days: 14

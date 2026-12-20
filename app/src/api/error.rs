@@ -29,6 +29,7 @@ pub enum ErrorCode {
     NotRunning,
     UnknownConsole,
     AmbiguousConsole,
+    UnknownSound,
 }
 
 impl ErrorCode {
@@ -55,6 +56,7 @@ impl ErrorCode {
             ErrorCode::NotRunning => -32012,
             ErrorCode::UnknownConsole => -32013,
             ErrorCode::AmbiguousConsole => -32014,
+            ErrorCode::UnknownSound => -32015,
         }
     }
 
@@ -81,6 +83,7 @@ impl ErrorCode {
             ErrorCode::NotRunning => "not_running",
             ErrorCode::UnknownConsole => "unknown_console",
             ErrorCode::AmbiguousConsole => "ambiguous_console",
+            ErrorCode::UnknownSound => "unknown_sound",
         }
     }
 }
@@ -136,9 +139,13 @@ mod tests {
 
     #[test]
     fn names_match_serde() {
-        for code in
-            [ErrorCode::ParseError, ErrorCode::NotRunning, ErrorCode::WrongState, ErrorCode::AmbiguousConsole]
-        {
+        for code in [
+            ErrorCode::ParseError,
+            ErrorCode::NotRunning,
+            ErrorCode::WrongState,
+            ErrorCode::AmbiguousConsole,
+            ErrorCode::UnknownSound,
+        ] {
             assert_eq!(serde_json::to_value(code).expect("serialize"), json!(code.name()));
         }
     }

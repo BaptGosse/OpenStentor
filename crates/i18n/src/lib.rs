@@ -211,12 +211,12 @@ pub fn fill(template: &str, args: &[(&str, &dyn Display)]) -> String {
     while let Some(i) = rest.find(['{', '}']) {
         out.push_str(&rest[..i]);
         let tail = &rest[i..];
-        if tail.starts_with("{{") {
+        if let Some(after) = tail.strip_prefix("{{") {
             out.push('{');
-            rest = &tail[2..];
-        } else if tail.starts_with("}}") {
+            rest = after;
+        } else if let Some(after) = tail.strip_prefix("}}") {
             out.push('}');
-            rest = &tail[2..];
+            rest = after;
         } else if tail.starts_with('{')
             && let Some(end) = tail.find('}')
         {
@@ -285,12 +285,26 @@ const MONTHS: [&str; 12] = [
     tr_noop!("month" => "Dec"),
 ];
 
+fn month_name(month: u32) -> String {
+    let name = month.checked_sub(1).and_then(|m| MONTHS.get(m as usize));
+    name.map_or_else(String::new, |m| translate("month", m))
+}
+
+/// The same where there is little room: without its year in `this_year` (`5 Dec, 14:03`), without its
+/// time in another one (`5 Dec 2025`).
+pub fn short_date_time(year: i32, month: u32, day: u32, hour: u32, minute: u32, this_year: i32) -> String {
+    let month = month_name(month);
+    if year == this_year {
+        let time = format!("{hour:02}:{minute:02}");
+        tr!("date and time" => "{day} {month}, {time}", day = day, month = month, time = time)
+    } else {
+        tr!("date" => "{day} {month} {year}", day = day, month = month, year = year)
+    }
+}
+
 /// A date and a time of day, 24 hours, in the order of the language: `5 Dec 2026, 14:03`.
 pub fn date_time(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> String {
-    let month = month
-        .checked_sub(1)
-        .and_then(|m| MONTHS.get(m as usize))
-        .map_or_else(String::new, |m| translate("month", m));
+    let month = month_name(month);
     let time = format!("{hour:02}:{minute:02}");
     tr!("date and time" => "{day} {month} {year}, {time}", day = day, month = month, year = year, time = time)
 }

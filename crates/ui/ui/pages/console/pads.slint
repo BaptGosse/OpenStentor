@@ -12,6 +12,8 @@ component PadKey inherits Rectangle {
     callback pressed();
     callback held(bool);
     property <int> global-index: PadsPage.bank * PadsPage.pads-per-bank + root.index;
+    /// The key was pressed by keyboard of a hold pad: its release already told the console.
+    property <bool> key-held;
     property <[string]> colour-names: [@tr("Red"), @tr("Orange"), @tr("Amber"), @tr("Yellow"), @tr("Lime"), @tr("Green"), @tr("Turquoise"), @tr("Sky blue"), @tr("Blue"), @tr("Violet"), @tr("Purple"), @tr("Pink")];
     function edit() {
         PadsPage.selected-slot = root.index;
@@ -26,7 +28,7 @@ component PadKey inherits Rectangle {
     }
     width: 142 * root.u;
     height: 142 * root.u;
-    ContextMenuArea {
+    menu := ContextMenuArea {
         Menu {
             MenuItem {
                 title: !root.pad.assigned ? @tr("Add a sound…") : root.pad.active ? @tr("Stop") : @tr("Play");
@@ -96,7 +98,32 @@ component PadKey inherits Rectangle {
             over: touch.has-hover;
             down: touch.pressed;
             clicked => {
-                root.tap();
+                if root.key-held && root.pad.assigned && root.pad.hold {
+                    root.key-held = false;
+                } else {
+                    root.tap();
+                }
+            }
+            focused-in => {
+                root.key-held = false;
+            }
+            changed pressed => {
+                if self.pressed && root.pad.assigned && root.pad.hold {
+                    root.key-held = true;
+                    root.held(true);
+                } else if !self.pressed && root.key-held {
+                    root.held(false);
+                }
+            }
+            secondary-clicked(x, y) => {
+                menu.show({ x: self.absolute-position.x - menu.absolute-position.x + x, y: self.absolute-position.y - menu.absolute-position.y + y });
+            }
+            word := Text {
+                visible: false;
+                text: root.pad.word;
+                font-size: max(13px, 22 * root.u);
+                font-weight: Theme.bold;
+                wrap: no-wrap;
             }
             if root.pad.assigned: Text {
                 x: 10 * root.u;
@@ -104,11 +131,11 @@ component PadKey inherits Rectangle {
                 width: parent.width - 14 * root.u;
                 height: parent.height - 22 * root.u;
                 text: root.pad.label;
-                wrap: root.u < 0.42px ? no-wrap : word-wrap;
+                wrap: word-wrap;
                 overflow: elide;
                 vertical-alignment: bottom;
                 color: Theme.ink-on(key.face);
-                font-size: max(13px, 22 * root.u);
+                font-size: word.preferred-width > self.width ? max(10px, max(13px, 22 * root.u) * 0.97 * self.width / word.preferred-width) : max(13px, 22 * root.u);
                 font-weight: Theme.bold;
                 line-height-factor: 1.05;
             }
@@ -186,7 +213,7 @@ export component PadPanel inherits Rectangle {
     callback bank-previous();
     callback bank-next();
     property <bool> cooling;
-    property <bool> bank-word-fits: bank-probe.preferred-width <= 100 * root.u + 4px && !(root.duo && root.u < 0.42px);
+    property <bool> bank-word-fits: bank-probe.preferred-width <= 100 * root.u - 8px && !(root.duo && root.u < 0.42px);
     width: (root.duo ? 432 : 370) * root.u;
     height: (root.duo ? 753 : 866) * root.u;
     border-radius: (root.duo ? 26 : 15) * root.u;

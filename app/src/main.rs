@@ -13,14 +13,15 @@ use openstentor_app::api::midi;
 use openstentor_app::api::roster::named;
 use openstentor_app::api::socket::{Client, socket_path};
 use openstentor_app::api::types::{
-    ChannelInfo, ChannelRef, Command, ConsoleEntry, Event, ParamDoc, RecorderInfo, RecordingsInfo, ShowEntry,
-    StateInfo,
+    ChannelInfo, ChannelRef, Command, ConsoleEntry, Event, MixInfo, MixesInfo, ParamDoc, RecorderInfo,
+    RecordingsInfo, ShowEntry, StateInfo,
 };
 use openstentor_app::backend::Backend;
+use openstentor_app::channel_names::Names;
 use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use openstentor_app::consoles::{self, Bases, Registry};
 use openstentor_app::worker::Link;
-use openstentor_app::{gui, paths, platform};
+use openstentor_app::{guests, gui, paths, platform, portable, update};
 use openstentor_device::discovery::{self, Bus, Console};
 use openstentor_device::place::{Census, Owner};
 use openstentor_device::remedy;
@@ -30,12 +31,16 @@ use openstentor_device::{SimulatedConsole, Transport};
 use serde_json::Value as Json;
 
 type AnyBackend = Backend<Box<dyn Transport>>;
+type Connected = (std::sync::Arc<dyn Bus>, Registry, Vec<Console>, Vec<String>);
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 
 pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     paths::set_demo(args.iter().any(|a| a == "--demo"));
+    if let Some(note) = portable::refusal() {
+        eprintln!("openstentor: {note}");
+    }
     for problem in paths::adopt_former_folders().into_iter().chain(paths::adopt_unpackaged_data()) {
         eprintln!("openstentor: the former folder could not be copied: {problem}");
     }
@@ -46,6 +51,8 @@ pub fn main() -> ExitCode {
         }),
         Ok(Action::Play { file, from }) => platform::play(&file, from).map_err(|e| e.to_string()),
         Ok(Action::Run(run)) => execute(run),
+        Ok(Action::CheckUpdate { simulation, json }) => check_update(simulation, json),
+        Ok(Action::GuestInvite { open, json }) => guest_invite(open, json),
         Ok(Action::Completions(shell)) => {
             clap_complete::generate(shell, &mut Cli::command(), "openstentor", &mut io::stdout());
             Ok(())
@@ -64,6 +71,49 @@ pub fn main() -> ExitCode {
 
 fn say(text: &str) -> Result<(), String> {
     io::stdout().lock().write_all(text.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Looks once for a newer version and prints the result. Fails only when it could not look.
+fn check_update(simulation: Option<update::Simulation>, json: bool) -> Result<(), String> {
+    let (found, install) = update::check(simulation);
+    let verdict = found.map_err(update::failure_sentence)?;
+    if json {
+        let how = if install.managed() { "package-manager" } else { "download" };
+        let line = serde_json::json!({
+            "current": verdict.current,
+            "latest": verdict.latest,
+            "newer": verdict.newer,
+            "install": how,
+        });
+        return say(&format!("{line}\n"));
+    }
+    say(&format!("{}\n", update::sentence(&verdict, install)))?;
+    if verdict.newer && !install.managed() {
+        say(&format!(
+            "{}\n",
+            openstentor_i18n::tr!("Download page: {address}", address = update::DOWNLOADS)
+        ))?;
+    }
+    Ok(())
+}
+
+/// Makes a room, prints the two links and opens the host's.
+fn guest_invite(open: bool, json: bool) -> Result<(), String> {
+    let invite = guests::new_invite()?;
+    if json {
+        let line = serde_json::json!({
+            "room": invite.room,
+            "guest": invite.guest_link,
+            "host": invite.host_link,
+        });
+        say(&format!("{line}\n"))?;
+    } else {
+        say(&guests::describe(&invite))?;
+    }
+    if open {
+        guests::open_host(&invite)?;
+    }
+    Ok(())
 }
 
 fn manual() -> Result<(), String> {
@@ -125,7 +175,7 @@ impl<'a> Wanted<'a> {
 }
 
 /// The consoles connected now, with the names the user gave them.
-fn connected() -> Result<(std::sync::Arc<dyn Bus>, Registry, Vec<Console>, Vec<String>), String> {
+fn connected() -> Result<Connected, String> {
     let bus = discovery::system_bus();
     if !bus.supported() {
         return Err("OpenStentor cannot reach the console on this system yet".into());
@@ -181,8 +231,10 @@ fn device_backend(wanted: &Wanted, report: &mut String) -> Result<(AnyBackend, O
         OpenError::Gone => remedy::gone().to_text(),
         other => other.to_string(),
     })?;
-    let backend =
+    let mut backend =
         Backend::connect(transport, console.firmware.clone(), TIMEOUT).map_err(|e| e.to_string())?;
+    let home = registry.meet(&console);
+    backend.set_names(Names::in_folder(&home.config));
     Ok((backend, Owner::new(bus, census, console)))
 }
 
@@ -192,9 +244,22 @@ enum Caller {
     Direct { local: Box<Local<Box<dyn Transport>>>, report: String },
 }
 
+/// Connects to the running application, and says which copy it is when it keeps its files elsewhere than
+/// this program.
+fn reach(demo: &[DemoModel]) -> io::Result<Client> {
+    let mut client = Client::connect(&socket_path(demo))?;
+    if let Some(program) = client.other_copy() {
+        eprintln!(
+            "openstentor: another copy of OpenStentor answers, {program}; this one keeps its files in {}",
+            paths::data_dir().display()
+        );
+    }
+    Ok(client)
+}
+
 impl Caller {
     fn open(wanted: &Wanted) -> Result<Caller, String> {
-        match Client::connect(&socket_path(wanted.demo)) {
+        match reach(wanted.demo) {
             Ok(client) => Ok(Caller::Remote { client, console: wanted.console.map(str::to_string) }),
             Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionRefused | io::ErrorKind::NotFound) => {
                 Caller::direct(wanted)
@@ -246,6 +311,15 @@ impl Caller {
         }
     }
 
+    /// Names the console shown now in every later request of a command that reads a console before it
+    /// writes: the write never reaches another console shown meanwhile.
+    fn pin(&mut self) -> Result<(), String> {
+        if let Caller::Remote { client, console: console @ None } = self {
+            *console = Some(client.shown_console().map_err(hint)?.ok_or("no console is known yet")?);
+        }
+        Ok(())
+    }
+
     fn report(&self) -> &str {
         match self {
             Caller::Remote { .. } => "",
@@ -262,6 +336,19 @@ fn flags(parts: &[(bool, &str)]) -> String {
     parts.iter().filter(|(on, _)| *on).map(|(_, t)| *t).collect::<Vec<_>>().join(" ")
 }
 
+fn mix_line(mix: &MixInfo) -> String {
+    let heard: Vec<&str> =
+        mix.channels.iter().filter(|c| c.in_mix && !c.muted).map(|c| c.source.as_str()).collect();
+    let effects: Vec<&str> = mix.effects.iter().filter(|e| e.on).map(|e| e.effect.as_str()).collect();
+    let listed = |words: &[&str]| if words.is_empty() { "none".to_string() } else { words.join(", ") };
+    let offered = match (&mix.microphone, mix.offer) {
+        (Some(name), true) => format!("  microphone \"{name}\""),
+        (None, true) => "  offered".to_string(),
+        _ => String::new(),
+    };
+    format!("{}  {}  channels {}  effects {}{offered}\n", mix.id, mix.name, listed(&heard), listed(&effects))
+}
+
 fn recorder_line(r: &RecorderInfo) -> String {
     use openstentor_app::pages::recordings::{clock_text, remaining_text};
     let mut out = format!("{}  elapsed {}", r.state, clock_text(r.elapsed_ms));
@@ -274,11 +361,12 @@ fn recorder_line(r: &RecorderInfo) -> String {
 }
 
 fn channel_line(c: &ChannelInfo) -> String {
+    let shown = if c.title.is_empty() { c.name.clone() } else { format!("{} ({})", c.title, c.name) };
     format!(
         "  {:>2}  {:<4} {:<12} level {:.3}  {}\n",
         c.channel,
         c.label,
-        c.name,
+        shown,
         c.level,
         flags(&[(c.muted, "muted"), (c.listening, "listening")])
     )
@@ -348,10 +436,20 @@ fn confirmation(command: &Command) -> String {
         Command::RecorderResume => "Recording resumed.".into(),
         Command::RecorderStop => "Recording stopped.".into(),
         Command::RecorderMarker => "Marker dropped.".into(),
+        Command::RecordingPlay { uid } => format!("Recording {uid} plays."),
+        Command::RecordingPause { .. } => "Playback paused.".into(),
+        Command::RecordingResume { .. } => "Playback resumed.".into(),
+        Command::RecordingStop { .. } => "Playback stopped.".into(),
+        Command::RecordingSeek { seconds, .. } => format!("Moved to {seconds:.1} s."),
+        Command::RecordingDelete { uids, .. } if uids.len() == 1 => "1 recording deleted.".into(),
+        Command::RecordingDelete { uids, .. } => format!("{} recordings deleted.", uids.len()),
         Command::ParamSet { name, .. } => format!("{name} set."),
         Command::RawSet { .. } => "Written.".into(),
         Command::MidiNote { .. } => "Note played.".into(),
         Command::AppShow => "The window is shown.".into(),
+        Command::SoundPlay { name } => format!("{name} pressed."),
+        Command::SoundStop { name: Some(name) } => format!("{name} stopped."),
+        Command::SoundStop { name: None } => "Every sound is stopped.".into(),
         _ => "Done.".into(),
     }
 }
@@ -362,6 +460,30 @@ fn plain(value: &Json) -> String {
         Json::Null => "-".into(),
         other => other.to_string(),
     }
+}
+
+fn format_sounds(value: &Json) -> String {
+    let mut out = String::new();
+    for page in value["pages"].as_array().into_iter().flatten() {
+        let name = page["name"]
+            .as_str()
+            .filter(|n| !n.is_empty())
+            .map_or_else(|| format!("Page {}", plain(&page["page"])), str::to_string);
+        out.push_str(&format!("{name}\n"));
+        for tile in page["tiles"].as_array().into_iter().flatten() {
+            let state = flags(&[
+                (tile["playing"].as_bool() == Some(true), "playing"),
+                (tile["gone"].as_bool() == Some(true), "sound gone"),
+            ]);
+            out.push_str(&format!(
+                "  {:<28} {:<8} {:>3}%  {state}\n",
+                plain(&tile["name"]),
+                plain(&tile["mode"]),
+                plain(&tile["volume"])
+            ));
+        }
+    }
+    if out.is_empty() { "The soundboard is empty.\n".into() } else { out }
 }
 
 fn format_result(command: &Command, value: &Json) -> Result<String, String> {
@@ -395,6 +517,8 @@ fn format_result(command: &Command, value: &Json) -> Result<String, String> {
             }
             out
         }
+        Command::Sounds => format_sounds(value),
+        Command::Mixes => typed::<MixesInfo>(value)?.mixes.iter().map(mix_line).collect(),
         Command::Shows => {
             let mut out = String::new();
             for show in typed::<Vec<ShowEntry>>(value)? {
@@ -461,8 +585,11 @@ fn find_channel<'a>(channels: &'a [ChannelInfo], channel: &ChannelRef) -> Option
     match channel {
         ChannelRef::Number(n) => channels.iter().find(|c| u32::from(c.channel) == *n),
         ChannelRef::Name(name) => {
-            let wanted = name.to_lowercase();
-            channels.iter().find(|c| c.label.to_lowercase() == wanted || c.name.to_lowercase() == wanted)
+            let wanted = name.trim().to_lowercase();
+            let by = |keep: &dyn Fn(&ChannelInfo) -> bool| channels.iter().find(|c| keep(c));
+            by(&|c| c.label.to_lowercase() == wanted)
+                .or_else(|| by(&|c| !c.title.is_empty() && c.title.to_lowercase() == wanted))
+                .or_else(|| by(&|c| c.name.to_lowercase() == wanted))
         }
     }
 }
@@ -491,11 +618,25 @@ fn execute(run: Run) -> Result<(), String> {
     let run = &run;
     match &run.task {
         Task::Call(Command::Consoles) => {
-            let value = match Client::connect(&socket_path(&run.demo)) {
+            let value = match reach(&run.demo) {
                 Ok(mut client) => client.call(&Command::Consoles).map_err(hint)?,
                 Err(_) => list_consoles(run)?,
             };
             print_value(run, &Command::Consoles, &value)
+        }
+        Task::Call(command) if openstentor_app::api::tiles::is_tile_command(command) => {
+            let value = match reach(&run.demo) {
+                Ok(mut client) => client.call(command).map_err(hint)?,
+                Err(_) if *command == Command::Sounds => {
+                    openstentor_app::api::tiles::answer(command, Access::Local)
+                        .unwrap_or(Ok(Json::Null))
+                        .map_err(hint)?
+                }
+                Err(_) => {
+                    return Err("the sounds of the soundboard play from the application, and it is not running: open OpenStentor first".into());
+                }
+            };
+            print_value(run, command, &value)
         }
         Task::Call(command) => {
             let mut caller = Caller::open(&Wanted::of(run))?;
@@ -507,6 +648,7 @@ fn execute(run: Run) -> Result<(), String> {
         }
         Task::Toggle { channel, what } => {
             let mut caller = Caller::open(&Wanted::of(run))?;
+            caller.pin()?;
             let channels: Vec<ChannelInfo> = typed(&caller.call(&Command::Channels).map_err(hint)?)?;
             let current =
                 find_channel(&channels, channel).ok_or_else(|| format!("no channel matches {channel}"))?;
@@ -532,6 +674,7 @@ fn execute(run: Run) -> Result<(), String> {
         }
         Task::MuteAll(state) => {
             let mut caller = Caller::open(&Wanted::of(run))?;
+            caller.pin()?;
             let channels: Vec<ChannelInfo> = typed(&caller.call(&Command::Channels).map_err(hint)?)?;
             let muted = match state {
                 cli::Switch::On => true,
@@ -553,6 +696,7 @@ fn execute(run: Run) -> Result<(), String> {
         }
         Task::PressShown { pad } => {
             let mut caller = Caller::open(&Wanted::of(run))?;
+            caller.pin()?;
             let state: StateInfo = typed(&caller.call(&Command::State).map_err(hint)?)?;
             let command = Command::PadPress { bank: state.pads.bank, pad: *pad };
             let value = caller.call(&command).map_err(hint)?;
@@ -604,6 +748,33 @@ fn format_event(event: &Event) -> String {
             m.main.peak_db,
             m.channels.iter().map(|c| format!("{:.0}", c.peak_db)).collect::<Vec<_>>().join(" ")
         ),
+        Event::Obs(o) => format!(
+            "obs {} program {} preview {}{}\n",
+            o.state,
+            o.program.as_deref().unwrap_or("-"),
+            o.preview.as_deref().unwrap_or("-"),
+            if o.studio { " studio" } else { "" }
+        ),
+        Event::Streaming(s) => format!(
+            "streaming {}: {}\n",
+            s.code,
+            s.destinations.iter().map(|d| format!("{} {}", d.name, d.code)).collect::<Vec<_>>().join(", ")
+        ),
+        Event::Lan(l) => format!(
+            "lan {}\n",
+            l.outputs
+                .iter()
+                .filter(|o| o.on)
+                .map(|o| format!("{} {}", o.name, if o.running { "running" } else { "not running" }))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        Event::Mixes(m) => {
+            format!("mixes {}\n", m.mixes.iter().map(|x| x.name.as_str()).collect::<Vec<_>>().join(", "))
+        }
+        Event::Composition(c) => {
+            format!("composition {} {} {}/{} {}\n", c.name, c.state, c.step, c.steps, c.text)
+        }
     }
 }
 
@@ -778,6 +949,28 @@ mod tests {
         let names = ["Studio".to_string(), "RØDECaster Duo".to_string()];
         let keys = ["0a1b2c3d4e5f6071".to_string(), "ffee000011112222".to_string()];
         Wanted { demo: &[], console, cannot_be_undone }.choose(&names, &keys, last)
+    }
+
+    #[test]
+    fn the_list_of_virtual_channels_says_what_each_one_is_made_of() {
+        let strip = |source: &str, on: bool| {
+            serde_json::json!({ "channel": 1, "source": source, "name": "", "in": on, "muted": false,
+                "level_db": 0.0, "pan": 0.0 })
+        };
+        let effect = |name: &str, on: bool| serde_json::json!({ "effect": name, "on": on, "settings": {} });
+        let value = serde_json::json!({ "mixes": [
+            { "id": 1, "name": "Voices", "stereo": true, "limiter": true, "offer": true,
+              "microphone": "RØDECaster: Voices",
+              "effects": [effect("low-cut", true), effect("gate", false)],
+              "channels": [strip("main", false), strip("fader-1", true), strip("fader-2", true)] },
+            { "id": 2, "name": "Empty", "stereo": true, "limiter": true, "offer": false, "channels": [] },
+        ] });
+        let text = format_result(&Command::Mixes, &value).expect("a list");
+        assert_eq!(
+            text,
+            "1  Voices  channels fader-1, fader-2  effects low-cut  microphone \"RØDECaster: Voices\"\n\
+             2  Empty  channels none  effects none\n"
+        );
     }
 
     #[test]

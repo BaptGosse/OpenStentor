@@ -1,0 +1,17 @@
+[
+{ type: install
+  message: <<EOM
+To reach a console:
+
+  kldload hidraw
+  sysrc -f /boot/loader.conf hidraw_load=YES
+  pw groupmod openstentor -m YOUR_USER
+  sysrc openstentor_hidraw_enable=YES
+  service devd restart
+  service openstentor_hidraw start
+
+Log in again after joining the group. The window needs a font
+(for example dejavu), libxkbcommon and an X11 or Wayland session.
+EOM
+}
+]

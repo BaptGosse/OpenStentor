@@ -42,21 +42,26 @@ the simulator. Nothing below has been run yet.
 | E20-13 | unit | `cargo test -p openstentor-device pads` | grid of 6 and of 8, last slot, bank indices, display order for any number of columns; group by grid | to run |
 | E20-14 | unit | `cargo test -p openstentor-device pads::ops` | operations unchanged on a Pro II | to run |
 | E20-15 | unit | `cargo test -p openstentor-device --test duo` | Duo banks have 6 slots, video pads are 42 to 47; creation, copy, next free pad, press, transfer target stop at the console's last pad; headphones and strips from the layout; simulated Duo identity; protection ids; restore of a Duo show on the same Duo is identical; a Pro II show on a Duo never writes `boardType` | to run |
-| E20-16 | unit | `cargo test -p openstentor-device --test duo -- --ignored` | **expected to fail until `restore/build.rs` counts virtual faders from the layout**: a Duo show planned on a Pro II must not panic | to run |
+| E20-16 | unit | `cargo test -p openstentor-device --test duo a_show_of_the_other_model` | in both directions the processing and the effects go to the channel that plays the source, with the colours, the master and the screen; no fader, source, mix, output, headphone nor pad is written, even when everything is allowed; the plan names both models and what is left | to run |
+| E20-27 | unit | `cargo test -p openstentor-device --test duo the_engine_restores` | the engine restores a show of the other model on both simulated consoles, checks it, and a second comparison finds nothing left | to run |
+| E20-28 | unit | `cargo test -p openstentor-device --test duo the_headset_input` and `cargo test -p openstentor-device --test duo an_input_the_other` | input 2 keeps its microphone, its gain and its 48 V between two models; an input the console does not have, and a source none of its channels plays, are named | to run |
+| E20-29 | unit | `cargo test -p openstentor a_show_of_another_model_is_lit` | the picture of the show lights its own channel, not the one of the console with the same number | to run |
+| E20-54 | unit | `cargo test -p openstentor --test all names_shown::the_settings_page_names` | the storage and an empty wireless receiver are told in the language of the person | to run |
 | E20-17 | unit | `cargo test -p openstentor-device --test simulator` | the simulated Duo: layout, four `SOLOMUTEBUTTON`, 48 `PADBUTTON`, headphones counted from the model, virtual faders move | to run |
 | E20-18 | unit | `cargo test -p openstentor-device diagnostics` | the report shows the USB id and how well the id is known; the Duo's report names a Duo and never a serial | to run |
 | E20-19 | unit | `cargo test -p openstentor-device mixes` | headphones beyond the model's are not listed | to run |
 | E20-20 | unit | `cargo test -p openstentor-computer console` | every Pro II and Duo id has the mode `alsa-ucm-conf` gives it; half multitrack modes have only the channels they carry; the Duo's lines, PCM positions and names; line numbering follows the UCM priorities for both models | to run |
 | E20-21 | unit | `cargo test -p openstentor-computer diagnosis` | unchanged diagnosis for Pro II modes; the two half modes are warnings with their own advice | to run |
 | E20-22 | unit | `cargo test -p openstentor meters` | the Duo's 20 channels map to 4 faders and 5 virtual faders; legacy Duo layout is shown as unknown channels; USB 2 of both models | to run |
-| E20-23 | unit | `cargo test -p openstentor --test duo` | boards between models: preview names the pads that do not fit, nothing is cleared beyond the slots both consoles share, format 2 for a Duo and 1 for a Pro II, invalid pads per bank refused; view of the bank and strips; meter frames | to run |
+| E20-23 | unit | `cargo test -p openstentor --test all duo::` | boards between models: preview names the pads that do not fit, nothing is cleared beyond the slots both consoles share, format 2 for a Duo and 1 for a Pro II, invalid pads per bank refused; view of the bank and strips; meter frames | to run |
 | E20-24 | unit | `cargo test -p openstentor cli` | `--demo`, `--demo pro-ii`, `--demo duo`, before or after the command, never eats the command name; unknown model refused | to run |
 | E20-25 | unit | `cargo test -p openstentor api::socket` | one socket per simulated console | to run |
-| E20-26 | unit | `cargo test -p openstentor --test connection` | the protection remedy still carries the Pro II ids | to run |
+| E20-26 | unit | `cargo test -p openstentor --test all connection::` | the protection remedy still carries the Pro II ids | to run |
 
 ## Demo scenarios
 
-Run with `openstentor --demo duo` (own socket, never answers for a real console).
+Run with `openstentor --demo duo` (own socket, never answers for a real console). E20-30 to E20-33 run by themselves in the
+campaign (`site/campaign/scenarios.json`).
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
@@ -66,6 +71,9 @@ Run with `openstentor --demo duo` (own socket, never answers for a real console)
 | E20-33 | e2e | `openstentor --demo duo channel V5 level 50%` | works; `channel 4 level 50%` is refused and names channels 5 to 9 | to run |
 | E20-34 | e2e | `openstentor --demo duo --page pads` (screenshot) | six pads in the bank | to run |
 | E20-37 | e2e | `openstentor --demo duo --page console --size 1280x800 --screenshot` and `--size 900x600` | the Duo in its own drawing: no record key, no lamp, recorder on the display (frame and word Record), F12 records; nothing of the Pro II's four headphone knobs or eight pads | to run |
+| E20-51 | e2e | `openstentor --demo duo --language fr --page mixes` and the top bar | channel 2 is called « Casque-micro » in the top bar, on Channels and in the Mixes column; the same on the Shows picture | to run |
+| E20-52 | e2e | `openstentor --demo duo --page settings`, section Screen and lights | the screen picture shows 1 2 3 4 then V1 to V5; on `--demo` (Pro II) 1 to 6 then V1 to V3 | to run |
+| E20-53 | e2e | `openstentor --demo duo --page computer`, Other outputs | the USB outputs of the console are named for the Duo, not for the Pro II | to run |
 | E20-35 | e2e | `openstentor --demo` and `openstentor --demo pro-ii` | the Pro II as before | to run |
 | E20-36 | e2e | export a bank board on `--demo`, import it on `--demo duo` and back | the preview lists pads 7 and 8 as not fitting, then nothing is cleared beyond slot 6 | to run |
 

@@ -1,0 +1,237 @@
+import { Theme, Ui, Tabs, ScrollArea, Button, ButtonKind, IconButton, Icons, Banner, ToastKind } from "../components.slint";
+import { SettingsPage, PrefsPage } from "settings/state.slint";
+import { BroadcastPage, OnAirItem } from "broadcast/state.slint";
+import { StreamingSection, StreamingPage } from "broadcast/streaming.slint";
+import { GuestsTab } from "broadcast/guests.slint";
+import { LanEntry } from "broadcast/lanline.slint";
+import { Tones } from "broadcast/parts.slint";
+import { DeskTab } from "broadcast/desk.slint";
+
+export { BroadcastPage }
+
+/// One thing on air, with the key that stops it.
+component OnAirChip inherits HorizontalLayout {
+    in property <OnAirItem> item;
+    spacing: Theme.s2;
+    padding-left: Theme.s4;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: Tones.lamp(root.item.tone);
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Text {
+            text: root.item.label;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            font-weight: Theme.heavy;
+            min-width: self.preferred-width;
+        }
+
+        if !Ui.compact || root.item.tone != 2: Text {
+            text: root.item.detail;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            overflow: elide;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        if !Ui.compact: Button {
+            text: @tr("Stop");
+            icon: Icons.stop;
+            small: true;
+            label: @tr("Stop {}", root.item.label);
+            tip: root.item.detail;
+            clicked => {
+                root.stop();
+            }
+        }
+        if Ui.compact: IconButton {
+            icon: Icons.stop;
+            small: true;
+            kind: ButtonKind.normal;
+            label: @tr("Stop {}", root.item.label);
+            clicked => {
+                root.stop();
+            }
+        }
+    }
+
+    function stop() {
+        if root.item.key == "radio" {
+            StreamingPage.stop();
+        } else {
+            PrefsPage.lan-switched(root.item.key, false);
+        }
+    }
+}
+
+/// The sound that leaves the computer: the radio stream, the local network, the software mixes and the guests.
+/// The top line says what is on air and stops each part of it; each tab opens on what it is for.
+export component BroadcastView inherits Rectangle {
+    property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+    property <bool> live: BroadcastPage.on-air-now;
+    property <length> side-padding: Ui.compact ? 40px : 60px;
+    property <bool> chips-below: Ui.compact || 14px + 2 * Theme.s3 + title-text.preferred-width + chips-probe.preferred-width > root.width - root.side-padding;
+    chips-probe := HorizontalLayout {
+        visible: false;
+        x: 0px;
+        y: 0px;
+        for item in BroadcastPage.on-air-items: OnAirChip {
+            item: item;
+        }
+    }
+
+    Timer {
+        interval: 3500ms;
+        running: SettingsPage.highlight != "";
+        triggered => {
+            SettingsPage.highlight = "";
+        }
+    }
+
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 14px : 22px;
+        padding-bottom: Ui.compact ? 12px : 24px;
+        spacing: Theme.s3;
+        HorizontalLayout {
+            height: Ui.compact ? 44px : 52px;
+            vertical-stretch: 0;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                padding-right: Theme.s3;
+                Rectangle {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: root.live ? Theme.red : Theme.lamp-unlit;
+                    border-width: root.live ? 0px : 1px;
+                    border-color: Theme.edge;
+                }
+            }
+
+            title-text := Text {
+                text: root.live ? @tr("On air") : @tr("Nothing is on air");
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+                accessible-role: text;
+                accessible-label: self.text;
+                accessible-description: BroadcastPage.on-air;
+            }
+
+            if !root.chips-below: HorizontalLayout {
+                for item in BroadcastPage.on-air-items: OnAirChip {
+                    item: item;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        if root.chips-below && BroadcastPage.on-air-items.length > 0: VerticalLayout {
+            vertical-stretch: 0;
+            spacing: Theme.s2;
+            HorizontalLayout {
+                alignment: start;
+                for item[i] in BroadcastPage.on-air-items: HorizontalLayout {
+                    if i < ceil(BroadcastPage.on-air-items.length / 2): OnAirChip {
+                        item: item;
+                        padding-left: 0px;
+                        padding-right: Theme.s4;
+                    }
+                }
+            }
+            if BroadcastPage.on-air-items.length > 1: HorizontalLayout {
+                alignment: start;
+                for item[i] in BroadcastPage.on-air-items: HorizontalLayout {
+                    if i >= ceil(BroadcastPage.on-air-items.length / 2): OnAirChip {
+                        item: item;
+                        padding-left: 0px;
+                        padding-right: Theme.s4;
+                    }
+                }
+            }
+        }
+
+        if BroadcastPage.alert != "": Banner {
+            kind: ToastKind.warning;
+            text: BroadcastPage.alert;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Button {
+                    small: true;
+                    text: @tr("Settings");
+                    label: @tr("Open the settings of this output");
+                    clicked => {
+                        BroadcastPage.lan-open = BroadcastPage.alert-key;
+                        BroadcastPage.tab = 1;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 0;
+            alignment: start;
+            Tabs {
+                options: [@tr("Radio"), @tr("Local network"), @tr("Mixes"), @tr("Guests")];
+                current: BroadcastPage.tab;
+                selected(i) => {
+                    BroadcastPage.tab = i;
+                }
+            }
+        }
+
+        Text {
+            text: BroadcastPage.tab == 0 ? @tr("Send your show to an internet radio. Give the server your radio gave you once, then go on air with one press.") : BroadcastPage.tab == 1 ? @tr("Let computers, phones and video software in your home hear the console, without going through the internet. Turn on only what you need.") : BroadcastPage.tab == 2 ? @tr("Make a mix of only some channels on this computer, to send something other than the main mix to an output.") : @tr("Bring a guest who is far away into your show: they are heard on the console and hear everyone but themselves.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+            vertical-stretch: 0;
+        }
+
+        if BroadcastPage.tab == 0: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            StreamingSection { }
+        }
+        if BroadcastPage.tab == 1: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            VerticalLayout {
+                alignment: start;
+                for entry in PrefsPage.lan-rows: LanEntry {
+                    line: entry;
+                }
+            }
+        }
+        if BroadcastPage.tab == 2: ScrollArea {
+            limit: Theme.content-width + 400px;
+            space-below: Theme.s8;
+            DeskTab { }
+        }
+        if BroadcastPage.tab == 3: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            GuestsTab { }
+        }
+    }
+}

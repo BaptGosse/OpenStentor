@@ -1,4 +1,4 @@
-import { Hardware } from "../../components.slint";
+import { Hardware, Touchable } from "../../components.slint";
 
 /// A combo jack of the rear panel, seen from above: latch, shell and grounding lug.
 export component Combo inherits Rectangle {
@@ -44,33 +44,13 @@ export component Combo inherits Rectangle {
     }
 }
 
-/// A part of the drawn touchscreen that answers the pointer: it shows when it is pointed at and
-/// pressed, and has a name for assistive technology.
-export component ScreenPart inherits Rectangle {
-    in property <string> label;
+/// A part of the drawn touchscreen that answers the pointer and the keyboard: it shows when it is
+/// pointed at and pressed, and has a name for assistive technology.
+export component ScreenPart inherits Touchable {
     in property <string> description;
-    in property <bool> enabled: true;
     in property <length> radius;
-    out property <bool> hovered: touch.has-hover && root.enabled;
-    out property <bool> pressed: touch.pressed && root.enabled;
-    callback clicked();
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-description: root.description;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if root.enabled {
-            root.clicked();
-        }
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
-
+    ring-radius: root.radius;
+    accessible-description: root.description == "" ? root.tip : root.description;
     @children
 
     Rectangle {

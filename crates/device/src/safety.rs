@@ -376,9 +376,10 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
             ]
         }
         BootLoader::Unknown => vec![
-            Step::text(format!(
+            Step::text(tr!(
                 "Add `{parameter}` to the kernel command line, the way your boot loader does it, in place of \
-                 any other usbhid.quirks."
+                 any other usbhid.quirks.",
+                parameter = parameter
             )),
             reboot,
         ],

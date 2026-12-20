@@ -1,0 +1,25 @@
+name: Save the compiled interface
+description: Saves what interface-cache restores, once the build has produced it. Does nothing when the entry exists.
+
+inputs:
+  key:
+    description: the key given by interface-cache
+    required: true
+  dir:
+    description: folder of the profile under target
+    required: true
+  hit:
+    description: the hit output of interface-cache
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - if: ${{ inputs.hit != 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: ${{ inputs.key }}
+        path: |
+          target/${{ inputs.dir }}/deps/libopenstentor_ui-*
+          target/${{ inputs.dir }}/.fingerprint/openstentor-ui-*
+          target/${{ inputs.dir }}/build/openstentor-ui-*

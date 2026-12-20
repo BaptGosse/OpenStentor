@@ -5,7 +5,9 @@ import { HOST, IDENTITY_HELD_BY_HOST, PUBLISHER, type Publisher } from '../src/l
 import { messagesOf } from '../src/lib/server/messages.ts';
 import { CODES } from './support.ts';
 import type { Notice } from '../src/lib/legal/types.ts';
-import { licences, COMPONENTS, KEPT } from '../src/lib/server/licences.ts';
+import { readFileSync } from 'node:fs';
+import { WORKS } from '../src/lib/credits.ts';
+import { credits, licences, COMPONENTS, KEPT, NOTO_COMMIT, TWEMOJI_TAG } from '../src/lib/server/licences.ts';
 
 const LANGUAGES = ['en', 'fr'] as const;
 const COUNTRY = { en: 'United States', fr: 'États-Unis' };
@@ -110,6 +112,24 @@ test('each library keeps its notice', () => {
 	for (const { name } of [...COMPONENTS, ...KEPT]) expect(text).toContain(name);
 	expect(text.match(/Copyright/g)?.length).toBeGreaterThanOrEqual(COMPONENTS.length + KEPT.length);
 	expect(text).toContain('SIL OPEN FONT LICENSE');
+});
+
+test('the page of third-party works shows every work of the text file, with the same notice', () => {
+	const text = licences();
+	const works = credits();
+	expect(works.map((work) => work.id).sort()).toEqual([...WORKS].sort());
+	for (const work of works) {
+		expect(text).toContain(work.text);
+		expect(work.source).toMatch(/^https:\/\//);
+		expect(work.author.length).toBeGreaterThan(2);
+		expect(work.licence.length).toBeGreaterThan(2);
+	}
+	for (const { folder } of COMPONENTS) {
+		const { version } = JSON.parse(readFileSync(`node_modules/${folder}/package.json`, 'utf8')) as { version: string };
+		expect(works.map((work) => work.version)).toContain(`${folder} ${version}`);
+	}
+	expect(readFileSync('campaign/fonts.ts', 'utf8')).toContain(NOTO_COMMIT);
+	expect(readFileSync('../assets/flags/CREDITS.md', 'utf8')).toContain(TWEMOJI_TAG);
 });
 
 test('the contact address is a link that works without a script, in every part that speaks of contact', () => {

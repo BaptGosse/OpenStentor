@@ -1,10 +1,11 @@
-import { Theme, Ui, Icon, Icons, Touchable, ScrollArea, EmptyState, Tabs, Dialog, TextField } from "../components.slint";
+import { Theme, Ui, Button, Icon, Icons, Touchable, ScrollArea, EmptyState, Tabs, Dialog, TextField } from "../components.slint";
 import { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow, Zone, MarkerRow, CutRow, LoudnessRow } from "recordings/state.slint";
 import { ConsoleSide } from "recordings/console.slint";
 import { CopySide } from "recordings/copy.slint";
 import { LocalSide } from "recordings/local.slint";
 import { Advanced } from "recordings/advanced.slint";
 import { Notice } from "recordings/parts.slint";
+import { PrefsPage } from "settings/state.slint";
 
 export { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow, Zone, MarkerRow, CutRow, LoudnessRow }
 
@@ -97,6 +98,24 @@ export component RecordingsView inherits Rectangle {
         if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: VerticalLayout {
             spacing: Theme.s2;
             vertical-stretch: 0;
+            if RecordingsPage.health-text != "": HorizontalLayout {
+                spacing: Theme.s3;
+                Notice {
+                    kind: RecordingsPage.health-kind;
+                    text: RecordingsPage.health-text;
+                    horizontal-stretch: 1;
+                }
+
+                if RecordingsPage.can-eject: Button {
+                    text: RecordingsPage.ejecting ? @tr("Ejecting…") : @tr("Eject the card");
+                    label: @tr("Eject the card safely");
+                    tip: @tr("Unmounts the card on this computer, switches it off, then gives it back to the console");
+                    enabled: !RecordingsPage.ejecting;
+                    clicked => {
+                        RecordingsPage.eject-card();
+                    }
+                }
+            }
             for warning in RecordingsPage.warnings: Notice {
                 kind: warning.kind;
                 text: warning.text;
@@ -176,11 +195,28 @@ export component RecordingsView inherits Rectangle {
         }
     }
 
+    if RecordingsPage.delete-asking: Dialog {
+        width: 100%;
+        height: 100%;
+        title: RecordingsPage.delete-title;
+        message: RecordingsPage.delete-message;
+        confirm-text: @tr("Delete");
+        danger: true;
+        accepted => {
+            RecordingsPage.delete-asking = false;
+            RecordingsPage.delete-confirmed();
+        }
+        cancelled => {
+            RecordingsPage.delete-asking = false;
+            RecordingsPage.delete-cancelled();
+        }
+    }
+
     if root.trashing || RecordingsPage.ask-trash: Dialog {
         width: 100%;
         height: 100%;
         title: @tr("Move this recording to the trash?");
-        message: @tr("It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched.");
+        message: PrefsPage.portable ? @tr("It goes to the Trash folder of OpenStentor-data and can be put back from there. The recording on the console is not touched.") : @tr("It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched.");
         confirm-text: @tr("Move to the trash");
         danger: true;
         accepted => {

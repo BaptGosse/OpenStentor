@@ -2,7 +2,7 @@ import { DeskState } from '#lib/desk.svelte.ts';
 import { EDGE, END, GESTURES, Journey, levels, openingRing, play, sceneAt, smooth } from '#lib/studio/journey.ts';
 import { capY, centre, padX, padY } from '#lib/studio/model.ts';
 import type { Layout, Room } from '#lib/studio/narrow.ts';
-import { LENGTH, SCENES, SHORT, type Scene } from '#lib/studio/scenes.ts';
+import { LENGTH, onAir, SCENES, SHORT, type Scene } from '#lib/studio/scenes.ts';
 import { Stage } from '#lib/studio/stage.ts';
 import { Refusal, type Fault } from './fault.ts';
 import type { Place } from './place.ts';
@@ -22,6 +22,8 @@ export interface Parts {
 	night(): boolean;
 	/** The film is at its first screen, where the console waits in a narrow window, then under way, then over. */
 	onstep(step: Step): void;
+	/** The scene of OBS on air, counted from 0. */
+	onair: (scene: number) => void;
 	/** The film cannot go on: too slow at its lowest quality, its context taken away, or no room left by the words. */
 	onfail(fault: Fault): void;
 }
@@ -93,7 +95,7 @@ const START = 2.4;
 const PATIENCE = { living: 25, other: 6 };
 
 /** Ties the console to the scroll. Nothing of it is seen before `enter`. */
-export async function film({ view, canvas, window: application, scenes, desk, names, mark, night, onstep, onfail }: Parts): Promise<Film> {
+export async function film({ view, canvas, window: application, scenes, desk, names, mark, night, onstep, onair, onfail }: Parts): Promise<Film> {
 	const touch = matchMedia(TOUCH).matches;
 	const listening = new AbortController();
 	const { signal } = listening;
@@ -121,6 +123,7 @@ export async function film({ view, canvas, window: application, scenes, desk, na
 	let visible = true;
 	let stopped = false;
 	let step: Step | undefined;
+	let air = 0;
 	let arrival = { from: 0, start: -ARRIVAL };
 
 	const letters = scenes.map((scene) => [...scene.querySelectorAll<HTMLElement>('.letter')]);
@@ -228,7 +231,7 @@ export async function film({ view, canvas, window: application, scenes, desk, na
 		}
 		if (shown < 0.01) return;
 		/* The sentence comes first, so that there is time to read it. */
-		const text = index === end ? smooth(...END.rest, p) : upright ? smooth(0.02, 0.12, p) : smooth(0.1 / length[name], 0.35 / length[name], p);
+		const text = index === 0 ? 1 : index === end ? smooth(...END.rest, p) : upright ? smooth(0.02, 0.12, p) : smooth(0.1 / length[name], 0.35 / length[name], p);
 		element.style.setProperty('--text', text.toFixed(3));
 		const list = letters[index] ?? [];
 		list.forEach((letter, i) => {
@@ -360,6 +363,7 @@ export async function film({ view, canvas, window: application, scenes, desk, na
 		turn();
 		if (before !== position) {
 			words.forEach((_, i) => speak(i));
+			if (air !== (air = onAir(position))) onair(air);
 			if (step !== (step = position > end + END.keys[0] ? 'over' : upright && position < 0.3 ? 'first' : 'film')) onstep(step);
 		}
 		if (drawn && !stage.measure(gap)) return onfail('slow');
