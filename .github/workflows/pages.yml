@@ -65,9 +65,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh run list --workflow integration.yml --status success --limit 1 --json databaseId -q '.[0].databaseId' || true)
-          if [ -n "$run" ] && gh run download "$run" -n openstentor-linux -D "$RUNNER_TEMP/app"; then
-            (cd site && bun scripts/screens.ts "$RUNNER_TEMP/app/pictures")
+          # A run that only checks the code has no pictures: the newest one that has some is taken.
+          found=
+          for run in $(gh run list --workflow integration.yml --status success --limit 30 --json databaseId -q '.[].databaseId' || true); do
+            if gh run download "$run" -n openstentor-linux -D "$RUNNER_TEMP/app-$run" 2> /dev/null && [ -d "$RUNNER_TEMP/app-$run/pictures" ]; then
+              echo "Pictures of run $run."
+              found="$RUNNER_TEMP/app-$run/pictures"
+              break
+            fi
+          done
+          if [ -n "$found" ]; then
+            (cd site && bun scripts/screens.ts "$found")
           else
             echo "::warning::No pictures of the application: the tour page shows its text alone."
           fi
