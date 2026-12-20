@@ -28,7 +28,19 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 Pads zum Belegen',
-			text: `Such eine Datei auf deinem Computer aus, schneide sie zu und gib dem Pad eine Farbe. Ob MP3, FLAC oder etwas anderes: ${NAME} wandelt sie für die Konsole um. Ein Pad kann auch die Szene in OBS wechseln.`
+			text: `Such eine Datei auf deinem Computer aus, schneide sie zu und gib dem Pad eine Farbe. Ob MP3, FLAC oder etwas anderes: ${NAME} wandelt sie für die Konsole um.`
+		},
+		obs: {
+			title: 'Steuere OBS von der Konsole aus',
+			text: 'Ein Pad bringt eine Szene auf Sendung und leuchtet, solange sie zu sehen ist. Ein anderes startet den Stream oder die Aufnahme, und ein Fader regelt die Lautstärke einer Quelle in OBS.'
+		},
+		everywhere: {
+			title: 'Schick den Klang der Konsole überallhin',
+			text: 'An ein Internetradio oder an jedes Gerät im Haus, mit dem Mix der Konsole oder deinem eigenen.'
+		},
+		guests: {
+			title: 'Hol einen Gast mit einem Link dazu',
+			text: 'Er öffnet ihn im Browser, ohne Konto und ohne Installation, und seine Stimme kommt auf einem Fader an. Die Regie antwortet dir über die Sprechanlage.'
 		},
 		record: {
 			title: 'Aufnahmen kopieren, Karte bleibt drin',
@@ -46,14 +58,16 @@ export const COPY: HomeCopy = {
 			title: 'Das Spiel leiser, nicht die Freunde.',
 			text: 'Unter Linux kann jede Anwendung ihren eigenen Fader bekommen, die Musik auf einem und Discord auf einem anderen.'
 		},
-		everywhere: {
-			title: 'Schick den Klang der Konsole überallhin',
-			text: 'An ein Internetradio oder an jedes Gerät im Haus, mit dem Mix der Konsole oder deinem eigenen. Ein Gast kommt über einen Link dazu, und die Regie antwortet über die Sprechanlage. In OBS hat jeder Kanal seinen Namen.'
-		},
 		download: { title: `${NAME} herunterladen`, text: '' }
 	},
+	obs: { scenes: ['Kamera', 'Spiel', 'Bildschirm', 'Pause'], live: 'Auf Sendung' },
 	everywhere: {
-		with: 'Funktioniert mit Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP und NDI®.',
+		places: [
+			['Internetradio', 'Icecast, SHOUTcast, AzuraCast'],
+			['Lokales Netzwerk', 'VLC, VBAN, RTSP, NDI®'],
+			['Handy', 'ein Link, der sich im Browser öffnet'],
+			['OBS', 'jeder Kanal auf seiner Spur, mit seinem Namen']
+		],
 		notice: 'NDI® ist eine eingetragene Marke der Vizrt NDI AB.',
 		guides: 'Anleitungen Schritt für Schritt'
 	},

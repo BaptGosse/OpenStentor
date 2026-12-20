@@ -28,7 +28,19 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pad da riempire',
-			text: `Scegli un file dal computer, taglialo e dai un colore al pad. MP3, FLAC o altro, ${NAME} lo converte per la console. Un pad può anche cambiare la scena in OBS.`
+			text: `Scegli un file dal computer, taglialo e dai un colore al pad. MP3, FLAC o altro, ${NAME} lo converte per la console.`
+		},
+		obs: {
+			title: 'Comanda OBS dalla console',
+			text: 'Un pad manda in onda una scena e resta acceso finché la si vede. Un altro avvia la diretta o la registrazione, e un fader regola il volume di una sorgente di OBS.'
+		},
+		everywhere: {
+			title: 'Manda il suono della console ovunque',
+			text: 'A una radio online o a ogni dispositivo di casa, con il mix della console o il tuo.'
+		},
+		guests: {
+			title: 'Fai entrare un ospite con un link',
+			text: 'Lo apre nel browser, senza account e senza installare nulla, e la sua voce arriva su un fader. La regia ti risponde con l’interfono.'
 		},
 		record: {
 			title: 'Copia le registrazioni senza togliere la scheda',
@@ -46,14 +58,16 @@ export const COPY: HomeCopy = {
 			title: 'Abbassa il gioco, non gli amici.',
 			text: `Su Linux ogni applicazione può avere il suo fader: la musica su uno, Discord su un altro.`
 		},
-		everywhere: {
-			title: 'Manda il suono della console ovunque',
-			text: 'A una radio online o a ogni dispositivo di casa, con il mix della console o il tuo. Un ospite ti raggiunge con un link, e la regia ti risponde con l’interfono. In OBS ogni canale ha il suo nome.'
-		},
 		download: { title: `Scarica ${NAME}`, text: '' }
 	},
+	obs: { scenes: ['Camera', 'Gioco', 'Schermo', 'Pausa'], live: 'In onda' },
 	everywhere: {
-		with: 'Funziona con Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP e NDI®.',
+		places: [
+			['Radio online', 'Icecast, SHOUTcast, AzuraCast'],
+			['Rete locale', 'VLC, VBAN, RTSP, NDI®'],
+			['Telefono', 'un link da aprire nel browser'],
+			['OBS', 'ogni canale sulla sua traccia, con il suo nome']
+		],
 		notice: 'NDI® è un marchio registrato di Vizrt NDI AB.',
 		guides: 'Le guide passo passo'
 	},

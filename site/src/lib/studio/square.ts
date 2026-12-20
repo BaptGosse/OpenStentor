@@ -1,5 +1,5 @@
 import { KNOBS } from './model.ts';
-import { fill, fine, OUTLINE, project, rim, spread, WHOLE, type Key, type Layout, type Room, type Size } from './narrow.ts';
+import { come, fill, fine, GUEST_SIDE, OUTLINE, PADS_SIDE, project, rim, spread, WHOLE, type Key, type Layout, type Point, type Room, type Size } from './narrow.ts';
 import type { Scene } from './scenes.ts';
 import { STILL } from './shot.ts';
 
@@ -53,6 +53,14 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 	const sent = rooms.everywhere ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
 	const box = { left: sent.left + w * 0.04, top: sent.top + 8, width: sent.width - w * 0.08, height: Math.max(80, sent.height - 16) };
 	const out = (azimuth: number, elevation: number, around: number) => fill({ x: 901, y: 728, lift: 0, elevation, azimuth, lens: 20 }, [...WHOLE, ...rim(around)], box, { w, h }, [0.5, 0.5]);
+	/** A side of the console under the words, its rear clear of them. */
+	const side = (scene: Scene, points: Point[], x: number, [from, across]: [number, number], deep: number) => {
+		const { top, height } = rooms[scene] ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
+		const air = h * 0.03;
+		return (azimuth: number, elevation: number) => fill({ x, y: 800, lift: 8, elevation, azimuth, lens: 24 }, points, { left: w * from, top: top + air, width: w * across, height: Math.max(80, (height - air) * deep) }, { w, h }, [0.5, 0]);
+	};
+	const bank = side('obs', PADS_SIDE, 1445, [0.08, 0.84], 1);
+	const strip = side('guests', GUEST_SIDE, 461, [0.08, 0.84], 1.15);
 	const scenes: Record<Scene, Key[]> = {
 		opening: [
 			[0, { ...STILL, ringLeft: first.left, ringTop: first.top, ringRadius: first.radius, ringLines: fine(first.radius), ringAlpha: 1, x: 901, y: 20, zoom: unit ?? cover, left: middle, top: edge, comeX: -5.2, comeY: 6.4, comeZ: -1 }],
@@ -83,7 +91,25 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 			[0, { x: 1445, y: 930, lift: 8, zoom: fit('pads', 450, 640), ...at('pads', 0.5, 0.58), elevation: 36, azimuth: 26, lens: 32, studio: 0.9, pads: 0.8, sweep: 40 }],
 			[0.22, { azimuth: 20, studio: 0.6, pads: 0.72 }],
 			[0.66, { azimuth: 10, elevation: 38, studio: 0.6, pads: 0.72 }],
-			[0.86, { x: 800, y: 700, zoom: fit('record', 700, 700), azimuth: -10, elevation: 34, studio: 0.9, pads: 1 }]
+			[0.86, { ...bank(-12, 42), studio: 0.7, pads: 1 }]
+		],
+		obs: [
+			[0, { ...bank(-10, 44), studio: 0.5, pads: 1, sweep: 20 }],
+			[0.4, { ...bank(-2, 46) }],
+			[0.76, { ...bank(8, 46), sweep: -20 }],
+			[0.95, { ...out(16, 40, 760), studio: 1, sweep: 0 }]
+		],
+		everywhere: [
+			[0, { ...out(12, 38, 760), ...spread(760), ringAlpha: 0 }],
+			[0.2, { ringAlpha: 1 }],
+			[0.7, { ...out(-6, 34, 1050), ...spread(1050) }],
+			[0.86, { ringAlpha: 0 }]
+		],
+		guests: [
+			[0, { ...strip(-20, 36), ...come, ringAlpha: 0, sweep: -20 }],
+			[0.16, { ringAlpha: 1 }],
+			[0.68, { ...strip(-6, 40), sweep: 20 }],
+			[0.86, { x: 380, y: 520, zoom: fit('record', 420, 440), azimuth: -20, elevation: 32, ringAlpha: 0 }]
 		],
 		record: [
 			[0, { x: 300, y: 390, lift: 8, zoom: fit('record', 290, 300), ...at('record', 0.48, 0.56), elevation: 24, azimuth: -30, lens: 24, studio: 1, sweep: -20 }],
@@ -108,13 +134,7 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 			[0.18, { names: 1 }],
 			[0.64, { azimuth: 6, elevation: 38, sweep: -20 }],
 			[0.76, { names: 0 }],
-			[0.9, { ...out(16, 40, 760), sweep: 0 }]
-		],
-		everywhere: [
-			[0, { ...out(12, 38, 760), ...spread(760), ringAlpha: 0 }],
-			[0.2, { ringAlpha: 1 }],
-			[0.66, { ...out(-6, 34, 1050), ...spread(1050) }],
-			[0.97, { ...gone, lift: 0, elevation: 32, azimuth: 0, zoom: last.zoom * 1.3, ringAlpha: 0 }]
+			[0.97, { ...gone, lift: 0, elevation: 32, azimuth: 0, zoom: last.zoom * 1.3, sweep: 0 }]
 		],
 		download: [
 			[0, { ...gone, ...last, ...dark }],

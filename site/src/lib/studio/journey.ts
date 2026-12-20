@@ -1,7 +1,7 @@
 import { COLOURS } from './colours.ts';
 import { KNOBS } from './model.ts';
-import { fill, narrowKeys, REACH, rim, spread, WHOLE, type Key, type Layout, type Size } from './narrow.ts';
-import { SCENES, type Scene } from './scenes.ts';
+import { come, fill, GUEST_SIDE, narrowKeys, PADS_SIDE, REACH, rim, spread, WHOLE, type Key, type Layout, type Point, type Size } from './narrow.ts';
+import { CUTS, onAir, SCENES, SWITCHER, type Scene } from './scenes.ts';
 import { squareKeys } from './square.ts';
 import { STILL, type Shot } from './shot.ts';
 import type { Act } from './stage.ts';
@@ -39,6 +39,15 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 	const sent = rooms.everywhere ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
 	const box = { left: sent.left + w * 0.04, top: sent.top + 8, width: sent.width - w * 0.08, height: Math.max(80, sent.height - 16) };
 	const out = (azimuth: number, elevation: number, around: number) => fill({ x: 901, y: 728, lift: 0, elevation, azimuth, lens: 20 }, [...WHOLE, ...rim(around)], box, { w, h }, [0.5, 0.5]);
+	/** A side of the console under the words of its scene: its foot may go out of the window, its rear never goes behind them. */
+	const side = (scene: Scene, points: Point[], x: number, [from, across]: [number, number], deep: number) => {
+		const room = rooms[scene] ?? { left: 0, top: h * 0.4, width: w, height: h * 0.6 };
+		const air = h * 0.03;
+		return (azimuth: number, elevation: number) => fill({ x, y: 800, lift: 8, elevation, azimuth, lens: 24 }, points, { left: w * from, top: room.top + air, width: w * across, height: Math.max(80, (room.height - air) * deep) }, { w, h }, [0.5, 0]);
+	};
+	/* The pads at the left, the pictures of OBS at their right. */
+	const bank = side('obs', PADS_SIDE, 1445, [0.1, 0.46], 1.02);
+	const strip = side('guests', GUEST_SIDE, 461, [0.12, 0.76], 1.3);
 	return {
 		opening: [
 			[0, { ...STILL, ringLeft: left, ringTop: top, ringRadius: radius, ringLines: Math.min(1, Math.max(0, (radius - 130) / 60)), ringAlpha: 1, x: 901, y: 20, zoom: near, left: middle, top: h * edge }],
@@ -69,7 +78,25 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 			[0, { x: 1445, y: 960, lift: 8, zoom: 2.25 * s, top: h * 0.875, elevation: 14, azimuth: 34, lens: 33, studio: 0.9, pads: 0.8, sweep: 40 }],
 			[0.22, { azimuth: 28, elevation: 15, studio: 0.6, pads: 0.72 }],
 			[0.62, { zoom: 2.35 * s, azimuth: 8, elevation: 18, studio: 0.6, pads: 0.72 }],
-			[0.82, { x: 800, y: 700, zoom: 1.5 * s, azimuth: -10, elevation: 26, studio: 0.9, pads: 1 }]
+			[0.84, { ...bank(-16, 30), studio: 0.7, pads: 0.9 }]
+		],
+		obs: [
+			[0, { ...bank(-14, 32), studio: 0.5, pads: 1, sweep: 20 }],
+			[0.4, { ...bank(-2, 34) }],
+			[0.76, { ...bank(8, 33), sweep: -20 }],
+			[0.95, { ...out(16, 34, 760), studio: 1, sweep: 0 }]
+		],
+		everywhere: [
+			[0, { ...out(12, 32, 760), ...spread(760), ringAlpha: 0 }],
+			[0.2, { ringAlpha: 1 }],
+			[0.7, { ...out(-6, 28, 1050), ...spread(1050) }],
+			[0.86, { ringAlpha: 0 }]
+		],
+		guests: [
+			[0, { ...strip(-22, 30), ...come, ringAlpha: 0, sweep: -20 }],
+			[0.16, { ringAlpha: 1 }],
+			[0.66, { ...strip(-6, 33), sweep: 20 }],
+			[0.82, { x: 420, y: 560, zoom: 2.2 * s, azimuth: -20, elevation: 22, ringAlpha: 0 }]
 		],
 		record: [
 			[0, { x: 250, y: 410, lift: 8, zoom: 2.9 * s, top: h * 0.86, left: middle - 60 * s, elevation: 14, azimuth: -34, lens: 27, studio: 1, sweep: -20 }],
@@ -94,13 +121,7 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 			[0.18, { names: 1 }],
 			[0.6, { x: 800, zoom: 1.7 * s, azimuth: 10, elevation: 21, sweep: -20 }],
 			[0.72, { names: 0 }],
-			[0.9, { ...out(16, 34, 760), sweep: 0 }]
-		],
-		everywhere: [
-			[0, { ...out(12, 32, 760), ...spread(760), ringAlpha: 0 }],
-			[0.2, { ringAlpha: 1 }],
-			[0.66, { ...out(-6, 28, 1050), ...spread(1050) }],
-			[0.97, { ...gone, lift: 0, elevation: 30, azimuth: 0, zoom: last.zoom * 1.3, ringAlpha: 0 }]
+			[0.97, { ...gone, lift: 0, elevation: 30, azimuth: 0, zoom: last.zoom * 1.3, sweep: 0 }]
 		],
 		download: [
 			[0, { ...gone, ...last, ...dark }],
@@ -213,16 +234,23 @@ export function play(act: Act, position: number, rest: number[] = RESTING) {
 		if (name === 'faders' && i === 0) return 30 + 54 * smooth(0.02, 0.46, p) + (value - 84) * smooth(0.6, 0.9, p);
 		if (name === 'setup') return value * (1 - smooth(0.1 + i * 0.015, 0.28 + i * 0.015, p) * (1 - smooth(0.42 + i * 0.02, 0.6 + i * 0.02, p)));
 		if (name === 'apps' && i === 4) return value - 36 * gesture(p, 0.12, 0.85);
+		if (name === 'guests' && i === 1) return value * smooth(0.12, 0.5, p) + (value - value * smooth(0.12, 0.5, p)) * (1 - smooth(0, 0.08, p));
 		return value;
 	});
 	/* At the end, the keys then the pads light up one after the other, in the colours of the bars. */
 	const end = SCENES.length - 1;
 	const called = (i: number) => (position < end ? (position < end - 0.02 ? 1 : 0) : smooth(0, 1, (p - END.keys[0] - i * ((END.keys[1] - END.keys[0]) / 16)) / 0.03));
-	act.awake = rest.map((_, i) => (1 - alone * (i ? 1 : 1 - smooth(1.2, 1.3, position))) * called(i));
-	act.lit = ORDER.map((_, i) => called(6 + ORDER.indexOf(i)));
+	/* A guest comes in: the other channels leave it the stage. */
+	const guest = name === 'guests' ? smooth(0.02, 0.2, p) * (1 - smooth(0.7, 0.9, p)) : 0;
+	act.awake = rest.map((_, i) => (1 - alone * (i ? 1 : 1 - smooth(1.2, 1.3, position))) * (i === 1 ? 1 : 1 - 0.75 * guest) * called(i));
+	/* The pads as a video switcher: the one of the scene on air is lit, the others are dim. */
+	const switching = name === 'obs' ? smooth(0.02, 0.16, p) * (1 - smooth(0.8, 0.94, p)) : 0;
+	const air = SWITCHER[onAir(position)];
+	act.lit = ORDER.map((_, i) => called(6 + ORDER.indexOf(i)) * (i === air ? 1 + 0.15 * switching : 1 - 0.84 * switching));
 	act.colours = position > end - 0.1 ? [...COLOURS.slice(0, 6), ...ORDER.map((_, i) => COLOURS[6 + ORDER.indexOf(i)] ?? COLOURS[12] ?? '')] : [];
 	act.press = ORDER.map((_, i) => {
 		const start = 0.07 + ORDER.indexOf(i) * 0.058;
+		if (name === 'obs') return Math.max(0, ...CUTS.map((at, cut) => (SWITCHER[cut + 1] === i ? gesture(p, at - 0.03, at + 0.06) : 0)));
 		return name === 'pads' ? gesture(p, start, start + 0.15) : 0;
 	});
 	const turn = name === 'mixes' ? smooth(0.04, 0.5, p) * (1 - smooth(0.75, 0.98, p)) : 0;

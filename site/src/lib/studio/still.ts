@@ -3,7 +3,7 @@ import { DeskState } from '#lib/desk.svelte.ts';
 import { DARK_GROUND } from './ground.ts';
 import { levels, play } from './journey.ts';
 import { KNOBS } from './model.ts';
-import { DISPLAY, fill, RECORD, rim, spread, STRIPS, VOICE, WHOLE, type Point } from './narrow.ts';
+import { come, DISPLAY, fill, RECORD, rim, spread, STRIPS, VOICE, WHOLE, type Point } from './narrow.ts';
 import { SCENES, type Scene } from './scenes.ts';
 import { STILL, type Shot } from './shot.ts';
 import { Stage } from './stage.ts';
@@ -35,10 +35,12 @@ const VIEWS: Record<Pictured, View> = {
 		shot: { elevation: 36, azimuth: -22, ringX: KNOBS[2]?.x ?? 0, ringY: 223, ringLift: 1.5, ringLaid: 1, ringLines: 0, ringAround: 76, ringAlpha: 1 }
 	},
 	pads: { moment: 0.36, wide: 2350, narrow: { holds: WHOLE, shot: { elevation: 46, azimuth: 16 } }, shot: { elevation: 34, azimuth: 24, studio: 0.6, pads: 0.72, sweep: 40 } },
+	obs: { moment: 0.25, wide: 2350, narrow: { holds: WHOLE, shot: { elevation: 52, azimuth: 10 } }, shot: { elevation: 42, azimuth: 14, studio: 0.5, sweep: 20 } },
+	everywhere: { moment: 0.5, wide: 3300, narrow: { holds: [...WHOLE, ...rim(900, false)], shot: { elevation: 58, ...spread(900) } }, shot: { elevation: 30, azimuth: -4, ...spread(1000), ringAlpha: 1 } },
+	guests: { moment: 0.5, wide: 2350, narrow: { holds: WHOLE, shot: { elevation: 46, azimuth: -14 } }, shot: { elevation: 34, azimuth: -18, ...come, ringAlpha: 1 } },
 	record: { moment: 0.4, wide: 2350, narrow: { holds: RECORD, shot: { x: 400, y: 380, lens: 22, azimuth: -38, elevation: 34 } }, shot: { elevation: 28, azimuth: -30, sweep: 0 } },
 	setup: { moment: 0.75, wide: 2300, narrow: { holds: WHOLE }, shot: { elevation: 46, azimuth: -12 } },
 	apps: { moment: 0.45, wide: 2250, narrow: { holds: [...DISPLAY, ...STRIPS] }, shot: { elevation: 38, azimuth: 12, names: 1, sweep: 10 } },
-	everywhere: { moment: 0.5, wide: 3300, narrow: { holds: [...WHOLE, ...rim(900, false)], shot: { elevation: 58, ...spread(900) } }, shot: { elevation: 30, azimuth: -4, ...spread(1000), ringAlpha: 1 } },
 	download: { moment: 0.8, wide: 2200, narrow: { holds: WHOLE }, shot: { elevation: 32, azimuth: 0 } }
 };
 

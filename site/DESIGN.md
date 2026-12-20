@@ -87,6 +87,11 @@ brought close to them but never behind:
   room under its words.
 - The wide film, from 1.3:1.
 
+- In the scene of OBS the pads are a video switcher. `SWITCHER` and `CUTS` in `scenes.ts` say which pad holds which scene
+  and when it goes on air; the 3D pads (`play`) and the pictures of the page (`Multiview.svelte`) both read them, so they
+  change together. Red frame: on air. Green frame: next. In a wide window the pictures stand beside the pads, two by two like
+  them. The words of a scene must leave 28 % of the height free in a narrow window, or the film gives way to the pictures:
+  check the longest language at 360x640 and 667x375 after a change of text.
 - Under a finger: shorter scenes whose words stay in place, a lighter drawing, keys that answer when
   the finger leaves them without having moved. What moves by itself falls asleep after a few seconds.
   With a mouse the scenes keep their length and the film follows the wheel softly.

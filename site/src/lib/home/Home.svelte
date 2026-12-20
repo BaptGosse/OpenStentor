@@ -29,6 +29,7 @@
 	import Get from './Get.svelte';
 	import { Machine } from './machine.svelte.ts';
 	import Mark from './Mark.svelte';
+	import Multiview from './Multiview.svelte';
 	import { projector } from './projector.ts';
 	import { FILM } from './screens.ts';
 	import Screen from '#lib/components/Screen.svelte';
@@ -46,6 +47,7 @@
 	/** The film has taken the place of the pictures. */
 	let live = $state(false);
 	let step = $state<Step>('first');
+	let air = $state(0);
 	let show: ReturnType<typeof projector> | undefined;
 	let curtain: HTMLElement | undefined;
 	let mark: Mark | undefined = $state();
@@ -91,6 +93,7 @@
 					mark: { element: journey.querySelector<HTMLElement>('.mark'), turn: (volume, time) => mark?.turn(volume, time) },
 					night: () => theme.dark,
 					onstep: (value) => (step = value),
+					onair: (value) => (air = value),
 					onfail
 				});
 			}
@@ -197,8 +200,14 @@
 						{#if scene === 'download' || !beta}<p class="note">{scene === 'download' ? copy.plain : copy.note}</p>{/if}
 					{/if}
 					{#if scene === 'everywhere'}
-						<p class="with">{typo(copy.everywhere.with, lang)} <a href={href(pathOf('guides', lang, page.data.offered))}>{copy.everywhere.guides}</a></p>
-						<p class="notice">{typo(copy.everywhere.notice, lang)}</p>
+						<dl class="places">
+							{#each copy.everywhere.places as [place, means] (place)}
+								<div><dt>{typo(place, lang)}</dt><dd>{typo(means, lang)}</dd></div>
+							{/each}
+						</dl>
+						<p class="with"><a href={href(pathOf('guides', lang, page.data.offered))}>{copy.everywhere.guides}</a> <span class="notice">{typo(copy.everywhere.notice, lang)}</span></p>
+					{:else if scene === 'obs'}
+						<Multiview names={copy.obs.scenes} live={copy.obs.live} {air} />
 					{/if}
 				</Words>
 				{#if scene === 'opening'}
@@ -321,7 +330,54 @@
 		text-wrap: balance;
 	}
 
-	/* What the sound goes to, by name, and the notice of a mark among them: small, under the words. */
+	/* Where the sound goes, and by what: large enough to be read from the film. */
+	.places {
+		display: grid;
+		gap: 0.5rem;
+		margin: 1.375rem 0 0;
+		font-size: clamp(1rem, 0.9rem + 0.35vw, 1.25rem);
+		line-height: 1.3;
+		text-align: start;
+		opacity: var(--text, 1);
+
+		& div {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+			gap: 1.25rem;
+		}
+
+		& dt {
+			text-align: end;
+			font-weight: 600;
+		}
+
+		& dd {
+			margin: 0;
+			color: var(--quiet);
+		}
+
+		/* Side by side where there is room: the console keeps its place under them. */
+		@media (min-width: 60rem) and (min-aspect-ratio: 1/1) {
+			grid-template-columns: repeat(4, minmax(0, 14.5rem));
+			gap: 2rem;
+			text-align: center;
+
+			& div {
+				display: block;
+			}
+
+			& dt {
+				margin-bottom: 0.1875rem;
+				text-align: center;
+			}
+
+			& dd {
+				text-wrap: balance;
+			}
+		}
+	}
+
+	/* The way to the guides, and the notice of a mark named above: small, under the words. */
 	.with {
 		max-width: 40em;
 		margin-top: 1.125rem;
@@ -337,7 +393,8 @@
 	}
 
 	.notice {
-		margin-top: 0.375rem;
+		display: inline-block;
+		margin-inline-start: 0.5rem;
 		color: var(--quiet);
 		font-size: 0.75rem;
 		opacity: var(--text, 1);
@@ -723,6 +780,30 @@
 			}
 		}
 
+		/* On a phone the list says it all: the console keeps the room of the sentence. */
+		@media (max-width: 44rem), (max-height: 34rem) and (min-aspect-ratio: 5/4) {
+			#everywhere :global(.text) {
+				display: none;
+			}
+
+			.places {
+				gap: 0.375rem;
+				margin-top: 0.875rem;
+				font-size: clamp(0.875rem, 4.1vw, 1rem);
+			}
+
+			.with {
+				margin-top: 0.75rem;
+			}
+		}
+
+		/* On the smallest ones the scene of OBS, which has just been seen, is enough for the last line. */
+		@media (max-width: 44rem) and (max-height: 41rem) {
+			.places div:last-child {
+				display: none;
+			}
+		}
+
 		/* A phone held sideways: the words on the left, the picture on the right. */
 		@media (max-height: 34rem) and (min-aspect-ratio: 5/4) {
 			.frame {
@@ -746,6 +827,31 @@
 				font-size: clamp(0.9375rem, min(2.2vw, 4.4svh), 1.125rem);
 				line-height: 1.38;
 				text-wrap: pretty;
+			}
+
+			/* The scene of OBS has just been seen. */
+			.places div:last-child {
+				display: none;
+			}
+
+			.places {
+				gap: 0.25rem;
+				margin-top: 0.625rem;
+				font-size: 0.875rem;
+
+				& div {
+					grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+					gap: 0.75rem;
+				}
+
+				& dt {
+					text-align: start;
+				}
+			}
+
+			.with {
+				margin-top: 0.5rem;
+				font-size: 0.8125rem;
 			}
 
 			.met {

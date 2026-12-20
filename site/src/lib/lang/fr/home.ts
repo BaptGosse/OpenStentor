@@ -28,7 +28,19 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 pads à remplir',
-			text: `Choisissez un fichier sur l’ordinateur, coupez-le, donnez une couleur au pad. MP3, FLAC ou autre, ${NAME} le convertit pour la console. Un pad peut aussi changer la scène dans OBS.`
+			text: `Choisissez un fichier sur l’ordinateur, coupez-le, donnez une couleur au pad. MP3, FLAC ou autre, ${NAME} le convertit pour la console.`
+		},
+		obs: {
+			title: 'Pilotez OBS depuis la console',
+			text: 'Un pad met une scène à l’antenne et reste allumé tant qu’on la voit. Un autre lance le direct ou l’enregistrement, et un fader règle le volume d’une source d’OBS.'
+		},
+		everywhere: {
+			title: 'Envoyez le son de la console partout',
+			text: 'Vers une radio en ligne ou tous les appareils de la maison, avec le mixage de la console ou le vôtre.'
+		},
+		guests: {
+			title: 'Faites entrer un invité avec un lien',
+			text: 'Il l’ouvre dans son navigateur, sans compte ni installation, et sa voix arrive sur un fader. La régie, elle, vous répond par l’interphone.'
 		},
 		record: {
 			title: 'Récupérez vos enregistrements sans sortir la carte',
@@ -46,14 +58,16 @@ export const COPY: HomeCopy = {
 			title: 'Baissez le jeu, pas les copains.',
 			text: 'Sous Linux, chaque application peut aller sur son propre fader : la musique d’un côté, Discord de l’autre.'
 		},
-		everywhere: {
-			title: 'Envoyez le son de la console partout',
-			text: 'À une radio en ligne ou sur tous les appareils de la maison, avec le mixage de la console ou le vôtre. Un invité vous rejoint d’un lien, et la régie vous répond par l’interphone. Dans OBS, chaque voie a son nom.'
-		},
 		download: { title: `Télécharger ${NAME}`, text: '' }
 	},
+	obs: { scenes: ['Caméra', 'Jeu', 'Écran', 'Pause'], live: 'À l’antenne' },
 	everywhere: {
-		with: 'Fonctionne avec Icecast, SHOUTcast, AzuraCast, VLC, OBS, VDO.Ninja, VBAN, RTSP et NDI®.',
+		places: [
+			['Radio en ligne', 'Icecast, SHOUTcast, AzuraCast'],
+			['Réseau local', 'VLC, VBAN, RTSP, NDI®'],
+			['Téléphone', 'un lien à ouvrir dans le navigateur'],
+			['OBS', 'chaque voie sur sa piste, avec son nom']
+		],
 		notice: 'NDI® est une marque déposée de Vizrt NDI AB.',
 		guides: 'Les guides pas à pas'
 	},

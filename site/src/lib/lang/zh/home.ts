@@ -28,7 +28,19 @@ export const COPY: HomeCopy = {
 		},
 		pads: {
 			title: '64 个音效垫等你来填',
-			text: `在电脑上选一个文件，裁剪好，再给音效垫选个颜色。不管是 MP3、FLAC 还是别的格式，${NAME} 都会转换成调音台能用的格式。音效垫还能切换 OBS 里的场景。`
+			text: `在电脑上选一个文件，裁剪好，再给音效垫选个颜色。不管是 MP3、FLAC 还是别的格式，${NAME} 都会转换成调音台能用的格式。`
+		},
+		obs: {
+			title: '用调音台控制 OBS',
+			text: '按一个音效垫，场景就切到直播画面，画面还在时它一直亮着。另一个音效垫开始推流或录制，推子则调节 OBS 里某个来源的音量。'
+		},
+		everywhere: {
+			title: '把调音台的声音送到任何地方',
+			text: '送到网络电台或家里的任何设备，用调音台的混音或你自己的混音。'
+		},
+		guests: {
+			title: '用一个链接请嘉宾进来',
+			text: '嘉宾在浏览器里打开链接，不用账号，也不用安装，声音就到了一个推子上。导播间通过对讲回话。'
 		},
 		record: {
 			title: '不用拔卡，直接复制录音',
@@ -46,14 +58,16 @@ export const COPY: HomeCopy = {
 			title: '调低游戏，别调低朋友。',
 			text: `在 Linux 上，每个应用都可以有自己的推子，比如音乐一个，Discord 一个。`
 		},
-		everywhere: {
-			title: '把调音台的声音送到任何地方',
-			text: '送到网络电台或家里的任何设备，用调音台的混音或你自己的混音。嘉宾点一个链接就能加入，导播间通过对讲回话。在 OBS 里，每个通道都有自己的名字。'
-		},
 		download: { title: `下载 ${NAME}`, text: '' }
 	},
+	obs: { scenes: ['摄像头', '游戏', '屏幕', '休息'], live: '直播中' },
 	everywhere: {
-		with: '支持 Icecast、SHOUTcast、AzuraCast、VLC、OBS、VDO.Ninja、VBAN、RTSP 和 NDI®。',
+		places: [
+			['网络电台', 'Icecast、SHOUTcast、AzuraCast'],
+			['局域网', 'VLC、VBAN、RTSP、NDI®'],
+			['手机', '在浏览器里打开一个链接'],
+			['OBS', '每个通道各占一轨，带着自己的名字']
+		],
 		notice: 'NDI® 是 Vizrt NDI AB 的注册商标。',
 		guides: '分步指南'
 	},

@@ -5,6 +5,7 @@ import { CODES, DEFAULT, language } from '../src/lib/lang/languages.ts';
 import { addressIn, named } from '../src/lib/lang/neutral.ts';
 import { DOCS, RETIRED } from '../src/lib/docs.ts';
 import { prefix } from '../src/lib/lang/languages.ts';
+import { SCENES } from '../src/lib/studio/scenes.ts';
 
 const BUILD = 'build';
 const BASE = process.env['SITE_BASE'] ?? '';
@@ -155,7 +156,8 @@ test.skipIf(!built)('each picture of the home page has its dark version, loaded 
 	expect(homes.length).toBeGreaterThan(1);
 	for (const file of homes) {
 		const pictures = [...html(file).matchAll(/<picture[^>]*>(.*?)<\/picture>/gs)].map((match) => match[1] ?? '');
-		expect(pictures.length).toBe(10);
+		/* Every scene but the one that shows the application. */
+		expect(pictures.length).toBe(SCENES.length - 1);
 		for (const picture of pictures) {
 			const parts = [...picture.matchAll(/<(source|img)\b[^>]*>/g)].map((match) => match[0]);
 			const name = /stills\/(\w+)\.webp/.exec(parts.at(-1) ?? '')?.[1] ?? '';
