@@ -1,7 +1,6 @@
-mod shows_common;
-
 use std::path::PathBuf;
 
+use crate::shows_common::{Fixture, buttons, click, close, element, lines};
 use openstentor_app::ShowKind;
 use openstentor_app::backups::{self, Settings, Vault};
 use openstentor_app::connection::{LentWhy, StorageLent};
@@ -10,7 +9,6 @@ use openstentor_app::worker::Update;
 use openstentor_device::pads::{self, PadType};
 use openstentor_device::{Show, audio_cache};
 use openstentor_protocol::Value;
-use shows_common::{Fixture, buttons, click, close, element, lines};
 use slint::Model;
 
 fn path_of(f: &Fixture) -> PathBuf {

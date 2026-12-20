@@ -18,12 +18,35 @@ merge into main (Cargo.toml has a version without a release)
 
 1. Write the new version everywhere it lives (below), with the changelog dated and `packaging/release-notes.md`
    updated for the new version (its file names carry the version).
-2. Open a pull request, let `Tests` pass, merge into `main`. Nothing else.
-3. Watch Actions, workflow `Release`. Its summary names what was left out, if anything.
+2. Rehearse the packages (below) and wait for `Tests` to pass on the same content.
+3. Open a pull request and merge it into `main`. Nothing else.
+4. Watch Actions, workflow `Release`. Its summary names what was left out, if anything.
 
 The run starts only when a push to `main` touches `Cargo.toml` and the version has **no tag `v<version>` and no published
 release**. Merging anything else, or merging again after the release, does nothing: the first job says "nothing to release".
 A draft left by an earlier failed run is replaced. To run it by hand: Actions, Release, Run workflow (on `main`).
+
+### Rehearse before the merge
+
+`Tests` proves the application, not the packages. The same builds as the release, with the Windows proof and without a draft:
+
+```
+gh workflow run builds.yml --ref <branch> -f systems="linux windows macos others" -f draft=false -f proof=true
+```
+
+It takes about two hours and publishes nothing. Before 0.7.0 it found three packages that no longer built: Fedora and Windows
+ARM64 (out of memory) and Nix (a variable named `out`). It ends like a release, with the same files: the five upgrade trials
+(`upgrade-trials.yml`) and the last control (`.github/scripts/release-files.sh`), whose summary names what would be left out.
+
+- **Every build must end well under its time limit.** The application grows: the ARM64 build for Alpine went from 64 to more than
+  90 minutes between 0.5.0 and 0.7.0. Compare the durations with those of the previous release.
+- **"The hosted runner lost communication with the server"** has two causes, and the log of the job is lost with the machine.
+  Either it had no memory left: the Linux test build was measured at 24 GB on a machine of 16, and needed swap and fewer jobs. Or
+  the machine was lost for another reason: the Flatpak build of 0.8.0 was, with a peak measured afterwards at 18 GB for 35 available,
+  and passed the next time. Measure before changing anything: run the job in a throwaway workflow that writes `free -m` every ten
+  seconds, then read the peak (the lines `ROOM` of the Nix, Flatpak and Linux test jobs).
+
+Do not change `main` while a release runs: its tag is put on the commit that started it.
 
 ### Where the version is written
 
@@ -114,8 +137,10 @@ start on GitHub's machines with this variable set: such a site must never be pub
 
 ## What only a real run proves
 
-The whole `Release` workflow (nothing of it has run yet): the nested call of `Builds`, the reading of the jobs of the run by `gate`, the
-upgrade trials in the five containers, the publication with the token of the workflow, and the delay of the site's cache.
+The whole `Release` workflow ran for the first time for 0.7.0, on 20 December 2026: 2 hours 29 minutes from its start to the
+publication, OpenBSD being the last build. `gate`, the five upgrade trials and the publication passed. Pages failed once, because it
+took its pictures from a run that had none: it now takes the newest run that has some. Still to be seen:
+
 The size of the former tree against the limits of Pages (1 GB per site, 900 MB for the tree), the installation from the
 shared repository on a clean system, the Windows and macOS packages with a console (they are only opened on test machines), and the provenance of a release
 published from a draft that the workflow created.

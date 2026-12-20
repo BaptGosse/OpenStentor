@@ -8,23 +8,20 @@
 //! the other bridges ([`super::exec`]), with network access.
 
 use std::fs;
-use std::io::{self, BufReader, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::io::{self, BufReader, Write};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD;
 use openstentor_i18n::tr;
 use serde_json::{Value as Json, json};
 
 use super::dispatch::{Api, Outbox};
-use super::error::{ApiError, ErrorCode};
 use super::token;
-use super::types::{SubscribeParams, Topic};
+use super::types::Topic;
+use super::web::{self, Acceptor, http};
+pub use super::web::{Request, same_origin};
 use super::ws::{self, Rejection, Scope};
 use crate::{paths, platform};
 
@@ -39,7 +36,6 @@ pub const MAX_WRONG: u32 = 5;
 pub const MAX_DEVICES: usize = 16;
 const MAX_CLIENTS: usize = 16;
 const MAX_BODY: usize = 256;
-const TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The only methods a paired device may call.
 pub const ALLOWED: &[&str] = &[
@@ -84,7 +80,6 @@ pub const TOPICS: &[Topic] = &[
 ];
 
 const PAGE: &str = include_str!("remote_page.html");
-const STRINGS_MARK: &str = "/*STRINGS*/{}";
 
 pub fn devices_path() -> PathBuf {
     paths::config_dir().join(DEVICES_FILE)
@@ -252,11 +247,7 @@ impl Pairing {
 
     /// Whether `token` was given to a paired device.
     pub fn knows(&self, token: &str) -> bool {
-        if token.len() != 64 {
-            return false;
-        }
-        let hash = hash_of(token);
-        self.lock().devices.iter().fold(false, |found, d| token::equal(d, &hash) | found)
+        self.lock().knows(token)
     }
 
     pub fn device_count(&self) -> usize {
@@ -274,6 +265,18 @@ impl Pairing {
         Ok(())
     }
 
+    /// Keeps a page whose handshake is done, or cuts it when the remote was turned off or the
+    /// device forgotten since `token` was checked.
+    fn admit(&self, outbox: &Outbox, token: &str) {
+        let mut inner = self.lock();
+        if inner.closed || !inner.knows(token) {
+            outbox.close();
+            return;
+        }
+        inner.live.retain(|o| !o.is_dead());
+        inner.live.push(outbox.clone());
+    }
+
     /// Drops the pages connected now, and the ones still opening, for when the remote is turned off.
     pub fn disconnect_all(&self) {
         let mut inner = self.lock();
@@ -284,97 +287,44 @@ impl Pairing {
     }
 }
 
-impl Scope for Pairing {
+impl Inner {
+    fn knows(&self, token: &str) -> bool {
+        if token.len() != 64 {
+            return false;
+        }
+        let hash = hash_of(token);
+        self.devices.iter().fold(false, |found, d| token::equal(d, &hash) | found)
+    }
+}
+
+/// A connection that presented `token`.
+struct Visit<'a> {
+    pairing: &'a Pairing,
+    token: &'a str,
+}
+
+impl Scope for Visit<'_> {
     fn refuse(&self, line: &str) -> Option<String> {
         refusal(line)
     }
 
     fn opened(&self, outbox: &Outbox) {
-        let mut inner = self.lock();
-        if inner.closed {
-            outbox.close();
-            return;
-        }
-        inner.live.retain(|o| !o.is_dead());
-        inner.live.push(outbox.clone());
+        self.pairing.admit(outbox, self.token);
     }
+}
+
+/// The token a request presents, in its address or in a header.
+fn presented(request: &Request) -> &str {
+    request
+        .param("token")
+        .or_else(|| request.header("authorization").and_then(|v| v.strip_prefix("Bearer ")))
+        .unwrap_or("")
 }
 
 /// The answer that refuses a request outside [`ALLOWED`]; `None` lets it through (or lets the
 /// interface say why it is not a request).
 pub fn refusal(line: &str) -> Option<String> {
-    let Json::Object(object) = serde_json::from_str::<Json>(line).ok()? else { return None };
-    let method = object.get("method")?.as_str()?;
-    let id = object.get("id").cloned().unwrap_or(Json::Null);
-    let refused = |what: String| {
-        let error = ApiError::new(ErrorCode::NotAllowed, what);
-        Some(json!({ "jsonrpc": "2.0", "id": id, "error": error.to_rpc() }).to_string())
-    };
-    if !ALLOWED.contains(&method) {
-        return refused(format!("\"{method}\" is not available to a paired phone"));
-    }
-    if method == "events.subscribe" {
-        let params =
-            object.get("params").cloned().and_then(|p| serde_json::from_value::<SubscribeParams>(p).ok());
-        if let Some(topic) = params.iter().flat_map(|p| p.topics.iter()).find(|t| !TOPICS.contains(t)) {
-            return refused(format!("the topic \"{}\" is not available to a paired phone", topic.name()));
-        }
-    }
-    None
-}
-
-#[derive(Debug)]
-pub struct Request {
-    pub method: String,
-    pub path: String,
-    pub query: String,
-    /// The request says HTTP/1.0, which only [`Request::parse_any`] lets through.
-    pub http10: bool,
-    headers: Vec<(String, String)>,
-}
-
-impl Request {
-    /// A request of HTTP/1.1, as the pages and the WebSocket need.
-    pub fn parse(head: &str) -> Result<Request, Rejection> {
-        Request::read(head, false)
-    }
-
-    /// A request of HTTP/1.0 or HTTP/1.1, for plain streams that old players ask for.
-    pub fn parse_any(head: &str) -> Result<Request, Rejection> {
-        Request::read(head, true)
-    }
-
-    fn read(head: &str, allow_10: bool) -> Result<Request, Rejection> {
-        let bad = |hint: &'static str| Rejection { status: 400, reason: "Bad Request", hint };
-        let mut lines = head.split("\r\n");
-        let mut parts = lines.next().unwrap_or("").split(' ');
-        let (Some(method), Some(target), Some(version)) = (parts.next(), parts.next(), parts.next()) else {
-            return Err(bad("bad request line\n"));
-        };
-        let http10 = allow_10 && version == "HTTP/1.0";
-        if !http10 && !version.starts_with("HTTP/1.1") {
-            return Err(bad(if allow_10 {
-                "HTTP/1.0 or HTTP/1.1 is required\n"
-            } else {
-                "HTTP/1.1 is required\n"
-            }));
-        }
-        let mut headers = Vec::new();
-        for line in lines.take_while(|l| !l.is_empty()) {
-            let (name, value) = line.split_once(':').ok_or_else(|| bad("bad header\n"))?;
-            headers.push((name.trim().to_lowercase(), value.trim().to_string()));
-        }
-        let (path, query) = target.split_once('?').unwrap_or((target, ""));
-        Ok(Request { method: method.into(), path: path.into(), query: query.into(), http10, headers })
-    }
-
-    pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
-    }
-
-    fn query_token(&self) -> Option<&str> {
-        self.query.split('&').find_map(|pair| pair.strip_prefix("token="))
-    }
+    web::refusal(line, ALLOWED, TOPICS, "a paired phone")
 }
 
 /// Whether the page was reached by an address of the local network: an IP address, `localhost`,
@@ -391,16 +341,6 @@ pub fn host_is_local(host: &str) -> bool {
     let lower = name.to_lowercase();
     !lower.is_empty()
         && (lower.parse::<Ipv4Addr>().is_ok() || !lower.contains('.') || lower.ends_with(".local"))
-}
-
-/// Whether a page that sends `origin` is the page of this very server, reached as `host`. A request
-/// without an origin is not a web page.
-pub fn same_origin(origin: Option<&str>, host: Option<&str>) -> bool {
-    let Some(origin) = origin else { return true };
-    let Some(host) = host.filter(|h| !h.is_empty()) else { return false };
-    let lower = origin.trim().to_lowercase();
-    let rest = lower.strip_prefix("http://").or_else(|| lower.strip_prefix("https://"));
-    rest == Some(host.to_lowercase().as_str())
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -435,12 +375,7 @@ pub fn route(request: &Request) -> Route {
 
 /// The page, with the texts of the language of the application in it.
 pub fn page(strings: &Json) -> String {
-    let text = strings
-        .to_string()
-        .replace('<', "\\u003c")
-        .replace('\u{2028}', "\\u2028")
-        .replace('\u{2029}', "\\u2029");
-    PAGE.replacen(STRINGS_MARK, &text, 1)
+    web::embed(PAGE, strings)
 }
 
 /// The texts of the page, in the language of the application.
@@ -490,13 +425,6 @@ pub fn strings() -> Json {
     })
 }
 
-fn http(status: u16, reason: &str, content_type: &str, body: &str, extra: &str) -> String {
-    format!(
-        "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' ws:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n{extra}\r\n{body}",
-        body.len()
-    )
-}
-
 /// The answer to `POST /remote/pair`: status, reason and JSON body.
 pub fn pair_reply(
     pairing: &Pairing,
@@ -525,44 +453,21 @@ pub fn pair_reply(
 /// Checks the opening request of the page's WebSocket and returns the `Sec-WebSocket-Accept` value.
 pub fn upgrade(request: &Request, pairing: &Pairing) -> Result<String, Rejection> {
     let fail = |status, reason, hint| Rejection { status, reason, hint };
-    let upgrading = request.header("upgrade").is_some_and(|v| v.eq_ignore_ascii_case("websocket"))
-        && request.header("connection").is_some_and(|v| v.to_lowercase().contains("upgrade"));
-    if !upgrading || request.header("sec-websocket-version") != Some("13") {
+    if !web::upgrading(request) {
         return Err(fail(426, "Upgrade Required", "this is a WebSocket endpoint\n"));
     }
     if !same_origin(request.header("origin"), request.header("host")) {
         return Err(fail(403, "Forbidden", "this origin is not allowed\n"));
     }
-    let presented = request
-        .query_token()
-        .or_else(|| request.header("authorization").and_then(|v| v.strip_prefix("Bearer ")))
-        .unwrap_or("");
-    if !pairing.knows(presented) {
+    if !pairing.knows(presented(request)) {
         return Err(fail(401, "Unauthorized", "pair this device first\n"));
     }
-    request
-        .header("sec-websocket-key")
-        .filter(|k| k.len() == 24 && STANDARD.decode(k).is_ok_and(|d| d.len() == 16))
-        .map(ws::accept_key)
-        .ok_or_else(|| fail(400, "Bad Request", "bad Sec-WebSocket-Key\n"))
-}
-
-fn read_body(reader: &mut BufReader<TcpStream>, request: &Request, until: Instant) -> io::Result<Vec<u8>> {
-    let length: usize = request
-        .header("content-length")
-        .and_then(|v| v.parse().ok())
-        .filter(|n| *n <= MAX_BODY)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "bad body length"))?;
-    let mut body = vec![0u8; length];
-    ws::Until::new(reader, until).read_exact(&mut body)?;
-    Ok(body)
+    web::websocket_accept(request)
 }
 
 fn serve(stream: TcpStream, api: &Api, pairing: &Arc<Pairing>) -> io::Result<()> {
-    stream.set_read_timeout(Some(TIMEOUT))?;
-    stream.set_write_timeout(Some(TIMEOUT))?;
-    stream.set_nodelay(true)?;
-    let until = Instant::now() + TIMEOUT;
+    web::prepare(&stream)?;
+    let until = Instant::now() + web::TIMEOUT;
     let mut reader = BufReader::new(stream.try_clone()?);
     let head = ws::read_head(&mut reader, until)?;
     let mut raw = stream.try_clone()?;
@@ -584,7 +489,7 @@ fn serve(stream: TcpStream, api: &Api, pairing: &Arc<Pairing>) -> io::Result<()>
                 let rejection = Rejection { status: 403, reason: "Forbidden", hint };
                 return raw.write_all(rejection.response().as_bytes());
             }
-            let body = read_body(&mut reader, &request, until)?;
+            let body = web::read_body(&mut reader, &request, MAX_BODY, until)?;
             let (status, reason, answer) =
                 pair_reply(pairing, request.header("content-type"), &body, Instant::now());
             raw.write_all(http(status, reason, "application/json", &answer.to_string(), "").as_bytes())
@@ -592,7 +497,7 @@ fn serve(stream: TcpStream, api: &Api, pairing: &Arc<Pairing>) -> io::Result<()>
         Route::Socket => match upgrade(&request, pairing) {
             Ok(accept) => {
                 raw.write_all(ws::switching(&accept).as_bytes())?;
-                ws::serve_frames(stream, reader, api, Some(&**pairing))
+                ws::serve_frames(stream, reader, api, Some(&Visit { pairing, token: presented(&request) }))
             }
             Err(rejection) => raw.write_all(rejection.response().as_bytes()),
         },
@@ -601,53 +506,27 @@ fn serve(stream: TcpStream, api: &Api, pairing: &Arc<Pairing>) -> io::Result<()>
 
 /// The listening socket of the remote page and its accept thread.
 pub struct RemoteServer {
-    stop: Arc<AtomicBool>,
-    addr: SocketAddr,
+    acceptor: Acceptor,
     pairing: Arc<Pairing>,
-    thread: Option<JoinHandle<()>>,
 }
 
 impl RemoteServer {
     pub fn start(addr: SocketAddr, api: Arc<Api>, pairing: Arc<Pairing>) -> io::Result<RemoteServer> {
-        let listener = TcpListener::bind(addr)?;
-        let addr = listener.local_addr()?;
         pairing.lock().closed = false;
-        let stop = Arc::new(AtomicBool::new(false));
-        let flag = stop.clone();
-        let clients = Arc::new(AtomicUsize::new(0));
         let shared = pairing.clone();
-        let thread = thread::spawn(move || {
-            for stream in listener.incoming() {
-                if flag.load(Ordering::Relaxed) {
-                    break;
-                }
-                let Ok(stream) = stream else { continue };
-                if clients.load(Ordering::Relaxed) >= MAX_CLIENTS {
-                    continue;
-                }
-                clients.fetch_add(1, Ordering::Relaxed);
-                let (api, pairing, clients) = (api.clone(), shared.clone(), clients.clone());
-                thread::spawn(move || {
-                    let _ = serve(stream, &api, &pairing);
-                    clients.fetch_sub(1, Ordering::Relaxed);
-                });
-            }
-        });
-        Ok(RemoteServer { stop, addr, pairing, thread: Some(thread) })
+        let acceptor = Acceptor::start(addr, MAX_CLIENTS, move |stream| {
+            let _ = serve(stream, &api, &shared);
+        })?;
+        Ok(RemoteServer { acceptor, pairing })
     }
 
     pub fn addr(&self) -> SocketAddr {
-        self.addr
+        self.acceptor.addr()
     }
 
-    pub fn stop(mut self) {
-        self.stop.store(true, Ordering::Relaxed);
+    pub fn stop(self) {
         self.pairing.disconnect_all();
-        let wake = SocketAddr::new(Ipv4Addr::LOCALHOST.into(), self.addr.port());
-        let _ = TcpStream::connect_timeout(&wake, Duration::from_millis(500));
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
-        }
+        self.acceptor.stop();
     }
 }
 
@@ -746,9 +625,13 @@ mod tests {
         let code = pairing.code();
         let token = pairing.pair(&code).expect("paired");
         let (outbox, _queue) = Outbox::new();
-        pairing.opened(&outbox);
+        pairing.admit(&outbox, &token);
+        assert!(!outbox.is_dead());
         assert_eq!(pairing.device_count(), 1);
         pairing.forget_all().expect("forget");
+        let (still_opening, _queue) = Outbox::new();
+        pairing.admit(&still_opening, &token);
+        assert!(still_opening.is_dead(), "its token was checked before the device was forgotten");
         assert!(!pairing.knows(&token));
         assert_eq!(pairing.device_count(), 0);
         assert!(outbox.is_dead());
@@ -758,13 +641,14 @@ mod tests {
     #[test]
     fn a_page_that_opens_after_the_remote_is_turned_off_is_cut() {
         let (_dir, pairing) = pairing();
+        let token = pairing.pair(&pairing.code()).expect("paired");
         pairing.disconnect_all();
         let (late, _queue) = Outbox::new();
-        pairing.opened(&late);
+        pairing.admit(&late, &token);
         assert!(late.is_dead());
         pairing.lock().closed = false;
         let (again, _queue) = Outbox::new();
-        pairing.opened(&again);
+        pairing.admit(&again, &token);
         assert!(!again.is_dead());
     }
 
@@ -947,7 +831,7 @@ mod tests {
         let text = page(&json!({ "title": "A </script> title" }));
         assert!(text.contains("<!doctype html>"));
         assert!(text.contains("\\u003c/script>"));
-        assert!(!text.contains(STRINGS_MARK));
+        assert!(!text.contains(web::STRINGS_MARK));
         for external in ["http://", "https://", "src=\"//", "@import", "<link"] {
             assert!(!PAGE.contains(external), "{external}");
         }

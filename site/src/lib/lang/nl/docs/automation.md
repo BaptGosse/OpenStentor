@@ -245,10 +245,13 @@ while True:                       # gebeurtenissen komen binnen als notificaties
 
 ### OBS
 
-Een browserdock (Weergave, Docks, Aangepaste browserdocks) dat deze pagina laadt uit een lokaal bestand, geserveerd met
-`python3 -m http.server --bind 127.0.0.1` (de oorsprong van de pagina moet `localhost`, `127.0.0.1` zijn of
-in de voorkeuren staan). Schakel eerst de WebSocket in en kopieer het token uit
-`~/.config/openstentor/api-token`:
+De toepassing serveert zelf een dock voor OBS. Zet op de OBS-pagina **Dock in OBS** aan en druk op „Kopiëren”. Open dan in OBS het menu Docks, Aangepaste browserdocks, geef het dock een naam, plak het adres en klik op Toepassen. Het dock toont van boven naar beneden een statusregel; de scènes, de scène die uitzendt gemarkeerd en in studiomodus de preview gemarkeerd met een Take-knop (een zin vervangt ze zolang „OBS bedienen” uit staat of OBS niet verbonden is); de pads van de bank met hun kleuren en namen, plus vorige en volgende bank; de recorder van de console (tijd, start, stop, marker); en een dempknop voor elk kanaal. Het is donker zoals OBS, licht als het systeem dat vraagt, verbindt zichzelf opnieuw en laat een vastgehouden pad los als OBS de focus verliest.
+
+Onder Linux heeft OBS deze docks alleen met X11. Onder Wayland ontbreekt het menu: plak het adres in een browservenster en houd dat naast OBS open, de pagina is dezelfde. Gestart met `QT_QPA_PLATFORM=xcb` gebruikt OBS X11, maar de OBS van Fedora 44 (32.1.1) sluit dan bij het starten zodra er een browserdock is. Het dock is geprobeerd in de OBS 32.2.0 van de makers onder Ubuntu, met de gesimuleerde console.
+
+Het dock is een eigen pagina en staat standaard uit (`obs_dock_enabled`). Het luistert alleen op `127.0.0.1`, wat `bridge_listen` ook zegt, op poort 9176 (`obs_dock_port`, zichtbaar in de geavanceerde modus). Het adres is `http://127.0.0.1:9176/dock?key=<geheim>`. Het geheim is van het dock zelf en staat in `obs-dock-key` in de configuratiemap (alleen door jou leesbaar). Het is niet het API-token en geen gekoppelde telefoon, en het komt in geen enkel logboek, rapport of antwoord voor. De pagina en haar WebSocket (`/dock/ws`) antwoorden er zonder met 401. „Nieuw adres” maakt een nieuw geheim en verbreekt de geopende docks meteen, en het dock uitzetten verbreekt ze ook. Het dock mag `state.get`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `pad.press`, `pad.hold`, `bank.select`, `bank.step`, `recorder.start`, `recorder.stop`, `recorder.marker`, `obs.state`, `obs.scene`, `obs.transition` en `obs.studio` aanroepen en zich abonneren op de onderwerpen `connection`, `channel`, `pad`, `bank`, `recorder` en `obs`; al het andere is `not_allowed`.
+
+Voor een eigen dock laad je in hetzelfde menu een eigen pagina, bijvoorbeeld geserveerd met `python3 -m http.server --bind 127.0.0.1` (de oorsprong van de pagina moet `localhost`, `127.0.0.1` zijn of in de voorkeuren staan). Schakel eerst de WebSocket in en kopieer het token uit `~/.config/openstentor/api-token`:
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -623,3 +626,4 @@ app blijft draaien.
   tenzij je om `include_credentials` vraagt.
 - Verzoeken zijn in grootte beperkt en trage clients worden losgekoppeld; er is geen snelheidslimiet, dus geef
   het token niet aan een programma dat je niet vertrouwt.
+- Het dock voor OBS staat standaard uit en luistert alleen op `127.0.0.1`. Het adres bevat een eigen geheim, los van het API-token en van de gekoppelde telefoons: de pagina en haar WebSocket weigeren een ontbrekend of fout geheim (401), een andere `Host` dan `127.0.0.1:<poort>` of `localhost:<poort>` en een andere `Origin` dan hun eigen (403), en bereiken alleen de methoden en onderwerpen die hierboven onder OBS staan. Wie het adres heeft, kan vanaf deze computer je pads en de knoppen van het dock indrukken. Deel het dus niet. „Nieuw adres” vervangt het en verbreekt de geopende docks.

@@ -1,6 +1,8 @@
 name: Integration
 
 # Compiles the pages gathered on the integration branch and keeps the application as an artifact.
+# One clippy over the whole workspace replaces the checks of the engine, the application and the tests:
+# it compiles every crate once, and rustc errors come out of it as they do from cargo check.
 # No test runs here: they belong to the campaign (tests.yml).
 on:
   push:
@@ -32,6 +34,8 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          shared-key: integration
+          save-if: ${{ github.ref_name == 'integration' || github.ref_name == 'design' }}
           cache-on-failure: true
       - name: Install system libraries
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
@@ -42,26 +46,45 @@ jobs:
           sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
           sudo mkswap /more-swap && sudo swapon /more-swap
           free -m && df -h / && nproc
-      - name: Check the engine, tests included, without running them
+      - id: ui-check
+        uses: ./.github/actions/interface-cache
+        with:
+          kind: clippy
+          dir: debug
+          variant: test-ids-llvm
+          flags: debug-${{ env.CARGO_PROFILE_DEV_DEBUG }}
+      - name: Clippy on everything, tests included
         run: |
           set -o pipefail
-          cargo check -p openstentor-protocol -p openstentor-device -p openstentor-computer --all-targets --keep-going --message-format short 2>&1 | tee check-engine.txt
-      - name: Check the application and the interface
+          .github/scripts/timed.sh "Clippy, interface included" cargo clippy -j 1 --workspace --all-targets --keep-going --timings --message-format short 2>&1 | tee check-clippy.txt
+      - uses: ./.github/actions/interface-cache-save
+        with:
+          key: ${{ steps.ui-check.outputs.key }}
+          dir: debug
+          hit: ${{ steps.ui-check.outputs.hit }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          /usr/bin/time -v cargo check -j 1 -p openstentor --keep-going --message-format short 2>&1 | tee check-app.txt
-      - name: Check the interface tests, without running them
-        if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          cargo check -j 1 --workspace --all-targets --keep-going --message-format short 2>&1 | tee check-tests.txt
-      - name: List what clippy says, without failing
-        if: ${{ !cancelled() }}
-        run: cargo clippy -j 1 --workspace --all-targets --keep-going --message-format short 2>&1 | tee check-clippy.txt || true
+        with:
+          name: timings-integration
+          path: target/cargo-timings/cargo-timing.html
+          if-no-files-found: ignore
+          retention-days: 7
+      - id: ui-fast
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[build]') }}
+        uses: ./.github/actions/interface-cache
+        with:
+          kind: build
+          dir: fast
+          variant: dev-pages-llvm
       - name: Build the application
         if: ${{ !cancelled() && contains(github.event.head_commit.message, '[build]') }}
-        run: /usr/bin/time -v cargo build -j 1 --profile fast -p openstentor -p openstentor-device 2>&1 | tail -30
+        run: cargo build -j 1 --profile fast -p openstentor -p openstentor-device --features openstentor/dev-pages 2>&1 | tail -30
+      - if: ${{ !cancelled() && contains(github.event.head_commit.message, '[build]') }}
+        uses: ./.github/actions/interface-cache-save
+        with:
+          key: ${{ steps.ui-fast.outputs.key }}
+          dir: fast
+          hit: ${{ steps.ui-fast.outputs.hit }}
       - name: Take pictures in demo mode
         if: ${{ !cancelled() }}
         run: |

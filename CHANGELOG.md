@@ -6,6 +6,44 @@ All notable changes to this project are written here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-20
+
+### Added
+
+- A dock for OBS served by the application: the scenes, the pads, the recorder and the mute keys in a Custom Browser Dock, on
+  `127.0.0.1` only, behind a secret address of its own that "New address" replaces. Turn it on on the OBS page.
+  On Linux, OBS has no browser docks under Wayland: the page says so, and the address opens in a browser window instead.
+- Computer, Playback: each application shows the song or the video it plays in place of "Playing", when it tells the
+  system (Linux, BSD and Windows): a web application no longer hides behind the name of its browser.
+- Computer, Playback: "One line for each sound", in the menu of an application that makes several, moves, sets or mutes one
+  tab of a browser and leaves the others alone.
+- Computer, Playback: an application whose sounds go to different places says "On several channels".
+- A lamp on the Broadcast entry of the menu says from every page that something is on air.
+- An output of the local network that could not start, because its port was taken or the console was away, starts by itself
+  once it can.
+
+### Changed
+
+- While the level of a source is dragged in a mix, the positions that come together make one write to the console, with the
+  newest one, as the virtual faders already did.
+- German, Dutch and Spanish speak to you in the same way everywhere, and French has one word for a channel of the console and one for
+  a mix.
+
+### Fixed
+
+- The package for DragonFly BSD, missing from 0.7.0, is built again.
+- Remote from a phone: a phone forgotten in the settings while its page was connecting could stay connected. It is cut too.
+- Pads, small window: the banks under the pads were cut at the bottom of the page, always in Simple mode at 900x600.
+- OSC feedback sent to a computer whose name is not found: the application waited for the name server when it opened, and could
+  stay frozen. It now waits 1.5 seconds at most.
+- Settings: a line with two rows of controls could be drawn over the text under it.
+- Recordings, small window: the date of a recording was cut before its time. It is shorter there.
+- Mixes, small window: the foot of the strips, with their level and their mute key, could not be reached. The strips scroll.
+- Channels, small window, Advanced: the settings of the input stand beside the gain instead of an empty half, and the processors
+  come right after.
+- In the demo, the outputs of the local network and the mixes of this computer sent the sound of a real console when one was
+  connected. They now send a made-up sound, and the intercom is refused there.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added

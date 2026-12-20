@@ -111,7 +111,7 @@ say so.
 | E14-58 | e2e | create the release `repository-tree` with a damaged asset, then run Pages | the run stops with an error and deploys nothing | to run |
 | E14-59 | e2e | run Repositories without the secret `REPOSITORY_SIGNING_KEY` | the three build jobs fail with "REPOSITORY_SIGNING_KEY is empty", nothing is published | to run |
 | E14-60 | e2e | run the AUR workflow (Actions, AUR, tag of a release) while the AUR account does not exist | only that workflow fails, with "the AUR refused the key" for each of the two packages; the files are in the artifact `output-aur` | to run |
-| E14-61 | unit | `bun test` in `site/` | `tests/repositories.test.ts` passes | to run |
+| E14-61 | unit | `bun test tests/repositories.test.ts` in `site/` | `tests/repositories.test.ts` passes | to run |
 | E14-62 | static | the commands of the three sections of `docs/install.md` against the dnf5, apt and pacman manuals | every option exists | to run |
 | E14-63 | hardware | **care**: on a real Fedora, Debian and Arch computer with a console, install through the repository, `openstentor info` | installs, the guard runs, boot parameters unchanged | to run |
 | E14-96 | e2e | with the real key: a computer of each system that added the former repository for the 0.2.0, after the first run of Repositories that follows the move | one normal update later, its only address is the new one; `dnf` asked once to accept the key | to run |

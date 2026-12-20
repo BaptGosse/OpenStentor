@@ -334,7 +334,8 @@ export const LIBRARY: Library = {
 				title: `With ${NAME}`,
 				blocks: [
 					{ p: 'The Computer page, Playback tab, has one band for each channel of the console, one under the other, in the colour of its fader. Each application is one line in the band it plays on, with its name, “Playing” and a lamp while it makes sound, its volume and its mute key. Playing applications come first. Drag a line to another band (an empty band says “Drag an application here”), or use its menu. With “Always here”, the application will come back to the same fader next time, and its line says “Plays on …”. If an application insists on its own device, its line says so and tells you which setting to change.' },
-					{ note: `Moving an application has not been checked with a real ${COMPATIBLE} yet. OpenStentor moves nothing until you ask it to.` }
+					{ p: 'When an application tells the system what it plays, its line shows the song or the video instead of “Playing”. This is how you recognise a web application, which carries the name of its browser. When an application makes several sounds, such as two tabs of a browser, choose “One line for each sound” in its menu: each sound then has its own channel, volume and mute key.' },
+					{ note: 'OpenStentor moves nothing until you ask it to.' }
 				]
 			}
 		],
@@ -728,6 +729,21 @@ export const LIBRARY: Library = {
 						}
 					},
 					{ p: 'To run several of these with one press, make a composition: the Compositions tab of the OBS page runs a list of steps (an OBS scene, a mute, a mix, the recording) from a pad, a shortcut or its own line.' }
+				]
+			},
+			{
+				id: 'dock',
+				title: '9. The scenes and the pads inside OBS',
+				blocks: [
+					{ p: 'Since 0.8.0, the application gives OBS a dock: a narrow panel that shows the scenes, the pads of the bank with their colours, the recorder of the console and a mute key for each channel. You can run the show without leaving OBS.' },
+					{
+						ol: [
+							'On the OBS page of the application, turn on “Dock in OBS” and press “Copy”.',
+							'In OBS, open Docks, then Custom Browser Docks.',
+							'Give the dock a name, paste the address and click Apply.'
+						]
+					},
+					{ p: 'The dock answers only on this computer, and its address holds a secret key: do not show it on stream. “New address” replaces it and cuts the docks that were open. On Linux under Wayland, OBS has no browser docks: paste the address in a browser window instead. It has been tried in OBS 32.2 with the simulated console, not yet with a real one.' }
 				]
 			},
 			{

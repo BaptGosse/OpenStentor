@@ -22,7 +22,7 @@
 OpenStentor is for people who podcast or stream with this console, and developers can script it. It is made for Linux
 first, because RØDE has no app there. It is an independent project: see [Independence](#independence).
 
-**Status: a beta (0.7.0).** Only part of it has been checked on a real console so far. Read
+**Status: a beta (0.8.0).** Only part of it has been checked on a real console so far. Read
 [what works today](#what-works-today) before you use it for a show.
 
 ## What it does
@@ -107,7 +107,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.7.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
+**This is a beta (0.8.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 
 **Linux, with your package manager.** This is the recommended way. The first command adds the signed repository, the second

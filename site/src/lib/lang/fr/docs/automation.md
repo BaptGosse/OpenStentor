@@ -243,10 +243,13 @@ while True:                       # les événements arrivent sous forme de noti
 
 ### OBS
 
-Un dock de navigateur (View, Docks, Custom Browser Docks) qui charge cette page depuis un fichier local servi par
-`python3 -m http.server --bind 127.0.0.1` (l’origine de la page doit être `localhost`, `127.0.0.1` ou
-figurer dans les préférences). Activez d’abord le WebSocket et copiez le jeton depuis
-`~/.config/openstentor/api-token` :
+L’application sert elle-même un dock pour OBS. Sur la page OBS, activez **Dock dans OBS** et appuyez sur « Copier », puis dans OBS ouvrez le menu Docks, Docks de navigateur personnalisés, donnez un nom au dock, collez l’adresse et cliquez sur Appliquer. Le dock montre, de haut en bas, une ligne d’état ; les scènes, celle à l’antenne marquée et, en mode studio, l’aperçu marqué et une touche Take (une phrase les remplace quand « Commander OBS » est désactivé ou qu’OBS n’est pas connecté) ; les pads de la banque avec leurs couleurs et leurs noms, et la banque précédente et suivante ; l’enregistreur de la console (durée, démarrer, arrêter, marqueur) ; et une touche de mute pour chaque canal. Il est sombre comme OBS, clair quand le système le demande, se reconnecte tout seul et relâche un pad tenu quand OBS perd le focus.
+
+Sous Linux, OBS n’a ces docks qu’avec X11. Sous Wayland, le menu manque : collez l’adresse dans une fenêtre de navigateur et gardez-la à côté d’OBS, la page est la même. OBS lancé avec `QT_QPA_PLATFORM=xcb` utilise X11, mais l’OBS de Fedora 44 (32.1.1) se ferme alors au démarrage dès qu’il a un dock de navigateur. Le dock a été essayé dans l’OBS 32.2.0 de ses auteurs sous Ubuntu, avec la console simulée.
+
+Le dock est une page à part, désactivée par défaut (`obs_dock_enabled`). Il écoute sur `127.0.0.1` seulement, quoi que dise `bridge_listen`, sur le port 9176 (`obs_dock_port`, visible en mode avancé). Son adresse est `http://127.0.0.1:9176/dock?key=<secret>`. Le secret lui est propre, gardé dans `obs-dock-key` dans le dossier de configuration (lisible par vous seul) ; ce n’est ni le jeton de l’API ni un téléphone appairé, et il n’apparaît dans aucun journal, rapport ou réponse. La page et son WebSocket (`/dock/ws`) répondent 401 sans lui. « Nouvelle adresse » fait un nouveau secret et coupe aussitôt les docks ouverts ; désactiver le dock les coupe aussi. Le dock peut appeler `state.get`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `pad.press`, `pad.hold`, `bank.select`, `bank.step`, `recorder.start`, `recorder.stop`, `recorder.marker`, `obs.state`, `obs.scene`, `obs.transition` et `obs.studio`, et s’abonner aux sujets `connection`, `channel`, `pad`, `bank`, `recorder` et `obs` ; tout le reste est `not_allowed`.
+
+Pour faire un dock à vous, chargez une de vos pages dans le même menu, servie par exemple par `python3 -m http.server --bind 127.0.0.1` (l’origine de la page doit être `localhost`, `127.0.0.1` ou figurer dans les préférences). Activez d’abord le WebSocket et copiez le jeton depuis `~/.config/openstentor/api-token` :
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -619,3 +622,4 @@ l’application continue de tourner.
   sauf si vous demandez `include_credentials`.
 - La taille des requêtes est limitée et les clients lents sont déconnectés ; il n’y a pas de limite de débit, donc ne donnez pas
   le jeton à un programme en qui vous n’avez pas confiance.
+- Le dock pour OBS est désactivé par défaut et n’écoute que sur `127.0.0.1`. Son adresse porte un secret qui lui est propre, distinct du jeton de l’API et des téléphones appairés : la page et son WebSocket refusent un secret absent ou faux (401), un `Host` autre que `127.0.0.1:<port>` ou `localhost:<port>` et une `Origin` autre que la leur (403), et n’atteignent que les méthodes et les sujets listés plus haut sous OBS. Quiconque a l’adresse peut appuyer sur vos pads et sur les touches du dock depuis cet ordinateur : ne la partagez pas ; « Nouvelle adresse » la remplace et coupe les docks ouverts.

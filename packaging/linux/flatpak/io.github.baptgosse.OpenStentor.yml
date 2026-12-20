@@ -48,6 +48,8 @@ modules:
       append-path: /usr/lib/sdk/rust-stable/bin
       env:
         CARGO_HOME: /run/build/openstentor/cargo
+        # One crate at a time: beside others, the interface takes more memory than a build machine has.
+        CARGO_BUILD_JOBS: '1'
         UDEVDIR: /app/share/openstentor/udev
         GUARD: 'no'
     build-commands:

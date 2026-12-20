@@ -67,6 +67,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.8.0" date="2026-12-20">
+      <description>
+        <p>A dock for OBS with the scenes, the pads, the recorder and the mute keys. The Computer page shows the song or the video each application plays, and can move or mute one tab of a browser alone. A lamp says from every page that something is on air. In a small window, the banks of the pads and the mute keys of the mixes are no longer cut.</p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-20">
       <description>
         <p>A Broadcast page for the radio (Icecast, SHOUTcast, AzuraCast), sharing on the local network, software mixes and guests. An OBS page for its scenes, the video pads of the console, and compositions that run a list of steps with one press. Also: each channel offered to other software, a player for the console recordings, global shortcuts on Windows, macOS and X11, the health of the card and a safe eject, and a Companion module for the Stream Deck.</p>

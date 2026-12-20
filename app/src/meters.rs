@@ -407,7 +407,30 @@ pub struct Capture {
     pub sysfs: Option<String>,
 }
 
+/// The node of the made-up console, which no sound system has.
+const DEMO_NODE: &str = "alsa_input.demo";
+
 impl Capture {
+    /// The multitrack input of the made-up console of the demo.
+    pub fn demo(duo: bool) -> Capture {
+        Capture {
+            node_name: DEMO_NODE.into(),
+            description: "RØDECaster".into(),
+            kind: CaptureKind::Multitrack,
+            product_id: Some(if duo { 0x0095 } else { 0x0094 }),
+            channels: 20,
+            positions: (0..20).map(|c| format!("AUX{c}")).collect(),
+            rate: 48_000,
+            native_format: None,
+            sysfs: None,
+        }
+    }
+
+    /// Its sound is made up: no program may be asked to record it, it would take another input.
+    pub fn is_demo(&self) -> bool {
+        self.node_name == DEMO_NODE
+    }
+
     /// Where its sound card is plugged in.
     pub fn place(&self) -> Option<Place> {
         let path = self.sysfs.as_deref()?.trim_start_matches('/');
@@ -632,9 +655,18 @@ pub fn captures_of(owner: Option<&Owner>) -> std::io::Result<Vec<Capture>> {
     Ok(found.into_iter().enumerate().filter(|(i, _)| own.contains(i)).map(|(_, c)| c).collect())
 }
 
-/// Runs `pw-dump` and returns the capture nodes of every console (on Windows and macOS, the sound devices).
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+/// The capture nodes of every console. The demo has the made-up one only: it never looks at a real console.
 pub fn find_captures() -> std::io::Result<Vec<Capture>> {
+    captures_for(crate::paths::is_demo())
+}
+
+fn captures_for(demo: bool) -> std::io::Result<Vec<Capture>> {
+    if demo { Ok(vec![Capture::demo(false)]) } else { system_captures() }
+}
+
+/// Runs `pw-dump` and reads the capture nodes of every console in its answer.
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn system_captures() -> std::io::Result<Vec<Capture>> {
     use std::process::{Command, Stdio};
     let output = Command::new("pw-dump").stdin(Stdio::null()).stderr(Stdio::null()).output()?;
     if !output.status.success() {
@@ -645,7 +677,7 @@ pub fn find_captures() -> std::io::Result<Vec<Capture>> {
 
 /// The sound devices of every console, read through the sound system, multitrack first.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub fn find_captures() -> std::io::Result<Vec<Capture>> {
+fn system_captures() -> std::io::Result<Vec<Capture>> {
     crate::platform::captures()
 }
 

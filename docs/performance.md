@@ -50,6 +50,15 @@ About 70 MB belongs to the program: the pages of its code and the Slint componen
 |---|---|---|
 | `strip = "symbols"` repeated in the two package overrides of the release profile | Executable 55 MB smaller on disk in the tarball, deb, AppImage, Alpine and Arch builds (rpm strips its own). Nothing is loaded from the symbol tables, so no change in memory or speed. Checked on a hello-world with the same override layout: `not stripped` before, `stripped` after. | None. A panic message still prints; only symbolised native backtraces are lost, as they were meant to be. |
 
+### The lighter interface code changes no picture
+
+On 19 December 2026 the 166 pictures of the Integration workflow (every page, both themes, 1280 and 900 pixels wide, Simple and
+Advanced) were compared pixel by pixel between the build before `ui/lean` was merged (ac0746a) and the one after (13bd0b5d). 131
+are the same, or differ only by the meters of the top bar. The other 35 differ by live levels, the hour of a show, the blinking
+cursor of the search field, the features added in between on Computer and Broadcast, and one by a defect older than the merge:
+the board of the pads was sometimes too high in a small window. What the pictures do not show, the names for a screen reader and
+the order of the Tab key, is for the Interface identity workflow, not run yet.
+
 `cargo deny check` stays green, `cargo check -p openstentor-device --all-targets` passes. No dependency was changed: the audit found nothing that is both unused and safe to remove.
 
 ## Dependency audit
@@ -62,7 +71,7 @@ About 70 MB belongs to the program: the pages of its code and the Slint componen
 
 ## Proposals, by gain over risk
 
-1. **`opt-level = "s"` for `openstentor-ui` in the release profile.** The generated code is property wiring executed once and per change; the hot drawing loops live in `i-slint-core`, a separate crate that stays at `opt-level = 3`. Expected: the 35 MB of interface code shrinks by 25 to 40 %, so 10 to 15 MB less on disk and resident memory, and less to read from disk at start. Risk: layout and geometry functions (`item_geometry`, `layout_info`, `ensure_updated`) run during animations. To adopt after a measurement on GitHub: build both, compare start time, PSS and the processor time of the demo, and the recordings page with a long list.
+1. **`opt-level = "s"` for `openstentor-ui`: tried on 19 December 2026, not adopted.** Two builds of nearly the same code (13bd0b5d as usual, b11e2c5d for size), three runs of each in turn on the same computer, in demo on a hidden display: the file goes from 102.2 to 91.1 MB (`.text` 68.3 to 56.3 MB), but the memory at rest does not go down (PSS 132.0 and 133.7 MB, medians), the first picture takes 1.68 s with both, the processor 30.5 and 30.7 % of a core, and the build of the application takes 33 minutes instead of 26. The pages of code in memory are those that run, and they stay about the same. The lighter interface code of `ui/lean` made the file smaller too (116.3 to 102.2 MB) and left the memory where it was (131.7 and 132.0 MB).
 2. **Let the device thread sleep until something happens.** Replace the 10 ms poll by a wait on the device descriptor and the command channel (`poll` on the hidraw file and an eventfd, or a read timeout of 50 to 100 ms with a wake-up channel for commands). From 100 wake-ups a second to a handful at rest, which is the main lever for battery and "close to 0 %". Risk: medium, the transfer and freeze-guard code depends on this loop's timing; needs the hardware tests.
 3. **Redraw only what changes.** Check on hardware that a silent console produces no frames (meters at rest must not request an image). If they do, stop the meter animation timers when the level is unchanged. Gain: the processor time at rest. Risk: low, visible only if a meter fails to fall back to zero.
 4. **Drop the Gallery and Design pages from the release build** behind a Cargo feature of `openstentor-ui` (1.1 MB, 1 % of the code). Low gain, and the pages are used in the screenshots of the test campaign: keep them unless the size matters elsewhere.

@@ -8,6 +8,7 @@ set -u
 
 os=${1:?usage: prepare.sh OS}
 here=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=packaging/bsd/env.sh
 . "$here/env.sh"
 
 try() {
@@ -16,6 +17,8 @@ try() {
 
 openbsd_pick() {
     all=$(pkg_info -Q "$1" 2> /dev/null | sed 's/ .*//')
+    # The packages on one line.
+    # shellcheck disable=SC2086
     echo "prepare.sh: pkg_info -Q $1:" $all >&2
     found=$(echo "$all" | grep -E "^(ttf-)?$1(-ttf|-fonts)?-[0-9]" | head -n 1)
     if [ -n "$found" ]; then

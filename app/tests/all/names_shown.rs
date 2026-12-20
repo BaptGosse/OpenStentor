@@ -1,7 +1,7 @@
 //! The names the program makes are shown in the language of the person and stay English where a
 //! program reads them: the labels of the coded values, the API and the command line are keys.
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{MutexGuard, PoisonError};
 
 use openstentor_app::pages::pads::session::remedy;
 use openstentor_app::transfers::{advised, failure_text};
@@ -12,8 +12,7 @@ use openstentor_device::recordings::VolumeKind;
 use openstentor_device::transfer::{Advice, Error};
 use openstentor_i18n::{self as i18n, tr};
 
-/// The language is one for the whole program: the tests that change it wait for each other.
-static LANGUAGE: Mutex<()> = Mutex::new(());
+use crate::process_lock::LANGUAGE;
 
 fn in_language(code: &str) -> MutexGuard<'static, ()> {
     let guard = LANGUAGE.lock().unwrap_or_else(PoisonError::into_inner);

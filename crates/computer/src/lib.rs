@@ -34,6 +34,7 @@ pub mod guest;
 pub mod monitor;
 pub mod presets;
 pub mod rules;
+pub mod sounds;
 pub mod system;
 pub mod tools;
 

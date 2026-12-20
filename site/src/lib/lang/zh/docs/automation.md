@@ -198,7 +198,13 @@ while True:                       # 事件以通知的形式到达
 
 ### OBS
 
-用一个浏览器停靠面板（“视图”，“停靠面板”，“自定义浏览器停靠面板”）加载这个页面，页面是本地文件，由 `python3 -m http.server --bind 127.0.0.1` 提供（页面的来源必须是 `localhost`、`127.0.0.1`，或者已列在偏好设置里）。先打开 WebSocket，再从 `~/.config/openstentor/api-token` 复制令牌：
+应用自己提供一个给 OBS 用的停靠窗口。在 OBS 页面打开 **OBS 停靠窗口**，按“复制”，然后在 OBS 里打开“停靠窗口”菜单，选“自定义浏览器停靠窗口”，给它起个名字，粘贴地址，点击“应用”。停靠窗口从上到下显示：一行状态；场景（正在播出的有标记，工作室模式下预览也有标记，并有一个 Take 键；当“控制 OBS”关闭或 OBS 未连接时，用一句话代替场景）；当前音效垫组的音效垫，带颜色和名称，以及上一组、下一组；调音台的录音机（时间、开始、停止、标记）；以及每个通道的静音键。它和 OBS 一样默认是深色，系统要求时是浅色，会自动重新连接，并在 OBS 失去焦点时松开按住的音效垫。
+
+在 Linux 上，OBS 只有在 X11 下才有这种停靠窗口。在 Wayland 下没有这个菜单：请把地址粘贴到浏览器窗口里，放在 OBS 旁边，页面是一样的。用 `QT_QPA_PLATFORM=xcb` 启动的 OBS 会使用 X11，但 Fedora 44 的 OBS（32.1.1）只要有浏览器停靠窗口，启动时就会退出。停靠窗口在 OBS 作者为 Ubuntu 提供的 32.2.0 里试过，用的是模拟调音台。
+
+停靠窗口是单独的一个页面，默认关闭（`obs_dock_enabled`）。无论 `bridge_listen` 怎么设，它只监听 `127.0.0.1`，端口 9176（`obs_dock_port`，高级模式下可见）。它的地址是 `http://127.0.0.1:9176/dock?key=<密钥>`。这个密钥是它自己的，保存在配置文件夹的 `obs-dock-key` 里（只有你能读）；它既不是 API 令牌，也不是已配对的手机，也不会出现在任何日志、报告或回答里。没有它时，页面和它的 WebSocket（`/dock/ws`）回答 401。“新地址”会生成新密钥并立刻断开已打开的停靠窗口，关闭停靠窗口也会断开它们。停靠窗口可以调用 `state.get`、`channels.list`、`pads.list`、`recorder.get`、`channel.mute`、`pad.press`、`pad.hold`、`bank.select`、`bank.step`、`recorder.start`、`recorder.stop`、`recorder.marker`、`obs.state`、`obs.scene`、`obs.transition` 和 `obs.studio`，并订阅主题 `connection`、`channel`、`pad`、`bank`、`recorder` 和 `obs`；其余一律是 `not_allowed`。
+
+要做自己的停靠窗口，就在同一个菜单里加载你自己的页面，比如用 `python3 -m http.server --bind 127.0.0.1` 提供（页面的来源必须是 `localhost`、`127.0.0.1`，或者已列在偏好设置里）。先打开 WebSocket，再从 `~/.config/openstentor/api-token` 复制令牌：
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -430,3 +436,4 @@ Linux 和各种 BSD 使用桌面的服务 `org.freedesktop.Notifications`，GNOM
 - shell 命令只会来自你自己偏好设置文件里的绑定。任何接口的任何方法，不论本地还是网络，都不能创建、修改或运行它。
 - 开发者访问（`raw.*`）需要本地套接字和明确的 `unsafe: true`（`--unsafe`）。凭据（Wi-Fi、账号）绝不会出现在正常的回答里；保存的 Show 会略去它们，除非你要求 `include_credentials`。
 - 请求有大小限制，慢客户端会被断开；没有速率限制，所以不要把令牌交给你不信任的程序。
+- OBS 停靠窗口默认关闭，并且只监听 `127.0.0.1`。它的地址带有自己的密钥，和 API 令牌、已配对的手机都无关：页面和它的 WebSocket 会拒绝缺失或错误的密钥（401）、不是 `127.0.0.1:<端口>` 或 `localhost:<端口>` 的 `Host`、以及不是它自己的 `Origin`（403），并且只能用到上面 OBS 一节列出的方法和主题。拿到这个地址的人可以在这台电脑上按你的音效垫和停靠窗口的按键，所以不要分享；“新地址”会替换它并断开已打开的停靠窗口。

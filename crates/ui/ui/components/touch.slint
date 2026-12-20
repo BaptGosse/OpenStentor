@@ -45,54 +45,70 @@ export component Tip inherits Rectangle {
     }
 }
 
-/// Anything that can be pressed: pointer, Space and Enter, focus ring and tooltip.
-export component Touchable inherits Rectangle {
-    in property <bool> enabled: true;
-    in property <string> label;
-    in property <string> tip;
-    /// The whole text, set by a control that had to cut it with "…": it comes first in the tooltip.
-    in property <string> cut-text;
-    in property <length> ring-radius: Theme.radius;
-    /// False for one of several keys that share a single stop of the Tab key, such as the options of a
-    /// choice: the others are reached with the arrows.
-    in property <bool> tab-stop: true;
-    /// Where the tooltip is shown for the keyboard: below the element, or above it.
+/// Tooltip on its parent, shown while `text` is not empty. A part with no children, so that it is
+/// generated once and not copied at every use of the component that holds it.
+export component TipArea inherits Rectangle {
+    in property <string> text;
+    if root.text != "": Rectangle {
+        Tooltip {
+            Tip {
+                text: root.text;
+            }
+        }
+    }
+}
+
+/// Border drawn over its parent while `shown`, for the entry a list's arrows are on.
+export component CursorRing inherits Rectangle {
+    in property <bool> shown;
+    in property <length> radius: Theme.radius;
+    if root.shown: Rectangle {
+        border-radius: root.radius;
+        border-width: Theme.focus-width;
+        border-color: Theme.focus;
+    }
+}
+
+/// What a `Touchable` draws over its content: focus ring, tooltip and keyboard tip. Kept out of
+/// `Touchable`, which is copied at every use.
+component TouchMarks inherits Rectangle {
+    in property <bool> focused;
+    in property <bool> by-keyboard;
+    in property <string> shown-tip;
     in property <bool> tip-above;
-    /// False for an element that must not count as where the focus was before, such as the keys of a message.
-    in property <bool> remember: true;
-    property <string> shown-tip: root.cut-text == "" ? root.tip : root.tip == "" ? root.cut-text : root.cut-text + ": " + root.tip;
-    out property <bool> hovered: touch.has-hover && root.enabled;
-    out property <bool> pressed: (touch.pressed || root.held) && root.enabled;
+    in property <length> ring-radius;
+    if root.focused: FocusRing {
+        radius: root.ring-radius;
+    }
+    TipArea {
+        text: root.shown-tip;
+    }
+    if root.focused && root.by-keyboard && root.shown-tip != "": Tip {
+        x: 0px;
+        y: root.tip-above ? -self.preferred-height - 8px : root.height + 8px;
+        width: min(self.preferred-width, 300px);
+        text: root.shown-tip;
+    }
+}
+
+/// Pointer and keys of a `Touchable`: the focus stop, Space and Enter, the menu key and the touch area.
+/// Kept out of `Touchable`, which is copied at every use.
+component TouchCore inherits Rectangle {
+    in property <bool> enabled;
+    in property <bool> tab-stop;
+    in property <bool> remember;
+    in property <int> number;
+    out property <bool> has-hover: touch.has-hover;
+    out property <bool> pressed: touch.pressed;
     out property <bool> focused: scope.has-focus;
+    /// Space or Enter is down.
+    out property <bool> held;
     /// Focus that came from the Tab key or the arrows, not from a click.
-    property <bool> by-keyboard;
+    out property <bool> by-keyboard;
     callback clicked();
-    /// The focus arrived on this element.
     callback focused-in();
-    /// Right button, with the position of the pointer in this element.
     callback secondary-clicked(length, length);
-    property <bool> held;
-    property <int> number;
-    property <int> question-closed: Keyboard.closed;
-    init => {
-        root.number = Keyboard.number();
-    }
-    changed question-closed => {
-        if Keyboard.opener == root.number && root.number != 0 {
-            Keyboard.opener = 0;
-            scope.focus();
-        }
-    }
     forward-focus: scope;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-description: root.shown-tip;
-    accessible-action-default => {
-        if root.enabled {
-            root.clicked();
-        }
-    }
     scope := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
@@ -130,11 +146,6 @@ export component Touchable inherits Rectangle {
         }
     }
 
-    /// Gives the keyboard focus to this element.
-    public function focus-now() {
-        scope.focus();
-    }
-
     touch := TouchArea {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
@@ -150,23 +161,81 @@ export component Touchable inherits Rectangle {
             }
         }
     }
+}
+
+/// Anything that can be pressed: pointer, Space and Enter, focus ring and tooltip.
+export component Touchable inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <string> label;
+    in property <string> tip;
+    /// The whole text, set by a control that had to cut it with "…": it comes first in the tooltip.
+    in property <string> cut-text;
+    in property <length> ring-radius: Theme.radius;
+    /// False for one of several keys that share a single stop of the Tab key, such as the options of a
+    /// choice: the others are reached with the arrows.
+    in property <bool> tab-stop: true;
+    /// Where the tooltip is shown for the keyboard: below the element, or above it.
+    in property <bool> tip-above;
+    /// False for an element that must not count as where the focus was before, such as the keys of a message.
+    in property <bool> remember: true;
+    property <string> shown-tip: root.cut-text == "" ? root.tip : root.tip == "" ? root.cut-text : root.cut-text + ": " + root.tip;
+    out property <bool> hovered: core.has-hover && root.enabled;
+    out property <bool> pressed: (core.pressed || core.held) && root.enabled;
+    out property <bool> focused: core.focused;
+    callback clicked();
+    /// The focus arrived on this element.
+    callback focused-in();
+    /// Right button, with the position of the pointer in this element.
+    callback secondary-clicked(length, length);
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            core.focus();
+        }
+    }
+    forward-focus: core;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-description: root.shown-tip;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+    core := TouchCore {
+        enabled: root.enabled;
+        tab-stop: root.tab-stop;
+        remember: root.remember;
+        number: root.number;
+        clicked => {
+            root.clicked();
+        }
+        focused-in => {
+            root.focused-in();
+        }
+        secondary-clicked(x, y) => {
+            root.secondary-clicked(x, y);
+        }
+    }
+
+    /// Gives the keyboard focus to this element.
+    public function focus-now() {
+        core.focus();
+    }
 
     @children
 
-    if root.focused: FocusRing {
-        radius: root.ring-radius;
-    }
-    if root.shown-tip != "": Rectangle {
-        Tooltip {
-            Tip {
-                text: root.shown-tip;
-            }
-        }
-    }
-    if root.focused && root.by-keyboard && root.shown-tip != "": Tip {
-        x: 0px;
-        y: root.tip-above ? -self.preferred-height - 8px : root.height + 8px;
-        width: min(self.preferred-width, 300px);
-        text: root.shown-tip;
+    TouchMarks {
+        focused: root.focused;
+        by-keyboard: core.by-keyboard;
+        shown-tip: root.shown-tip;
+        tip-above: root.tip-above;
+        ring-radius: root.ring-radius;
     }
 }

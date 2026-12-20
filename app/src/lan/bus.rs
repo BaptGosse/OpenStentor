@@ -459,6 +459,18 @@ pub mod tests {
     }
 
     #[test]
+    fn the_demo_has_a_sound_of_its_own_and_starts_no_program() {
+        let (capture, take) = locate(&[Capture::demo(false)], &ChannelSet::main()).expect("the main mix");
+        let source = capture::open_shared(&capture, |_| panic!("a program would record"), true);
+        let mut tap = Tap::new(source.expect("the sound"), capture.channels, take);
+        let heard = (0..20).any(|_| match tap.next(Duration::from_millis(40)) {
+            Step::Audio(samples) => samples.iter().any(|s| s.abs() > 0.1),
+            _ => false,
+        });
+        assert!(heard, "the made-up sound is not silent");
+    }
+
+    #[test]
     fn a_set_of_channels_has_a_stable_name() {
         let set = ChannelSet(vec![
             Source::MainMix,

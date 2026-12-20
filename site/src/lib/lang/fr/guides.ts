@@ -334,7 +334,8 @@ export const LIBRARY: Library = {
 				title: `Avec ${NAME}`,
 				blocks: [
 					{ p: 'La page Ordinateur, onglet Lecture, a une bande pour chaque voie de la console, l’une sous l’autre, de la couleur de son fader. Chaque application est une ligne dans la bande où elle joue, avec son nom, « En lecture » et un voyant tant qu’elle fait du son, son volume et sa touche de coupure. Les applications qui jouent viennent en premier. Glissez une ligne vers une autre bande (une bande vide dit « Glissez une application ici »), ou utilisez son menu. Avec « Toujours ici », l’application reviendra sur le même fader la prochaine fois, et sa ligne dit « Joue sur … ». Si une application insiste pour utiliser son propre périphérique, sa ligne le dit et vous indique quel réglage changer.' },
-					{ note: `Déplacer une application n’a pas encore été vérifié avec une vraie ${COMPATIBLE}. L’application ne déplace rien tant que vous ne le demandez pas.` }
+					{ p: 'Quand une application dit au système ce qu’elle joue, sa ligne montre le morceau ou la vidéo à la place de « En lecture ». C’est ainsi que vous reconnaissez une application web, qui porte le nom de son navigateur. Quand une application produit plusieurs sons, comme deux onglets d’un navigateur, choisissez « Une ligne par son » dans son menu : chaque son a alors sa propre voie, son volume et sa touche de coupure.' },
+					{ note: 'L’application ne déplace rien tant que vous ne le demandez pas.' }
 				]
 			}
 		],
@@ -731,6 +732,21 @@ export const LIBRARY: Library = {
 				]
 			},
 			{
+				id: 'dock',
+				title: '9. Les scènes et les pads dans OBS',
+				blocks: [
+					{ p: 'Depuis la 0.8.0, l’application donne un dock à OBS : un panneau étroit qui montre les scènes, les pads de la banque avec leurs couleurs, l’enregistreur de la console et une touche pour couper chaque voie. Vous menez l’émission sans quitter OBS.' },
+					{
+						ol: [
+							'Sur la page OBS de l’application, activez « Dock dans OBS » et appuyez sur « Copier ».',
+							'Dans OBS, ouvrez Docks, puis Docks de navigateur personnalisés.',
+							'Donnez un nom au dock, collez l’adresse et cliquez sur Appliquer.'
+						]
+					},
+					{ p: 'Le dock ne répond que sur cet ordinateur, et son adresse contient une clé secrète : ne la montrez pas à l’antenne. « Nouvelle adresse » la remplace et coupe les docks ouverts. Sous Linux avec Wayland, OBS n’a pas de docks de navigateur : collez l’adresse dans une fenêtre de navigateur. Il a été essayé dans OBS 32.2 avec la console simulée, pas encore avec une vraie.' }
+				]
+			},
+			{
 				id: 'trouble',
 				title: 'Quand quelque chose ne répond pas',
 				blocks: [
@@ -1002,7 +1018,7 @@ export const LIBRARY: Library = {
 				id: 'mix',
 				title: '3. Choisir ce qui est envoyé',
 				blocks: [
-					{ p: 'Sous « Mixage », y compris en mode simple, la radio envoie le mixage principal de la console. Elle peut envoyer à la place un mixage fait sur l’ordinateur, par exemple sans la voie des appels et avec la musique un peu plus basse : « Faire un mixage pour ceci » en crée un au nom de la radio et l’y envoie, et l’[onglet Mixages](guide:network#mixes) sert à le régler. Un niveau changé à l’antenne est suivi tout de suite, sans coupure. Tous les serveurs de la liste reçoivent le même mixage.' },
+					{ p: 'Sous « Mixage », y compris en mode simple, la radio envoie le mixage principal de la console. Elle peut envoyer à la place un mixage fait sur l’ordinateur, par exemple sans la voie des appels et avec la musique un peu plus basse : « Créer un mixage » en crée un au nom de la radio et l’y envoie, et l’[onglet Mixages](guide:network#mixes) sert à le régler. Un niveau changé à l’antenne est suivi tout de suite, sans coupure. Tous les serveurs de la liste reçoivent le même mixage.' },
 					{ p: 'Un [canal virtuel](guide:virtual) peut aussi être le mixage de la radio : vos micros, sans bruit, sans les pads.' }
 				]
 			},
@@ -1132,7 +1148,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Dans l’onglet Mixages, appuyez sur « Ajouter un mixage » et donnez-lui un « Nom », par exemple « Radio ».',
 							'La table a une tranche par voie de la console, nommée comme dans l’application. La touche d’une tranche est allumée tant que la voie est dans le mixage ; l’appuyer retire la voie ou la remet. Bougez son fader pour le niveau ; un indicateur suit chaque voie et le mixage.',
-							'Dans les réglages d’une sortie, choisissez le mixage sous « Mixage ». « Faire un mixage pour ceci » fait les deux d’un coup : il crée un mixage au nom de la sortie et l’y envoie.'
+							'Dans les réglages d’une sortie, choisissez le mixage sous « Mixage ». « Créer un mixage » fait les deux d’un coup : il crée un mixage au nom de la sortie et l’y envoie.'
 						]
 					},
 					{ p: 'En mode avancé, chaque tranche a aussi un panoramique, et le mixage a les effets d’une voie (gain, graves, médiums et aigus, filtre passe-haut, compresseur), un « Retard (ms) », une « Sortie » mono ou stéréo et un « Limiteur » à -1 dBFS, à laisser allumé. « Écouter ici » joue le mixage sur cet ordinateur (Linux) : les micros y sont, mettez donc un casque. Un niveau qui bouge est suivi en une dizaine de millisecondes, sans couper la sortie. Seul le passage de mono à stéréo, ou la suppression du mixage, relance ce qui l’envoie.' }
@@ -1142,7 +1158,7 @@ export const LIBRARY: Library = {
 				id: 'channels',
 				title: '4. En mode avancé : envoyer plusieurs voies',
 				blocks: [
-					{ p: '« Ce qui est envoyé » propose aussi « Mix principal et faders 1 à 8 », ou « Une autre liste de canaux », écrite avec des virgules : `main,fader-1,fader-2`. Le nombre de voies qui passent dépend de la sortie :' },
+					{ p: '« Ce qui est envoyé » propose aussi « Mixage principal et faders 1 à 8 », ou « Une autre liste de voies », écrite avec des virgules : `main,fader-1,fader-2`. Le nombre de voies qui passent dépend de la sortie :' },
 					{
 						table: {
 							head: ['Sortie', 'Voies'],
@@ -1257,7 +1273,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Sur la ligne « Entendre quelqu’un dans une autre pièce », appuyez sur « Réglages » et choisissez le « Canal de la console » : Chat par défaut. La voix de la régie a alors son propre fader sur la console.',
+							'Sur la ligne « Entendre quelqu’un dans une autre pièce », appuyez sur « Réglages » et choisissez la « Voie de la console » : Chat par défaut. La voix de la régie a alors son propre fader sur la console.',
 							'« Accepter depuis ces adresses » : vide, seule l’adresse saisie sur l’autre ligne est acceptée.',
 							'Activez la ligne. Elle montre le niveau de ce qui arrive : « Activé, niveau … dB », ou « Activé, en attente de son ».'
 						]
@@ -1289,7 +1305,7 @@ export const LIBRARY: Library = {
 				id: 'systems',
 				title: 'Linux, Windows et macOS',
 				blocks: [
-					{ p: 'Sous Linux, la voix est jouée dans la console par `pw-cat`. Sous Windows et macOS, elle est jouée dans la sortie son de la console dont le nom porte le nom du canal (Chat, System, Game, Music, Virtual A, Virtual B) ; quand aucune ne convient, la page liste les sorties qu’elle voit. Les deux sont écrits, pas essayés là, et demandent la console à 48 kHz.' }
+					{ p: 'Sous Linux, la voix est jouée dans la console par `pw-cat`. Sous Windows et macOS, elle est jouée dans la sortie son de la console dont le nom porte le nom de la voie (Chat, System, Game, Music, Virtual A, Virtual B) ; quand aucune ne convient, la page liste les sorties qu’elle voit. Les deux sont écrits, pas essayés là, et demandent la console à 48 kHz.' }
 				]
 			},
 			{

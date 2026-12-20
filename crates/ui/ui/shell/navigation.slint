@@ -2,14 +2,18 @@ import { Theme, Ui, Pages, Status, Icon, Icons, Glyph, Touchable, IconButton, Bu
 import { Logo } from "../components/logo.slint";
 import { Consoles } from "../state.slint";
 import { ConsoleSwitcher } from "switcher.slint";
+import { BroadcastPage } from "../pages/broadcast/state.slint";
 
 component NavItem inherits Touchable {
     in property <string> text;
     in property <Glyph> icon;
     in property <int> page;
+    /// Something of this page is heard outside now: a lamp says so from every other page.
+    in property <bool> on-air;
     property <bool> here: Ui.page == root.page;
     label: root.text;
-    tip: Ui.compact ? root.text : "";
+    tip: root.on-air ? (Ui.compact ? root.text + ", " + @tr("On air") : @tr("On air")) : Ui.compact ? root.text : "";
+    accessible-description: root.on-air ? @tr("On air") : "";
     accessible-item-selectable: true;
     accessible-item-selected: root.here;
     height: Ui.low ? 32px : 36px;
@@ -27,7 +31,7 @@ component NavItem inherits Touchable {
 
     if !Ui.compact: Text {
         x: 39px;
-        width: parent.width - 44px;
+        width: parent.width - 44px - (root.on-air ? 18px : 0px);
         height: 100%;
         text: root.text;
         color: root.here || root.hovered ? Theme.legend : Theme.legend-soft;
@@ -36,6 +40,15 @@ component NavItem inherits Touchable {
         font-weight: root.here ? Theme.bold : Theme.regular;
         vertical-alignment: center;
         overflow: elide;
+    }
+
+    if root.on-air: Rectangle {
+        x: Ui.compact ? parent.width / 2 + 8px : parent.width - 19px;
+        y: Ui.compact ? 5px : (parent.height - self.height) / 2;
+        width: 9px;
+        height: 9px;
+        border-radius: 5px;
+        background: Theme.red;
     }
 }
 
@@ -135,6 +148,7 @@ export component Navigation inherits Rectangle {
             text: @tr("Sidebar page" => "Broadcast");
             icon: Icons.broadcast;
             page: Pages.broadcast;
+            on-air: BroadcastPage.on-air-now;
         }
 
         NavItem {

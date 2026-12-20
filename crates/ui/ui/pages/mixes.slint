@@ -1,4 +1,4 @@
-import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Tabs, Banner, EmptyState, Dialog } from "../components.slint";
+import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Tabs, Banner, EmptyState, Dialog, ScrollArea } from "../components.slint";
 import { MixesPage } from "mixes/state.slint";
 import { EmergencyLamp, ListenNotice } from "mixes/parts.slint";
 import { OutputBar, OutputsBody } from "mixes/outputs.slint";
@@ -144,11 +144,19 @@ export component MixesView inherits Rectangle {
         if MixesPage.has-data && (root.shown == 1 || root.shown == 4) && MixesPage.listen-count > 0: ListenNotice {
             whose: 1;
         }
-        if MixesPage.has-data && root.shown == 0: OutputsBody {
-            vertical-stretch: 1;
+        if MixesPage.has-data && root.shown == 0: by-output := ScrollArea {
+            space-below: 0px;
+            space-right: Ui.low ? 12px : 0px;
+            OutputsBody {
+                min-height: by-output.height;
+            }
         }
-        if MixesPage.has-data && root.shown == 1: SourcesBody {
-            vertical-stretch: 1;
+        if MixesPage.has-data && root.shown == 1: by-source := ScrollArea {
+            space-below: 0px;
+            space-right: Ui.low ? 12px : 0px;
+            SourcesBody {
+                min-height: by-source.height;
+            }
         }
         if MixesPage.has-data && root.shown == 2: CheckTab { }
         if MixesPage.has-data && root.shown == 3: SettingsTab { }

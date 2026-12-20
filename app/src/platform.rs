@@ -101,6 +101,16 @@ pub enum ShortcutEvent {
     Restarted,
 }
 
+/// Whether OBS has no browser docks in this session: on Linux and the BSDs it has them on X11 only.
+pub fn obs_hides_its_docks() -> bool {
+    cfg!(all(unix, not(target_os = "macos")))
+        && wayland_session(std::env::var("XDG_SESSION_TYPE").ok().as_deref())
+}
+
+fn wayland_session(session_type: Option<&str>) -> bool {
+    session_type.is_some_and(|kind| kind.trim().eq_ignore_ascii_case("wayland"))
+}
+
 /// An error for something this system does not offer.
 pub fn unavailable(what: &str) -> io::Error {
     io::Error::new(io::ErrorKind::Unsupported, tr!("{what} is not available on this system", what = what))
@@ -116,6 +126,16 @@ pub fn language_tag(locale: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_wayland_session_hides_the_docks_of_obs() {
+        for kind in ["wayland", "Wayland", " wayland "] {
+            assert!(wayland_session(Some(kind)), "{kind}");
+        }
+        for kind in [Some("x11"), Some("tty"), Some(""), None] {
+            assert!(!wayland_session(kind), "{kind:?}");
+        }
+    }
 
     #[test]
     fn locales_become_language_tags() {

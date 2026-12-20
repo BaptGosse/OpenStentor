@@ -336,7 +336,8 @@ export const LIBRARY: Library = {
 				title: `Con ${NAME}`,
 				blocks: [
 					{ p: 'La página PC tiene en la pestaña Reproducción una banda para cada canal de la consola, una debajo de otra, del color de su fader. Cada aplicación es una línea en la banda donde suena, con su nombre, «Reproduciendo» y una luz mientras hace sonido, su volumen y su tecla de silencio. Las aplicaciones que suenan van primero. Arrastra una línea a otra banda (una banda vacía dice «Arrastra aquí una aplicación») o usa su menú. Con «Siempre aquí», la aplicación volverá al mismo fader la próxima vez, y su línea dice «Suena en …». Si una aplicación insiste en usar su propio dispositivo, su línea lo dice y te indica qué ajuste cambiar.' },
-					{ note: `Aún no se ha comprobado el movimiento de una aplicación con una ${COMPATIBLE} real. OpenStentor no mueve nada hasta que se lo pides.` }
+					{ p: 'Cuando una aplicación le dice al sistema lo que reproduce, su línea muestra la canción o el vídeo en lugar de «Reproduciendo». Así reconoces una aplicación web, que lleva el nombre de su navegador. Si una aplicación produce varios sonidos, como dos pestañas de un navegador, elige «Una línea por sonido» en su menú: cada sonido tiene entonces su propio canal, su volumen y su tecla de silencio.' },
+					{ note: 'OpenStentor no mueve nada hasta que se lo pides.' }
 				]
 			}
 		],
@@ -730,6 +731,21 @@ export const LIBRARY: Library = {
 						}
 					},
 					{ p: 'Para lanzar varias con una sola pulsación, haz una composición: la pestaña Composiciones de la página OBS ejecuta una lista de pasos (una escena de OBS, un mute, una mezcla, la grabación) desde un pad, un atajo o su propia línea.' }
+				]
+			},
+			{
+				id: 'dock',
+				title: '9. Las escenas y los pads dentro de OBS',
+				blocks: [
+					{ p: 'Desde la 0.8.0, la aplicación da a OBS un panel estrecho que muestra las escenas, los pads del banco con sus colores, la grabadora de la consola y una tecla de silencio para cada canal. Llevas el programa sin salir de OBS.' },
+					{
+						ol: [
+							'En la página OBS de la aplicación, activa «Panel en OBS» y pulsa «Copiar».',
+							'En OBS, abre Paneles y después Paneles de navegador personalizados.',
+							'Ponle un nombre al panel, pega la dirección y haz clic en Aplicar.'
+						]
+					},
+					{ p: 'El panel solo responde en este ordenador y su dirección contiene una clave secreta: no la enseñes en directo. «Nueva dirección» la sustituye y corta los paneles abiertos. En Linux con Wayland, OBS no tiene paneles de navegador: pega la dirección en una ventana del navegador. Se ha probado en OBS 32.2 con la consola simulada, todavía no con una real.' }
 				]
 			},
 			{

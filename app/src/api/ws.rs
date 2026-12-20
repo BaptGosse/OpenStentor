@@ -446,6 +446,9 @@ pub(super) fn serve_frames(
             }
             continue;
         }
+        if outbox.is_dead() {
+            break Ok(());
+        }
         note_hold(&mut held, &text);
         if !api.serve_line(&text, &session, Access::Network) {
             break Ok(());

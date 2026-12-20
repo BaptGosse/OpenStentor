@@ -334,7 +334,8 @@ export const LIBRARY: Library = {
 				title: `Mit ${NAME}`,
 				blocks: [
 					{ p: 'Die Seite Computer hat im Reiter Wiedergabe für jeden Kanal der Konsole ein Band, untereinander, in der Farbe seines Faders. Jede Anwendung ist eine Zeile in dem Band, auf dem sie spielt, mit ihrem Namen, „Spielt“ und einer Lampe, solange sie Ton macht, ihrer Lautstärke und ihrer Stummtaste. Spielende Anwendungen stehen zuerst. Ziehe eine Zeile in ein anderes Band (ein leeres Band sagt „Anwendung hierher ziehen“) oder nutze ihr Menü. Mit „Immer hier“ kommt die Anwendung beim nächsten Mal auf denselben Fader zurück, und ihre Zeile sagt „Spielt auf …“. Besteht eine Anwendung auf ihrem eigenen Gerät, sagt das ihre Zeile und nennt dir, welche Einstellung du ändern musst.' },
-					{ note: `Das Verschieben einer Anwendung wurde noch nicht an einem echten ${COMPATIBLE} geprüft. OpenStentor verschiebt nichts, solange du es nicht verlangst.` }
+					{ p: 'Wenn eine Anwendung dem System mitteilt, was sie spielt, zeigt ihre Zeile das Lied oder das Video statt „Spielt“. So erkennst du eine Web-App, die den Namen ihres Browsers trägt. Gibt eine Anwendung mehrere Töne aus, etwa zwei Tabs eines Browsers, wähle „Eine Zeile pro Ton“ in ihrem Menü: Jeder Ton hat dann seinen eigenen Kanal, seine Lautstärke und seine Stummtaste.' },
+					{ note: 'OpenStentor verschiebt nichts, solange du es nicht verlangst.' }
 				]
 			}
 		],
@@ -728,6 +729,21 @@ export const LIBRARY: Library = {
 						}
 					},
 					{ p: 'Um mehrere davon mit einem Druck auszulösen, mache eine Komposition: Der Reiter Kompositionen der Seite OBS führt eine Liste von Schritten (eine OBS-Szene, ein Mute, einen Mix, die Aufnahme) von einem Pad, einem Kürzel oder seiner eigenen Zeile aus aus.' }
+				]
+			},
+			{
+				id: 'dock',
+				title: '9. Die Szenen und die Pads in OBS',
+				blocks: [
+					{ p: 'Seit 0.8.0 gibt die Anwendung OBS ein Dock: ein schmales Feld mit den Szenen, den Pads der Bank in ihren Farben, dem Rekorder des Pults und einer Stummtaste für jeden Kanal. So führst du die Sendung, ohne OBS zu verlassen.' },
+					{
+						ol: [
+							'Schalte auf der Seite OBS der Anwendung „Dock in OBS“ ein und drücke „Kopieren“.',
+							'Öffne in OBS Docks, dann Benutzerdefinierte Browser-Docks.',
+							'Gib dem Dock einen Namen, füge die Adresse ein und klicke auf Anwenden.'
+						]
+					},
+					{ p: 'Das Dock antwortet nur auf diesem Computer, und seine Adresse enthält einen geheimen Schlüssel: Zeige sie nicht im Stream. „Neue Adresse“ ersetzt sie und trennt die offenen Docks. Unter Linux mit Wayland hat OBS keine Browser-Docks: Füge die Adresse stattdessen in ein Browserfenster ein. Es wurde in OBS 32.2 mit dem simulierten Pult ausprobiert, noch nicht mit einem echten.' }
 				]
 			},
 			{

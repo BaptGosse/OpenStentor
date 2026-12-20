@@ -339,9 +339,13 @@ impl<T: Transport> Backend<T> {
     /// while the writes are sent, on this thread. An edit that gives a source its own level on an
     /// output waits until the console has taken it off its fader, and the next ones after it:
     /// [`Backend::pump`] goes on with them. When the console does not answer, only that edit and the
-    /// other steps of its gesture are given up.
+    /// other steps of its gesture are given up. A step of a drag takes the place of the one that waits
+    /// just before it.
     pub fn edit_guarded(&mut self, edit: GuardedEdit) -> Result<(), SessionError> {
         self.prepare()?;
+        if matches!(self.later.back(), Some(Later::Edit(last)) if edit.replaces(last)) {
+            self.later.pop_back();
+        }
         self.later.push_back(Later::Edit(edit));
         self.go_on()
     }
@@ -757,6 +761,35 @@ mod tests {
         assert_eq!(mixes::cell_state(&cell), CellState::Unlinked);
         let level = openstentor_device::level::Anchored::from_node(&cell).expect("level").level;
         assert!((level - 0.2).abs() < 1e-3, "the last position of the drag: {level}");
+    }
+
+    #[test]
+    fn a_long_drag_sends_its_last_position_and_not_those_it_went_through() {
+        let mut backend = lagging(&[]);
+        for step in 0..20u8 {
+            own_level(&mut backend, 0.9 - 0.03 * f32::from(step)).expect("the drag goes on");
+        }
+        backend
+            .wait_until(Duration::from_secs(2), |t| mixes::output_mode(t, OUTPUT) == Some(OutputMode::Custom))
+            .expect("pump");
+        backend.wait_until(Duration::from_millis(100), |_| false).expect("pump");
+        assert_eq!(sent(&mut backend, "mixLevelWithAnchor").len(), 2, "the first position, then the last");
+        let console = backend.transport_mut().tree.clone().expect("tree");
+        let cell = console.at(&mixes::mix_path(&console, 0, OUTPUT).expect("cell")).expect("cell").clone();
+        let level = openstentor_device::level::Anchored::from_node(&cell).expect("level").level;
+        assert!((level - 0.33).abs() < 1e-3, "{level}");
+    }
+
+    #[test]
+    fn a_drag_never_passes_an_edit_that_was_asked_before_it() {
+        let mut backend = lagging(&[]);
+        own_level(&mut backend, 0.3).expect("edit");
+        own_level(&mut backend, 0.2).expect("the drag goes on");
+        send(&mut backend, None, |tree| mixes::source_power_edit(tree, 1, OUTPUT, false)).expect("queued");
+        own_level(&mut backend, 0.1).expect("another drag");
+        own_level(&mut backend, 0.15).expect("it goes on");
+        let order: Vec<bool> = backend.later.iter().map(|later| later.gesture().is_some()).collect();
+        assert_eq!(order, [true, false, true], "a level, the source turned off, then the newest level");
     }
 
     #[test]

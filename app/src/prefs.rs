@@ -59,6 +59,9 @@ pub struct Preferences {
     /// Serves the remote page for phones and tablets, on every network address of this computer.
     pub remote_enabled: bool,
     pub remote_port: u16,
+    /// Serves the dock for OBS, on this computer only.
+    pub obs_dock_enabled: bool,
+    pub obs_dock_port: u16,
     /// Sharing the console's sound on the local network: all off until turned on.
     pub lan: crate::lan::LanPrefs,
     pub osc_enabled: bool,
@@ -124,6 +127,8 @@ impl Default for Preferences {
             websocket_origins: Vec::new(),
             remote_enabled: false,
             remote_port: 9173,
+            obs_dock_enabled: false,
+            obs_dock_port: crate::api::dock::DEFAULT_PORT,
             lan: crate::lan::LanPrefs::default(),
             osc_enabled: false,
             osc_port: 9172,
@@ -317,6 +322,8 @@ mod tests {
         assert!(defaults.api_socket);
         assert!(!defaults.websocket_enabled && !defaults.osc_enabled && !defaults.midi_enabled);
         assert!(!defaults.remote_enabled);
+        assert!(!defaults.obs_dock_enabled);
+        assert_eq!(defaults.obs_dock_port, 9176);
         assert_eq!(defaults.lan, crate::lan::LanPrefs::default());
         assert!(
             !defaults.lan.http_on
@@ -336,5 +343,23 @@ mod tests {
         assert_eq!(loaded.midi_bindings.len(), 1);
         loaded.save(&path).expect("save");
         assert_eq!(Preferences::load(&path), loaded);
+    }
+
+    #[test]
+    fn the_obs_dock_is_off_in_an_old_file_and_its_choices_round_trip() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(FILE);
+        fs::write(&path, r#"{ "remote_enabled": true, "remote_port": 9300 }"#).expect("write");
+        let old = Preferences::load(&path);
+        assert!(old.remote_enabled && old.remote_port == 9300);
+        assert!(!old.obs_dock_enabled);
+        assert_eq!(old.obs_dock_port, 9176);
+        let chosen = Preferences { obs_dock_enabled: true, obs_dock_port: 9400, ..old };
+        chosen.save(&path).expect("save");
+        let again = Preferences::load(&path);
+        assert!(again.obs_dock_enabled && again.obs_dock_port == 9400);
+        assert_eq!(again, chosen);
+        let text = fs::read_to_string(&path).expect("read");
+        assert!(text.contains("obs_dock_enabled") && text.contains("obs_dock_port"));
     }
 }

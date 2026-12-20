@@ -243,10 +243,13 @@ while True:                       # los eventos llegan como notificaciones
 
 ### OBS
 
-Un panel de navegador (Ver, Paneles, Paneles de navegador personalizados) que cargue esta página desde un archivo local servido con
-`python3 -m http.server --bind 127.0.0.1` (el origen de la página debe ser `localhost`, `127.0.0.1` o
-figurar en las preferencias). Activa primero el WebSocket y copia el token de
-`~/.config/openstentor/api-token`:
+La aplicación sirve ella misma un panel para OBS. En la página OBS activa **Panel en OBS** y pulsa «Copiar»; después, en OBS, abre el menú Paneles, Paneles de navegador personalizados, ponle un nombre al panel, pega la dirección y haz clic en Aplicar. El panel muestra, de arriba abajo, una línea de estado; las escenas, la que está en el aire marcada y, en modo estudio, la vista previa marcada con una tecla Take (una frase las sustituye mientras «Controlar OBS» está desactivado o OBS no está conectado); los pads del banco con sus colores y nombres, y el banco anterior y siguiente; el grabador de la consola (tiempo, iniciar, parar, marcador); y una tecla de silencio para cada canal. Es oscuro como OBS, claro cuando lo pide el sistema, se reconecta solo y suelta un pad mantenido cuando OBS pierde el foco.
+
+En Linux, OBS solo tiene estos paneles con X11. Con Wayland falta el menú: pega la dirección en una ventana del navegador y déjala junto a OBS, la página es la misma. Iniciado con `QT_QPA_PLATFORM=xcb`, OBS usa X11, pero el OBS de Fedora 44 (32.1.1) se cierra entonces al iniciar en cuanto tiene un panel de navegador. El panel se ha probado en el OBS 32.2.0 de sus autores en Ubuntu, con la consola simulada.
+
+El panel es una página aparte, desactivada por defecto (`obs_dock_enabled`). Escucha solo en `127.0.0.1`, diga lo que diga `bridge_listen`, en el puerto 9176 (`obs_dock_port`, visible en modo avanzado). Su dirección es `http://127.0.0.1:9176/dock?key=<secreto>`. El secreto es solo suyo y se guarda en `obs-dock-key` en la carpeta de configuración (legible solo por ti); no es el token de la API ni un teléfono emparejado, y no aparece en ningún registro, informe ni respuesta. La página y su WebSocket (`/dock/ws`) responden 401 sin él. «Nueva dirección» crea un secreto nuevo y corta de inmediato los paneles abiertos, y desactivar el panel también los corta. El panel puede llamar a `state.get`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `pad.press`, `pad.hold`, `bank.select`, `bank.step`, `recorder.start`, `recorder.stop`, `recorder.marker`, `obs.state`, `obs.scene`, `obs.transition` y `obs.studio`, y suscribirse a los temas `connection`, `channel`, `pad`, `bank`, `recorder` y `obs`; todo lo demás es `not_allowed`.
+
+Para hacer un panel propio, carga una página tuya en el mismo menú, servida por ejemplo con `python3 -m http.server --bind 127.0.0.1` (el origen de la página debe ser `localhost`, `127.0.0.1` o figurar en las preferencias). Activa primero el WebSocket y copia el token de `~/.config/openstentor/api-token`:
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -618,3 +621,4 @@ aplicación sigue funcionando.
   salvo que pidas `include_credentials`.
 - Las peticiones tienen un tamaño limitado y los clientes lentos se desconectan; no hay límite de frecuencia, así que no des
   el token a un programa en el que no confíes.
+- El panel para OBS está desactivado por defecto y escucha solo en `127.0.0.1`. Su dirección lleva un secreto propio, distinto del token de la API y de los teléfonos emparejados: la página y su WebSocket rechazan un secreto ausente o incorrecto (401), un `Host` distinto de `127.0.0.1:<puerto>` o `localhost:<puerto>` y un `Origin` distinto del suyo (403), y solo alcanzan los métodos y temas indicados arriba en OBS. Quien tenga la dirección puede pulsar tus pads y las teclas del panel desde este ordenador: no la compartas. «Nueva dirección» la sustituye y corta los paneles abiertos.

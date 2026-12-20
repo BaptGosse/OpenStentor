@@ -740,7 +740,7 @@ msgstr "Link til din gæst"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 #: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Copy"
 msgstr "Kopiér"
 
@@ -799,6 +799,7 @@ msgid "No password"
 msgstr "Ingen adgangskode"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/parts.slint
 msgid "Address copied"
 msgstr "Adressen er kopieret"
@@ -886,6 +887,8 @@ msgstr "I luften"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/api/dock.rs
+#, rust-format
 msgid "Preview"
 msgstr "Forhåndsvisning"
 
@@ -988,6 +991,67 @@ msgstr "OBS’ lydstyrker på de virtuelle fadere"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
 msgstr "Dette virtuelle faders lydstyrke styrer lydstyrken på kilden i OBS. En fader på konsollen flyttes aldrig."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/api/dock.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock in OBS"
+msgstr "Dok i OBS"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Serves a small page on this computer only, to load in OBS as a dock: the scenes, the pads, the recorder and the mute keys."
+msgstr "Stiller en lille side til rådighed kun på denne computer, som du indlæser i OBS som en dok: scenerne, padsene, optageren og tasterne til lydløs."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "On, not listening"
+msgstr "Til, lytter ikke"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr "Port"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock port"
+msgstr "Port til doken"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The port of the dock on this computer. Paste the address again in OBS after changing it."
+msgstr "Dokens port på denne computer. Indsæt adressen i OBS igen, når du har ændret den."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Address of the dock"
+msgstr "Dokens adresse"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The address holds a secret key. Whoever has it can use the dock from this computer, so keep it to yourself."
+msgstr "Adressen indeholder en hemmelig nøgle. Den, der har den, kan bruge doken fra denne computer, så hold den for dig selv."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "New address"
+msgstr "Ny adresse"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In OBS, open the menu Docks, then Custom Browser Docks."
+msgstr "Åbn menuen Dokker i OBS og vælg derefter Brugerdefinerede browserdokker."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Give the dock a name and paste the address."
+msgstr "Giv doken et navn, og indsæt adressen."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Click Apply. The dock appears in OBS and you can move it."
+msgstr "Klik på Anvend. Doken vises i OBS, og du kan flytte den."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Under Wayland, the display system of this session, OBS has no browser docks. Paste the address in a browser window and keep it beside OBS."
+msgstr "Under Wayland, som er skærmsystemet i denne session, har OBS ingen browserdokker. Indsæt adressen i et browservindue, og hav det ved siden af OBS."
 
 #: crates/ui/ui/pages/broadcast/parts.slint
 #: crates/ui/ui/pages/broadcast.slint
@@ -1210,12 +1274,6 @@ msgstr "Indtast oplysningerne selv"
 #, rust-format
 msgid "Server address"
 msgstr "Serveradresse"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr "Port"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -2202,6 +2260,10 @@ msgid "Playing"
 msgstr "Afspiller"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "On several channels"
+msgstr "På flere kanaler"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Ignores its rule"
 msgstr "Ignorerer sin regel"
 
@@ -2237,6 +2299,10 @@ msgstr "Flyt til"
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "now {}"
 msgstr "nu {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "One line for each sound"
+msgstr "En linje for hver lyd"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "Hide the silent applications"
@@ -2752,7 +2818,7 @@ msgstr "Mute"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/compositions/catalogue.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Muted"
 msgstr "Mutet"
@@ -2898,7 +2964,7 @@ msgstr "Optag"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Ready"
 msgstr "Klar"
@@ -3140,14 +3206,14 @@ msgstr "{}, afspiller, mens den holdes nede"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Next bank"
 msgstr "Næste bank"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Previous bank"
 msgstr "Forrige bank"
@@ -5907,8 +5973,8 @@ msgid "Press to record"
 msgstr "Tryk for at optage"
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
-#: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
 msgstr "Markør"
@@ -6561,6 +6627,7 @@ msgid "Under test"
 msgstr "Under afprøvning"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6956,10 +7023,6 @@ msgid "WebSocket"
 msgstr "WebSocket"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "On, not listening"
-msgstr "Til, lytter ikke"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "WebSocket port"
 msgstr "WebSocket-port"
 
@@ -7293,7 +7356,7 @@ msgstr "Ikke meldt af denne konsol."
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Connected"
 msgstr "Tilsluttet"
@@ -8237,6 +8300,68 @@ msgstr "Omdøb konsollen"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "Endnu ikke bevist på en rigtig konsol. Slå det til i Indstillinger, Under afprøvning."
 
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr "Tilslutter"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr "Forbindelsen er tabt. Prøver igen."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "This address is no longer valid. Copy the new one from OpenStentor."
+msgstr "Denne adresse gælder ikke længere. Kopiér den nye fra OpenStentor."
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr "Ingen konsol tilsluttet"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Scenes"
+msgstr "Scener"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Control OBS is off in OpenStentor, so the scenes are hidden."
+msgstr "Styringen af OBS er slået fra i OpenStentor, så scenerne er skjult."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "OpenStentor is not connected to OBS, so the scenes are hidden."
+msgstr "OpenStentor er ikke forbundet til OBS, så scenerne er skjult."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Take"
+msgstr "Take"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr "Bank {n}"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr "Mute {name}"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr "Konsollen accepterede ikke dette."
+
 #: app/src/api/midi.rs
 #, rust-format
 msgid "A composition cannot start another composition."
@@ -8348,22 +8473,6 @@ msgid "Pairing did not work. Try again."
 msgstr "Parringen virkede ikke. Prøv igen."
 
 #: app/src/api/remote.rs
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
-msgstr "Tilslutter"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Connection lost. Trying again."
-msgstr "Forbindelsen er tabt. Prøver igen."
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "No console connected"
-msgstr "Ingen konsol tilsluttet"
-
-#: app/src/api/remote.rs
 #, rust-format
 msgid "Forget this pairing"
 msgstr "Glem denne parring"
@@ -8380,23 +8489,8 @@ msgstr "Niveau for {name}"
 
 #: app/src/api/remote.rs
 #, rust-format
-msgid "Mute {name}"
-msgstr "Mute {name}"
-
-#: app/src/api/remote.rs
-#, rust-format
 msgid "Listen to {name}"
 msgstr "Lyt til {name}"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Bank {n}"
-msgstr "Bank {n}"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "The console did not accept this."
-msgstr "Konsollen accepterede ikke dette."
 
 #: app/src/api/remote.rs
 #, rust-format
@@ -10370,6 +10464,11 @@ msgstr "PipeWire svarer ikke"
 msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
 msgstr "Ingen lydudgang på konsollen hedder {channel}. Konsollens udgange på denne computer: {list}"
 
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Not in the demo: it would play into a real console"
+msgstr "Ikke i demoen: lyden ville gå ind i en rigtig konsol"
+
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs
@@ -11724,6 +11823,16 @@ msgstr "Uden en konsol kan ingen forudindstilling gemmes"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The port {port} is already in use. Choose another port."
+msgstr "Porten {port} er allerede i brug. Vælg en anden port."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The dock could not start: {error}"
+msgstr "Doken kunne ikke starte: {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "On the phone, open {address}"
 msgstr "Åbn {address} på telefonen"
 
@@ -11804,6 +11913,16 @@ msgstr "De parrede enheder kunne ikke glemmes: {error}"
 #, rust-format
 msgid "Paired devices forgotten."
 msgstr "Parrede enheder glemt."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The address could not be replaced: {error}"
+msgstr "Adressen kunne ikke udskiftes: {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "New address made. Copy it and paste it again in OBS: the docks that were open are cut."
+msgstr "Ny adresse oprettet. Kopiér den, og indsæt den i OBS igen: de åbne dokker er afbrudt."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -16482,6 +16601,16 @@ msgstr "obs scene pads vælger video bank"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs browser custom docks web page scenes pads recorder mute address key"
+msgstr "obs browser brugerdefinerede dokker webside scener pads optager lydløs adresse nøgle"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs dock web page address"
+msgstr "obs dok port webside adresse"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "obs studio mode preview transition"
 msgstr "obs studietilstand forhåndsvisning overgang take"
 
@@ -18555,6 +18684,11 @@ msgstr "Som opdelingen i fire, men med musikken på Virtual A, så den kan holde
 #, rust-format
 msgid "the console has no {channel} channel in its current mode"
 msgstr "konsollen har ingen kanal {channel} i sin nuværende tilstand"
+
+#: crates/computer/src/sounds.rs
+#, rust-format
+msgid "{app}, sound {n}"
+msgstr "{app}, lyd {n}"
 
 #: crates/computer/src/system/linux.rs
 #, rust-format
@@ -21633,6 +21767,18 @@ msgstr "nov."
 msgctxt "month"
 msgid "Dec"
 msgstr "dec."
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date and time"
+msgid "{day} {month}, {time}"
+msgstr "{day}. {month}, {time}"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date"
+msgid "{day} {month} {year}"
+msgstr "{day}. {month} {year}"
 
 #: crates/i18n/src/lib.rs
 #, rust-format

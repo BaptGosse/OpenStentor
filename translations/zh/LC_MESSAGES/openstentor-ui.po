@@ -740,7 +740,7 @@ msgstr "给嘉宾的链接"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 #: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Copy"
 msgstr "复制"
 
@@ -799,6 +799,7 @@ msgid "No password"
 msgstr "没有密码"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/parts.slint
 msgid "Address copied"
 msgstr "地址已复制"
@@ -886,6 +887,8 @@ msgstr "播出中"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/api/dock.rs
+#, rust-format
 msgid "Preview"
 msgstr "预览"
 
@@ -988,6 +991,67 @@ msgstr "虚拟推子上的 OBS 音量"
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
 msgstr "此虚拟推子的音量会控制 OBS 中来源的音量。控制台上的推子绝不会被移动。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/api/dock.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock in OBS"
+msgstr "OBS 停靠窗口"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Serves a small page on this computer only, to load in OBS as a dock: the scenes, the pads, the recorder and the mute keys."
+msgstr "仅在这台电脑上提供一个小页面，可在 OBS 中作为停靠窗口加载：场景、音效垫、录音机和静音键。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "On, not listening"
+msgstr "已开启，未监听"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr "端口"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock port"
+msgstr "停靠窗口端口"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The port of the dock on this computer. Paste the address again in OBS after changing it."
+msgstr "停靠窗口在这台电脑上的端口。更改后，请在 OBS 中重新粘贴地址。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Address of the dock"
+msgstr "停靠窗口地址"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The address holds a secret key. Whoever has it can use the dock from this computer, so keep it to yourself."
+msgstr "地址中含有一个密钥。拥有它的人可以在这台电脑上使用停靠窗口，请妥善保管。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "New address"
+msgstr "新地址"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In OBS, open the menu Docks, then Custom Browser Docks."
+msgstr "在 OBS 中打开“停靠窗口”菜单，再选择“自定义浏览器停靠窗口”。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Give the dock a name and paste the address."
+msgstr "给停靠窗口起个名字，并粘贴地址。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Click Apply. The dock appears in OBS and you can move it."
+msgstr "点击“应用”。停靠窗口会出现在 OBS 中，你可以移动它。"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Under Wayland, the display system of this session, OBS has no browser docks. Paste the address in a browser window and keep it beside OBS."
+msgstr "本次会话使用 Wayland 显示系统，OBS 在它下面没有浏览器停靠窗口。请把地址粘贴到浏览器窗口里，放在 OBS 旁边。"
 
 #: crates/ui/ui/pages/broadcast/parts.slint
 #: crates/ui/ui/pages/broadcast.slint
@@ -1210,12 +1274,6 @@ msgstr "手动填写详细信息"
 #, rust-format
 msgid "Server address"
 msgstr "服务器地址"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr "端口"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -2202,6 +2260,10 @@ msgid "Playing"
 msgstr "播放中"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "On several channels"
+msgstr "在多个通道上"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Ignores its rule"
 msgstr "忽略它的规则"
 
@@ -2237,6 +2299,10 @@ msgstr "移到"
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "now {}"
 msgstr "现在 {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "One line for each sound"
+msgstr "每个声音一行"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "Hide the silent applications"
@@ -2751,7 +2817,7 @@ msgstr "静音"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/compositions/catalogue.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Muted"
 msgstr "已静音"
@@ -2897,7 +2963,7 @@ msgstr "录音"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Ready"
 msgstr "就绪"
@@ -3139,14 +3205,14 @@ msgstr "{}，按住时播放"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Next bank"
 msgstr "下一组"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Previous bank"
 msgstr "上一组"
@@ -5899,8 +5965,8 @@ msgid "Press to record"
 msgstr "按下开始录音"
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
-#: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
 msgstr "标记"
@@ -6551,6 +6617,7 @@ msgid "Under test"
 msgstr "测试中"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6946,10 +7013,6 @@ msgid "WebSocket"
 msgstr "WebSocket"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "On, not listening"
-msgstr "已开启，未监听"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "WebSocket port"
 msgstr "WebSocket 端口"
 
@@ -7283,7 +7346,7 @@ msgstr "这台调音台没有报告。"
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Connected"
 msgstr "已连接"
@@ -8222,6 +8285,68 @@ msgstr "重命名调音台"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "还没有在真实的调音台上验证过。请在“设置”的“测试中”里打开它。"
 
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr "正在连接"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr "连接已断开。正在重试。"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "This address is no longer valid. Copy the new one from OpenStentor."
+msgstr "此地址已失效。请从 OpenStentor 复制新的地址。"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr "未连接调音台"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Scenes"
+msgstr "场景"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Control OBS is off in OpenStentor, so the scenes are hidden."
+msgstr "OpenStentor 中的 OBS 控制已关闭，因此场景已隐藏。"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "OpenStentor is not connected to OBS, so the scenes are hidden."
+msgstr "OpenStentor 未连接到 OBS，因此场景已隐藏。"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Take"
+msgstr "Take"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr "第 {n} 组"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr "将 {name} 静音"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr "调音台没有接受此操作。"
+
 #: app/src/api/midi.rs
 #, rust-format
 msgid "A composition cannot start another composition."
@@ -8333,22 +8458,6 @@ msgid "Pairing did not work. Try again."
 msgstr "配对失败。请重试。"
 
 #: app/src/api/remote.rs
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
-msgstr "正在连接"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Connection lost. Trying again."
-msgstr "连接已断开。正在重试。"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "No console connected"
-msgstr "未连接调音台"
-
-#: app/src/api/remote.rs
 #, rust-format
 msgid "Forget this pairing"
 msgstr "忘记此配对"
@@ -8365,23 +8474,8 @@ msgstr "{name} 的电平"
 
 #: app/src/api/remote.rs
 #, rust-format
-msgid "Mute {name}"
-msgstr "将 {name} 静音"
-
-#: app/src/api/remote.rs
-#, rust-format
 msgid "Listen to {name}"
 msgstr "监听 {name}"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Bank {n}"
-msgstr "第 {n} 组"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "The console did not accept this."
-msgstr "调音台没有接受此操作。"
 
 #: app/src/api/remote.rs
 #, rust-format
@@ -10349,6 +10443,11 @@ msgstr "PipeWire 没有响应"
 msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
 msgstr "控制台没有名为 {channel} 的声音输出。此电脑上控制台的输出：{list}"
 
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Not in the demo: it would play into a real console"
+msgstr "演示中不可用：声音会送入真实的调音台"
+
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs
@@ -11698,6 +11797,16 @@ msgstr "没有调音台就无法保存预设"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
+msgid "The port {port} is already in use. Choose another port."
+msgstr "端口 {port} 已被占用。请选择另一个端口。"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The dock could not start: {error}"
+msgstr "停靠窗口无法启动：{error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
 msgid "On the phone, open {address}"
 msgstr "在手机上打开 {address}"
 
@@ -11777,6 +11886,16 @@ msgstr "无法忘记已配对的设备：{error}"
 #, rust-format
 msgid "Paired devices forgotten."
 msgstr "已忘记已配对的设备。"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The address could not be replaced: {error}"
+msgstr "无法更换地址：{error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "New address made. Copy it and paste it again in OBS: the docks that were open are cut."
+msgstr "已生成新地址。请复制并重新粘贴到 OBS 中：已打开的停靠窗口已被断开。"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -16423,6 +16542,16 @@ msgstr "obs 场景 pad 切换台 视频 组"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs browser custom docks web page scenes pads recorder mute address key"
+msgstr "obs 浏览器 自定义 停靠窗口 网页 场景 音效垫 录音机 静音 地址 密钥"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs dock web page address"
+msgstr "obs 停靠窗口 端口 网页 地址"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "obs studio mode preview transition"
 msgstr "obs 工作室模式 预览 转场 take"
 
@@ -18482,6 +18611,11 @@ msgstr "和四路分开一样，音乐放在 Virtual A 上，这样可以在调�
 #, rust-format
 msgid "the console has no {channel} channel in its current mode"
 msgstr "调音台在当前模式下没有 {channel} 通道"
+
+#: crates/computer/src/sounds.rs
+#, rust-format
+msgid "{app}, sound {n}"
+msgstr "{app}，声音 {n}"
 
 #: crates/computer/src/system/linux.rs
 #, rust-format
@@ -21560,6 +21694,18 @@ msgstr "11月"
 msgctxt "month"
 msgid "Dec"
 msgstr "12月"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date and time"
+msgid "{day} {month}, {time}"
+msgstr "{month}{day}日 {time}"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date"
+msgid "{day} {month} {year}"
+msgstr "{year}年{month}{day}日"
 
 #: crates/i18n/src/lib.rs
 #, rust-format

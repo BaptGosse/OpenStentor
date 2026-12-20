@@ -7,7 +7,7 @@
 //! anything else without a command. The demo mode replaces PipeWire by a simulated computer.
 
 use openstentor_i18n::tr;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -30,10 +30,11 @@ use openstentor_computer::presets;
 use openstentor_computer::rules::{
     Conflict, Reconciler, RuleStore, RuleTarget, apply_plan, same_application,
 };
+use openstentor_computer::sounds;
 use openstentor_computer::tools::ToolReport;
 
 use crate::channel_sources::{self, Offering};
-use crate::meters::{self, Capture, CaptureKind, Source as MeterSource};
+use crate::meters::{self, Capture, Source as MeterSource};
 
 mod demo;
 mod icons;
@@ -82,6 +83,11 @@ impl Lane {
 pub struct AppView {
     pub key: String,
     pub name: String,
+    /// The process its sound comes from, and what it is called by the system: they tell its song.
+    pub process: Option<u32>,
+    pub known_as: Vec<String>,
+    /// The line is about one sound of the application, the others have their own.
+    pub apart: bool,
     pub icon: Option<Arc<IconImage>>,
     pub lane: Lane,
     /// Where it plays when it is not on the console: the device's name.
@@ -359,6 +365,11 @@ pub enum Command {
         key: String,
         to: Option<PlaybackChannel>,
     },
+    /// Gives each sound of an application its own line, or puts them together again.
+    Separate {
+        key: String,
+        on: bool,
+    },
     Remember {
         key: String,
         channel: PlaybackChannel,
@@ -544,6 +555,8 @@ struct Worker<'a> {
     rules_error: Option<String>,
     reconciler: Reconciler,
     conflicts: BTreeMap<NodeId, (String, Conflict)>,
+    /// The applications with one line for each sound.
+    apart: HashSet<String>,
     icons: icons::IconCache,
     config_dir: PathBuf,
     installed: Vec<combined::InstalledSource>,
@@ -588,21 +601,6 @@ impl Offer {
     }
 }
 
-/// The multitrack input of a simulated console.
-fn demo_capture(duo: bool) -> Capture {
-    Capture {
-        node_name: "alsa_input.demo".into(),
-        description: "RØDECaster".into(),
-        kind: CaptureKind::Multitrack,
-        product_id: Some(if duo { 0x0095 } else { 0x0094 }),
-        channels: 20,
-        positions: (0..20).map(|c| format!("AUX{c}")).collect(),
-        rate: 48_000,
-        native_format: None,
-        sysfs: None,
-    }
-}
-
 impl Drop for Worker<'_> {
     fn drop(&mut self) {
         self.shares.leave(self.who);
@@ -641,6 +639,7 @@ fn run(
         rules_error: None,
         reconciler: Reconciler::new(),
         conflicts: BTreeMap::new(),
+        apart: HashSet::new(),
         icons: icons::IconCache::default(),
         config_dir,
         installed: Vec::new(),
@@ -807,6 +806,7 @@ impl Worker<'_> {
             tools: self.backend.tools().as_ref(),
             rules: &self.rules,
             conflicts: &self.conflicts,
+            apart: &self.apart,
             installed: &self.installed,
             config_dir: &self.config_dir,
             noise_plugin: self.backend.noise_plugin(),
@@ -880,9 +880,20 @@ impl Worker<'_> {
                 self.last = None;
             }
             Command::Move { key, to } => self.move_app(&controller, &graph, &overview, &key, to),
-            Command::Remember { key, channel } => {
-                self.remember(&overview, &key, Direction::Playback, RuleTarget::Playback { channel })
+            Command::Separate { key, on } => {
+                let key = sounds::owner(&key);
+                if on {
+                    self.apart.insert(key.to_owned());
+                } else {
+                    self.apart.remove(key);
+                }
             }
+            Command::Remember { key, channel } => self.remember(
+                &overview,
+                sounds::owner(&key),
+                Direction::Playback,
+                RuleTarget::Playback { channel },
+            ),
             Command::Forget { rule_id } => {
                 if self.rules.forget(&rule_id) && self.save_rules() {
                     self.say(
@@ -892,7 +903,7 @@ impl Worker<'_> {
                 }
             }
             Command::SetVolume { key, volume } => {
-                if let Some(app) = overview.application(&key) {
+                if let Some(app) = sounds::find(&overview, &key) {
                     for stream in &app.playback {
                         if let Err(e) = controller.set_stream_volume(stream, volume) {
                             self.say(Level::Error, e.to_string());
@@ -902,7 +913,7 @@ impl Worker<'_> {
                 }
             }
             Command::SetMute { key, mute } => {
-                if let Some(app) = overview.application(&key) {
+                if let Some(app) = sounds::find(&overview, &key) {
                     for stream in &app.playback {
                         if let Err(e) = controller.set_stream_mute(stream, mute) {
                             self.say(Level::Error, e.to_string());
@@ -974,7 +985,7 @@ impl Worker<'_> {
     fn offered_capture(&self) -> Option<Capture> {
         let captures = match &self.mode {
             Mode::Real { .. } => meters::find_captures().unwrap_or_default(),
-            Mode::Demo { duo, .. } => vec![demo_capture(*duo)],
+            Mode::Demo { duo, .. } => vec![Capture::demo(*duo)],
         };
         let card = captures.first().map(|c| c.sysfs.clone());
         let alone = captures.iter().all(|c| Some(&c.sysfs) == card.as_ref());
@@ -1044,7 +1055,7 @@ impl Worker<'_> {
         key: &str,
         to: Option<PlaybackChannel>,
     ) {
-        let Some(app) = overview.application(key) else {
+        let Some(app) = sounds::find(overview, key) else {
             self.say(Level::Warning, tr!("That application is not playing any more."));
             return;
         };

@@ -23,6 +23,10 @@ pub struct Player {
     pub playing: bool,
     pub artist: String,
     pub title: String,
+    /// The process that speaks for it, where the system tells.
+    pub process: Option<u32>,
+    /// What else the system calls it: its desktop entry, its Flatpak name.
+    pub known_as: Vec<String>,
 }
 
 impl Player {
@@ -37,6 +41,51 @@ impl Player {
             format!("{artist} - {title}")
         }
     }
+}
+
+/// What the application whose sound comes from `process` is playing, empty when nobody tells. A browser
+/// plays its sound from a child of the process that names the song; a player in a sandbox hides its
+/// process and is found by one of the `names` of the application.
+pub fn song_of(players: &[Player], process: Option<u32>, names: &[String]) -> String {
+    let family = if players.is_empty() { Vec::new() } else { process.map(family).unwrap_or_default() };
+    let related = |p: &&Player| p.process.is_some_and(|id| family.contains(&id));
+    let named = |p: &&Player| {
+        let mut called = [&p.id, &p.name].into_iter().chain(&p.known_as);
+        called.any(|own| names.iter().any(|name| name.eq_ignore_ascii_case(own)))
+    };
+    let song = |p: &Player| Some(p.song()).filter(|song| !song.is_empty());
+    let found = if players.iter().any(|p| related(&p)) {
+        players.iter().filter(related).find_map(song)
+    } else {
+        players.iter().filter(named).find_map(song)
+    };
+    found.unwrap_or_default()
+}
+
+/// A process then those of the same program that started it, the closest first. Another program may have
+/// opened it, such as a player opening a link in a browser: its song is not this one's.
+fn family(process: u32) -> Vec<u32> {
+    const DEPTH: usize = 5;
+    let mut all = vec![process];
+    while all.len() < DEPTH
+        && let Some(parent) = all.last().and_then(|id| parent(*id)).filter(|id| *id > 1)
+    {
+        all.push(parent);
+    }
+    all
+}
+
+#[cfg(target_os = "linux")]
+fn parent(process: u32) -> Option<u32> {
+    let status = std::fs::read_to_string(format!("/proc/{process}/status")).ok()?;
+    let parent = status.lines().find_map(|line| line.strip_prefix("PPid:"))?.trim().parse().ok()?;
+    let program = |id: u32| std::fs::read_link(format!("/proc/{id}/exe")).ok();
+    program(process).filter(|this| program(parent).as_ref() == Some(this)).map(|_| parent)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn parent(_process: u32) -> Option<u32> {
+    None
 }
 
 /// One line per application: the window that plays speaks for the others.
@@ -71,7 +120,7 @@ impl Watch {
                 if found.is_none() {
                     link = None;
                 }
-                *list.lock().unwrap_or_else(PoisonError::into_inner) = one_each(found.unwrap_or_default());
+                *list.lock().unwrap_or_else(PoisonError::into_inner) = found.unwrap_or_default();
                 let mut waited = Duration::ZERO;
                 while waited < EVERY && !over.load(Ordering::Relaxed) {
                     thread::sleep(STEP);
@@ -82,7 +131,13 @@ impl Watch {
         Watch { seen, stop }
     }
 
+    /// One line per application.
     pub fn players(&self) -> Vec<Player> {
+        one_each(self.every_player())
+    }
+
+    /// Every window that plays, or that could.
+    pub fn every_player(&self) -> Vec<Player> {
         self.seen.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 }
@@ -133,11 +188,11 @@ mod system {
         fn player(&self, bus: &str) -> Option<Player> {
             let id = application(bus)?;
             let state = self.properties(bus, "org.mpris.MediaPlayer2.Player")?;
-            let name = self
-                .properties(bus, "org.mpris.MediaPlayer2")
-                .and_then(|p| p.get("Identity").map(|v| words(v)))
-                .filter(|name| !name.is_empty())
-                .unwrap_or_else(|| id.to_string());
+            let itself = self.properties(bus, "org.mpris.MediaPlayer2").unwrap_or_default();
+            let told = |key: &str| itself.get(key).map(|v| words(v)).filter(|text| !text.is_empty());
+            let name = told("Identity").unwrap_or_else(|| id.to_string());
+            let process = self.process(bus);
+            let known_as = told("DesktopEntry").into_iter().chain(process.and_then(sandbox)).collect();
             let about = state.get("Metadata").and_then(|v| v.try_clone().ok());
             let about = about.and_then(|v| Properties::try_from(v).ok()).unwrap_or_default();
             let said = |key: &str| about.get(key).map(|v| words(v)).unwrap_or_default();
@@ -147,7 +202,16 @@ mod system {
                 playing: state.get("PlaybackStatus").is_some_and(|v| words(v) == "Playing"),
                 artist: said("xesam:artist"),
                 title: said("xesam:title"),
+                process,
+                known_as,
             })
+        }
+
+        fn process(&self, bus: &str) -> Option<u32> {
+            let ask = "GetConnectionUnixProcessID";
+            let answer =
+                self.0.call_method(Some(BUS), "/org/freedesktop/DBus", Some(BUS), ask, &(bus,)).ok()?;
+            answer.body().deserialize().ok()
         }
     }
 
@@ -156,6 +220,18 @@ mod system {
     pub fn application(bus: &str) -> Option<&str> {
         let name = bus.strip_prefix(PREFIX)?;
         name.split(".instance").next().filter(|id| !id.is_empty())
+    }
+
+    /// The Flatpak application `process` belongs to: its own processes are hidden behind a proxy, but
+    /// systemd names their group after it.
+    fn sandbox(process: u32) -> Option<String> {
+        flatpak_of(&std::fs::read_to_string(format!("/proc/{process}/cgroup")).ok()?)
+    }
+
+    pub fn flatpak_of(group: &str) -> Option<String> {
+        let unit = group.trim().rsplit('/').next()?;
+        let (id, _) = unit.strip_prefix("app-flatpak-")?.strip_suffix(".scope")?.rsplit_once('-')?;
+        Some(id.replace("\\x2d", "-"))
     }
 
     /// A text, or the texts of a list with commas between them.
@@ -205,6 +281,8 @@ mod system {
             playing: status == Status::Playing,
             artist: about.Artist().map(|t| t.to_string()).unwrap_or_default(),
             title: about.Title().map(|t| t.to_string()).unwrap_or_default(),
+            process: None,
+            known_as: Vec::new(),
         })
     }
 
@@ -237,7 +315,58 @@ mod tests {
     use super::*;
 
     fn player(id: &str, playing: bool, artist: &str, title: &str) -> Player {
-        Player { id: id.into(), name: id.into(), playing, artist: artist.into(), title: title.into() }
+        let (id, artist, title) = (id.to_string(), artist.to_string(), title.to_string());
+        Player { name: id.clone(), id, playing, artist, title, process: None, known_as: Vec::new() }
+    }
+
+    #[test]
+    fn a_song_goes_to_the_application_that_started_the_sound() {
+        let me = std::process::id();
+        let browser = Player { process: Some(me), ..player("chromium", true, "", "A video") };
+        let other = Player { process: Some(u32::MAX), ..player("firefox", true, "", "Another") };
+        let all = [other, browser];
+        assert_eq!(song_of(&all, Some(me), &["Google Chrome".into()]), "A video");
+        assert_eq!(song_of(&all, None, &["Firefox".into()]), "Another", "by its name");
+        assert_eq!(song_of(&all, None, &["Discord".into()]), "");
+        let paused = [Player { process: Some(me), ..player("firefox", false, "", "Paused") }, all[0].clone()];
+        assert_eq!(song_of(&paused, Some(me), &["Firefox".into()]), "", "the other window is not this one");
+    }
+
+    #[test]
+    fn a_song_finds_its_application_behind_a_sandbox() {
+        let known_as = vec!["zen".to_string(), "app.zen_browser.zen".to_string()];
+        let zen = [Player { process: Some(u32::MAX), known_as, ..player("firefox", true, "", "A video") }];
+        assert_eq!(song_of(&zen, Some(2), &["Zen".into()]), "A video", "by its desktop entry");
+        assert_eq!(song_of(&zen, Some(2), &["app.zen_browser.zen".into()]), "A video", "by its Flatpak name");
+        assert_eq!(song_of(&zen, Some(2), &["LibreWolf".into()]), "");
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    #[test]
+    fn a_flatpak_application_is_named_by_the_group_of_its_processes() {
+        let group = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/";
+        let named = |unit: &str| system::flatpak_of(&format!("{group}{unit}\n"));
+        assert_eq!(
+            named("app-flatpak-app.zen_browser.zen-1415273622.scope").as_deref(),
+            Some("app.zen_browser.zen")
+        );
+        assert_eq!(
+            named("app-flatpak-org.some\\x2dplayer.App-12.scope").as_deref(),
+            Some("org.some-player.App")
+        );
+        assert_eq!(named("app-gnome-google\\x2dchrome-4242.scope"), None);
+        assert_eq!(named("session.slice"), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_family_of_a_process_stops_at_another_program() {
+        let sleeper = std::process::Command::new("sleep").arg("30").spawn();
+        let mut sleeper = sleeper.expect("a child of another program");
+        let seen = family(sleeper.id());
+        let _ = sleeper.kill();
+        let _ = sleeper.wait();
+        assert_eq!(seen, [sleeper.id()], "this test started it, and is not it");
     }
 
     #[test]

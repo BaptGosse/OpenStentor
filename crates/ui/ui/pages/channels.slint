@@ -155,24 +155,32 @@ export component ChannelsView inherits Rectangle {
             space-right: 12px;
             space-below: 24px;
             spacing: 24px;
-            if root.has-dial: HorizontalLayout {
-                alignment: start;
-                GainBlock {
-                    zoom: 0.62;
-                    tint: root.tint;
-                    key-width: 44px;
-                    key-height: 40px;
-                    half-gap: 36px;
-                    key-drop: 113px;
+            HorizontalLayout {
+                spacing: 24px;
+                if root.has-dial: VerticalLayout {
+                    alignment: start;
+                    horizontal-stretch: 0;
+                    GainBlock {
+                        zoom: 0.62;
+                        tint: root.tint;
+                        key-width: 44px;
+                        key-height: 40px;
+                        half-gap: 36px;
+                        key-drop: 113px;
+                    }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    horizontal-stretch: 1;
+                    InputColumn {
+                        tint: root.tint;
+                        max-width: 420px;
+                    }
                 }
             }
             if ChannelsPage.has-input && ChannelsPage.has-processing: AdvancedPanel {
                 tint: root.tint;
                 glass-min: 360px;
-            }
-            InputColumn {
-                tint: root.tint;
-                max-width: 420px;
             }
         }
     }

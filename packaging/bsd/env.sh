@@ -12,13 +12,18 @@ LD_LIBRARY_PATH=/usr/X11R7/lib:/usr/X11R6/lib:/usr/local/lib:/usr/pkg/lib${LD_LI
 export LD_LIBRARY_PATH
 
 if [ -f "$HOME/.cargo/env" ]; then
+    # shellcheck source=/dev/null
     . "$HOME/.cargo/env"
 fi
 
-ulimit -H -d unlimited 2> /dev/null || ulimit -H -d 33554432 2> /dev/null || true
-ulimit -d "$(ulimit -H -d)" 2> /dev/null || true
-ulimit -s "$(ulimit -H -s)" 2> /dev/null || true
-ulimit -n "$(ulimit -H -n)" 2> /dev/null || true
+# The shells of these systems know these limits.
+# shellcheck disable=SC3045
+{
+    ulimit -H -d unlimited 2> /dev/null || ulimit -H -d 33554432 2> /dev/null || true
+    ulimit -d "$(ulimit -H -d)" 2> /dev/null || true
+    ulimit -s "$(ulimit -H -s)" 2> /dev/null || true
+    ulimit -n "$(ulimit -H -n)" 2> /dev/null || true
+}
 
 # Prints the folder of the filesystem with the most room among those a build may use.
 big_dir() {

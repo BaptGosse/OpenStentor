@@ -740,7 +740,7 @@ msgstr "Enlace para tu invitado"
 
 #: crates/ui/ui/pages/broadcast/guests.slint
 #: crates/ui/ui/pages/broadcast/lanline.slint
-#: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Copy"
 msgstr "Copiar"
 
@@ -799,6 +799,7 @@ msgid "No password"
 msgstr "Sin contraseña"
 
 #: crates/ui/ui/pages/broadcast/lanline.slint
+#: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/parts.slint
 msgid "Address copied"
 msgstr "Dirección copiada"
@@ -836,7 +837,7 @@ msgstr "Contraseña de OBS"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 msgid "Kept in a file that only you can read. Leave it empty if the server of OBS has no password."
-msgstr "Guardada en un archivo que solo usted puede leer. Déjela vacía si el servidor de OBS no tiene contraseña."
+msgstr "Guardada en un archivo que solo tú puedes leer. Déjala vacía si el servidor de OBS no tiene contraseña."
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/broadcast/streaming.slint
@@ -886,6 +887,8 @@ msgstr "En el aire"
 
 #: crates/ui/ui/pages/broadcast/obs.slint
 #: crates/ui/ui/pages/computer/sheets.slint
+#: app/src/api/dock.rs
+#, rust-format
 msgid "Preview"
 msgstr "Vista previa"
 
@@ -989,6 +992,67 @@ msgstr "Volúmenes de OBS en los faders virtuales"
 msgid "The volume of this virtual fader moves the volume of the input of OBS. A fader of the console is never moved."
 msgstr "El volumen de este fader virtual mueve el volumen de la fuente de OBS. Nunca se mueve un fader de la consola."
 
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/api/dock.rs
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock in OBS"
+msgstr "Panel en OBS"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Serves a small page on this computer only, to load in OBS as a dock: the scenes, the pads, the recorder and the mute keys."
+msgstr "Ofrece una pequeña página solo en este ordenador, para cargarla en OBS como panel: las escenas, los pads, el grabador y las teclas de silencio."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "On, not listening"
+msgstr "Activado, sin escuchar"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: crates/ui/ui/pages/broadcast/streaming.slint
+#: app/src/lan/rows.rs
+#, rust-format
+msgid "Port"
+msgstr "Puerto"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Dock port"
+msgstr "Puerto del panel"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The port of the dock on this computer. Paste the address again in OBS after changing it."
+msgstr "El puerto del panel en este ordenador. Pega de nuevo la dirección en OBS después de cambiarlo."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Address of the dock"
+msgstr "Dirección del panel"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "The address holds a secret key. Whoever has it can use the dock from this computer, so keep it to yourself."
+msgstr "La dirección contiene una clave secreta. Quien la tenga puede usar el panel desde este ordenador: guárdala para ti."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "New address"
+msgstr "Nueva dirección"
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "In OBS, open the menu Docks, then Custom Browser Docks."
+msgstr "En OBS, abre el menú Paneles y luego Paneles de navegador personalizados."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Give the dock a name and paste the address."
+msgstr "Ponle un nombre al panel y pega la dirección."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Click Apply. The dock appears in OBS and you can move it."
+msgstr "Haz clic en Aplicar. El panel aparece en OBS y puedes moverlo."
+
+#: crates/ui/ui/pages/broadcast/obs.slint
+msgid "Under Wayland, the display system of this session, OBS has no browser docks. Paste the address in a browser window and keep it beside OBS."
+msgstr "Con Wayland, el sistema gráfico de esta sesión, OBS no tiene paneles de navegador. Pega la dirección en una ventana del navegador y déjala junto a OBS."
+
 #: crates/ui/ui/pages/broadcast/parts.slint
 #: crates/ui/ui/pages/broadcast.slint
 #: crates/ui/ui/shell/navigation.slint
@@ -1051,7 +1115,7 @@ msgstr "Lo que suena"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "An application of this computer (a browser, a music player) gives the artist and the title while it plays, or you type them. The show name comes back after. Every listener sees this text."
-msgstr "Una aplicación de este ordenador (un navegador, un reproductor de música) da el artista y el título mientras suena, o los escribe usted. Después vuelve el nombre del programa. Todos los oyentes ven este texto."
+msgstr "Una aplicación de este ordenador (un navegador, un reproductor de música) da el artista y el título mientras suena, o los escribes tú. Después vuelve el nombre del programa. Todos los oyentes ven este texto."
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 msgid "Title to show"
@@ -1210,12 +1274,6 @@ msgstr "Escribir los datos a mano"
 #, rust-format
 msgid "Server address"
 msgstr "Dirección del servidor"
-
-#: crates/ui/ui/pages/broadcast/streaming.slint
-#: app/src/lan/rows.rs
-#, rust-format
-msgid "Port"
-msgstr "Puerto"
 
 #: crates/ui/ui/pages/broadcast/streaming.slint
 #: app/src/pages/settings_index.rs
@@ -2202,6 +2260,10 @@ msgid "Playing"
 msgstr "Reproduciendo"
 
 #: crates/ui/ui/pages/computer/lanes.slint
+msgid "On several channels"
+msgstr "En varios canales"
+
+#: crates/ui/ui/pages/computer/lanes.slint
 msgid "Ignores its rule"
 msgstr "Ignora su regla"
 
@@ -2237,6 +2299,10 @@ msgstr "Mover a"
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "now {}"
 msgstr "ahora {}"
+
+#: crates/ui/ui/pages/computer/lanes.slint
+msgid "One line for each sound"
+msgstr "Una línea por sonido"
 
 #: crates/ui/ui/pages/computer/lanes.slint
 msgid "Hide the silent applications"
@@ -2752,7 +2818,7 @@ msgstr "Mute"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
-#: app/src/compositions/catalogue.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Muted"
 msgstr "Silenciado"
@@ -2898,7 +2964,7 @@ msgstr "Grabar"
 
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/settings/preview.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Ready"
 msgstr "Listo"
@@ -3140,14 +3206,14 @@ msgstr "{}, suena mientras se mantiene pulsado"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Next bank"
 msgstr "Banco siguiente"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/presentation.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Previous bank"
 msgstr "Banco anterior"
@@ -4174,7 +4240,7 @@ msgstr "Atajo de teclado"
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Press the keys, or Escape to stop."
-msgstr "Pulse las teclas, o Esc para parar."
+msgstr "Pulsa las teclas, o Esc para parar."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5010,7 +5076,7 @@ msgstr "Enviar {} al pad {}"
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Select a pad first."
-msgstr "Elija primero un pad."
+msgstr "Elige primero un pad."
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget {}"
@@ -5907,8 +5973,8 @@ msgid "Press to record"
 msgstr "Pulsa para grabar"
 
 #: crates/ui/ui/pages/recordings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
-#: app/src/pages/files.rs
 #, rust-format
 msgid "Marker"
 msgstr "Marcador"
@@ -6561,6 +6627,7 @@ msgid "Under test"
 msgstr "En pruebas"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/api/dock.rs
 #: app/src/api/remote.rs
 #, rust-format
 msgid "Recorder"
@@ -6956,10 +7023,6 @@ msgid "WebSocket"
 msgstr "WebSocket"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "On, not listening"
-msgstr "Activado, sin escuchar"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "WebSocket port"
 msgstr "Puerto WebSocket"
 
@@ -7293,7 +7356,7 @@ msgstr "La consola no lo indica."
 
 #: crates/ui/ui/pages/settings/parts.slint
 #: crates/ui/ui/shell/switcher.slint
-#: app/src/api/remote.rs
+#: app/src/api/dock.rs
 #, rust-format
 msgid "Connected"
 msgstr "Conectada"
@@ -8237,6 +8300,68 @@ msgstr "Cambiar el nombre de la consola"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "Aún no probado en una consola real. Actívalo en Ajustes, En pruebas."
 
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Connecting"
+msgstr "Conectando"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Connection lost. Trying again."
+msgstr "Conexión perdida. Reintentando."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "This address is no longer valid. Copy the new one from OpenStentor."
+msgstr "Esta dirección ya no es válida. Copia la nueva desde OpenStentor."
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "No console connected"
+msgstr "Ninguna consola conectada"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Scenes"
+msgstr "Escenas"
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Control OBS is off in OpenStentor, so the scenes are hidden."
+msgstr "El control de OBS está desactivado en OpenStentor, por eso las escenas están ocultas."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "OpenStentor is not connected to OBS, so the scenes are hidden."
+msgstr "OpenStentor no está conectado a OBS, por eso las escenas están ocultas."
+
+#: app/src/api/dock.rs
+#, rust-format
+msgid "Take"
+msgstr "Take"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Bank {n}"
+msgstr "Banco {n}"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "Mute {name}"
+msgstr "Silenciar {name}"
+
+#: app/src/api/dock.rs
+#: app/src/api/remote.rs
+#, rust-format
+msgid "The console did not accept this."
+msgstr "La consola no ha aceptado esta orden."
+
 #: app/src/api/midi.rs
 #, rust-format
 msgid "A composition cannot start another composition."
@@ -8245,7 +8370,7 @@ msgstr "Una composición no puede iniciar otra composición."
 #: app/src/api/obs.rs
 #, rust-format
 msgid "OBS is not answering at {address}. In OBS, Tools, WebSocket Server Settings, turn the server on."
-msgstr "OBS no responde en {address}. En OBS, Herramientas, Ajustes del servidor WebSocket, active el servidor."
+msgstr "OBS no responde en {address}. En OBS, Herramientas, Ajustes del servidor WebSocket, activa el servidor."
 
 #: app/src/api/obs.rs
 #, rust-format
@@ -8348,22 +8473,6 @@ msgid "Pairing did not work. Try again."
 msgstr "La vinculación no ha funcionado. Inténtalo de nuevo."
 
 #: app/src/api/remote.rs
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Connecting"
-msgstr "Conectando"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Connection lost. Trying again."
-msgstr "Conexión perdida. Reintentando."
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "No console connected"
-msgstr "Ninguna consola conectada"
-
-#: app/src/api/remote.rs
 #, rust-format
 msgid "Forget this pairing"
 msgstr "Olvidar esta vinculación"
@@ -8380,23 +8489,8 @@ msgstr "Nivel de {name}"
 
 #: app/src/api/remote.rs
 #, rust-format
-msgid "Mute {name}"
-msgstr "Silenciar {name}"
-
-#: app/src/api/remote.rs
-#, rust-format
 msgid "Listen to {name}"
 msgstr "Escuchar {name}"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "Bank {n}"
-msgstr "Banco {n}"
-
-#: app/src/api/remote.rs
-#, rust-format
-msgid "The console did not accept this."
-msgstr "La consola no ha aceptado esta orden."
 
 #: app/src/api/remote.rs
 #, rust-format
@@ -9275,13 +9369,13 @@ msgstr "Canal {number}"
 #: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Enter the name of the OBS scene"
-msgstr "Introduzca el nombre de la escena de OBS"
+msgstr "Introduce el nombre de la escena de OBS"
 
 #: app/src/compositions/catalogue.rs
 #: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Enter the name of the OBS source"
-msgstr "Introduzca el nombre de la fuente de OBS"
+msgstr "Introduce el nombre de la fuente de OBS"
 
 #: app/src/compositions/catalogue.rs
 #, rust-format
@@ -10254,7 +10348,7 @@ msgstr "OBS: añade una fuente de medios, desactiva Archivo local y pega la dire
 #: app/src/lan/mod.rs
 #, rust-format
 msgid "The mix it sends does not exist any more: choose one in its settings"
-msgstr "La mezcla que envía ya no existe: elija una en sus ajustes"
+msgstr "La mezcla que envía ya no existe: elige una en sus ajustes"
 
 #: app/src/lan/ndi.rs
 #, rust-format
@@ -10369,6 +10463,11 @@ msgstr "PipeWire no responde"
 #, rust-format
 msgid "No sound output of the console is named {channel}. Outputs of the console on this computer: {list}"
 msgstr "Ninguna salida de sonido de la consola se llama {channel}. Salidas de la consola en este ordenador: {list}"
+
+#: app/src/lan/playback.rs
+#, rust-format
+msgid "Not in the demo: it would play into a real console"
+msgstr "No en la demo: el sonido iría a una consola real"
 
 #: app/src/lan/rows.rs
 #: app/src/pages/pads/record.rs
@@ -10830,7 +10929,7 @@ msgstr "Abrir en VLC"
 #: app/src/lan/rows.rs
 #, rust-format
 msgid "In VLC: Media, Open File, choose OpenStentor.sdp"
-msgstr "En VLC: Medio, Abrir archivo, elija OpenStentor.sdp"
+msgstr "En VLC: Medio, Abrir archivo, elige OpenStentor.sdp"
 
 #: app/src/lan/rows.rs
 #, rust-format
@@ -11298,7 +11397,7 @@ msgstr "Los pads que no son pads de disparo MIDI se omitieron."
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
 msgid "Pads made MIDI trigger pads: {count}. Now press “Set up the pads”."
-msgstr "Pads convertidos en pads de disparo MIDI: {count}. Ahora pulse «Configurar los pads»."
+msgstr "Pads convertidos en pads de disparo MIDI: {count}. Ahora pulsa «Configurar los pads»."
 
 #: app/src/pages/app_settings/obs_page.rs
 #, rust-format
@@ -11575,7 +11674,7 @@ msgstr "Ningún atajo definido"
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Record the keys of each action below: they work whatever program is in front. OpenStentor never picks a key for you."
-msgstr "Grabe las teclas de cada acción de abajo: funcionan sea cual sea el programa en primer plano. OpenStentor nunca elige una tecla por usted."
+msgstr "Graba las teclas de cada acción de abajo: funcionan sea cual sea el programa en primer plano. OpenStentor nunca elige una tecla por ti."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -11715,12 +11814,22 @@ msgstr "Elige otra mezcla para comparar"
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Add a mix first"
-msgstr "Añada primero una mezcla"
+msgstr "Añade primero una mezcla"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "No preset can be kept without a console"
 msgstr "Sin consola no se puede guardar ningún preajuste"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The port {port} is already in use. Choose another port."
+msgstr "El puerto {port} ya está en uso. Elige otro."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The dock could not start: {error}"
+msgstr "El panel no pudo arrancar: {error}"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -11783,7 +11892,7 @@ msgstr "Guardado como {file}"
 #: app/src/platform/hotkeys.rs
 #, rust-format
 msgid "{keys} would take a key from every program: add Ctrl, Alt or Super"
-msgstr "{keys} quitaría una tecla a todos los programas: añada Ctrl, Alt o Super"
+msgstr "{keys} quitaría una tecla a todos los programas: añade Ctrl, Alt o Super"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -11804,6 +11913,16 @@ msgstr "No se pudieron olvidar los dispositivos vinculados: {error}"
 #, rust-format
 msgid "Paired devices forgotten."
 msgstr "Dispositivos vinculados olvidados."
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "The address could not be replaced: {error}"
+msgstr "No se pudo reemplazar la dirección: {error}"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "New address made. Copy it and paste it again in OBS: the docks that were open are cut."
+msgstr "Nueva dirección creada. Cópiala y pégala de nuevo en OBS: los paneles abiertos se han cortado."
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -13389,7 +13508,7 @@ msgstr "No se pudo anotar una copia: {value}"
 #: app/src/pages/files.rs
 #, rust-format
 msgid "A copy is already running: wait for it to end."
-msgstr "Ya hay una copia en curso: espere a que termine."
+msgstr "Ya hay una copia en curso: espera a que termine."
 
 #: app/src/pages/files.rs
 #, rust-format
@@ -16482,6 +16601,16 @@ msgstr "obs escena pads selector vídeo banco"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "obs browser custom docks web page scenes pads recorder mute address key"
+msgstr "obs navegador paneles personalizados página web escenas pads grabador silencio dirección clave"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "obs dock web page address"
+msgstr "obs panel puerto página web dirección"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "obs studio mode preview transition"
 msgstr "obs modo estudio vista previa transición take"
 
@@ -17101,7 +17230,7 @@ msgstr "este PC no tiene salida de sonido"
 #: app/src/platform/enigo_keys.rs
 #, rust-format
 msgid "macOS has not allowed OpenStentor to press keys. Open System Settings, Privacy & Security, Accessibility, and switch OpenStentor on"
-msgstr "macOS no ha permitido que OpenStentor pulse teclas. Abra Ajustes del Sistema, Privacidad y seguridad, Accesibilidad, y active OpenStentor"
+msgstr "macOS no ha permitido que OpenStentor pulse teclas. Abre Ajustes del Sistema, Privacidad y seguridad, Accesibilidad, y activa OpenStentor"
 
 #: app/src/platform/enigo_keys.rs
 #, rust-format
@@ -17548,7 +17677,7 @@ msgstr "Los demás programas lo muestran como un micrófono con el nombre de la 
 #: app/src/softmix/rows.rs
 #, rust-format
 msgid "Type a level in dB from {low} to +{high}, or off"
-msgstr "Escriba un nivel en dB de {low} a +{high}, o off"
+msgstr "Escribe un nivel en dB de {low} a +{high}, o off"
 
 #: app/src/softmix/starts.rs
 #, rust-format
@@ -17835,7 +17964,7 @@ msgstr "Ninguna consola envía audio a este ordenador."
 #: app/src/streaming/engine.rs
 #, rust-format
 msgid "The mix chosen for the radio does not exist any more: choose another one."
-msgstr "La mezcla elegida para la radio ya no existe: elija otra."
+msgstr "La mezcla elegida para la radio ya no existe: elige otra."
 
 #: app/src/streaming/engine.rs
 #, rust-format
@@ -18555,6 +18684,11 @@ msgstr "Como el reparto en cuatro, con la música en Virtual A para poder dejarl
 #, rust-format
 msgid "the console has no {channel} channel in its current mode"
 msgstr "la consola no tiene ningún canal {channel} en su modo actual"
+
+#: crates/computer/src/sounds.rs
+#, rust-format
+msgid "{app}, sound {n}"
+msgstr "{app}, sonido {n}"
 
 #: crates/computer/src/system/linux.rs
 #, rust-format
@@ -21633,6 +21767,18 @@ msgstr "nov"
 msgctxt "month"
 msgid "Dec"
 msgstr "dic"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date and time"
+msgid "{day} {month}, {time}"
+msgstr "{day} {month}, {time}"
+
+#: crates/i18n/src/lib.rs
+#, rust-format
+msgctxt "date"
+msgid "{day} {month} {year}"
+msgstr "{day} {month} {year}"
 
 #: crates/i18n/src/lib.rs
 #, rust-format

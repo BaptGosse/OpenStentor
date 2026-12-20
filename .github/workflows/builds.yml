@@ -250,7 +250,14 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-          cargo build --release --locked -p openstentor -p openstentor-device
+          .github/scripts/timed.sh "Release build, interface included" cargo build --release --locked --timings -p openstentor -p openstentor-device
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: timings-linux-${{ matrix.arch }}
+          path: target/cargo-timings/cargo-timing.html
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Package
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -705,7 +712,8 @@ jobs:
   void:
     name: Void ${{ matrix.libc }} (${{ matrix.arch }})
     needs: [meta, linux, linux-musl]
-    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void'))
+    # An archive that is missing only fails its own line: each package is tried by itself.
+    if: ${{ !cancelled() && needs.linux-musl.result != 'skipped' && needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void')) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -887,6 +895,8 @@ jobs:
           VERSION: ${{ needs.meta.outputs.version }}
           ARCH: ${{ matrix.arch }}
         run: |
+          # The memory goes to the log: a machine that has none left is lost without a word.
+          ( while sleep 20; do echo "ROOM $(date +%T) $(free -m | awk 'NR==2{printf "used %s of %s MB, ",$3,$2} NR==3{printf "swap %s of %s MB",$3,$2}')"; done ) &
           cd packaging/linux/flatpak
           flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse --repo=repo build io.github.baptgosse.OpenStentor.yml
           mkdir -p "$GITHUB_WORKSPACE/dist"
@@ -940,7 +950,11 @@ jobs:
       - name: The lock is complete and up to date
         run: nix flake metadata --no-update-lock-file
       - name: Build the package
-        run: nix build --no-update-lock-file --print-build-logs .#openstentor
+        # One crate at a time: 17.5 GB at the peak. With the four of the machine it was lost once.
+        run: |
+          # The memory goes to the log: a machine that has none left is lost without a word.
+          ( while sleep 20; do echo "ROOM $(date +%T) $(free -m | awk 'NR==2{printf "used %s of %s MB, ",$3,$2} NR==3{printf "swap %s of %s MB",$3,$2}')"; done ) &
+          nix build --cores 1 --no-update-lock-file --print-build-logs .#openstentor
       - name: Run it, with nix run and from the profile
         run: |
           result/bin/openstentor --version
@@ -1441,6 +1455,49 @@ jobs:
     uses: ./.github/workflows/bsd.yml
     with:
       version: ${{ needs.meta.outputs.version }}
+
+  # A rehearsal (every system and the Windows proof, without a draft) ends like a release: the same trials, the same last control.
+  upgrades:
+    name: Upgrade trial
+    needs: [meta, linux, rpm, arch]
+    if: needs.meta.outputs.draft != 'true' && contains(needs.meta.outputs.systems, 'linux')
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/upgrade-trials.yml
+    with:
+      version: ${{ needs.meta.outputs.version }}
+
+  files:
+    name: Essential files and proofs
+    needs: [meta, sources, linux, linux-cross, arch, rpm, windows, windows-bundle, windows-proof, macos, pages, upgrades,
+      linux-musl, rpm-suse, trial-suse, rpm-rhel, trial-rhel, apk, trial-apk, void, slackware, snap, flatpak, nix, bsd]
+    if: ${{ !cancelled() && inputs.proof && needs.meta.outputs.draft != 'true' && needs.meta.outputs.systems == 'linux windows macos others' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          (cd dist && sha256sum -- * > SHA256SUMS && ls -1) | sort > files.txt
+          gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | [.name, .conclusion] | @tsv' > jobs.tsv
+          .github/scripts/release-files.sh "$VERSION" files.txt jobs.tsv
 
   release:
     name: Checksums, provenance, draft release

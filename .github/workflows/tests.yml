@@ -16,6 +16,7 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   RUSTFLAGS: -D warnings
+  SAVE_CACHES: ${{ github.ref_name == 'integration' || github.ref_name == 'main' }}
 
 jobs:
   static:
@@ -35,6 +36,8 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          shared-key: tests-static
+          save-if: ${{ github.ref_name == 'integration' || github.ref_name == 'main' }}
           cache-on-failure: true
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
@@ -53,17 +56,206 @@ jobs:
           size=$(( free / 2 > 14 ? 14 : free / 2 ))
           sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
           sudo mkswap /more-swap && sudo swapon /more-swap
+      - id: ui
+        uses: ./.github/actions/interface-cache
+        with:
+          kind: clippy
+          dir: debug
+          variant: test-ids-llvm
+          flags: ${{ env.RUSTFLAGS }}
       - run: bun install --frozen-lockfile
         working-directory: site
       - run: bun run campaign:static --out ../static.json
         working-directory: site
         env:
           CARGO_BUILD_JOBS: "2"
+      - if: ${{ !cancelled() && env.SAVE_CACHES == 'true' }}
+        uses: ./.github/actions/interface-cache-save
+        with:
+          key: ${{ steps.ui.outputs.key }}
+          dir: debug
+          hit: ${{ steps.ui.outputs.hit }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: report-static
           path: static.json
+
+  build-linux:
+    name: Build the test programs (linux)
+    runs-on: ubuntu-latest
+    # The compiler of the releases, with the mold linker; the interface comes from its cache when nothing changed in it.
+    timeout-minutes: 90
+    env:
+      NEXTEST_PROFILE: ci
+      RUSTFLAGS: -D warnings -C link-arg=-fuse-ld=mold
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tests-build-linux
+          save-if: ${{ github.ref_name == 'integration' || github.ref_name == 'main' }}
+          cache-on-failure: true
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-nextest
+      - name: Install system libraries and the fast linker
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev mold
+      - name: Add swap, the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 30 ? 30 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
+      - id: ui
+        uses: ./.github/actions/interface-cache
+        with:
+          kind: build
+          dir: debug
+          variant: test-ids-llvm
+          flags: ${{ env.RUSTFLAGS }}
+      - name: Build the test programs of the application and the interface
+        env:
+          CARGO_BUILD_JOBS: "2"
+        run: |
+          # The memory goes to the log: a machine that has none left is lost without a word.
+          ( while sleep 20; do echo "ROOM $(date +%T) $(free -m | awk 'NR==2{printf "used %s of %s MB, ",$3,$2} NR==3{printf "swap %s of %s MB",$3,$2}')"; done ) &
+          cargo nextest archive --locked -p openstentor -p openstentor-ui --archive-file tests.tar.zst
+      - if: ${{ !cancelled() && env.SAVE_CACHES == 'true' }}
+        uses: ./.github/actions/interface-cache-save
+        with:
+          key: ${{ steps.ui.outputs.key }}
+          dir: debug
+          hit: ${{ steps.ui.outputs.hit }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-archive-linux
+          path: tests.tar.zst
+          retention-days: 1
+          compression-level: 0
+
+  engine:
+    name: Engine tests with coverage (linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXTEST_PROFILE: ci
+      RUSTFLAGS: -D warnings -C link-arg=-fuse-ld=mold
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tests-engine
+          save-if: ${{ github.ref_name == 'integration' || github.ref_name == 'main' }}
+          cache-on-failure: true
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-nextest,cargo-llvm-cov
+      - name: Install system libraries and the fast linker
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev mold
+      - name: Run the engine tests with coverage
+        run: |
+          mkdir -p report
+          status=0
+          # Coverage is measured on the engine. The interface crate is generated code, and instrumenting it
+          # takes more memory than the machine has: the tests of the application run in the next job, without it.
+          cargo llvm-cov nextest --locked --no-report --no-fail-fast -j 2 \
+            -p openstentor-protocol -p openstentor-device -p openstentor-computer -p openstentor-i18n || status=$?
+          cargo llvm-cov report --json --summary-only --output-path report/coverage.json || status=$?
+          exit "$status"
+      - name: Check the coverage
+        if: ${{ !cancelled() && hashFiles('report/coverage.json') != '' }}
+        env:
+          # The share of lines the tests must run; raised as tests are added, never lowered.
+          COVERAGE_MIN: "88"
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          totals = json.load(open("report/coverage.json"))["data"][0]["totals"]
+          lines, functions = totals["lines"]["percent"], totals["functions"]["percent"]
+          minimum = float(os.environ["COVERAGE_MIN"])
+          text = f"Coverage of the engine: {lines:.1f} % of the lines and {functions:.1f} % of the functions; at least {minimum:.1f} % of the lines is required."
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(text + "\n")
+          sys.exit(1 if lines < minimum else 0)
+          EOF
+      - name: Keep the junit file
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p report
+          # nextest writes its report below the workspace, whatever folder the coverage builds in.
+          cp target/nextest/ci/junit.xml report/junit-engine.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: engine-linux
+          path: report
+          retention-days: 1
+
+  unit-linux:
+    name: Unit tests (linux)
+    needs: [build-linux, engine]
+    if: ${{ !cancelled() && needs.build-linux.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-nextest
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tests-archive-linux
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: engine-linux
+          path: engine
+      - name: Run the tests of the application and the interface
+        run: cargo nextest run --archive-file tests.tar.zst --workspace-remap . --no-fail-fast -j 2
+      - name: Gather the report
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p report
+          if [ -f engine/coverage.json ]; then cp engine/coverage.json report/coverage.json; fi
+          # The engine's tests (with coverage) and the application's write one report each: join them.
+          python3 - <<'EOF'
+          import os
+          import xml.etree.ElementTree as ET
+          found = [f for f in ("engine/junit-engine.xml", "target/nextest/ci/junit.xml") if os.path.isfile(f)]
+          if found:
+              root = ET.Element("testsuites")
+              for f in found:
+                  top = ET.parse(f).getroot()
+                  root.extend(top if top.tag == "testsuites" else [top])
+              ET.ElementTree(root).write("report/junit.xml", encoding="utf-8", xml_declaration=True)
+          EOF
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: report-unit-linux
+          path: report
 
   unit:
     name: Unit tests (${{ matrix.name }})
@@ -71,7 +263,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux, os: ubuntu-latest }
           - { name: macos, os: macos-latest }
           - { name: windows, os: windows-latest }
     runs-on: ${{ matrix.os }}
@@ -90,79 +281,44 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-          components: llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          shared-key: tests-unit-${{ matrix.name }}
+          save-if: ${{ github.ref_name == 'integration' || github.ref_name == 'main' }}
           cache-on-failure: true
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: cargo-nextest,cargo-llvm-cov
-      - name: Install system libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
-      - name: Add swap, the interface needs more memory than the machine has
-        if: runner.os == 'Linux'
-        run: |
-          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
-          size=$(( free / 2 > 14 ? 14 : free / 2 ))
-          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
-          sudo mkswap /more-swap && sudo swapon /more-swap
-      - name: Run the tests with coverage
-        if: runner.os == 'Linux'
-        run: |
-          mkdir -p report
-          status=0
-          # Coverage is measured on the engine. The interface crate is generated code, and instrumenting it
-          # takes more memory than the machine has: its tests and the application's run below without it.
-          cargo llvm-cov nextest --locked --no-report --no-fail-fast -j 2 \
-            -p openstentor-protocol -p openstentor-device -p openstentor-computer -p openstentor-i18n || status=$?
-          cargo llvm-cov report --json --summary-only --output-path report/coverage.json || status=$?
-          cargo nextest run --locked --no-fail-fast -j 2 -p openstentor -p openstentor-ui || status=$?
-          exit "$status"
-      - name: Check the coverage
-        if: ${{ runner.os == 'Linux' && !cancelled() && hashFiles('report/coverage.json') != '' }}
-        env:
-          # The share of lines the tests must run; raised as tests are added, never lowered.
-          COVERAGE_MIN: "0"
-        run: |
-          python3 - <<'EOF'
-          import json, os, sys
-          totals = json.load(open("report/coverage.json"))["data"][0]["totals"]
-          lines, functions = totals["lines"]["percent"], totals["functions"]["percent"]
-          minimum = float(os.environ["COVERAGE_MIN"])
-          text = f"Coverage of the engine: {lines:.1f} % of the lines and {functions:.1f} % of the functions; at least {minimum:.1f} % of the lines is required."
-          print(text)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              summary.write(text + "\n")
-          sys.exit(1 if lines < minimum else 0)
-          EOF
+          tool: cargo-nextest
+      - id: ui
+        uses: ./.github/actions/interface-cache
+        with:
+          kind: build
+          dir: debug
+          variant: test-ids-llvm
+          flags: ${{ env.RUSTFLAGS }}
       - name: Add page file, the interface and the application ran out of memory side by side
         if: runner.os == 'Windows'
         uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc # v1.5
         with:
           minimum-size: 16GB
           maximum-size: 24GB
-      - name: Run the tests
-        if: runner.os != 'Linux'
+      - name: Build the test programs, once
         env:
           CARGO_BUILD_JOBS: "2"
-        run: cargo nextest run --workspace --locked
+        run: cargo nextest archive --workspace --locked --archive-file tests.tar.zst
+      - if: ${{ !cancelled() && env.SAVE_CACHES == 'true' }}
+        uses: ./.github/actions/interface-cache-save
+        with:
+          key: ${{ steps.ui.outputs.key }}
+          dir: debug
+          hit: ${{ steps.ui.outputs.hit }}
+      - name: Run the tests
+        run: cargo nextest run --archive-file tests.tar.zst --workspace-remap . --no-fail-fast
       - name: Gather the report
         if: ${{ !cancelled() }}
         run: |
           mkdir -p report
-          # The engine's tests (with coverage) and the application's write one report each: join them.
-          python3 - <<'EOF'
-          import os
-          import xml.etree.ElementTree as ET
-          found = [f for f in ("target/llvm-cov-target/nextest/ci/junit.xml", "target/nextest/ci/junit.xml") if os.path.isfile(f)]
-          if found:
-              root = ET.Element("testsuites")
-              for f in found:
-                  top = ET.parse(f).getroot()
-                  root.extend(top if top.tag == "testsuites" else [top])
-              ET.ElementTree(root).write("report/junit.xml", encoding="utf-8", xml_declaration=True)
-          EOF
+          if [ -f target/nextest/ci/junit.xml ]; then cp target/nextest/ci/junit.xml report/junit.xml; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -174,6 +330,8 @@ jobs:
     runs-on: ubuntu-latest
     # The first build of the application without a cache takes most of an hour.
     timeout-minutes: 90
+    env:
+      RUSTFLAGS: -D warnings -C link-arg=-fuse-ld=mold
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,6 +341,8 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          shared-key: tests-e2e
+          save-if: ${{ github.ref_name == 'integration' || github.ref_name == 'main' }}
           cache-on-failure: true
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -190,14 +350,29 @@ jobs:
       - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev mold libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
       - name: Add swap, the interface needs more memory than the machine has
         run: |
           free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
           size=$(( free / 2 > 14 ? 14 : free / 2 ))
           sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
           sudo mkswap /more-swap && sudo swapon /more-swap
+      - id: ui
+        uses: ./.github/actions/interface-cache
+        with:
+          kind: build
+          dir: debug
+          variant: demo-llvm
+          flags: ${{ env.RUSTFLAGS }}
       - run: cargo build -p openstentor --locked
+        env:
+          CARGO_BUILD_JOBS: "2"
+      - if: ${{ !cancelled() && env.SAVE_CACHES == 'true' }}
+        uses: ./.github/actions/interface-cache-save
+        with:
+          key: ${{ steps.ui.outputs.key }}
+          dir: debug
+          hit: ${{ steps.ui.outputs.hit }}
       - run: bun install --frozen-lockfile
         working-directory: site
       - run: xvfb-run -a bun run campaign:e2e --binary ../target/debug/openstentor --out ../e2e
@@ -227,13 +402,45 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run lint
-      - run: npm test
+      - run: npm test -- --reporter=default --reporter=junit --outputFile.junit=../../report/junit.xml
       - run: npm run check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: report-companion
+          path: report
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: mkdir -p ../report && bun test --reporter=junit --reporter-outfile=../report/junit.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: report-site
+          path: report
 
   store:
     name: Store the results
-    needs: [static, unit, e2e]
-    if: ${{ !cancelled() }}
+    needs: [static, unit, unit-linux, e2e, companion, site]
+    # The site shows the newest results: those of a version that is only being written stay out of it.
+    if: ${{ !cancelled() && (github.ref_name == 'assembly' || github.ref_name == 'main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -267,6 +474,8 @@ jobs:
             --unit linux=../reports/report-unit-linux/junit.xml \
             --unit macos=../reports/report-unit-macos/junit.xml \
             --unit windows=../reports/report-unit-windows/junit.xml \
+            --unit =../reports/report-companion/junit.xml \
+            --unit =../reports/report-site/junit.xml \
             --e2e ../reports/report-e2e/e2e.json \
             --coverage ../reports/report-unit-linux/coverage.json \
             --commit "$GITHUB_SHA" --run-url "$RUN_URL" --out ../results

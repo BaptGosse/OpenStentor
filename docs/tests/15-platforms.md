@@ -34,7 +34,7 @@ E15-25 to E15-30, in that order: they tell whether the console is safe there.
 | E15-24 | e2e | Windows and macOS: switch off animations in the system, start OpenStentor | no animation | to run |
 | E15-48 | unit | `cargo test -p openstentor-device volumes`, `cargo test -p openstentor-device place` | with two consoles the storage of Windows and macOS is refused and left alone, a copy stops when a second console appears, containers and locations are read, a container that everything shares is no place; what a previous run left mounted is released, a volume in use or a disk that may be the card is never said to be free, the card is mounted again read-only | to run |
 | E15-49 | unit | `cargo test -p openstentor --lib dialogs`, `cargo test -p openstentor --lib freedesktop` | every file dialog has a title and its kinds of files; zenity and kdialog get the right arguments | to run |
-| E15-50 | unit | `cargo test -p openstentor --test computer_page a_system_that_chooses` | the Computer page keeps the explanation of the system | to run |
+| E15-50 | unit | `cargo test -p openstentor --test all computer_page::a_system_that_chooses` | the Computer page keeps the explanation of the system | to run |
 | E15-51 | e2e | Windows and macOS: open each file dialog (sound, several sounds, folder of sounds, board, show, voice preset, folder of the recordings) | the dialog of the system, with the right kinds of files; cancelling changes nothing | to run |
 | E15-52 | e2e | Windows and macOS: Recordings page, `On this computer`; play a recording from the middle, then try to record the console's sound | plays from there and stops at once; the page says that recording on the computer is for Linux only | to run |
 | E15-53 | e2e | Every system: Settings, start at login, on then off, with a restart of the session in between; then the same with `--demo` | starts with the session, then no longer; the demonstration never changes it | to run |
@@ -52,7 +52,7 @@ E15-25 to E15-30, in that order: they tell whether the console is safe there.
 | E15-84 | e2e | Windows: portable program on a USB stick with tiles on the soundboard and a kept arrangement; pull the stick out before opening the Pads page, open it, put the stick back, add a tile | the page says that the file cannot be read and is left alone; after a restart the former tiles and arrangements are all there | to run |
 | E15-65 | e2e | Windows: MSI wizard to the progress page, in each of the nine languages | the line "Status: Creating shortcuts" and its label are whole, the bar is under them | to run |
 | E15-66 | e2e | Windows: read the table `Control` of the final MSI for `ProgressDlg` (`WindowsInstaller.Installer`, then install in French) | `ActionText` and `StatusLabel` are 15 high, `ProgressBar` is at 118 or lower, and the French transform still applies | to run |
-| E15-67 | unit | `bun test` in `site/` | `tests/downloads.test.ts` passes: the portable program and the `.zip` are found for x86-64, ARM64 and 32-bit x86, and never offered in place of an installer | to run |
+| E15-67 | unit | `bun test tests/downloads.test.ts` in `site/` | `tests/downloads.test.ts` passes: the portable program and the `.zip` are found for x86-64, ARM64 and 32-bit x86, and never offered in place of an installer | to run |
 
 ## Windows and macOS with a console
 
@@ -108,7 +108,7 @@ console need a computer with FreeBSD 14.2 or later, or 15, and nothing has been 
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E15-70 | static | `actionlint .github/workflows/bsd.yml .github/workflows/builds.yml`, then `shellcheck -s sh packaging/bsd/*.sh packaging/freebsd/stage.sh packaging/freebsd/pkg.sh packaging/freebsd/openstentor-hidraw-access` | no warning | to run |
+| E15-70 | static | `actionlint .github/workflows/bsd.yml .github/workflows/builds.yml` and `shellcheck -s sh packaging/bsd/*.sh packaging/freebsd/stage.sh packaging/freebsd/pkg.sh packaging/freebsd/openstentor-hidraw-access` | no warning | to run |
 | E15-71 | unit | `cargo test -p openstentor-device bsd`, `cargo test -p openstentor-device volumes`, `cargo test -p openstentor-device remedy` | the device tree of FreeBSD read from samples, a device with two HID interfaces refused, refused writes told apart from an unplugging, disks and mounts of FreeBSD read, the steps of the remedy | to run |
 | E15-72 | hardware | **care** FreeBSD 14 and 15, console plugged in: `kldload hidraw`, join the group, start OpenStentor, open a session, quit OpenStentor, wait a minute, start it again | the console keeps answering the faders and pads all along; if it freezes after OpenStentor quits, say so, the remedy is to keep OpenStentor running | to run |
 | E15-73 | hardware | FreeBSD: with the console in each USB mode, `sysctl dev.hidraw dev.hidbus dev.usbhid` and `usbconfig -d ugenN.M dump_all_config_desc` | one HID interface of vendor `19f7` for each USB device, and whether it has an interrupt output endpoint | to run |

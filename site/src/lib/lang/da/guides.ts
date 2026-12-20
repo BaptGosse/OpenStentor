@@ -334,7 +334,8 @@ export const LIBRARY: Library = {
 				title: `Med ${NAME}`,
 				blocks: [
 					{ p: 'Siden Computer har under fanen Afspilning et bånd for hver af konsollens kanaler, det ene under det andet, i farven på dens fader. Hvert program er en linje i det bånd, det spiller på, med sit navn, »Afspiller« og en lampe, så længe det laver lyd, sin lydstyrke og sin mute-tast. Programmer, der spiller, kommer først. Træk en linje til et andet bånd (et tomt bånd siger »Træk et program hertil«), eller brug dens menu. Med »Altid her« vender programmet tilbage til samme fader næste gang, og dets linje siger »Spiller på …«. Hvis et program insisterer på sin egen enhed, siger dets linje det og fortæller, hvilken indstilling du skal ændre.' },
-					{ note: `At flytte et program er endnu ikke tjekket med en rigtig ${COMPATIBLE}. OpenStentor flytter ikke noget, før du beder om det.` }
+					{ p: 'Når et program fortæller systemet, hvad det afspiller, viser dets linje sangen eller videoen i stedet for »Afspiller«. Sådan genkender du en webapp, som bærer navnet på sin browser. Når et program giver flere lyde, for eksempel to faner i en browser, så vælg »En linje for hver lyd« i dets menu: Hver lyd får så sin egen kanal, lydstyrke og lydløs-tast.' },
+					{ note: 'OpenStentor flytter ikke noget, før du beder om det.' }
 				]
 			}
 		],
@@ -728,6 +729,21 @@ export const LIBRARY: Library = {
 						}
 					},
 					{ p: 'Hvis du vil starte flere af dem med ét tryk, så lav en komposition: Fanen Kompositioner på siden OBS kører en liste af trin (en OBS-scene, en mute, et mix, optagelsen) fra en pad, en genvej eller sin egen linje.' }
+				]
+			},
+			{
+				id: 'dock',
+				title: '9. Scenerne og pads inde i OBS',
+				blocks: [
+					{ p: 'Siden 0.8.0 giver programmet OBS en dok: et smalt panel med scenerne, bankens pads i deres farver, konsollens optager og en mutetast til hver kanal. Du styrer udsendelsen uden at forlade OBS.' },
+					{
+						ol: [
+							'Slå »Dok i OBS« til på siden OBS i programmet, og tryk på »Kopiér«.',
+							'Åbn Dokker i OBS og derefter Brugerdefinerede browserdokker.',
+							'Giv dokken et navn, indsæt adressen, og klik på Anvend.'
+						]
+					},
+					{ p: 'Dokken svarer kun på denne computer, og dens adresse indeholder en hemmelig nøgle: vis den ikke i din stream. »Ny adresse« erstatter den og afbryder de åbne dokker. På Linux med Wayland har OBS ingen browserdokker: indsæt i stedet adressen i et browservindue. Den er prøvet i OBS 32.2 med den simulerede konsol, endnu ikke med en rigtig.' }
 				]
 			},
 			{

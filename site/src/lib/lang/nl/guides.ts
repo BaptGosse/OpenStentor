@@ -334,7 +334,8 @@ export const LIBRARY: Library = {
 				title: `Met ${NAME}`,
 				blocks: [
 					{ p: 'De pagina Computer heeft in het tabblad Afspelen voor elk kanaal van de console een band, onder elkaar, in de kleur van zijn fader. Elke applicatie is een regel in de band waarop ze speelt, met haar naam, ‘Speelt af’ en een lampje zolang ze geluid maakt, haar volume en haar dempknop. Applicaties die spelen staan bovenaan. Sleep een regel naar een andere band (een lege band zegt ‘Sleep hier een app naartoe’) of gebruik het menu. Met ‘Altijd hier’ komt de applicatie de volgende keer op dezelfde fader terug en zegt haar regel ‘Speelt op …’. Staat een applicatie op haar eigen apparaat, dan zegt haar regel dat en welke instelling je moet wijzigen.' },
-					{ note: `Een app verplaatsen is nog niet gecontroleerd met een echte ${COMPATIBLE}. OpenStentor verplaatst niets totdat je erom vraagt.` }
+					{ p: 'Als een app aan het systeem doorgeeft wat ze afspeelt, toont haar regel het nummer of de video in plaats van ‘Speelt af’. Zo herken je een webapp, die de naam van haar browser draagt. Maakt een app meerdere geluiden, zoals twee tabbladen van een browser, kies dan ‘Eén regel per geluid’ in haar menu: elk geluid heeft dan een eigen kanaal, volume en dempknop.' },
+					{ note: 'OpenStentor verplaatst niets totdat je erom vraagt.' }
 				]
 			}
 		],
@@ -728,6 +729,21 @@ export const LIBRARY: Library = {
 						}
 					},
 					{ p: 'Om er meerdere met één druk te starten, maak je een compositie: het tabblad Composities van de pagina OBS voert een lijst stappen uit (een OBS-scène, een mute, een mix, de opname) vanaf een pad, een sneltoets of zijn eigen regel.' }
+				]
+			},
+			{
+				id: 'dock',
+				title: '9. De scènes en de pads in OBS',
+				blocks: [
+					{ p: 'Sinds 0.8.0 geeft de toepassing OBS een dock: een smal paneel met de scènes, de pads van de bank in hun kleuren, de recorder van de console en een muteknop voor elk kanaal. Zo leid je de uitzending zonder OBS te verlaten.' },
+					{
+						ol: [
+							'Zet op de pagina OBS van de toepassing ‘Dock in OBS’ aan en druk op ‘Kopiëren’.',
+							'Open in OBS Docks en dan Aangepaste browserdocks.',
+							'Geef het dock een naam, plak het adres en klik op Toepassen.'
+						]
+					},
+					{ p: 'Het dock antwoordt alleen op deze computer, en het adres bevat een geheime sleutel: laat het niet zien in je stream. ‘Nieuw adres’ vervangt het en verbreekt de open docks. Onder Linux met Wayland heeft OBS geen browserdocks: plak het adres dan in een browservenster. Het is in OBS 32.2 geprobeerd met de gesimuleerde console, nog niet met een echte.' }
 				]
 			},
 			{

@@ -344,6 +344,19 @@ fn what_is_on_air_has_a_key_that_stops_it() {
 }
 
 #[test]
+fn the_menu_says_that_something_is_on_air_from_every_page() {
+    let ui = window();
+    ui.set_page(0);
+    let told = || {
+        ElementHandle::find_by_accessible_label(&*ui, "Broadcast")
+            .find_map(|e| e.accessible_description().filter(|d| !d.is_empty()))
+    };
+    assert_eq!(told(), None);
+    ui.global::<BroadcastPage>().set_on_air_now(true);
+    assert_eq!(told().as_deref(), Some("On air"));
+}
+
+#[test]
 fn an_output_that_does_not_run_is_told_at_the_top_and_its_settings_are_one_key_away() {
     let ui = window();
     ui.set_page(BROADCAST);
@@ -472,4 +485,54 @@ fn the_two_ways_to_invite_a_guest_are_two_choices() {
         .invoke_accessible_default_action();
     assert_eq!(ui.global::<ComputerPage>().get_guest_mode(), 1);
     assert!(!shown(&ui, "Invite a guest"));
+}
+
+#[test]
+fn the_dock_for_obs_is_offered_with_its_address_and_a_new_one_on_demand() {
+    let ui = window();
+    ui.set_page(OBS);
+    let prefs = ui.global::<PrefsPage>();
+    assert!(shown(&ui, "Dock in OBS"));
+    assert!(!prefs.get_dock_enabled() && !prefs.get_dock_running());
+    for label in ["Address of the dock", "Copy, Address of the dock", "New address, Address of the dock"] {
+        assert!(!shown(&ui, label), "{label} while the dock is off");
+    }
+    assert!(!shown(&ui, "Port, Dock in OBS"), "the port is for advanced mode");
+
+    prefs.set_dock_enabled(true);
+    prefs.set_dock_running(true);
+    prefs.set_dock_address("http://127.0.0.1:9176/dock?key=\u{2026}".into());
+    for label in ["Address of the dock", "Copy, Address of the dock", "New address, Address of the dock"] {
+        assert!(shown(&ui, label), "{label} while the dock runs");
+    }
+    assert!(prefs.get_dock_copy().is_empty(), "the whole address is only there while it is copied");
+    assert!(!prefs.get_dock_address().contains("key=0"));
+    let (menu, window) = (
+        "1. In OBS, open the menu Docks, then Custom Browser Docks.",
+        "Under Wayland, the display system of this session, OBS has no browser docks. Paste the address in a browser window and keep it beside OBS.",
+    );
+    assert!(shown(&ui, menu) && !shown(&ui, window));
+    prefs.set_dock_in_browser(true);
+    assert!(shown(&ui, window) && !shown(&ui, menu), "no menu to look for when OBS does not have it");
+    let covered: Vec<_> = [(1280.0, 800.0), (900.0, 900.0)]
+        .into_iter()
+        .filter(|size| {
+            ui.window().set_size(slint::LogicalSize::new(size.0, size.1));
+            let key = named(&ui, "Copy, Address of the dock", AccessibleRole::Button);
+            let note = ElementHandle::find_by_accessible_label(&*ui, window).next().expect("the note");
+            key.absolute_position().y + key.size().height > note.absolute_position().y
+        })
+        .collect();
+    assert!(covered.is_empty(), "the keys stand on the note in windows of {covered:?}");
+    ui.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
+    prefs.set_dock_in_browser(false);
+
+    ui.global::<Ui>().invoke_set_advanced(true);
+    assert!(shown(&ui, "Port, Dock in OBS"));
+    named(&ui, "Port, Dock in OBS", AccessibleRole::Button).invoke_accessible_default_action();
+    assert!(shown(&ui, "Dock port"));
+
+    prefs.set_dock_running(false);
+    prefs.set_dock_error("The port 9176 is already in use. Choose another port.".into());
+    assert!(!shown(&ui, "Copy, Address of the dock"), "no address while nothing is served");
 }

@@ -30,6 +30,7 @@ use crate::consoles::{Bases, Home, Registry};
 use crate::fleet::{Seat, SessionId};
 use crate::kept;
 use crate::meters::{FLOOR_DB, Level, Source as MeterSource, Track};
+use crate::pages::GuardedEdit;
 use crate::shows::{Comparison, RestoreEvent, RestoreJob, ShowsEvent};
 pub use crate::transfers::{
     AssignSound, BatchId, BatchRequest, BatchUpdate, CONVERTED_DIR, Job, Stage, TransferKind, TransferUpdate,
@@ -167,7 +168,7 @@ pub enum Command {
     /// Asks the console for its whole state, for what has to be compared with what it really has.
     ReadAgain(crate::pages::ReadFn),
     /// An edit that holds the consents it names while its writes are sent.
-    EditGuarded(crate::pages::GuardedEdit),
+    EditGuarded(GuardedEdit),
     /// Pad slot of the selected bank, or physical strip for listen.
     Press(openstentor_device::controls::Button),
     AssignSound(AssignSound),
@@ -601,8 +602,24 @@ fn serve_loop<T: Transport>(
             last = Instant::now();
         }
         let mut levels: Vec<(usize, f32)> = Vec::new();
+        let mut dragged: Option<GuardedEdit> = None;
         loop {
-            match held.queue.pop_front().map_or_else(|| rx.try_recv(), Ok) {
+            let next = match held.queue.pop_front().map_or_else(|| rx.try_recv(), Ok) {
+                Ok(Command::EditGuarded(edit))
+                    if edit.is_drag() && dragged.as_ref().is_none_or(|last| edit.replaces(last)) =>
+                {
+                    dragged = Some(edit);
+                    continue;
+                }
+                next => next,
+            };
+            if let Some(edit) = dragged.take() {
+                if let Some(ended) = after_edit(notify, backend.edit_guarded(edit)) {
+                    return ended;
+                }
+                dirty = true;
+            }
+            match next {
                 Ok(Command::SaveShow { include_sensitive }) => {
                     notify(Update::Saved(backend.export(shows_dir, include_sensitive)));
                 }

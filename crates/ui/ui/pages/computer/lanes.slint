@@ -22,7 +22,7 @@ component AppKey inherits Rectangle {
     forward-focus: scope;
     accessible-role: button;
     accessible-label: root.item.name;
-    accessible-description: root.item.active ? @tr("Playing") : @tr("Silent");
+    accessible-description: !root.item.active ? @tr("Silent") : root.item.split ? @tr("Playing") + ", " + @tr("On several channels") : root.item.song != "" ? @tr("Playing") + ", " + root.item.song : @tr("Playing");
     accessible-action-default => {
         root.menu-asked();
     }
@@ -123,6 +123,8 @@ component AppRow inherits Rectangle {
     callback drag-ended(length, length);
     property <bool> troubled: root.item.own-device != "" || root.item.conflict != "";
     property <bool> controllable: root.item.has-volume && !root.troubled;
+    property <bool> can-remember: root.item.lane >= 1 && root.item.own-device == "" && !root.item.apart;
+    property <bool> can-part: root.item.several && root.item.own-device == "";
     property <int> cursor;
     property <length> text-room: root.item.own-device != "" ? 120px : root.item.conflict != "" ? 100px : 0px;
     property <string> trouble-text: root.item.conflict != "" ? @tr("Ignores its rule") : @tr("Plays on {}", root.item.device != "" ? root.item.device : @tr("its own output"));
@@ -138,7 +140,11 @@ component AppRow inherits Rectangle {
                 if ComputerPage.lanes[entry].available && entry != root.item.lane {
                     ComputerPage.move-app(root.item.key, entry);
                 }
-            } else if root.item.lane >= 1 {
+            } else if entry == ComputerPage.lanes.length + 1 {
+                if root.can-part {
+                    ComputerPage.set-apart(root.item.key, !root.item.apart);
+                }
+            } else if root.can-remember {
                 if root.item.remembered == root.item.lane {
                     ComputerPage.forget-rule(root.item.rule-id);
                 } else {
@@ -192,7 +198,7 @@ component AppRow inherits Rectangle {
                 spacing: Theme.s3;
                 alignment: start;
                 if root.item.active: Lamp {
-                    text: @tr("Playing");
+                    text: root.item.split ? @tr("On several channels") : root.item.song != "" ? root.item.song : @tr("Playing");
                     lettering: Theme.green-text;
                     text-size: Theme.text-small;
                 }
@@ -208,7 +214,7 @@ component AppRow inherits Rectangle {
                         }
                     }
 
-                    Text {
+                    if root.item.song == "" || root.item.split || root.item.remembered != root.item.lane: Text {
                         text: root.item.remembered == root.item.lane ? @tr("Always here") : @tr("Always on another channel");
                         color: root.item.remembered == root.item.lane ? Theme.legend-soft : Theme.orange-text;
                         font-size: Theme.text-small;
@@ -291,7 +297,7 @@ component AppRow inherits Rectangle {
         x: 0px;
         y: root.room-below < self.height + 8px ? -self.height - 4px : root.height + 2px;
         width: self.menu-width;
-        height: 8px + 26px + root.text-room + (root.item.own-device == "" ? 22px + ComputerPage.lanes.length * 30px : 0px) + (root.item.lane >= 1 && root.item.own-device == "" ? 9px + 30px : 0px) + 8px;
+        height: 8px + 26px + root.text-room + (root.item.own-device == "" ? 22px + ComputerPage.lanes.length * 30px : 0px) + (root.can-remember || root.can-part ? 9px : 0px) + (root.can-remember ? 30px : 0px) + (root.can-part ? 30px : 0px) + 8px;
         close-policy: close-on-click-outside;
         Rectangle {
             background: Theme.menu;
@@ -304,7 +310,7 @@ component AppRow inherits Rectangle {
             keys := FocusScope {
                 key-pressed(event) => {
                     if event.text == Key.DownArrow {
-                        root.cursor = min(ComputerPage.lanes.length, root.cursor + 1);
+                        root.cursor = min(ComputerPage.lanes.length + (root.can-part ? 1 : 0), root.cursor + 1);
                         return accept;
                     }
                     if event.text == Key.UpArrow {
@@ -385,7 +391,7 @@ component AppRow inherits Rectangle {
                         }
                     }
                 }
-                if root.item.lane >= 1 && root.item.own-device == "": Rule {
+                if root.can-remember || root.can-part: Rule {
                     height: 9px;
                     background: transparent;
                     Rectangle {
@@ -394,13 +400,21 @@ component AppRow inherits Rectangle {
                         background: Theme.line;
                     }
                 }
-                if root.item.lane >= 1 && root.item.own-device == "": MenuRow {
+                if root.can-remember: MenuRow {
                     text: @tr("Always here");
                     detail: root.item.remembered >= 1 && root.item.remembered != root.item.lane ? @tr("now {}", ComputerPage.lanes[root.item.remembered].name) : "";
                     ticked: root.item.remembered == root.item.lane;
                     cursor: root.cursor == ComputerPage.lanes.length;
                     clicked => {
                         root.choose(ComputerPage.lanes.length);
+                    }
+                }
+                if root.can-part: MenuRow {
+                    text: @tr("One line for each sound");
+                    ticked: root.item.apart;
+                    cursor: root.cursor == ComputerPage.lanes.length + 1;
+                    clicked => {
+                        root.choose(ComputerPage.lanes.length + 1);
                     }
                 }
             }

@@ -8,7 +8,7 @@
 %{!?_udevrulesdir:%global _udevrulesdir %{_prefix}/lib/udev/rules.d}
 
 Name:           openstentor
-Version:        0.7.0
+Version:        0.8.0
 Release:        1%{?dist}
 Summary:        Unofficial desktop companion for RØDECaster Pro II consoles
 
@@ -122,6 +122,9 @@ fi
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
 
 %changelog
+* Sun Dec 20 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.8.0-1
+- A dock for OBS, the song of each application, one line for each sound of a browser, and the small windows
+
 * Sun Dec 20 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.7.0-1
 - The Broadcast page (radio, network outputs, software mixes, guests), the OBS page (scenes, compositions), the console player and global shortcuts
 

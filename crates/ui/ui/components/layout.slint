@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Ui } from "../state.slint";
 import { Icon, Glyph } from "icons.slint";
 import { Touchable, Tip } from "buttons.slint";
+import { TipArea, CursorRing } from "touch.slint";
 
 /// A name on one line. When it does not fit it is cut with "…" and its tooltip tells it whole.
 export component CutText inherits Rectangle {
@@ -30,12 +31,8 @@ export component CutText inherits Rectangle {
         overflow: elide;
     }
 
-    if root.cut: Rectangle {
-        Tooltip {
-            Tip {
-                text: root.text;
-            }
-        }
+    TipArea {
+        text: root.cut ? root.text : "";
     }
 }
 
@@ -69,6 +66,52 @@ export component Heading inherits Text {
 export component Rule inherits Rectangle {
     height: 1px;
     background: Theme.line;
+}
+
+/// What a `ScrollArea` draws over its content: focus border, foot line and bar. Kept out of
+/// `ScrollArea`, which is copied at every use.
+component ScrollMarks inherits Rectangle {
+    in property <bool> focused;
+    in property <bool> more-rule;
+    in property <length> content-height;
+    in property <length> view-height;
+    in-out property <length> content-y;
+    CursorRing {
+        shown: root.focused;
+    }
+
+    if root.more-rule && root.content-height > root.view-height + 1px && -root.content-y < root.content-height - root.view-height - 1px: Rectangle {
+        y: parent.height - self.height;
+        height: 1px;
+        background: Theme.edge;
+    }
+
+    if root.content-height > root.view-height + 1px: bar := Rectangle {
+        property <length> thumb: max(32px, root.height * (root.view-height / root.content-height));
+        property <length> range: root.content-height - root.view-height;
+        x: parent.width - self.width;
+        width: 12px;
+        Rectangle {
+            x: 4px;
+            y: -root.content-y / bar.range * (bar.height - bar.thumb);
+            width: 5px;
+            height: bar.thumb;
+            border-radius: Theme.radius-inner;
+            background: handle.has-hover || handle.pressed ? Theme.scroll-hover : Theme.scroll;
+        }
+
+        handle := TouchArea {
+            property <length> from;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    self.from = root.content-y;
+                }
+            }
+            moved => {
+                root.content-y = max(-bar.range, min(0px, self.from - (self.mouse-y - self.pressed-y) * (bar.range / max(1px, bar.height - bar.thumb))));
+            }
+        }
+    }
 }
 
 /// Vertical scrolling with a thin bar. Children are laid out in a column.
@@ -146,10 +189,12 @@ export component ScrollArea inherits Rectangle {
         }
     }
 
-    if keys.has-focus: Rectangle {
-        border-radius: Theme.radius;
-        border-width: Theme.focus-width;
-        border-color: Theme.focus;
+    ScrollMarks {
+        focused: keys.has-focus;
+        more-rule: root.more-rule;
+        content-height: flick.content-height;
+        view-height: flick.height;
+        content-y <=> flick.content-y;
     }
 
     function scroll-by(dy: length) {
@@ -160,39 +205,6 @@ export component ScrollArea inherits Rectangle {
     public function show(absolute-y: length) {
         let top = absolute-y - root.absolute-position.y - flick.content-y;
         flick.content-y = -max(0px, min(flick.content-height - flick.height, top - 72px));
-    }
-
-    if root.more-rule && flick.content-height > flick.height + 1px && -flick.content-y < flick.content-height - flick.height - 1px: Rectangle {
-        y: parent.height - self.height;
-        height: 1px;
-        background: Theme.edge;
-    }
-
-    if flick.content-height > flick.height + 1px: bar := Rectangle {
-        property <length> thumb: max(32px, root.height * (flick.height / flick.content-height));
-        property <length> range: flick.content-height - flick.height;
-        x: parent.width - self.width;
-        width: 12px;
-        Rectangle {
-            x: 4px;
-            y: -flick.content-y / bar.range * (bar.height - bar.thumb);
-            width: 5px;
-            height: bar.thumb;
-            border-radius: Theme.radius-inner;
-            background: handle.has-hover || handle.pressed ? Theme.scroll-hover : Theme.scroll;
-        }
-
-        handle := TouchArea {
-            property <length> from;
-            pointer-event(event) => {
-                if event.kind == PointerEventKind.down {
-                    self.from = flick.content-y;
-                }
-            }
-            moved => {
-                flick.content-y = max(-bar.range, min(0px, self.from - (self.mouse-y - self.pressed-y) * (bar.range / max(1px, bar.height - bar.thumb))));
-            }
-        }
     }
 }
 
@@ -223,6 +235,25 @@ export component Page inherits VerticalLayout {
     @children
 }
 
+/// The line above a `Section`, with the gap below it, which is nothing while it is not shown.
+component SectionRule inherits Rectangle {
+    in property <bool> shown;
+    height: root.shown ? 1px + Theme.s4 : 0px;
+    if root.shown: Rule {
+        y: 0px;
+    }
+}
+
+/// The name of a `Section` in its own column.
+component SectionName inherits VerticalLayout {
+    in property <bool> shown;
+    in property <string> text;
+    if root.shown: Heading {
+        text: root.text;
+        wrap: word-wrap;
+    }
+}
+
 /// A named part of a page. The name has its own column when the window is wide enough, so that
 /// every control of the page starts on the same vertical.
 export component Section inherits VerticalLayout {
@@ -232,17 +263,19 @@ export component Section inherits VerticalLayout {
     in property <bool> stacked;
     in property <length> content-spacing: Theme.s2;
     property <bool> beside: Ui.wide && !root.stacked && root.title != "";
-    spacing: Theme.s4;
-    if root.ruled: Rule { }
+    spacing: 0px;
+    SectionRule {
+        shown: root.ruled;
+    }
     HorizontalLayout {
         spacing: root.beside ? Theme.s4 : 0px;
         VerticalLayout {
             width: root.beside ? Theme.label-column : 0px;
             alignment: start;
             padding-top: 5px;
-            if root.beside: Heading {
+            SectionName {
+                shown: root.beside;
                 text: root.title;
-                wrap: word-wrap;
             }
         }
 
@@ -370,9 +403,9 @@ export component ListRow inherits Touchable {
         @children
     }
 
-    if root.cursor: Rectangle {
-        border-width: Theme.focus-width;
-        border-color: Theme.focus;
+    CursorRing {
+        shown: root.cursor;
+        radius: 0px;
     }
 }
 

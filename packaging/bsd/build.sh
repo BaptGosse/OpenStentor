@@ -4,7 +4,7 @@
 # FreeBSD gets a pkg, the others an archive of the tree that stage.sh makes. PROGRAM is a program
 # that was compiled elsewhere (FreeBSD: see cross-freebsd.sh). Without it, the program is built here,
 # in the biggest filesystem of the machine and with two jobs, because the interface needs memory
-# (one on OpenBSD). DragonFly, without a limit, filled its 32 GB of swap with version 0.7.0.
+# (one on OpenBSD and on DragonFly, which filled its 32 GB of swap with two for version 0.7.0).
 # The files are left in dist/.
 set -eu
 
@@ -13,6 +13,7 @@ version=${2:?usage: build.sh OS VERSION [PROGRAM]}
 program=${3:-}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
+# shellcheck source=packaging/bsd/env.sh
 . "$here/env.sh"
 cd "$root"
 
@@ -22,11 +23,14 @@ if [ -z "$program" ]; then
     mkdir -p "$space"
     export CARGO_HOME="$space/cargo"
     case $os in
-        openbsd) export CARGO_BUILD_JOBS=1 ;;
+        openbsd | dragonfly) export CARGO_BUILD_JOBS=1 ;;
         *) export CARGO_BUILD_JOBS=2 ;;
     esac
     df -h "$space"
+    # The shells of these systems know them.
+    # shellcheck disable=SC3045
     ulimit -a
+    # shellcheck disable=SC3045
     ulimit -H -a
     cargo --version
     (
