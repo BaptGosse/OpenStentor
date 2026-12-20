@@ -1,24 +1,30 @@
 import { Palette } from "std-widgets.slint";
-import { Theme, ThemeChoice, Ui, Pages, Connection, Selection, Banner, Button, ButtonKind, IconButton, Icons, ToastKind } from "components.slint";
+import { Theme, ThemeChoice, ContrastChoice, Ui, Pages, Connection, Selection, Banner, Button, ButtonKind, IconButton, Icons, ToastKind } from "components.slint";
 import { Status, Strip, Pad, ConnectionStep, StorageQuestion, UnderTest, Consoles, ConsoleTab, ConsoleAlarm } from "state.slint";
 import { Navigation } from "shell/navigation.slint";
 import { Bridge } from "shell/bridge.slint";
 import { Toasts } from "shell/toasts.slint";
 import { SelectionSync } from "shell/selection.slint";
 import { ConsolePage } from "pages/console.slint";
-import { ChannelsPage, ChannelsView } from "pages/channels.slint";
-import { PadsPage, PadsView } from "pages/pads.slint";
+import { ChannelsPage, ChannelsView, ArrangePage } from "pages/channels.slint";
+import { PadsPage, PadsComputer, PadsView, PadsPresentation, Soundboard } from "pages/pads.slint";
 import { MixesPage, MixesView } from "pages/mixes.slint";
-import { SettingsPage, PrefsPage, SettingsView } from "pages/settings.slint";
+import { SettingsPage, PrefsPage, UpdatePage, SettingsView } from "pages/settings.slint";
+import { ObsPage } from "pages/broadcast/obs.slint";
+import { StreamingPage, StreamRow } from "pages/broadcast/streaming.slint";
 import { RecordingsPage, RecordingsView } from "pages/recordings.slint";
 import { ShowsView, ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad } from "pages/shows.slint";
-import { ComputerView, ComputerPage } from "pages/computer.slint";
+import { ComputerView, ComputerPage, VirtualChannels } from "pages/computer.slint";
+import { BroadcastView, BroadcastPage } from "pages/broadcast.slint";
+import { ObsView, CompositionsPage } from "pages/obs.slint";
 import { AboutPage } from "pages/about.slint";
-import { GalleryPage } from "pages/gallery.slint";
+import { GalleryPage } from "dev_pages.slint";
+import { GuideView, GuidePage, GuideInput } from "pages/guide.slint";
 
-export { Theme, ThemeChoice, Ui, Pages, Connection, ConnectionStep, Status, Strip, Pad, ToastKind, Selection }
-export { ChannelsPage, PadsPage, MixesPage, SettingsPage, PrefsPage, RecordingsPage, StorageQuestion, UnderTest, ComputerPage }
+export { Theme, ThemeChoice, ContrastChoice, Ui, Pages, Connection, ConnectionStep, Status, Strip, Pad, ToastKind, Selection }
+export { ChannelsPage, ArrangePage, PadsPage, PadsComputer, Soundboard, MixesPage, SettingsPage, PrefsPage, ObsPage, StreamingPage, StreamRow, UpdatePage, RecordingsPage, StorageQuestion, UnderTest, ComputerPage, VirtualChannels, BroadcastPage, CompositionsPage }
 export { Consoles, ConsoleTab, ConsoleAlarm }
+export { GuidePage, GuideInput }
 export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad }
 
 /// The window: navigation, banner, meter bridge, then the current page.
@@ -63,8 +69,24 @@ export component AppWindow inherits Window {
     callback pad-bank-next();
     callback record-pressed();
 
+    changed page => {
+        PadsComputer.typing-done();
+    }
+    property <int> current-page: Ui.page;
+    changed current-page => {
+        if Ui.page != Pages.pads {
+            PadsPage.presenting = false;
+            PadsPage.full-screen = false;
+        }
+    }
+    property <bool> want-full-screen: PadsPage.presenting && PadsPage.full-screen;
+    changed want-full-screen => {
+        root.full-screen = root.want-full-screen;
+    }
+
     property <bool> narrow: self.width < 1100px;
     property <bool> roomy: self.width >= 960px;
+    property <bool> low: self.height < 660px;
     property <ThemeChoice> theme-choice: Theme.choice;
     property <bool> light: Theme.light;
     property <bool> about: Ui.page == Pages.about;
@@ -84,6 +106,7 @@ export component AppWindow inherits Window {
     init => {
         Ui.compact = root.narrow;
         Ui.wide = root.roomy;
+        Ui.low = root.low;
         keys.focus();
     }
     changed theme-choice => {
@@ -101,6 +124,9 @@ export component AppWindow inherits Window {
     }
     changed roomy => {
         Ui.wide = root.roomy;
+    }
+    changed low => {
+        Ui.low = root.low;
     }
 
     /// Ends the edition of a field, as a click elsewhere does.
@@ -135,6 +161,27 @@ export component AppWindow inherits Window {
             if event.text == Key.Escape && Ui.page == Pages.console && Selection.panel && !Ui.advanced {
                 Selection.panel = false;
                 return accept;
+            }
+            if event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && !event.repeat {
+                if event.text == "+" || event.text == "=" {
+                    PrefsPage.size-step(1);
+                    return accept;
+                }
+                if event.text == "-" || event.text == "_" {
+                    PrefsPage.size-step(-1);
+                    return accept;
+                }
+                if event.text == "0" || event.text == "à" {
+                    PrefsPage.size-step(0);
+                    return accept;
+                }
+                if event.modifiers.shift && event.text.to-lowercase() == "p" && Ui.page == Pages.pads {
+                    PadsPage.presenting = !PadsPage.presenting;
+                    if !PadsPage.presenting {
+                        PadsPage.full-screen = false;
+                    }
+                    return accept;
+                }
             }
             if !event.repeat && root.shortcut(event.text) {
                 return accept;
@@ -171,7 +218,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.computer: Banner {
+                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.guide && Ui.page != Pages.computer && Ui.page != Pages.broadcast && Ui.page != Pages.obs: Banner {
                     kind: Ui.status == Status.searching || Ui.status == Status.connecting || Ui.status == Status.resyncing ? ToastKind.warning : ToastKind.error;
                     text: Ui.status == Status.resyncing ? (Connection.reason != "" ? Connection.reason + " " + @tr("Reading it again, the controls are paused.") : @tr("Reading the console again, the controls are paused."))
                         : Ui.status == Status.connecting ? @tr("Reading the console…")
@@ -232,7 +279,32 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if Ui.page != Pages.console && Ui.page != Pages.gallery && ChannelsPage.tabs.length > 0: Bridge {
+                if UpdatePage.offered && !RecordingsPage.recording && Ui.page != Pages.gallery && Ui.page != Pages.guide: Banner {
+                    text: UpdatePage.notice;
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: Theme.s2;
+                            if UpdatePage.notice-download: Button {
+                                small: true;
+                                text: @tr("Open the download page");
+                                icon: Icons.external;
+                                clicked => {
+                                    UpdatePage.open-download();
+                                }
+                            }
+                            Button {
+                                small: true;
+                                kind: ButtonKind.quiet;
+                                text: @tr("Not now");
+                                clicked => {
+                                    UpdatePage.dismiss();
+                                }
+                            }
+                        }
+                    }
+                }
+                if Ui.page != Pages.console && Ui.page != Pages.gallery && Ui.page != Pages.guide && ChannelsPage.tabs.length > 0: Bridge {
                     physical-strips: root.physical-strips;
                     virtual-strips: root.virtual-strips;
                     mute-toggled(strip) => {
@@ -289,7 +361,7 @@ export component AppWindow inherits Window {
                 if Ui.page == Pages.channels: ChannelsView {
                     vertical-stretch: 1;
                 }
-                if Ui.page == Pages.pads: PadsView {
+                if Ui.page == Pages.pads && !PadsPage.presenting: PadsView {
                     vertical-stretch: 1;
                 }
                 if Ui.page == Pages.mixes: MixesView {
@@ -304,9 +376,22 @@ export component AppWindow inherits Window {
                 if Ui.page == Pages.computer: ComputerView {
                     vertical-stretch: 1;
                 }
+                if Ui.page == Pages.broadcast: BroadcastView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.obs: ObsView {
+                    vertical-stretch: 1;
+                }
                 if Ui.page == Pages.about: AboutPage {
                     vertical-stretch: 1;
                     version: root.version;
+                }
+                if Ui.page == Pages.guide: GuideView {
+                    vertical-stretch: 1;
+                    device-name: root.device-name;
+                    firmware: root.firmware;
+                    kernel-parameter: root.kernel-parameter;
+                    kernel-command: root.kernel-command;
                 }
                 if Ui.page == Pages.gallery: GalleryPage {
                     vertical-stretch: 1;
@@ -317,6 +402,12 @@ export component AppWindow inherits Window {
             }
         }
 
+        if PadsPage.presenting && Ui.page == Pages.pads: PadsPresentation {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+        }
     }
 
     SelectionSync { }
@@ -324,5 +415,8 @@ export component AppWindow inherits Window {
     Toasts {
         x: (parent.width - self.width) / 2;
         y: parent.height - self.height - Theme.s6;
+        to-page => {
+            root.leave-field();
+        }
     }
 }

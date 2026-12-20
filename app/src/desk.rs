@@ -11,7 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use openstentor_computer::system::ROUTING;
@@ -37,7 +37,7 @@ use crate::worker::{Command, Link, Update};
 use crate::{
     AppWindow, BoardStep, ChannelsPage, ComputerPage, Connection, ConsoleAlarm, ConsoleTab, Consoles,
     MixesPage, PadConfirm, PadsPage, RecordingsPage, ShowRestore, ShowsPage, StorageQuestion, Theme,
-    ToastKind, Ui, bridge, cli, gui, language, meters, platform, theme,
+    ToastKind, Ui, VirtualChannels, bridge, cli, gui, language, meters, platform, theme, zoom,
 };
 
 #[allow(clippy::all)]
@@ -178,19 +178,57 @@ pub struct Post {
 
 impl Post {
     pub fn send(&self, id: SessionId, event: SessionEvent) {
-        self.letters.lock().unwrap_or_else(PoisonError::into_inner).push_back((id, event));
+        self.letters().push_back((id, event));
         let post = self.clone();
         let _ = slint::invoke_from_event_loop(move || post.deliver());
     }
 
-    /// Gives the desk of this thread everything that has arrived.
+    /// Gives the desk of this thread what had arrived when it was called. What comes meanwhile waits
+    /// for the next time: consoles that tell more than a slow computer can show would never let it end.
     pub fn deliver(&self) {
-        loop {
-            let letter = self.letters.lock().unwrap_or_else(PoisonError::into_inner).pop_front();
+        self.deliver_to(|id, event| with(|desk| desk.event(id, event)));
+    }
+
+    fn deliver_to(&self, mut read: impl FnMut(SessionId, SessionEvent)) {
+        let mut left = self.letters().len();
+        while left > 0 {
+            let letter = {
+                let mut letters = self.letters();
+                let before = letters.len();
+                let letter = next_letter(&mut letters);
+                left = left.saturating_sub(before - letters.len());
+                letter
+            };
             let Some((id, event)) = letter else { return };
-            with(|desk| desk.event(id, event));
+            read(id, event);
         }
     }
+
+    fn letters(&self) -> MutexGuard<'_, VecDeque<(SessionId, SessionEvent)>> {
+        self.letters.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The oldest letter, without the states of a console that a newer one already replaces.
+fn next_letter(letters: &mut VecDeque<(SessionId, SessionEvent)>) -> Option<(SessionId, SessionEvent)> {
+    loop {
+        let (id, event) = letters.pop_front()?;
+        if !is_state(&event) || !is_replaced(id, letters) {
+            return Some((id, event));
+        }
+    }
+}
+
+fn is_state(event: &SessionEvent) -> bool {
+    matches!(event, SessionEvent::Update(Update::State(_)))
+}
+
+/// Whether the next thing said about this console, its levels aside, is another state.
+fn is_replaced(id: SessionId, later: &VecDeque<(SessionId, SessionEvent)>) -> bool {
+    later
+        .iter()
+        .find(|(of, event)| *of == id && !matches!(event, SessionEvent::Update(Update::Meters(_))))
+        .is_some_and(|(_, event)| is_state(event))
 }
 
 pub struct Desk {
@@ -204,6 +242,11 @@ pub struct Desk {
     /// The desktop asks for less motion.
     still: Cell<bool>,
     theme: Cell<theme::Choice>,
+    /// Size of the interface in percent.
+    size: Cell<u32>,
+    contrast: Cell<theme::Contrast>,
+    /// The desktop asks for more contrast.
+    firm: Cell<bool>,
 }
 
 impl Desk {
@@ -218,6 +261,9 @@ impl Desk {
             changing: Cell::new(false),
             still: Cell::new(false),
             theme: Cell::default(),
+            size: Cell::new(zoom::DEFAULT),
+            contrast: Cell::default(),
+            firm: Cell::new(false),
         });
         DESK.set(Rc::downgrade(&desk));
         desk.add_pane()?;
@@ -229,6 +275,9 @@ impl Desk {
         gui::dress(&window);
         window.global::<Theme>().set_reduced_motion(self.still.get());
         theme::apply(&window, self.theme.get());
+        zoom::dress(&window, self.size.get());
+        theme::apply_contrast(&window, self.contrast.get());
+        window.global::<Theme>().set_system_contrast(self.firm.get());
         language::dress(&window);
         theme::keep_frame(&window);
         gui::wire_preferences(&window, self.setup.preferences.clone(), self.setup.advanced);
@@ -336,6 +385,29 @@ impl Desk {
     pub fn set_theme(&self, choice: theme::Choice) {
         self.theme.set(choice);
         self.each_window(|window| theme::apply(window, choice));
+    }
+
+    /// More contrast, always, never or as the desktop says, in every window to come as well.
+    pub fn set_contrast(&self, choice: theme::Contrast) {
+        self.contrast.set(choice);
+        self.each_window(|window| theme::apply_contrast(window, choice));
+    }
+
+    /// What the desktop says about contrast.
+    pub fn set_system_contrast(&self, firm: bool) {
+        self.firm.set(firm);
+        self.each_window(|window| window.global::<Theme>().set_system_contrast(firm));
+    }
+
+    /// The size of the interface, in every window to come as well.
+    pub fn set_size(&self, percent: u32) {
+        let percent = zoom::nearest(percent);
+        self.size.set(percent);
+        self.each_window(|window| zoom::dress(window, percent));
+    }
+
+    pub fn size(&self) -> u32 {
+        self.size.get()
     }
 
     // ---- What happens to the sessions
@@ -446,6 +518,9 @@ impl Desk {
             self.settle(id);
             self.aim();
         }
+        if matches!(update, Update::State(_)) && self.shown() == Some(id) {
+            pages::own_mixes(&ui);
+        }
         let shows_dir = self.state.borrow().view(id).map(|v| v.home.shows.clone());
         bridge::apply(&ui, update, &shows_dir.unwrap_or_default());
         if !frequent {
@@ -544,12 +619,16 @@ impl Desk {
     }
 
     fn wire_computer(&self, id: SessionId, ui: &AppWindow) {
+        pages::virtual_channels::wire(ui);
         if self.chosen_elsewhere() {
             return pages::computer::show_elsewhere(ui, &ROUTING);
         }
         let state = self.state.borrow();
         if let Some(worker) = state.view(id).and_then(|v| v.computer.as_ref()) {
             pages::computer::wire(ui, worker.sender());
+            if Preferences::load(&self.setup.preferences).offer_channels {
+                let _ = worker.sender().send(computer::Command::Offer(true));
+            }
         }
     }
 
@@ -579,7 +658,10 @@ impl Desk {
         pages::wire_all(ui, &editor);
         let s = send.clone();
         let guarded: pages::GuardedEditor = Rc::new(move |edit| s(Command::EditGuarded(edit)));
-        pages::wire_guarded(ui, &guarded);
+        pages::wire_guarded(ui, &editor, &guarded);
+        let s = send.clone();
+        let reader: pages::Reader = Rc::new(move |read| s(Command::ReadAgain(read)));
+        pages::wire_reader(ui, &reader);
 
         let r = remote.clone();
         let shared: pads::Sender = Arc::new(move |command| {
@@ -602,6 +684,9 @@ impl Desk {
             pads::sounds::scan_at_start(ui);
         }
         self.wire_computer(id, ui);
+        if let Some(settings) = self.settings() {
+            pages::app_settings::connect_console(ui, &settings);
+        }
         pages::on_toast_action(ui, ToastOwner::Desk, |_| with(Desk::follow));
     }
 
@@ -629,15 +714,16 @@ impl Desk {
         if self.chosen_elsewhere() {
             return None;
         }
-        let (home, console) = {
+        let (home, console, duo) = {
             let state = self.state.borrow();
             let view = state.view(id)?;
-            (view.home.clone(), sound_card(&view.remote, state.views.len() == 1))
+            let duo = view.remote.seat().model().contains("Duo");
+            (view.home.clone(), sound_card(&view.remote, state.views.len() == 1), duo)
         };
         let mode = match self.setup.sound {
             Sound::Absent => return None,
             Sound::Real => Mode::Real { rules: home.config.join(RULES_FILE), console },
-            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario },
+            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario, duo },
         };
         let weak = ui.as_weak();
         Some(ComputerWorker::sharing(self.shares.clone(), mode, move |update| {
@@ -705,6 +791,27 @@ impl Desk {
             }
             None => self.change(id, None),
         }
+    }
+
+    /// Shows the recordings of a console and offers to copy its latest one, on that console in whatever
+    /// window it ends up: the main window only takes it two turns later. Without a console, on the one
+    /// shown.
+    pub fn offer_latest_recording(&self, id: Option<SessionId>) {
+        if let Some(id) = id {
+            self.choose(id);
+        }
+        self.raise();
+        let Some(id) = id.or_else(|| self.shown()) else { return };
+        let Some(ui) = self.window_of(id) else { return };
+        let page = cli::Page::Recordings.index();
+        if !self.is_visible(id)
+            && let Some(main) = self.main_window()
+        {
+            main.set_page(page);
+        }
+        ui.set_page(page);
+        self.catch_up(id);
+        files::offer_latest(&ui);
     }
 
     /// Shows the console the message on screen is about.
@@ -1127,6 +1234,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm_model()
                 || page.get_confirm_phantom()
                 || page.get_confirm_step()
+                || page.get_confirm_source()
                 || page.get_confirm_fix() >= 0
                 || page.get_confirm_delete() >= 0
         }
@@ -1135,6 +1243,14 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm() != PadConfirm::None || page.get_board_step() != BoardStep::None
         }
         Page::Mixes => ui.global::<MixesPage>().get_asking(),
+        Page::Guide => {
+            let page = ui.global::<ChannelsPage>();
+            page.get_confirm_model()
+                || page.get_confirm_phantom()
+                || page.get_confirm_step()
+                || page.get_confirm_source()
+                || ui.global::<MixesPage>().get_asking()
+        }
         Page::Shows => {
             let (page, restore) = (ui.global::<ShowsPage>(), ui.global::<ShowRestore>());
             page.get_ask_trash()
@@ -1151,8 +1267,74 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
                 || page.get_confirm_anyway()
                 || !page.get_confirm_remove().is_empty()
                 || page.get_form_open()
+                || ui.global::<VirtualChannels>().get_confirm_delete()
         }
         _ => false,
     };
     asked.then_some(Unfinished::Question)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::meters::Level;
+    use crate::worker::MeterFrame;
+
+    fn state(show: &str) -> SessionEvent {
+        SessionEvent::Update(Update::State(ConsoleState { show: show.into(), ..ConsoleState::default() }))
+    }
+
+    fn refused(why: &str) -> SessionEvent {
+        SessionEvent::Update(Update::Refused(why.into()))
+    }
+
+    fn levels() -> SessionEvent {
+        let frame = MeterFrame { strips: Vec::new(), physical: 0, main: Level::SILENT };
+        SessionEvent::Update(Update::Meters(frame))
+    }
+
+    fn read(post: &Post) -> Vec<(SessionId, String)> {
+        let mut seen = Vec::new();
+        post.deliver_to(|id, event| {
+            let text = match event {
+                SessionEvent::Update(Update::State(state)) => state.show,
+                SessionEvent::Update(Update::Refused(why)) => why,
+                SessionEvent::Update(Update::Meters(_)) => "levels".into(),
+                _ => "other".into(),
+            };
+            seen.push((id, text));
+        });
+        seen
+    }
+
+    #[test]
+    fn a_delivery_ends_while_letters_keep_coming() {
+        let (post, id) = (Post::default(), SessionId::next());
+        post.letters().extend([(id, refused("first")), (id, state("second"))]);
+        let mut count = 0;
+        post.deliver_to(|_, _| {
+            count += 1;
+            assert!(count < 10, "the delivery never ends");
+            post.letters().extend([(id, refused("more")), (id, refused("and more"))]);
+        });
+        assert_eq!(count, 2);
+        assert_eq!(read(&post).len(), 4);
+        assert!(read(&post).is_empty());
+    }
+
+    #[test]
+    fn a_state_already_replaced_is_not_shown_and_the_order_is_kept() {
+        let (post, one, two) = (Post::default(), SessionId::next(), SessionId::next());
+        post.letters().extend([
+            (one, state("a")),
+            (one, levels()),
+            (two, state("of the other")),
+            (one, state("b")),
+            (one, refused("no")),
+            (one, state("c")),
+            (one, state("d")),
+        ]);
+        let expected = [(one, "levels"), (two, "of the other"), (one, "b"), (one, "no"), (one, "d")];
+        assert_eq!(read(&post), expected.map(|(id, text)| (id, text.to_string())));
+    }
 }

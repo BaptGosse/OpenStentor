@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, Glass, Icon, Icons, Plate, Button, ButtonKind, IconButton, Touchable, ScrollArea, Legend, Note, Meter, TextField } from "../../components.slint";
+import { Theme, Hardware, Ui, ChoiceMark, Glass, Icon, Icons, Plate, Button, ButtonKind, IconButton, Touchable, FocusRing, ScrollArea, Legend, Note, Meter, TextField } from "../../components.slint";
 import { PadsPage, RecordSource } from "model.slint";
 
 /// One thing that can be recorded: a round mark that says whether it is the one, the colour of the
@@ -6,39 +6,41 @@ import { PadsPage, RecordSource } from "model.slint";
 component SourceRow inherits VerticalLayout {
     in property <RecordSource> source;
     in property <bool> chosen;
+    in property <bool> list-focused;
+    in property <int> position;
+    in property <int> count;
     callback pick();
+    callback reveal(length);
     spacing: 0px;
+    changed chosen => {
+        if root.chosen {
+            root.reveal(root.absolute-position.y);
+        }
+    }
     row := Touchable {
         height: Ui.compact ? 46px : 52px;
         enabled: root.source.available;
         label: root.source.name;
+        tab-stop: false;
+        accessible-role: radio-button;
         accessible-description: root.source.available ? root.source.detail : root.source.why;
         accessible-checkable: true;
         accessible-checked: root.chosen;
+        accessible-item-index: root.position;
+        accessible-item-count: root.count;
         border-radius: Theme.radius;
         background: root.chosen ? Theme.plate : row.pressed ? Theme.plate-pressed : row.hovered ? Theme.plate.with-alpha(0.5) : transparent;
         clicked => { root.pick(); }
+        if root.chosen && root.list-focused: FocusRing { }
         HorizontalLayout {
             padding-left: Theme.s3;
             padding-right: Theme.s3;
             spacing: Theme.s3;
             VerticalLayout {
                 alignment: center;
-                Rectangle {
-                    width: 20px;
-                    height: 20px;
-                    border-radius: 10px;
-                    border-width: 2px;
-                    border-color: root.source.available ? Theme.legend : Theme.legend-off;
-                    Rectangle {
-                        x: 4px;
-                        y: 4px;
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 4px;
-                        background: Theme.legend;
-                        visible: root.chosen;
-                    }
+                ChoiceMark {
+                    chosen: root.chosen;
+                    enabled: root.source.available;
                 }
             }
             if root.source.has-colour: VerticalLayout {
@@ -236,12 +238,22 @@ component RecordWave inherits Glass {
         }
     }
 
+    function nudge(change: float) {
+        root.drag(root.key-handle, (root.key-handle == 0 ? root.lo : root.hi) + change);
+    }
+
     scope := FocusScope {
         enabled: root.editable;
         focus-on-click: false;
         accessible-role: slider;
         accessible-label: root.key-handle == 0 ? @tr("Start") : @tr("Stop");
+        accessible-description: @tr("Up and Down choose a marker. Left and Right move it, Shift for finer steps, Page Up and Page Down for larger ones, Home and End for the ends.");
         accessible-value: PadsPage.position-text(root.key-handle == 0 ? root.lo : root.hi, root.duration);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 1;
+        accessible-value-step: 0.01;
+        accessible-action-increment => { root.nudge(0.01); }
+        accessible-action-decrement => { root.nudge(-0.01); }
         key-pressed(event) => {
             if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
                 return reject;
@@ -255,8 +267,23 @@ component RecordWave inherits Glass {
                 return accept;
             }
             if event.text == Key.LeftArrow || event.text == Key.RightArrow {
-                let step = (event.modifiers.shift ? 0.001 : 0.01) * (event.text == Key.LeftArrow ? -1 : 1);
-                root.drag(root.key-handle, (root.key-handle == 0 ? root.lo : root.hi) + step);
+                root.nudge((event.modifiers.shift ? 0.001 : 0.01) * (event.text == Key.LeftArrow ? -1 : 1));
+                return accept;
+            }
+            if event.text == Key.PageUp && !event.repeat {
+                root.nudge(0.1);
+                return accept;
+            }
+            if event.text == Key.PageDown && !event.repeat {
+                root.nudge(-0.1);
+                return accept;
+            }
+            if event.text == Key.Home && !event.repeat {
+                root.drag(root.key-handle, 0);
+                return accept;
+            }
+            if event.text == Key.End && !event.repeat {
+                root.drag(root.key-handle, 1);
                 return accept;
             }
             reject
@@ -344,6 +371,7 @@ export component RecordPanel inherits FocusScope {
                 wrap: word-wrap;
                 vertical-alignment: center;
                 accessible-role: text;
+                accessible-live-region: assertive;
             }
             if root.choosing: VerticalLayout {
                 alignment: center;
@@ -372,15 +400,50 @@ export component RecordPanel inherits FocusScope {
                     clicked => { PadsPage.record-look-again(); }
                 }
             }
-            ScrollArea {
+            sources := FocusScope {
                 vertical-stretch: 1;
-                space-below: 0px;
-                space-right: 14px;
-                spacing: 2px;
-                for entry[i] in PadsPage.record-sources: SourceRow {
-                    source: entry;
-                    chosen: i == PadsPage.record-chosen;
-                    pick => { PadsPage.record-choose(i); }
+                focus-on-click: false;
+                accessible-role: radio-group;
+                accessible-label: @tr("What to record");
+                key-pressed(event) => {
+                    let n = PadsPage.record-sources.length;
+                    let from = max(0, PadsPage.record-chosen);
+                    if event.text == Key.DownArrow || event.text == Key.UpArrow {
+                        let way = event.text == Key.DownArrow ? 1 : -1;
+                        let i = from + way;
+                        let j = from + 2 * way;
+                        let k = from + 3 * way;
+                        if i >= 0 && i < n && PadsPage.record-sources[i].available {
+                            PadsPage.record-choose(i);
+                        } else if j >= 0 && j < n && PadsPage.record-sources[j].available {
+                            PadsPage.record-choose(j);
+                        } else if k >= 0 && k < n && PadsPage.record-sources[k].available {
+                            PadsPage.record-choose(k);
+                        }
+                        return accept;
+                    }
+                    reject
+                }
+                area := ScrollArea {
+                    space-below: 0px;
+                    space-right: 14px;
+                    spacing: 2px;
+                    for entry[i] in PadsPage.record-sources: SourceRow {
+                        source: entry;
+                        chosen: i == PadsPage.record-chosen;
+                        list-focused: sources.has-focus;
+                        position: i;
+                        count: PadsPage.record-sources.length;
+                        pick => {
+                            PadsPage.record-choose(i);
+                            sources.focus();
+                        }
+                        reveal(y) => {
+                            if y < area.absolute-position.y || y + 52px > area.absolute-position.y + area.height {
+                                area.show(y);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -422,9 +485,6 @@ export component RecordPanel inherits FocusScope {
                 spacing: 4px;
                 Rectangle {
                     height: 14px;
-                    accessible-role: progress-indicator;
-                    accessible-label: @tr("Level of the sound to record");
-                    accessible-value: round(PadsPage.record-level * 100) + "%";
                     Meter {
                         horizontal: true;
                         thickness: 14px;

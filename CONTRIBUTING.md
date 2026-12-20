@@ -72,7 +72,7 @@ just test       # cargo test --workspace --all-targets --locked
 just deny       # licences, advisories, duplicate dependencies (needs cargo-deny)
 ```
 
-Tests run by hand: the Tests workflow on GitHub is started by hand too. Every new behaviour comes with:
+Every test runs on GitHub for each pull request; a full campaign, the one the site shows, is started by hand. Every new behaviour comes with:
 
 - unit tests next to the code, and integration tests against the simulated console in `tests/`;
 - lines in the test book, `docs/tests/NN-name.md`, in the format of [docs/tests/README.md](docs/tests/README.md)
@@ -109,7 +109,8 @@ console in a state that only a restart cures. So:
 
 - One change per commit. The subject is in the imperative, under 72 characters ("Refuse a show from another
   model"), with a body if the reason is not obvious. Add `Refs #N` as the last line for the issue it belongs to.
-- Run `just check` before you push, and `cargo fmt --all`.
+- Run `just check` before you push, and `cargo fmt --all`. GitHub then runs every test on your pull request, on Linux,
+  Windows and macOS: nothing to start.
 - Fill in the pull request form: what changed, how you tested it, and whether a console was involved.
 - A new dependency needs a reason: popular, maintained, a licence that `deny.toml` allows, default features off
   when possible.

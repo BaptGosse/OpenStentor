@@ -13,9 +13,15 @@ publish = false
 [features]
 # Keeps element ids and accessibility paths in the generated code, for headless interface tests.
 test-ids = []
+# The gallery and the design pages (`--page gallery`): without it they are empty stubs and about 4 MB
+# of generated code is left out.
+dev-pages = []
 
 [lib]
 doctest = false
+# Generated code with no test of its own: building it a second time as a test target took most of
+# the memory and the time of the test machines.
+test = false
 
 [dependencies]
 slint.workspace = true

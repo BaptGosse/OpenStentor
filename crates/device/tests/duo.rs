@@ -1,18 +1,22 @@
 //! What a RØDECaster Duo changes in the engine, against the simulated Duo and the simulated
 //! Pro II. Nothing here was checked on a real Duo: the figures come from `docs/protocol/values.md`.
 
+use std::time::Duration;
+
 use openstentor_device::controls::{self, Button};
 use openstentor_device::discovery::{self, Support, UsbMode};
+use openstentor_device::inputs::Source;
 use openstentor_device::layout::{Layout, Model};
 use openstentor_device::mixes;
 use openstentor_device::pads::ops::{self, OpError, PadOperation};
 use openstentor_device::pads::{self, BANKS, Grid, NewPad, PadType};
 use openstentor_device::quirks::Plan;
-use openstentor_device::restore;
+use openstentor_device::restore::execute::{Controls, Pace, Request, run};
+use openstentor_device::restore::{self, Danger, ItemRef, Options, Selection};
 use openstentor_device::safety;
 use openstentor_device::transfer;
-use openstentor_device::{ExportOptions, Show, SimulatedConsole};
-use openstentor_protocol::Node;
+use openstentor_device::{ExportOptions, Session, Show, SimulatedConsole};
+use openstentor_protocol::{Change, Node, Value};
 
 fn duo() -> Node {
     SimulatedConsole::duo().tree.expect("tree")
@@ -186,8 +190,201 @@ fn a_pro_ii_show_on_a_duo_never_writes_the_identity_of_the_console() {
     assert!(!writes_identity);
 }
 
+/// Properties no restore of a show of the other model may write.
+const KEPT: [&str; 12] = [
+    "channelInputSource",
+    "faderLevel",
+    "mixLevelWithAnchor",
+    "mixLevel",
+    "mixMute",
+    "mixDisabled",
+    "outputMixMinus",
+    "outputMonLevel",
+    "headphoneType",
+    "padName",
+    "padColourIndex",
+    "boardType",
+];
+
+fn both_ways() -> [(Node, Node); 2] {
+    [(duo(), pro_ii()), (pro_ii(), duo())]
+}
+
+/// The channel that plays `source`, counted from 0.
+fn plays(tree: &Node, source: i64) -> Option<usize> {
+    let is = |n: &Node| n.prop("channelInputSource").and_then(Value::as_i64) == Some(source);
+    tree.children_named("CHANNEL").position(|(_, n)| is(n))
+}
+
+fn channel_of(tree: &Node, source: Source) -> usize {
+    plays(tree, source.id()).expect("a channel plays it")
+}
+
+fn nth<'t>(tree: &'t mut Node, node: &str, n: usize) -> &'t mut Node {
+    let index = tree.children_named(node).nth(n).map(|(i, _)| i).expect("node");
+    &mut tree.children[index]
+}
+
+fn keyed<'t>(tree: &'t mut Node, key: &str, id: usize) -> &'t mut Node {
+    let is = |n: &Node| n.prop(key).and_then(Value::as_i64) == i64::try_from(id).ok();
+    tree.children.iter_mut().find(|n| is(n)).expect("node")
+}
+
+fn flip(node: &mut Node, switch: &str) -> Value {
+    let on = node.prop(switch).and_then(Value::as_bool).expect("a switch");
+    node.set(switch, Value::Bool(!on));
+    Value::Bool(!on)
+}
+
+/// `show` with the settings of `console` wherever both have them, so that only what a test changes
+/// differs.
+fn alike(console: &Node, show: &Node) -> Node {
+    let mut show = show.clone();
+    let channels: Vec<(usize, Node)> =
+        console.children_named("CHANNEL").map(|(_, n)| n.clone()).enumerate().collect();
+    for (i, ours) in channels {
+        let source = ours.prop("channelInputSource").and_then(Value::as_i64).filter(|s| *s >= 0);
+        let Some(k) = source.and_then(|s| plays(&show, s)) else { continue };
+        *nth(&mut show, "CHANNEL", k) = ours;
+        let mut effects = keyed(&mut console.clone(), "effectsIdx", i).clone();
+        effects.set("effectsIdx", Value::Int(k as i32));
+        *keyed(&mut show, "effectsIdx", k) = effects;
+    }
+    for id in 0..30 {
+        *keyed(&mut show, "inputId", id) = keyed(&mut console.clone(), "inputId", id).clone();
+    }
+    for name in ["MASTERCHANNEL", "DUCKER", "GUI"] {
+        *nth(&mut show, name, 0) = nth(&mut console.clone(), name, 0).clone();
+    }
+    show
+}
+
 #[test]
-fn a_duo_show_planned_on_a_pro_ii_does_not_panic() {
-    let plan = restore::plan(&pro_ii(), &show_of(&duo()), Some("1.7.7"));
-    assert!(!plan.is_identical());
+fn a_show_of_the_other_model_gives_the_processing_to_the_channel_that_plays_the_source() {
+    for (console, other) in both_ways() {
+        let mut saved = alike(&console, &other);
+        let (here, there) = (channel_of(&console, Source::Bluetooth), channel_of(&saved, Source::Bluetooth));
+        assert_ne!(here, there, "the test needs a source on two different channels");
+        let eq = flip(nth(&mut saved, "CHANNEL", there), "eqOn");
+        let echo = flip(keyed(&mut saved, "effectsIdx", there), "echoOn");
+        keyed(&mut saved, "inputId", 10).set("inputColour", Value::String("ff112233".into()));
+        nth(&mut saved, "GUI", 0).set("screenBrightness", Value::Int(90));
+        let plan = restore::plan(&console, &show_of(&saved), Some("1.7.7"));
+        assert!(plan.dangerous.is_empty() && plan.faders.is_empty(), "{:#?}", plan.dangerous);
+        let mut written: Vec<(String, Value)> = plan
+            .writes()
+            .filter_map(|w| match w {
+                restore::Write::Set { property, value, .. } => Some((property.clone(), value.clone())),
+                _ => None,
+            })
+            .filter(|(property, _)| property != "channelCurrentFxPreset")
+            .collect();
+        written.sort_by(|a, b| a.0.cmp(&b.0));
+        let expected = [
+            ("echoOn".to_string(), echo),
+            ("eqOn".to_string(), eq),
+            ("inputColour".to_string(), Value::String("ff112233".into())),
+            ("screenBrightness".to_string(), Value::Int(90)),
+        ];
+        assert_eq!(written, expected, "{:#?}", plan.steps);
+        let step = plan.steps.iter().find(|s| s.label.starts_with("EQ")).expect("the equaliser");
+        assert_eq!(step.items, [ItemRef::Channel(here)], "the channel of this console");
+        assert_eq!(plan.channel_in_show(here), Some(there), "and the one of the show behind it");
+    }
+}
+
+#[test]
+fn a_show_of_the_other_model_leaves_faders_mixes_and_pads_and_says_so() {
+    let models = [
+        ("RØDECaster Pro II, 6 faders and 8 pads per bank", "RØDECaster Duo, 4 faders and 6 pads per bank"),
+        ("RØDECaster Duo, 4 faders and 6 pads per bank", "RØDECaster Pro II, 6 faders and 8 pads per bank"),
+    ];
+    for ((console, other), (saved, current)) in both_ways().into_iter().zip(models) {
+        let show = show_of(&other);
+        let plan =
+            restore::plan_with(&console, &show, Some("1.7.7"), &Options::everything(), &Selection::all());
+        assert!(!plan.is_empty() && plan.dangerous.is_empty() && plan.faders.is_empty());
+        for write in plan.writes() {
+            let restore::Write::Set { property, .. } = write else { panic!("no pad is made: {write:?}") };
+            assert!(!KEPT.contains(&property.as_str()), "{property}");
+        }
+        let reason = &plan.not_restorable.first().expect("a reason").reason;
+        assert!(reason.contains(&format!("The show: {saved}.")), "{reason}");
+        assert!(reason.contains(&format!("This console: {current}.")), "{reason}");
+        for what in ["Faders", "Mixes", "Pads"] {
+            assert!(plan.not_restorable.iter().any(|n| n.what == what), "{what}");
+        }
+        assert!(restore::differs(&console, &show));
+    }
+}
+
+#[test]
+fn an_input_the_other_model_does_not_have_is_named() {
+    let (console, show) = (duo(), pro_ii());
+    let plan = restore::plan(&console, &show_of(&show), None);
+    let told = |what: &str| plan.not_restorable.iter().find(|n| n.what == what).map(|n| n.reason.as_str());
+    assert_eq!(told("Input 3"), Some("this console does not have it"));
+
+    let mut unheard = show_of(&duo());
+    let bluetooth = channel_of(&duo(), Source::Bluetooth);
+    let mut pro = pro_ii();
+    let place = channel_of(&pro, Source::Bluetooth);
+    nth(&mut pro, "CHANNEL", place).set("channelInputSource", Value::Int(-1));
+    flip(nth(&mut unheard.tree, "CHANNEL", bluetooth), "eqOn");
+    let plan = restore::plan(&pro, &unheard, None);
+    let told = plan.not_restorable.iter().find(|n| n.what == "Bluetooth").expect("named");
+    assert!(told.reason.contains("no channel of this console plays it"), "{}", told.reason);
+}
+
+#[test]
+fn the_headset_input_keeps_its_microphone_its_gain_and_its_48_volts() {
+    for (console, other) in both_ways() {
+        let mut saved = alike(&console, &other);
+        let input = keyed(&mut saved, "inputId", 1);
+        input.set("inputMicrophoneType", Value::Int(10));
+        input.set("inputMicrophoneGain", Value::Int(60));
+        input.set("inputPower", Value::Int(1));
+        let show = show_of(&saved);
+        let plan = restore::plan_with(&console, &show, None, &Options::everything(), &Selection::all());
+        assert!(plan.is_identical(), "{:#?}", plan.steps);
+        assert!(plan.not_restorable.iter().any(|n| n.what == "Input 2" && n.reason.contains("headset")));
+
+        let input = keyed(&mut saved, "inputId", 0);
+        input.set("inputMicrophoneGain", Value::Int(76));
+        let plan = restore::plan(&console, &show_of(&saved), None);
+        assert!(plan.is_empty(), "a large gain still waits for an agreement: {:#?}", plan.steps);
+        assert!(plan.raising(Danger::GainRaise).next().is_some());
+    }
+}
+
+#[test]
+fn the_engine_restores_a_show_of_the_other_model_and_proves_it() {
+    let consoles = [SimulatedConsole::duo(), SimulatedConsole::realistic()];
+    for (console, (before, other)) in consoles.into_iter().zip(both_ways()) {
+        let show = show_of(&other);
+        let mut session = Session::new(console);
+        session.start().expect("start");
+        session.wait_full_sync(Duration::from_secs(1)).expect("full sync");
+        let mut request = Request::new(&show);
+        request.pace = Pace::INSTANT;
+        request.options = Options::everything();
+        let mut keep = |_: &mut Show, _: &[ItemRef]| Ok(());
+        let report = run(&mut session, &request, &Controls::new(), &mut keep, &mut |_| {});
+        assert!(report.verified && report.written > 0, "{:?}", report.interruption);
+        assert!(report.remaining.is_empty(), "{:#?}", report.remaining);
+
+        let sim = session.transport_mut();
+        for change in &sim.received {
+            match change {
+                Change::PropertyChanged { name, .. } => assert!(!KEPT.contains(&name.as_str()), "{name}"),
+                other => panic!("nothing is added nor removed: {other:?}"),
+            }
+        }
+        let after = sim.tree.clone().expect("tree");
+        for kind in ["PHYSICALINTERFACE", "SOUNDPADS", "PADEFFECTS", "OUTPUT", "HEADPHONE"] {
+            assert_eq!(after.find(kind), before.find(kind), "{kind}");
+        }
+        let again = restore::plan_with(&after, &show, None, &Options::everything(), &Selection::all());
+        assert!(again.is_identical(), "{:#?}", again.steps);
+    }
 }

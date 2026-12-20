@@ -1,0 +1,70 @@
+#!/bin/sh
+# Keeps the RØDE consoles from freezing on systems without systemd: starts one openstentor-guard for each
+# console that is plugged in, until the console is unplugged. An OpenRC or runit service runs it; udev cannot, because
+# it ends the programs that a rule starts.
+#
+# A guard that ends with success is not started again for the same plug (a RØDE device that is not a console),
+# one that fails is started again. The guards are never stopped here: a console with an open session and no
+# reader freezes, so stopping the service leaves them running until their console is unplugged.
+#
+# OPENSTENTOR_SYSFS and OPENSTENTOR_GUARD replace /sys and the guard, for the tests.
+set -u
+
+sysfs=${OPENSTENTOR_SYSFS:-/sys}
+guard=${OPENSTENTOR_GUARD:-/usr/libexec/openstentor/openstentor-guard}
+pace=${OPENSTENTOR_PACE:-1}
+running=
+finished=
+
+# plug_of NODE: the name the kernel gave this plug, for example 0003:19F7:0094.000D.
+plug_of() {
+    link=$(readlink "$sysfs/class/hidraw/$1/device") || return 1
+    basename "$link"
+}
+
+while :; do
+    seen=
+    for uevent in "$sysfs"/class/hidraw/hidraw*/device/uevent; do
+        [ -e "$uevent" ] || continue
+        grep -qs '^HID_ID=0003:000019F7:' "$uevent" || continue
+        node=${uevent#"$sysfs"/class/hidraw/}
+        node=${node%%/*}
+        plug=$(plug_of "$node") || continue
+        seen="$seen $node:$plug"
+    done
+
+    alive=
+    for entry in $running; do
+        key=${entry%%=*}
+        pid=${entry#*=}
+        if kill -0 "$pid" 2>/dev/null; then
+            alive="$alive $entry"
+            continue
+        fi
+        wait "$pid" 2>/dev/null
+        [ $? -ne 0 ] || finished="$finished $key"
+    done
+    running=$alive
+
+    kept=
+    for key in $finished; do
+        case " $seen " in *" $key "*) kept="$kept $key" ;; esac
+    done
+    finished=$kept
+
+    if [ -x "$guard" ]; then
+        for key in $seen; do
+            case " $finished " in *" $key "*) continue ;; esac
+            started=no
+            for entry in $running; do
+                [ "${entry%%=*}" != "$key" ] || started=yes
+            done
+            [ "$started" = no ] || continue
+            "$guard" "/dev/${key%%:*}" &
+            running="$running $key=$!"
+        done
+    elif [ -z "$running" ]; then
+        exit 0
+    fi
+    sleep "$pace"
+done

@@ -18,6 +18,8 @@ interface Scenario {
 	scale?: number;
 	/** Regular expression the standard output must match. */
 	stdout?: string;
+	/** Regular expression the standard error must match. */
+	stderr?: string;
 	exitCode?: 'failure';
 	/** Lines of the test book this scenario proves by its assertions alone. */
 	proves?: string[];
@@ -51,6 +53,9 @@ function play(scenario: Scenario): Run {
 	}
 	if (scenario.stdout && !new RegExp(scenario.stdout).test(result.stdout.toString())) {
 		problems.push(`the output does not match ${scenario.stdout}`, result.stdout.toString().trim());
+	}
+	if (scenario.stderr && !new RegExp(scenario.stderr).test(result.stderr.toString())) {
+		problems.push(`the error does not match ${scenario.stderr}`, result.stderr.toString().trim());
 	}
 	if (image) {
 		const bytes = existsSync(image) ? readFileSync(image) : null;

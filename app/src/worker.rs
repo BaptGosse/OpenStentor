@@ -13,20 +13,24 @@ use openstentor_device::pads::ops::PadOperation;
 use openstentor_device::place::{Census, Owner, Thing};
 use openstentor_device::restore::execute::{Controls, Pace};
 use openstentor_device::safety::Protection;
+use openstentor_device::simulator::Quirks;
 use openstentor_device::transfer::{Speed, Storage, VolumeKind};
 use openstentor_device::transport::OpenError;
 use openstentor_device::{
-    Capabilities, SessionError, SimulatedConsole, SimulatedDisks, SimulatedVolume, Transport, controls,
+    Capabilities, DemoScene, SessionError, SimulatedConsole, SimulatedDisks, SimulatedVolume, Transport,
+    controls,
 };
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::backend::Backend;
 use crate::board::{BoardUpdate, ImportOptions, Scope};
+use crate::channel_names::Names;
 use crate::connection::{self, ConnectionInfo, Loss, Platform, StorageLent, TransferMarker};
 use crate::consoles::{Bases, Home, Registry};
 use crate::fleet::{Seat, SessionId};
 use crate::kept;
 use crate::meters::{FLOOR_DB, Level, Source as MeterSource, Track};
+use crate::pages::GuardedEdit;
 use crate::shows::{Comparison, RestoreEvent, RestoreJob, ShowsEvent};
 pub use crate::transfers::{
     AssignSound, BatchId, BatchRequest, BatchUpdate, CONVERTED_DIR, Job, Stage, TransferKind, TransferUpdate,
@@ -108,6 +112,10 @@ pub enum Update {
     Board(BoardUpdate),
     /// An edit was not sent to the console, for this reason.
     Refused(String),
+    /// What this computer reads of the card the console lends, asked with [`Command::InspectCard`].
+    CardFacts(Option<openstentor_device::cardcare::Computer>),
+    /// The end of [`Command::EjectCard`]: the card was ejected and given back, or why it was not.
+    CardEjected(Result<(), String>),
 }
 
 /// Why a saved show is compared with the console.
@@ -157,8 +165,10 @@ pub enum Command {
     },
     StepBank(i32),
     Edit(crate::pages::EditFn),
+    /// Asks the console for its whole state, for what has to be compared with what it really has.
+    ReadAgain(crate::pages::ReadFn),
     /// An edit that holds the consents it names while its writes are sent.
-    EditGuarded(crate::pages::GuardedEditFn),
+    EditGuarded(GuardedEdit),
     /// Pad slot of the selected bank, or physical strip for listen.
     Press(openstentor_device::controls::Button),
     AssignSound(AssignSound),
@@ -202,6 +212,12 @@ pub enum Command {
     TakeStorageBack {
         even_if_mounted: bool,
     },
+    /// Reads, without writing, what this computer knows of the console's SD card while it is lent;
+    /// answered with [`Update::CardFacts`].
+    InspectCard,
+    /// Ejects the console's SD card from this computer, then gives it back to the console; answered
+    /// with [`Update::CardEjected`]. Refused while a copy runs.
+    EjectCard,
     Job(Job),
     /// A console may have been plugged, unplugged or changed mode.
     Presence,
@@ -230,10 +246,13 @@ impl Source {
     }
 
     fn console(self) -> SimulatedConsole {
-        match self {
+        let console = match self {
             Source::Demo => SimulatedConsole::realistic().with_demo_mixes(),
             Source::DemoDuo => SimulatedConsole::duo(),
-        }
+        };
+        console
+            .with_demo_connections(DemoScene::from_env())
+            .with_quirks(Quirks { places_sources: true, ..Quirks::default() })
     }
 }
 
@@ -305,10 +324,11 @@ impl Worker {
         desk: DemoDesk,
         owner: Owner,
         home: Home,
+        names: Names,
         notify: impl Fn(Update) + Send + 'static,
     ) -> Worker {
         Worker::start(move |rx, jobs| {
-            let ctx = Context { home, jobs: jobs.clone() };
+            let ctx = Context { home, jobs: jobs.clone(), names };
             run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
         })
     }
@@ -326,7 +346,8 @@ impl Worker {
         Worker::start(move |rx, jobs| {
             let Some(owner) = desk.owner(0) else { return };
             let seat = Seat::new(SessionId::next(), Arc::new(Registry::open(bases)));
-            let ctx = Context { home: seat.occupy(owner.clone()), jobs: jobs.clone() };
+            let home = seat.occupy(owner.clone());
+            let ctx = Context { home, jobs: jobs.clone(), names: seat.names().unwrap_or_default() };
             run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
         })
     }
@@ -368,6 +389,8 @@ pub(crate) enum Ended {
 pub(crate) struct Context {
     pub(crate) home: Home,
     pub(crate) jobs: Sender<Command>,
+    /// The names the person gave to the channels of this console.
+    pub(crate) names: Names,
 }
 
 impl Context {
@@ -417,7 +440,7 @@ pub(crate) fn serve<T: Transport>(
     for command in held.queue {
         let _ = ctx.jobs.send(command);
     }
-    let _ = transfers.abort_with(backend, storage, notify, crate::transfers::CLOSED);
+    let _ = transfers.abort_with(backend, storage, notify, &crate::transfers::closed());
     ended
 }
 
@@ -471,6 +494,7 @@ impl Held {
                         self.ignored += 1;
                     }
                 }
+                Ok(Command::ReadAgain(read)) => read(None),
                 Ok(Command::Restore(_) | Command::UndoRestore(_)) => self.ignored += 1,
                 Ok(
                     command @ (Command::SaveShow { .. }
@@ -545,6 +569,7 @@ fn serve_loop<T: Transport>(
     mut tick: impl FnMut(&mut Backend<T>),
 ) -> Ended {
     let (shows_dir, vault) = (ctx.home.shows.as_path(), &ctx.home.vault);
+    backend.set_names(ctx.names.clone());
     notify(Update::State(backend.state()));
     let prefs = crate::prefs::Preferences::load(&crate::prefs::path());
     backend.set_capabilities(prefs.capabilities());
@@ -553,6 +578,7 @@ fn serve_loop<T: Transport>(
     notify(Update::Shows(ShowsEvent::Backup(backup)));
     let mut dirty = false;
     let mut last = Instant::now();
+    let mut second = None;
     loop {
         match backend.pump(Duration::from_millis(10)) {
             Ok(changed) => dirty |= changed,
@@ -565,14 +591,35 @@ fn serve_loop<T: Transport>(
         }
         tick(backend);
         transfers.observe(backend, notify);
+        let counted = backend.recording_second();
+        if counted != second {
+            dirty |= counted.is_some();
+            second = counted;
+        }
         if dirty && last.elapsed() >= FRAME {
             notify(Update::State(backend.state()));
             dirty = false;
             last = Instant::now();
         }
         let mut levels: Vec<(usize, f32)> = Vec::new();
+        let mut dragged: Option<GuardedEdit> = None;
         loop {
-            match held.queue.pop_front().map_or_else(|| rx.try_recv(), Ok) {
+            let next = match held.queue.pop_front().map_or_else(|| rx.try_recv(), Ok) {
+                Ok(Command::EditGuarded(edit))
+                    if edit.is_drag() && dragged.as_ref().is_none_or(|last| edit.replaces(last)) =>
+                {
+                    dragged = Some(edit);
+                    continue;
+                }
+                next => next,
+            };
+            if let Some(edit) = dragged.take() {
+                if let Some(ended) = after_edit(notify, backend.edit_guarded(edit)) {
+                    return ended;
+                }
+                dirty = true;
+            }
+            match next {
                 Ok(Command::SaveShow { include_sensitive }) => {
                     notify(Update::Saved(backend.export(shows_dir, include_sensitive)));
                 }
@@ -581,6 +628,20 @@ fn serve_loop<T: Transport>(
                 }
                 Ok(command @ (Command::Restore(_) | Command::UndoRestore(_))) if transfers.is_busy() => {
                     connection::decline(notify, command, &tr!("a transfer is running; wait for its end"));
+                }
+                Ok(Command::ReadAgain(read)) if transfers.is_busy() => read(None),
+                Ok(Command::ReadAgain(read)) => {
+                    let answer = backend.read_again();
+                    notify(Update::State(backend.state()));
+                    (dirty, last) = (false, Instant::now());
+                    match answer {
+                        Ok(answered) => read(backend.tree().filter(|_| answered)),
+                        Err(e) => {
+                            if let Some(ended) = after_edit(notify, Err(e)) {
+                                return ended;
+                            }
+                        }
+                    }
                 }
                 Ok(Command::Restore(job)) => {
                     let controls = job.controls.clone();
@@ -684,6 +745,13 @@ fn serve_loop<T: Transport>(
                     if let Err(SessionError::Io(e)) =
                         transfers.take_storage_back(backend, storage, even_if_mounted)
                     {
+                        return Ended::Lost(Loss::from(&e));
+                    }
+                    dirty = true;
+                }
+                Ok(Command::InspectCard) => transfers.inspect_card(backend, storage, notify),
+                Ok(Command::EjectCard) => {
+                    if let Err(SessionError::Io(e)) = transfers.eject_card(backend, storage, notify) {
                         return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;

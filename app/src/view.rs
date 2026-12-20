@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::controls;
 use openstentor_device::inputs::Source;
 use openstentor_device::layout::Layout;
@@ -10,8 +11,11 @@ use openstentor_protocol::{Node, Value};
 #[derive(Clone, Debug, PartialEq)]
 pub struct StripState {
     pub label: String,
-    /// Name of the source on this channel, empty without one.
+    /// What the channel is called: the name given to it, else the name of its source; empty
+    /// without a source.
     pub name: String,
+    /// The name is one the person gave.
+    pub given: bool,
     /// Whether the source is a combo input or a pair of them.
     pub mic: bool,
     /// `0xRRGGBB`, or `None` when the source has no colour.
@@ -55,6 +59,8 @@ pub struct ConsoleState {
     pub pads: Vec<PadState>,
     /// The whole console state, for pages that need more than the summary above.
     pub tree: Option<std::sync::Arc<Node>>,
+    /// The behaviour under test that is switched on for this console.
+    pub capabilities: openstentor_device::Capabilities,
 }
 
 /// The pads of the selected bank: eight on a Pro II, six on a Duo.
@@ -91,12 +97,14 @@ pub fn pads_of_bank(tree: &Node, bank: usize) -> Vec<PadState> {
         .collect()
 }
 
-/// Whether the pad plays only while its key is down. `padEffectTriggerMode` 0 is momentary.
-fn is_hold(pad: &openstentor_device::pads::Pad) -> bool {
+/// Whether the pad plays only while its key is down: `padEffectTriggerMode` and `padMixerTriggerMode` 0
+/// are momentary.
+pub fn is_hold(pad: &openstentor_device::pads::Pad) -> bool {
     use openstentor_device::pads::{PadType, PlayMode};
     match pad.kind {
         PadType::Sound => pad.play_mode == PlayMode::Hold,
         PadType::Effect => pad.effect_trigger_mode == 0,
+        PadType::Mixer => pad.mixer.trigger_mode == 0,
         _ => false,
     }
 }
@@ -108,6 +116,11 @@ pub fn parse_colour(argb: &str) -> Option<u32> {
 }
 
 pub fn strips(tree: &Node) -> Vec<StripState> {
+    strips_named(tree, &ChannelNames::default())
+}
+
+/// The strips, each called by the name given to its channel when there is one.
+pub fn strips_named(tree: &Node, names: &ChannelNames) -> Vec<StripState> {
     let colours: HashMap<i64, Option<u32>> = tree
         .children_named("INPUTSOURCE")
         .filter_map(|(_, n)| {
@@ -136,7 +149,10 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
             let source = strip.source.map(Source::from_id).filter(|s| *s != Source::None);
             StripState {
                 label: if strip.is_virtual { format!("V{}", i - physical + 1) } else { (i + 1).to_string() },
-                name: source.map(|s| s.shown_on(&layout)).unwrap_or_default(),
+                name: source
+                    .map(|s| names.name(tree, i).map_or_else(|| s.shown_on(&layout), str::to_string))
+                    .unwrap_or_default(),
+                given: source.is_some_and(|_| names.name(tree, i).is_some()),
                 mic: source.is_some_and(Source::is_microphone_input),
                 detached: mix
                     .is_some_and(|(level, anchor)| !strip.is_virtual && (level - anchor).abs() > 0.02),
@@ -172,6 +188,25 @@ mod tests {
     use openstentor_device::SimulatedConsole;
 
     #[test]
+    fn a_mixer_pad_in_momentary_mode_acts_only_while_held() {
+        use openstentor_device::pads::{PadType, pads};
+        let tree = SimulatedConsole::sample().tree.expect("sample tree");
+        let Some(mut pad) = pads(&tree).into_iter().find(|p| p.kind == PadType::Mixer) else {
+            let mut pad = pads(&tree).into_iter().next().expect("a pad");
+            pad.kind = PadType::Mixer;
+            pad.mixer.trigger_mode = 0;
+            assert!(is_hold(&pad));
+            pad.mixer.trigger_mode = 1;
+            assert!(!is_hold(&pad));
+            return;
+        };
+        pad.mixer.trigger_mode = 0;
+        assert!(is_hold(&pad), "momentary");
+        pad.mixer.trigger_mode = 1;
+        assert!(!is_hold(&pad), "latching");
+    }
+
+    #[test]
     fn colours() {
         assert_eq!(parse_colour("ffd43580"), Some(0xd43580));
         assert_eq!(parse_colour("ff000000"), None);
@@ -191,8 +226,26 @@ mod tests {
         assert_eq!(strips[0].colour, Some(0xd43580));
         assert_eq!(strips[8].colour, None);
         assert!(strips[1].muted && !strips[0].muted);
-        assert!((strips[5].level - 1.0).abs() < f32::EPSILON);
+        assert!((strips[8].level - 64.0 / 127.0).abs() < f32::EPSILON);
+        assert_eq!(strips[5].level, 0.0, "a physical fader without its outputs says nothing of its place");
         assert_eq!(show_name(&tree), "Studio");
+    }
+
+    #[test]
+    fn a_channel_is_called_by_its_given_name_while_it_plays_the_source_the_name_was_given_for() {
+        let mut tree = SimulatedConsole::sample().tree.expect("sample tree");
+        let mut names = ChannelNames::default();
+        assert!(names.set(&tree, 0, "Alice"));
+        let strips = strips_named(&tree, &names);
+        assert_eq!((strips[0].name.as_str(), strips[0].given), ("Alice", true));
+        assert!(!strips[1].given);
+        assert_eq!(strips[1].name, Source::from_id(1).name());
+        let (i, _) = tree.children_named("CHANNEL").next().expect("channel");
+        tree.children[i].set("channelInputSource", Value::Int(1));
+        let strips = strips_named(&tree, &names);
+        assert!(!strips[0].given);
+        assert_ne!(strips[0].name, "Alice");
+        assert_eq!(super::strips(&tree)[0].name, strips[0].name);
     }
 
     #[test]

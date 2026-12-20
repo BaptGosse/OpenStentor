@@ -72,7 +72,7 @@ test('the codes of the features table are said in words in every language, and a
 		expect(() => sinceSays('soon', features)).toThrow();
 		const { groups } = parity(code, features);
 		expect(groups.length).toBe(16);
-		expect(groups.flatMap((group) => group.features).length).toBe(177);
+		expect(groups.flatMap((group) => group.features).length).toBe(189);
 		expect(groups.map((group) => group.id)).toContain('smart-pads-all-types');
 	}
 });

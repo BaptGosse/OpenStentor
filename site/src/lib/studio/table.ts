@@ -1,4 +1,4 @@
-import { CustomBlending, GLSL3, HalfFloatType, LinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, WebGLRenderTarget, type Texture, type Vector3, type Vector4, type WebGLRenderer } from 'three';
+import { CustomBlending, GLSL3, HalfFloatType, LinearFilter, Mesh, type Object3D, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, WebGLRenderTarget, type Texture, type Vector3, type Vector4, type WebGLRenderer } from 'three';
 import { lay } from './shapes.ts';
 
 /** Size of the part of the table that the console shades and lights, in units of the scene, and how far in front of its middle it is. */
@@ -63,7 +63,7 @@ export class Table {
 	readonly #dark = { value: 1 };
 	readonly #quad = new PlaneGeometry(2, 2);
 
-	constructor(shade: Texture, places: Vector4[], colours: Vector3[], height: number) {
+	constructor(shade: Texture, places: Vector4[], colours: Vector3[], ground: Object3D) {
 		this.#spread = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SPREAD, fragmentShader: spread(places.length), uniforms: { places: { value: places }, colours: { value: colours } }, depthTest: false });
 		this.#scene.add(new Mesh(this.#quad, this.#spread));
 		this.#paint = new RawShaderMaterial({
@@ -78,7 +78,8 @@ export class Table {
 			blendDst: OneMinusSrcAlphaFactor
 		});
 		this.mesh = new Mesh(lay(new PlaneGeometry(TABLE.w, TABLE.d)), this.#paint);
-		this.mesh.position.set(0, height, TABLE.z);
+		this.mesh.position.copy(ground.position);
+		this.mesh.quaternion.copy(ground.quaternion);
 		this.mesh.renderOrder = -1;
 	}
 

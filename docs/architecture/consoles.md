@@ -91,6 +91,10 @@ The sound card, its meters and its MIDI port are found by the same place.
 | Sound | `device.sysfs.path` in PipeWire | container of the audio endpoint | location or serial number in the Core Audio identifier |
 | MIDI | sound card in sysfs | not told: refused with two consoles | not told: refused with two consoles |
 
+On FreeBSD the console's place is its port in the device tree (`bus-hub.port`, from `sysctl dev.usbhid`). Its disk
+has none, because `geom disk list` and `mount -p` say nothing of the USB device: the disk is recognised by its
+description and its folder, and storage is refused as soon as two consoles are connected.
+
 On Windows and macOS only "same device" can be proven: neither the other half of a USB 3 port nor a hub
 that holds nothing else. A card reader with a place of its own is therefore accepted there when it is the
 only explanation ("appeared", "only console"), never by its place.
@@ -109,8 +113,11 @@ nothing moves, so nothing can be lost. It is the last console used by the previo
 (`last-console`), or the first one ever connected. The others use `consoles/<key>/` below the
 configuration, cache and state folders, and `backups/<key>/` below the shows folder.
 
-Saved shows stay common to all consoles: they can be restored to any of them of the same model after the
-usual comparison; a show of another model is refused whole. Backups and the undo of a restore are not. The restore log names its console and is refused
+Saved shows stay common to all consoles: they can be restored to any of them after the usual comparison.
+Between a Pro II and a Duo, `restore/across.rs` first makes the show into one of this model: inputs, processing
+(it follows the source, whatever channel plays it), master, ducker, screen and behaviour are carried; faders,
+mixes, outputs, headphones, pads and the preamp of the headset input stay as they are, and the comparison says
+so. A show of a model that is not known is refused whole. Backups and the undo of a restore are not shared. The restore log names its console and is refused
 for another one; a log written before has no name and is accepted only for the home console.
 
 ## Interface
@@ -148,6 +155,8 @@ What a thread or a timer does later goes through `ui.as_weak()`.
 - `--console NAME|KEY` and the `console` parameter choose a console. Without it, the console shown is
   used. With two or more, a command that cannot be taken back (recorder, named parameters, raw writes,
   realign) is refused with the list of consoles when none is named.
+- What reads a console before it writes (a toggle or mute-all of the command line, a desktop shortcut, the
+  tray) sends every write to the console it read, even when another one is shown meanwhile.
 - Events carry `console`. A subscription follows the console shown unless it names one, or `*`.
 - OSC: `/openstentor/console/<name>/…` for one console, the usual addresses for the one shown.
 - MIDI: a binding acts on the console its message came from, unless it names another.

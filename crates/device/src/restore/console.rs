@@ -7,6 +7,7 @@
 
 use std::fmt;
 
+use openstentor_i18n::tr;
 use openstentor_protocol::{Change, Node, Value};
 
 /// Value of the show control properties when nothing is going on.
@@ -37,9 +38,9 @@ pub enum ControlError {
 impl fmt::Display for ControlError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            ControlError::None => f.write_str("no error"),
-            ControlError::NoDrive => f.write_str("the console has no drive to export the show to"),
-            ControlError::Other(code) => write!(f, "the console reported error {code}"),
+            ControlError::None => f.write_str(&tr!("no error")),
+            ControlError::NoDrive => f.write_str(&tr!("the console has no drive to export the show to")),
+            ControlError::Other(code) => f.write_str(&tr!("the console reported error {code}", code = code)),
         }
     }
 }
@@ -137,9 +138,9 @@ pub struct NotEstablished;
 
 impl fmt::Display for NotEstablished {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(
-            "switching shows from the computer is not supported: the console properties that do it are not confirmed and can make it stop answering",
-        )
+        f.write_str(&tr!(
+            "switching shows from the computer is not supported: the console properties that do it are not confirmed and can make it stop answering"
+        ))
     }
 }
 

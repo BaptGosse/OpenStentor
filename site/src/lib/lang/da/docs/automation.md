@@ -17,7 +17,8 @@ selv konsollen. De samme kommandoer er tilgængelige, når du slår dem til, ove
 ```
 openstentor                              # åbner programmet (en ny start viser det første vindue)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # kanal 3, eller V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # kanal 3, eller V1, V2, "Combo 1", eller det navn, du gav den
+openstentor channel Alice mute                  # en kanal, du har kaldt Alice på siden Kanaler
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # kun fysiske kanaler
 openstentor channel V2 level 80%                # kun virtuelle fadere (7 til 9); 0.8 virker også
@@ -25,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # alle kanaler på én gang, til
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # en pad i den bank, som konsollen viser nu
 openstentor pad save BANK PAD [--cut] [--output DIR]   # gemmer lyden fra en pad på denne computer
+openstentor sound play NAME                     # en flise på soundboardet på denne computer, uanset store og små bogstaver
+openstentor sound stop [NAME]                   # én flise, eller alle lyde fra denne computer
+openstentor sound list                          # fliserne, side for side
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (også: save-show)
@@ -79,10 +83,10 @@ understøttes ikke.
 
 | Metode | Parametre | Resultat |
 |---|---|---|
-| `api.version` | ingen | `{api_version, app, app_version}` |
+| `api.version` | ingen | `{api_version, app, app_version}`; på den lokale socket også `program`, den kopi der svarer, og `folder`, hvor den har sine filer |
 | `consoles.list` | ingen | `[{number, name, model, state, shown}]`, med `key` på den lokale socket |
 | `state.get` | ingen | forbindelse, konsol, `channels[]`, den aktuelle padbank, optager |
-| `channels.list` | ingen | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | ingen | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` er det navn, kanalen er givet, og mangler, når der ikke er noget |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (fysiske kanaler) | `{ok}` |
 | `channel.level` | `channel`, `level` 0 til 1 (kun virtuelle fadere) | `{ok}` |
@@ -98,20 +102,41 @@ understøttes ikke.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | se nedenfor |
 | `midi.note` | `channel` 1 til 16, `note`, `velocity` (100), `duration_ms` (100, højst 5000) | `{ok}` |
 | `app.show` | ingen | `{ok}`, henter vinduet frem |
+| `sounds.list` | ingen | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` kun på den lokale socket |
+| `sound.play` | `name` | `{ok}`: trykker på soundboardets flise med navnet `name`; der skal ikke bruges nogen konsol |
+| `sound.stop` | `name` (uden det alle lyde) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | se Begivenheder | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | kun lokal socket |
 
-`channel` er et tal (`3`) eller et navn: mærkaten (`"V1"`) eller det, kanalen afspiller (`"Combo 1"`);
-der skelnes ikke mellem store og små bogstaver. Et navn, der passer til flere kanaler, giver `ambiguous_channel`.
+`channel` er et tal (`3`) eller et navn: mærkaten (`"V1"`), det navn, du gav kanalen på siden Kanaler (`"Alice"`),
+eller det, kanalen afspiller (`"Combo 1"`); store og små bogstaver er ligegyldige. Et tal betyder altid positionen,
+også når en kanal har fået det tal som navn. Mærkaten ses på først; passer den ikke til noget, tæller det navn, en
+kanal er givet, og det, en kanal afspiller, sammen: et navn givet til én kanal og afspillet af en anden giver derfor
+`ambiguous_channel`, som ethvert navn, der passer til flere kanaler. De navne, kanalerne er givet, bliver på
+computeren: de skrives aldrig til konsollen, og den konsol, der spørges, afgør, hvilke navne der tæller (`--console`).
 
 Et **niveau** kan kun sættes på virtuelle fadere. En fysisk kanals niveau følger dens hardwarefader;
 da det viste sig at afbryde lyden på en rigtig konsol at skrive det fra et program, afvises det.
 `raw.set` afviser også `mixLevelWithAnchor`.
 
+En rå skrivning af `channelInputSource` kontrolleres på samme måde som siden Kanaler kontrollerer valget af en kilde.
+Uden `unsafe: true` (`--unsafe`) nævner fejlen årsagen, når kilden ville stå på to kanaler på én gang eller ville
+blive hørt, så snart den kommer (fader oppe, kanal i aflytning, et eget niveau i en mix eller en fader, hvis position
+konsollen ikke oplyser). Med flaget går skrivningen igennem uændret: rå adgang fjerner aldrig en kilde fra en anden
+kanal.
+
 `recorder.start` kræver en optager i hvile, `pause` en, der optager, `resume` en, der er sat på pause, og `stop`
 og `marker` en, der kører; alt andet giver `wrong_state` (der er ingen knap, der skifter og gør det modsatte
 af det, du mente). Optagerkommandoerne trykker på optageknappen, sådan som konsollen selv gør;
 deres virkning på en rigtig konsol er endnu ikke kontrolleret.
+
+### OBS, udsendelse, netværket og mixene
+
+Disse metoder handler om programmet, ikke om en konsol: De tager ikke `console`, svarer ens med to konsoller, og kommandolinjen svarer `not_running`, når programmet ikke kører. `obs.scene`, `obs.transition` og `obs.studio` spørger OBS gennem dets WebSocket-server med adressen og adgangskoden fra OBS, Scener og pads; `obs.state` og emnet `obs` fortæller, hvad programmet ved om OBS, mens »Styr OBS« er slået til. `streaming.state`, `streaming.start` og `streaming.stop` styrer radiodestinationerne i Udsendelse, Radio ligesom dens taster. `lan.state`, `lan.share` og `lan.output` er kontakterne i Udsendelse, Lokalt netværk med de samme kontroller. `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` og `mix.offer` læser og ændrer mixene i Udsendelse, Mix, som er de virtuelle kanaler på siden Computer; de skriver aldrig til konsollen, og ingen af dem sletter et mix. De fulde eksempler står på den [engelske side](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+### Kompositioner
+
+En komposition er en navngiven liste af trin, som ét tryk kører. `compositions.list` viser dem, `composition.run` tager `id` eller `name`, `composition.stop` afslutter den, der kører, efter dens nuværende trin, og `composition.answer` besvarer spørgsmålet i et trin »Spørg, før du fortsætter«. Emnet `compositions` sender tilstandene `started`, `step`, `waiting`, `failed`, `done`, `stopped` og `declined`. Kommandolinje: `openstentor composition list`, `composition run Pause`, `composition stop`.
 
 ### Flere konsoller
 
@@ -169,7 +194,8 @@ Strengen `error.data.code` og JSON-RPC-nummeret ændres aldrig:
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Eksempler
 
@@ -217,10 +243,13 @@ while True:                       # begivenhederne kommer som notifikationer
 
 ### OBS
 
-Et browserpanel (View, Docks, Custom Browser Docks), der indlæser denne side fra en lokal fil, som serveres af
-`python3 -m http.server --bind 127.0.0.1` (sidens oprindelse skal være `localhost`, `127.0.0.1` eller
-stå i indstillingerne). Slå først WebSocket til, og kopier tokenet fra
-`~/.config/openstentor/api-token`:
+Programmet serverer selv en dok til OBS. Slå **Dok i OBS** til på OBS-siden, og tryk på «Kopiér». Åbn derefter menuen Dokker i OBS, vælg Brugerdefinerede browserdokker, giv doken et navn, indsæt adressen og klik på Anvend. Doken viser oppefra og ned en statuslinje; scenerne, hvor den, der er i luften, er markeret, og i studietilstand er forhåndsvisningen markeret og der er en Take-tast (en sætning erstatter dem, mens «Styr OBS» er slået fra, eller OBS ikke er forbundet); banken pads med deres farver og navne samt forrige og næste bank; konsollens optager (tid, start, stop, markør); og en tast til lydløs for hver kanal. Den er mørk som OBS, lys når systemet beder om det, forbinder sig selv igen og slipper en holdt pad, når OBS mister fokus.
+
+På Linux har OBS kun disse dokker med X11. Under Wayland mangler menuen: indsæt adressen i et browservindue, og hav det ved siden af OBS, siden er den samme. Startet med `QT_QPA_PLATFORM=xcb` bruger OBS X11, men OBS fra Fedora 44 (32.1.1) lukker så ved start, så snart den har en browserdok. Dokken er prøvet i OBS 32.2.0 fra dens egne udviklere på Ubuntu, med den simulerede konsol.
+
+Doken er en side for sig og er slået fra som standard (`obs_dock_enabled`). Den lytter kun på `127.0.0.1`, uanset hvad `bridge_listen` siger, på port 9176 (`obs_dock_port`, synlig i avanceret tilstand). Dens adresse er `http://127.0.0.1:9176/dock?key=<hemmelighed>`. Hemmeligheden er dokens egen og ligger i `obs-dock-key` i konfigurationsmappen (kun læsbar for dig). Den er hverken API-tokenet eller en parret telefon, og den optræder i ingen log, rapport eller svar. Uden den svarer siden og dens WebSocket (`/dock/ws`) 401. «Ny adresse» laver en ny hemmelighed og afbryder de åbne dokker med det samme, og at slå doken fra afbryder dem også. Doken må kalde `state.get`, `channels.list`, `pads.list`, `recorder.get`, `channel.mute`, `pad.press`, `pad.hold`, `bank.select`, `bank.step`, `recorder.start`, `recorder.stop`, `recorder.marker`, `obs.state`, `obs.scene`, `obs.transition` og `obs.studio` og abonnere på emnerne `connection`, `channel`, `pad`, `bank`, `recorder` og `obs`; alt andet er `not_allowed`.
+
+Vil du lave din egen dok, så indlæs en side af dig selv i samme menu, serveret for eksempel af `python3 -m http.server --bind 127.0.0.1` (sidens oprindelse skal være `localhost`, `127.0.0.1` eller stå i indstillingerne). Slå først WebSocket til, og kopier tokenet fra `~/.config/openstentor/api-token`:
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -260,6 +289,10 @@ def script_load(settings):
 - Med tilbagemelding (en tast, der viser mute-tilstanden): Bitfocus Companion med en generisk OSC- eller
   WebSocket-forbindelse, med de adresser og meddelelser, der står nedenfor.
 
+### Stream Deck og kontrolflader (Companion)
+
+`integrations/companion/` indeholder et modul til [Bitfocus Companion](https://bitfocus.io/companion), der gør et Stream Deck (og andre flader) til en kontrolflade for konsollen. Det taler med programmets WebSocket (Indstillinger, Fjernstyring; port 9171 og token fra `~/.config/openstentor/api-token`). Handlinger: mute, virtuelle fadere, pads, banker, optager, lydbræt, OBS, udsendelse, deling på netværket og kanaler i et mix. Der er også tilbagemeldinger, variabler og presets; det, API’en ikke tilbyder, kan ikke være en tast. Detaljer: `integrations/companion/README.md`.
+
 ## WebSocket
 
 Slået fra som standard. Slå den til i indstillingerne (`websocket_enabled`); den lytter på
@@ -272,6 +305,14 @@ Slået fra som standard. Slå den til i indstillingerne (`websocket_enabled`); d
 - En forespørgsel med en `Origin`-header (en webside) afvises, medmindre værten er `localhost`,
   `127.0.0.1` eller `[::1]`, eller oprindelsen står i `websocket_origins`.
 - Ikke tilgængeligt fra netværket: `raw.*`, `show.save` med `output` og filstier i svarene.
+
+## Fjernbetjening fra en telefon
+
+En side, som programmet serverer til en telefon eller tablet på samme netværk, uden noget at installere. Den er slået fra som standard: Slå »Fjernbetjening fra en telefon eller tablet« til i Indstillinger, Fjernstyring; siden ligger så på `http://<denne computers adresse>:9173/remote`. Parringen beder om den sekscifrede kode fra Indstillinger (virker én gang, 10 minutter, 5 forsøg) og giver et token på 256 bit, som telefonen gemmer; computeren gemmer kun aftrykket, for højst 16 enheder, og »Glem de parrede enheder« sletter dem. Et parret token kan kun kalde en fast liste af metoder (tilstand, kanaler, pads, optager, udsendelse). Trafikken er almindelig HTTP: Brug et netværk, du stoler på.
+
+## Del lyden på det lokale netværk
+
+Konsollens mix kan serveres på det lokale netværk som HTTP-, RTP- eller VBAN-stream: Udsendelse, Lokalt netværk, og metoderne `lan.state`, `lan.share` og `lan.output` ovenfor. Se [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md).
 
 ## OSC
 
@@ -335,9 +376,128 @@ kommando i dette dokument. `shell` starter `program` med `args` **uden en shell*
 anførselstegn, ingen `&&`, ingen rør: skriv et script, og kald det), med meddelelsen i
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` og `_VALUE`; højst 8 programmer kører på én gang.
 Med flere konsoller virker en binding på den konsol, dens meddelelse kom fra; `console`, et navn eller en
-nøgle ved siden af `trigger`, sender den til en anden. `shell`-programmer får navnet i
+nøgle ved siden af `trigger`, sender den til en anden, og `source`, hele nøglen til en konsol, får den til kun at svare
+den konsol. `shell`-programmer får navnet i
 `OPENSTENTOR_CONSOLE`. `midi.note` sender noder til konsollen, hvilket kun
-virker, hvis konsollen er sat til at reagere på MIDI-indgang.
+virker, hvis konsollen er sat til at reagere på MIDI-indgang. En binding, der trykker på en pad eller sender en node,
+kører ikke igen inden for 0,4 sekund, så konsollens svar ikke starter den i det uendelige.
+
+### Gøre noget på denne computer
+
+Tre handlinger mere virker på computeren og ikke på konsollen. De skrives af siden Pads (nedenfor) og kan skrives i
+hånden:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` afspiller en fil med det program, der afspiller bibliotekets forhåndsvisninger (`pw-play` på Linux, `afplay`
+  på macOS, OpenStentor selv på Windows). `output` er navnet på en node i lydsystemet, som `pw-dump` giver det, og er den
+  sædvanlige udgang, når det mangler: kun Linux. `volume` er 0 til 100 (100, når det mangler), kun Linux og macOS.
+  `mode` er `toggle` (standarden: et tryk starter lyden, næste tryk stopper den), `one_shot` (hvert tryk afspiller den
+  fra begyndelsen til enden) eller `hold` (den spiller, mens padden holdes nede: padden skal også sende sin slip, hvad
+  en note gør med en note off og en controller med enhver anden værdi end trykkets, eller med 0, når udløseren ikke har
+  nogen `value`; den stopper også, når konsollen forsvinder). Flere lyde spiller sammen, højst seksten. En
+  fil, afspilleren ikke kan læse (en MP3, for eksempel), konverteres én gang med `ffmpeg`, og kopien gemmes i
+  cachemappen.
+- `keys` trykker en genvej: modifikatorerne `Ctrl`, `Alt`, `Shift` og `Super`, så én tast, som `F5`, `Space`,
+  `Page Down` eller et bogstav. Skrivebordet skal tillade det, se nedenfor.
+- `stop_sounds` stopper alle lyde, bindingerne har startet. Den samme handling står i listen i editoren af
+  Indstillinger, MIDI-bindinger, som “Stop alle lyde fra denne computer”.
+
+Lyden kommer ud af computeren, ikke af konsollen. For at få den ind i streamen skal du give `output` noden for en kanal
+på konsollen (siden Computer viser dem): den når så mixet gennem den fader, der bærer den kanal.
+
+På Linux går tastetryk gennem RemoteDesktop-portalen (`org.freedesktop.portal.RemoteDesktop`), som GNOME og KDE
+tilbyder: OpenStentor beder kun om tastaturet, med `persist_mode` 2 (til det trækkes tilbage), og gemmer
+gendannelsesnøglen i `keyboard-token` i tilstandsmappen, så skrivebordet kun spørger én gang. Så sender det
+tastesymbolerne med `NotifyKeyboardKeysym`, modifikatorerne først og sluppet sidst. Intet trykkes, før personen har
+valgt “Tillad tastetryk” i padeditoren. Er tilladelsen trukket tilbage, kan skrivebordet spørge én gang ved et tryk;
+afvises det, eller svarer ingen inden for 20 sekunder, glemmes gendannelsesnøglen, og padden tilbyder igen “Tillad
+tastetryk”. En genvej, der ikke kan trykkes inden for et sekund, droppes, så den ikke havner i et andet vindue. Kun du
+kan læse gendannelsesnøglen. På Windows og macOS og på et
+skrivebord uden denne portal gør `keys` ingenting, og siden Pads siger det.
+
+Intet af dette virker, mens OpenStentor ikke kører: bindingerne køres af programmet, som skal køre, i baggrunden, når
+vinduet er lukket (Indstillinger, Baggrund, “Bliv ved med at køre i baggrunden”).
+
+### Fra en pad
+
+I editoren af en pad med MIDI-udløser vælger “På denne computer”, hvad padden gør her: intet, afspille en lyd, trykke
+en tastaturgenvej, køre en kommando eller en handling i OpenStentor. Valget er en binding i netop denne liste:
+editoren finder den binding, hvis udløser svarer på padens meddelelse (padens kanal og nodens eller controllerens
+nummer; for en pad uden egen meddelelse controller 0 til 63 på kanal 1, nummereret som padden), og opretter, ændrer
+eller fjerner den. Den vises i Indstillinger, MIDI-bindinger, hvor den kan omdøbes eller slettes, og en lyd eller en
+genvej gemmes der, som den er. Bindingen har konsollens nøgle i `source`. I en kommandos argumenter står et med
+mellemrum mellem lige anførselstegn.
+
+At vælge noget slår aldrig “Kør bindingerne” til: Så længe det er slået fra, siger padden, at den ingenting gør, og hvor
+mange andre bindinger der ville køre, med en tast til at slå det til. Et ufuldstændigt valg lader det være, padden
+gjorde, og siden siger, hvad det er. “Ingenting” fjerner bindingen, og det kan fortrydes på siden. Enhver anden binding,
+som et tryk eller et slip på padden kører, står der også: En, der kun er til denne pad, kan fjernes dér; en til enhver
+kanal, enhver værdi af en controller eller, med flere konsoller, enhver konsol ændres kun i Indstillinger.
+
+Når to pads sender den samme meddelelse, eller en pad sender optagetastens (controller 17 på kanal 1, 1 og så 0), siger
+editoren det og tilbyder det laveste nummer, som intet andet sender. At bruge det skriver `padTriggerCustom` og `padTriggerControl` for den pad med den samme skrivning som rækkerne
+“Egen meddelelse” og “Controller”. En pads binding følger dens meddelelse, når den ændres i editoren, medmindre en anden
+pad sender den gamle eller den nye, eller den nye allerede har en binding: Så bliver den på den gamle meddelelse, og
+siden siger det med en tast til at fjerne den.
+
+### OBS-scener fra en pad
+
+En pad kan skifte scene i OBS Studio eller starte og stoppe dets optagelse eller stream. OpenStentor taler med WebSocket-serveren i OBS 28 og nyere (Værktøjer, Indstillinger for WebSocket-server; port 4455). I en pads editor tilbyder »Styr OBS« »Skift OBS-scene« samt start og stop af optagelse og stream; bindingerne hedder `obs_scene`, `obs_recording` og `obs_streaming`. Adgangskoden opbevares i OBS, Scener og pads, i en fil, som kun du kan læse, og kommer aldrig i en log. Et problem fortælles kun én gang, og alt dette virker kun, mens OpenStentor kører.
+
+### Kør et program med OBS
+
+Fanen Scener og pads på siden OBS gør konsollen til en lille videomixer: »Styr OBS« holder en forbindelse åben, der følger scener, studietilstand, optagelse, stream og lydindgange. Konsollens videopads kan styre OBS, og en bank af pads kan fungere som scenevælger (bindingerne `obs_switch` og `obs_take`, overgang som klip eller fade). Tally tænder padsene røde for scenen i luften og grønne for forhåndsvisningen. Andre handlinger: `obs_source`, `obs_mute`, `obs_replay`, `obs_screenshot`, `obs_virtual_cam`; en virtuel fader kan følge lydstyrken på en indgang fra -100 til +26 dB. Hver forespørgsel står på den [engelske side](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+## Soundboardet på denne computer
+
+Siden Pads har to sider, “På konsollen” og “På denne computer”. Den anden er et bræt af fliser, der afspiller lyde fra
+lydbiblioteket på denne computer: så mange fliser, som du vil, på sider, som du selv navngiver. En flise har et navn,
+en farve, en lyd, en lydstyrke og en måde at virke på: Skift (ét tryk afspiller, endnu et stopper), Én gang (hvert
+tryk afspiller den fra begyndelsen) eller Hold (den spiller, så længe du holder den nede). En flise, der spiller,
+viser, hvor langt den er, og stopper, når du trykker på den igen; Esc, tasten “Stop alle lyde” og den globale
+tastaturgenvej med samme navn stopper alt. Filer tilføjer du ved at slippe dem på brættet, fra biblioteket eller fra
+en lyd-pad (“Føj til soundboardet” i dens menu, når lyden ligger i biblioteket under samme navn). Fliser flytter du
+ved at trække dem eller med Ctrl og piletasterne. En lyd, hvis fil er væk, markeres “Mangler” og kan få en anden.
+
+Udgangen vælges én gang for brættet: systemets sædvanlige udgang eller en kanal på konsollen, som fører lyden ind i
+streamen gennem den kanals fader. Der skrives intet til konsollen. Brættet gemmes i `soundboard.json` i datamappen,
+skrevet til en midlertidig fil og derefter omdøbt. Det har en `version`; kun en manglende fil er et tomt bræt, en fil,
+der ikke kan læses, lades urørt, og en fil med en højere version end den, dette program skriver, vises, så vidt den
+kan læses, og overskrives aldrig, så intet, som en nyere version har gemt, går tabt.
+
+En flise kan afspilles af:
+
+- et klik eller et tryk på siden;
+- en pad på konsollen: i flisens editor viser “Afspilles af en pad på konsollen” MIDI-udløserpads, og valget er
+  bindingen under Indstillinger, MIDI-bindinger, der svarer på padens meddelelse (se Fra en pad), som flisen holder
+  ajour, når dens lyd, lydstyrke, måde eller udgangen ændres. Flisen rører kun ved den binding, så længe den er præcis
+  den lyd, som flisen lagde i den: hvis padden i mellemtiden gør noget andet, eller bindingen er fjernet under
+  Indstillinger, giver flisen slip på padden og siger, hvad padden gør nu. Vælger du en pad, der er “allerede
+  indstillet”, erstatter det dens handling, nævner den handling, der forsvinder, og tilbyder “Fortryd”. Flisen husker
+  konsollen for sin pad, så en anden konsol aldrig får skrevet det samme nummer; en pad hører til én flise; en
+  Hold-flise på en pad, der ikke sender slip, siger det: Lyden ville spille til ende;
+- en global tastaturgenvej, i avanceret tilstand: Flisen står så under Indstillinger, Tastaturgenveje, som “Afspil
+  NAME på soundboardet”, med den kommando, der gør det samme. Vælg tasterne igen, så skrivebordet spørger om det;
+- kommandolinjen og den lokale API: `openstentor sound play NAME`, `sound.play` med `name`. Et ukendt navn er
+  `unknown_sound`, et navn, som to fliser deler, er `invalid_params`, en lyd, der er væk, er `failed`, og når
+  programmet ikke kører, er `sound play` `not_running` ligesom de andre kommandoer, der har brug for det. En flise,
+  der spiller, mens den holdes, spiller til ende, når den bliver bedt om det på denne måde. Over netværket (WebSocket,
+  OSC) indeholder fejlene aldrig stien til en fil: En lyd, der er væk, nævnes kun med navnet på sin flise.
+
+En lyd, der blev stoppet (Esc, et slip, `sound.stop`, fjernelse af flisen), mens dens fil stadig blev konverteret,
+starter ikke, når konverteringen er færdig. Højst 16 lyde spiller på én gang. En lyd starter aldrig af sig selv, når
+programmet åbnes, eller efter en import: Kun et tryk, en pad, en genvej eller en kommando starter en. I
+demonstrationstilstand høres intet.
 
 ## Skrivebord: beskeder, tastaturgenveje og meddelelsesfeltet
 
@@ -452,3 +612,4 @@ programmet bliver ved med at køre.
   medmindre du beder om `include_credentials`.
 - Forespørgsler har en størrelsesgrænse, og langsomme klienter afbrydes; der er ingen grænse for antallet, så giv
   ikke tokenet til et program, du ikke stoler på.
+- Doken til OBS er slået fra som standard og lytter kun på `127.0.0.1`. Dens adresse bærer en hemmelighed for sig, adskilt fra API-tokenet og de parrede telefoner: siden og dens WebSocket afviser en manglende eller forkert hemmelighed (401), en anden `Host` end `127.0.0.1:<port>` eller `localhost:<port>` og en anden `Origin` end deres egen (403), og de når kun de metoder og emner, der står ovenfor under OBS. Den, der har adressen, kan trykke på dine pads og dokens taster fra denne computer, så del den ikke. «Ny adresse» erstatter den og afbryder de åbne dokker.

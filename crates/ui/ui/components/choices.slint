@@ -18,7 +18,7 @@ export component Switch inherits Touchable {
     callback toggled(bool);
     label: root.text;
     cut-text: root.text != "" && label-word.height + 0.5px < label-word.preferred-height ? root.text : "";
-    accessible-role: checkbox;
+    accessible-role: switch;
     accessible-checkable: true;
     accessible-checked: root.checked;
     height: Theme.control;
@@ -61,6 +61,7 @@ export component Switch inherits Touchable {
         }
 
         label-word := Text {
+            accessible-role: none;
             text: root.text;
             color: !root.enabled ? Theme.legend-off : root.on-black ? Hardware.glass-text : Theme.legend;
             font-size: Theme.text-body;
@@ -106,6 +107,7 @@ export component Checkbox inherits Touchable {
         }
 
         Text {
+            accessible-role: none;
             text: root.text;
             color: root.enabled ? Theme.legend : Theme.legend-off;
             font-size: Theme.text-body;
@@ -119,12 +121,20 @@ export component Checkbox inherits Touchable {
 component Segment inherits Touchable {
     in property <string> text;
     in property <bool> selected;
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
     in property <length> font-size: Theme.text-body;
     in property <length> margin: 12px;
     preferred-width: root.margin * 2 + word.preferred-width;
     min-width: min(root.margin * 2 + word.preferred-width, 16px + word.preferred-width);
     label: root.text;
     cut-text: root.text != "" && word.width + 0.5px < word.preferred-width ? root.text : "";
+    accessible-role: radio-button;
     accessible-checkable: true;
     accessible-checked: root.selected;
     horizontal-stretch: 1;
@@ -141,6 +151,7 @@ component Segment inherits Touchable {
     HorizontalLayout {
         alignment: center;
         word := Text {
+            accessible-role: none;
             text: root.text;
             color: !root.enabled ? Theme.legend-off : root.selected ? Theme.on-chosen : root.hovered ? Theme.legend : Theme.legend-soft;
             font-size: root.font-size;
@@ -176,19 +187,65 @@ export component Segmented inherits Rectangle {
     background: Theme.trough;
     accessible-role: radio-group;
     accessible-label: root.label;
-    HorizontalLayout {
-        padding: 3px;
-        spacing: 0px;
-        for option[i] in root.options: Segment {
-            text: option;
-            label: i < root.item-labels.length ? root.item-labels[i] : option;
-            font-size: root.font-size;
-            margin: root.margin;
-            selected: i == root.current;
-            enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
-            tip: i < root.item-tips.length ? root.item-tips[i] : "";
-            clicked => {
-                root.selected(i);
+    /// The option the keyboard is on. The Tab key stops on one option only, the chosen one; the arrows
+    /// move between the others, and Space or Enter chooses.
+    property <int> cursor: -1;
+    property <int> stop: root.current >= 0 && root.current < root.options.length ? root.current : 0;
+    pure function usable(i: int) -> bool {
+        return i >= 0 && i < root.options.length && (i >= root.item-enabled.length || root.item-enabled[i]);
+    }
+    pure function neighbour(from: int, way: int) -> int {
+        return root.usable(from + way) ? from + way : root.usable(from + 2 * way) ? from + 2 * way : root.usable(from + 3 * way) ? from + 3 * way : from;
+    }
+    preferred-width: row.preferred-width;
+    min-width: row.min-width;
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if root.cursor < 0 {
+                return reject;
+            }
+            if event.text == Key.RightArrow || event.text == Key.DownArrow {
+                root.cursor = root.neighbour(root.cursor, 1);
+                return accept;
+            }
+            if event.text == Key.LeftArrow || event.text == Key.UpArrow {
+                root.cursor = root.neighbour(root.cursor, -1);
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.cursor = root.usable(0) ? 0 : root.neighbour(0, 1);
+                return accept;
+            }
+            if event.text == Key.End {
+                root.cursor = root.usable(root.options.length - 1) ? root.options.length - 1 : root.neighbour(root.options.length - 1, -1);
+                return accept;
+            }
+            reject
+        }
+        row := HorizontalLayout {
+            padding: 3px;
+            spacing: 0px;
+            for option[i] in root.options: Segment {
+                text: option;
+                label: i < root.item-labels.length ? root.item-labels[i] : option;
+                font-size: root.font-size;
+                margin: root.margin;
+                selected: i == root.current;
+                enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
+                tip: i < root.item-tips.length ? root.item-tips[i] : "";
+                accessible-item-index: i;
+                accessible-item-count: root.options.length;
+                tab-stop: i == root.stop || !root.usable(root.stop);
+                aimed: i == root.cursor;
+                focused-in => {
+                    root.cursor = i;
+                }
+                clicked => {
+                    root.selected(i);
+                }
             }
         }
     }
@@ -213,12 +270,16 @@ export component Tabs inherits Rectangle {
         for option[i] in root.options: tab := Touchable {
             label: option;
             accessible-role: AccessibleRole.tab;
+            accessible-item-selectable: true;
             accessible-item-selected: i == root.current;
+            accessible-item-index: i;
+            accessible-item-count: root.options.length;
             clicked => {
                 root.selected(i);
             }
             HorizontalLayout {
                 Text {
+                    accessible-role: none;
                     text: option;
                     color: i == root.current || tab.hovered ? Theme.legend : Theme.legend-soft;
                     font-size: Theme.text-body;
@@ -233,5 +294,22 @@ export component Tabs inherits Rectangle {
                 background: Theme.legend;
             }
         }
+    }
+}
+
+/// The round mark of a choice among several. Its dot is never placed by hand: it stays in the centre.
+export component ChoiceMark inherits Rectangle {
+    in property <bool> chosen;
+    in property <bool> enabled: true;
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    border-width: 2px;
+    border-color: !root.enabled ? Theme.legend-off : root.chosen ? Theme.legend : Theme.legend-soft;
+    if root.chosen: Rectangle {
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: root.enabled ? Theme.legend : Theme.legend-off;
     }
 }

@@ -1,0 +1,53 @@
+import { Ui, Pages } from "../../components.slint";
+import { ConnectionStep } from "../../state.slint";
+import { PrefsPage } from "../settings/state.slint";
+
+/// A microphone input of the console: what is plugged into it, as the Channels page reads it.
+export struct GuideInput {
+    /// Place of the channel that plays it.
+    channel: int,
+    label: string,
+    name: string,
+    /// The model chosen for it, or empty.
+    model: string,
+    phantom-available: bool,
+    phantom: bool,
+}
+
+/// The setup guide: six screens, each of which can be skipped. The state of the console is read
+/// from the pages that already own it; only what the guide itself needs is kept here.
+export global GuidePage {
+    in-out property <int> step: 0;
+    /// 0 not read, 1 the firmware OpenStentor knows, 2 older, 3 newer.
+    in property <int> firmware-state;
+    in property <string> firmware-latest;
+    in property <[GuideInput]> inputs;
+    /// What the console holds now compared with what it held when the guide opened.
+    in property <int> mics-changed;
+    in property <int> phones-changed;
+    in property <int> faders-changed;
+    /// What the application looked and spoke like when the guide opened.
+    in-out property <int> started-theme;
+    in-out property <int> started-language;
+    /// For pictures only: the second step as it is when the console is refused.
+    in property <bool> absent;
+    in property <string> absent-title;
+    in property <[ConnectionStep]> absent-steps;
+    /// The guide opens by itself for a first start; the preferences remember that it was shown.
+    callback seen();
+    /// The guide opens: the console is read as it is.
+    callback begun();
+
+    public function begin() {
+        root.step = 0;
+        root.started-theme = PrefsPage.theme;
+        root.started-language = PrefsPage.language;
+        Ui.page = Pages.guide;
+        root.begun();
+        root.seen();
+    }
+
+    public function leave() {
+        Ui.page = Pages.console;
+    }
+}

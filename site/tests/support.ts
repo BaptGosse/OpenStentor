@@ -32,12 +32,20 @@ export function part(messages: Messages, page: PageId): unknown {
 			return messages.guides;
 		case 'features':
 			return messages.features;
+		case 'tour':
+			return messages.tour;
 		case 'docs':
 			return messages.docs;
 		case 'tests':
 			return messages.tests;
+		case 'brand':
+			return messages.brand;
 		case 'legal':
 			return messages.legal ? messages.legal.write(PUBLISHER, false, SOURCE) : null;
+		case 'licence':
+			return messages.licence;
+		case 'credits':
+			return messages.credits;
 	}
 }
 

@@ -16,7 +16,7 @@ open_page() {
         failed=1
     fi
 }
-for page in console channels pads mixes recordings shows computer settings about; do
+for page in console channels pads mixes recordings shows computer broadcast settings about; do
     for language in en fr ru; do
         for size in 1280x800 900x600; do
             open_page "$page-$language-$size" --page="$page" --language "$language" --size "$size"

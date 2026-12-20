@@ -1,0 +1,31 @@
+# Template file for 'openstentor'. For void-packages: copy srcpkgs/openstentor there, then `xgensum -i openstentor`
+# once the release of this version is published, and build with `./xbps-src pkg openstentor`.
+pkgname=openstentor
+version=0.8.0
+revision=1
+build_style=cargo
+make_build_args="-p openstentor -p openstentor-device"
+hostmakedepends="pkg-config python3"
+makedepends="fontconfig-devel libxkbcommon-devel"
+depends="ffmpeg pipewire udisks2 xdg-utils zenity hicolor-icon-theme"
+short_desc="Unofficial desktop companion for RODECaster Pro II consoles"
+maintainer="BaptGosse <baptgosse@users.noreply.github.com>"
+license="MPL-2.0"
+homepage="https://github.com/BaptGosse/OpenStentor"
+changelog="https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md"
+distfiles="https://github.com/BaptGosse/OpenStentor/releases/download/v${version}/openstentor-${version}.tar.gz"
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_check() {
+	:
+}
+
+do_install() {
+	UDEVDIR=/usr/lib/udev/rules.d GUARD=no packaging/linux/stage.sh \
+		target/${RUST_TARGET}/release/openstentor ${DESTDIR} /usr
+	vinstall target/${RUST_TARGET}/release/openstentor-guard 755 usr/libexec/openstentor
+	vinstall packaging/linux/openstentor-guard-supervisor 755 usr/libexec/openstentor
+	vinstall packaging/linux/openstentor-guard-reload 755 usr/libexec/openstentor
+	vinstall packaging/linux/71-openstentor-guard.rules 644 usr/lib/udev/rules.d
+	vsv openstentor-guard
+}

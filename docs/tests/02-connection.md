@@ -49,7 +49,7 @@ Nothing below has been run yet.
 | E02-28 | unit | `presence_changes_wake_the_watcher_at_once`, `a_dropped_watcher_is_not_woken` | wake on plug, unplug, replug, mode switch | to run |
 | E02-29 | unit | `protection_and_holders_are_reported_by_the_bus` | protection and holders are those the bus gives | to run |
 
-`app/tests/connection.rs`: `cargo test -p openstentor --test connection`. Each scenario drives the
+`app/tests/all/connection.rs`: `cargo test -p openstentor --test all connection::`. Each scenario drives the
 real worker through a scripted bus and checks the updates the interface receives.
 
 | Id | Kind | Check | Expected | Result |
@@ -72,8 +72,8 @@ real worker through a scripted bus and checks the updates the interface receives
 | E02-45 | unit | `i8_a_transfer_started_elsewhere_while_connected_is_not_taken_for_ours` | no marker for a transfer mode started by something else; still left alone after unplug and replug | to run |
 | E02-46 | unit | `the_diagnostics_report_has_no_personal_data`, `the_report_is_available_without_a_console` | counters, reasons and mode in the text; no serial; no user name or home path | to run |
 | E02-47 | unit | `an_unsupported_system_says_so_and_still_stops`, `stopping_while_waiting_for_a_console_is_immediate` | Unsupported; the worker joins in under 3 s | to run |
-| E02-48 | unit | `cargo test -p openstentor --test connection a_guard_that_is_not_listening`, `cargo test -p openstentor --test connection another_program_that_listens` | the console is not opened before the guard listens; the command starts the guard of that node; connects by itself afterwards, protection "guarded" | to run |
-| E02-49 | unit | `cargo test -p openstentor --test connection the_console_is_not_let_go` | closing OpenStentor while the guard is away waits for it, and not for ever | to run |
+| E02-48 | unit | `cargo test -p openstentor --test all connection::a_guard_that_is_not_listening`, `cargo test -p openstentor --test all connection::another_program_that_listens` | the console is not opened before the guard listens; the command starts the guard of that node; connects by itself afterwards, protection "guarded" | to run |
+| E02-49 | unit | `cargo test -p openstentor --test all connection::the_console_is_not_let_go` | closing OpenStentor while the guard is away waits for it, and not for ever | to run |
 | E02-77 | unit | `cargo test -p openstentor-device freeze_guard` | reads until the device is gone; a console counts as guarded only while the guard runs, for that plug and that node; two consoles, two guards; a device that is not a console is never opened | to run |
 | E02-78 | unit | `cargo test -p openstentor-device --test guard_program` | refuses any path but `/dev/hidrawN`; the unit gives it one device, read-only, and no capability; the rule has no list of products | to run |
 

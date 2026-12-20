@@ -85,6 +85,11 @@ pub trait VolumeSystem: Send {
     fn mount(&self, device: &str, read_only: bool) -> Result<(), Error>;
     /// Flushes the volume and lets the console take it back.
     fn release(&self, volume: &Found) -> Result<(), Error>;
+    /// Ejects the volume the way the system does for a removable disk: it is let go and its disk
+    /// switched off. A program that keeps it is named in the error.
+    fn eject(&self, _volume: &Found) -> Result<(), Error> {
+        Err(Error::Unsupported(openstentor_i18n::tr_noop!("This system cannot eject the card from here")))
+    }
 }
 
 /// One volume of one console, from the moment it appears until it is released.
@@ -307,6 +312,34 @@ impl<S: VolumeSystem> Storage for VolumeStorage<S> {
         (self.device, self.given) = (None, None);
         Ok(())
     }
+
+    fn inspect(&mut self) -> Option<crate::cardcare::Computer> {
+        if self.kind != VolumeKind::SdCard {
+            return None;
+        }
+        let own = self.own().ok()?;
+        let [card] = own.as_slice() else { return None };
+        card.mount.as_ref()?;
+        Some(crate::cardcare::Computer {
+            filesystem: Some(card.filesystem.clone()).filter(|f| !f.is_empty()),
+            ..Default::default()
+        })
+    }
+
+    fn eject(&mut self) -> Result<(), Error> {
+        if self.kind != VolumeKind::SdCard {
+            return Err(Error::Unsupported(openstentor_i18n::tr_noop!(
+                "Only the console's SD card can be ejected"
+            )));
+        }
+        let own = self.own()?;
+        if own.is_empty() {
+            return Err(Error::CardNotFound);
+        }
+        own.iter().try_for_each(|found| self.system.eject(found))?;
+        (self.device, self.given) = (None, None);
+        Ok(())
+    }
 }
 
 fn mark_of(root: &Path) -> Result<u64, Error> {
@@ -399,6 +432,48 @@ pub fn from_diskutil_info(disk: &Json, volume: &Json) -> Option<Found> {
         writable: volume.get("WritableVolume").and_then(Json::as_bool).unwrap_or(false),
         mount: (!mount.is_empty()).then(|| PathBuf::from(mount)),
     })
+}
+
+/// The disks that `geom disk list` describes, each with the description its provider gives:
+/// `("da0", "Linux File-Stor Gadget")`.
+pub fn from_geom_disks(text: &str) -> Vec<(String, String)> {
+    let mut disk: Option<&str> = None;
+    let mut found = Vec::new();
+    for line in text.lines().map(str::trim) {
+        if let Some(name) = line.strip_prefix("Geom name:") {
+            disk = Some(name.trim());
+        } else if let (Some(disk), Some(descr)) = (disk, line.strip_prefix("descr:")) {
+            found.push((disk.to_string(), descr.trim().to_string()));
+        }
+    }
+    found
+}
+
+/// The disk a device such as `da0s1` or `da10p2` belongs to: `da0`, `da10`.
+fn disk_of(device: &str) -> &str {
+    let letters = device.find(|c: char| !c.is_ascii_alphabetic()).unwrap_or(device.len());
+    let end = device[letters..].find(|c: char| !c.is_ascii_digit()).map_or(device.len(), |i| letters + i);
+    &device[..end]
+}
+
+/// The mounted filesystems of `mount -p` that sit on one of `disks`, the output of
+/// [`from_geom_disks`]. Nothing is known of a disk that is not mounted.
+pub fn from_mount_list(text: &str, disks: &[(String, String)]) -> Vec<Found> {
+    text.lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let (device, mount, filesystem) = (fields.next()?, fields.next()?, fields.next()?);
+            let device = device.strip_prefix("/dev/")?;
+            let (_, model) = disks.iter().find(|(disk, _)| disk == disk_of(device))?;
+            Some(Found {
+                device: device.to_string(),
+                model: model.clone(),
+                filesystem: filesystem.to_lowercase(),
+                mount: Some(PathBuf::from(mount.replace("\\040", " "))),
+                ..Found::default()
+            })
+        })
+        .collect()
 }
 
 /// A disk as the USB bus of macOS shows it.
@@ -602,7 +677,7 @@ mod tests {
 
         /// A pad storage called `name`, plugged in at `place` when it is known.
         fn lend(&self, name: &str, place: Option<&str>) -> PathBuf {
-            let root = self.dir.path().join(name);
+            let root = self.dir.path().join(name.trim_end_matches(':'));
             std::fs::create_dir_all(root.join("pads/1")).expect("folders");
             let found =
                 Found { device: name.into(), place: place.map(Place::new), ..gadget(Some(root.clone())) };
@@ -626,7 +701,7 @@ mod tests {
 
         /// A disk in the card reader of a console, mounted for writing by the desktop.
         fn insert(&self, device: &str, label: &str, folder: &str) -> PathBuf {
-            let root = self.dir.path().join(device);
+            let root = self.dir.path().join(device.trim_end_matches(':'));
             std::fs::create_dir_all(root.join(folder)).expect("folders");
             self.disks.found.lock().expect("lock").push(Found {
                 device: device.into(),
@@ -792,5 +867,28 @@ mod tests {
         assert_eq!(attach(&mut storage), Err(doubt(Doubt::Former)));
         desk.lend("F:", None);
         assert!(attach(&mut storage).is_ok(), "it appeared after the console was asked for it");
+    }
+
+    #[test]
+    fn freebsd_disks_and_mounts_are_read() {
+        let geom = "Geom name: ada0\nProviders:\n1. Name: ada0\n   descr: Samsung SSD\n\nGeom name: da0\nProviders:\n1. Name: da0\n   Mediasize: 536870912 (512M)\n   descr: Linux File-Stor Gadget\n   ident: 123\n";
+        let disks = from_geom_disks(geom);
+        assert_eq!(
+            disks,
+            [
+                ("ada0".to_string(), "Samsung SSD".to_string()),
+                ("da0".to_string(), "Linux File-Stor Gadget".to_string())
+            ]
+        );
+        let mounts = "/dev/ada0p2 / ufs rw 1 1\n/dev/da0s1 /media/pads msdosfs rw,nosuid 0 0\ndevfs /dev devfs rw 0 0\n/dev/da7s1 /mnt/other msdosfs rw 0 0\n";
+        let found = from_mount_list(mounts, &disks[1..]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].device, "da0s1");
+        assert_eq!(found[0].mount.as_deref(), Some(Path::new("/media/pads")));
+        assert!(found[0].is(VolumeKind::PadStorage));
+        assert!(!found[0].is(VolumeKind::SdCard));
+        assert_eq!(disk_of("da10p2"), "da10");
+        assert_eq!(disk_of("da0"), "da0");
+        assert_eq!(disk_of("ada0s1a"), "ada0");
     }
 }

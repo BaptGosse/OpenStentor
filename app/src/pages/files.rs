@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use jiff::tz::TimeZone;
 use openstentor_device::audio::{self, OVERVIEW_COLUMNS};
+use openstentor_device::cardcare::{self, Computer};
 use openstentor_device::recfiles::{self, Format, Track, free_name};
 use openstentor_device::recordings::{
     Player, RecordButton, Recorder as ConsoleRecorder, RecorderState, Recording, RecordingMultitrack,
@@ -23,7 +24,7 @@ use openstentor_device::recordings::{
 use openstentor_device::transfer::find_program;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
-use crate::capture::{self, AudioSource, Demo, Ended, Mode, PipeWire, Recorder, Spec};
+use crate::capture::{self, AudioSource, Demo, Ended, Mode, Recorder, Spec};
 use crate::copies::{self, ID_BASE, Plan, RowState, Session, Settings, Status};
 use crate::dialogs::{Picker, Request};
 use crate::local::{self, LocalRecording, Playback};
@@ -70,7 +71,7 @@ pub struct Env {
 }
 
 impl Env {
-    /// The real computer: PipeWire, the programs found in the path, the system time zone. The
+    /// The real computer: the console's shared sound, the programs found in the path, the system time zone. The
     /// options are kept in `config`; `captures` finds the sound card of the console.
     pub fn system(sender: Sender, config: &Path, captures: Captures) -> Env {
         Env {
@@ -82,7 +83,9 @@ impl Env {
             ffmpeg: find_program("ffmpeg"),
             tz: TimeZone::system(),
             captures,
-            sources: Arc::new(|c| Ok(Box::new(PipeWire::start(c)?) as Box<dyn AudioSource>)),
+            sources: Arc::new(|c| {
+                capture::open_shared(c, capture::record_command, false).map_err(std::io::Error::other)
+            }),
             background: true,
             cache: Some(paths::cache_dir().join("waveforms")),
             demo: false,
@@ -144,9 +147,9 @@ pub fn key_help(key: Option<RecordButton>) -> Vec<(String, String)> {
         _ => tr!("Starts a recording. While recording, a short press pauses it and a long press stops it."),
     };
     vec![
-        (tr!("Record").into(), record.into()),
-        (tr!("Stop").into(), tr!("Ends the recording and keeps it on the card.").into()),
-        (tr!("Marker").into(), tr!("Adds a marker at this moment, to find the spot again later.").into()),
+        (tr!("Record"), record),
+        (tr!("Stop"), tr!("Ends the recording and keeps it on the card.")),
+        (tr!("Marker"), tr!("Adds a marker at this moment, to find the spot again later.")),
     ]
 }
 
@@ -192,7 +195,7 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
             tr!("The card is lent to this computer: the console cannot record until the copy ends."),
         ));
     } else if !f.has_destination || f.recorder.state == RecorderState::Unavailable {
-        out.push((2, tr!("No card in the console. Insert an SD card or a USB drive to record.").into()));
+        out.push((2, tr!("No card in the console. Insert an SD card or a USB drive to record.")));
     } else if let Some(left) = f.recorder.remaining_s {
         if left < VERY_LITTLE_ROOM {
             out.push((
@@ -270,17 +273,17 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
 pub fn row_note(state: &RowState, plan: &Plan) -> String {
     match state {
         RowState::Waiting => match plan.status {
-            Status::New => tr!("Waiting").into(),
-            Status::Resume => tr!("Continues an earlier copy").into(),
-            Status::Renamed => tr!("Waiting, new name").into(),
-            Status::Copied => tr!("Already on this computer").into(),
+            Status::New => tr!("Waiting"),
+            Status::Resume => tr!("Continues an earlier copy"),
+            Status::Renamed => tr!("Waiting, new name"),
+            Status::Copied => tr!("Already on this computer"),
         },
-        RowState::Copying => tr!("Copying").into(),
-        RowState::Verifying => tr!("Checking").into(),
-        RowState::Done => tr!("Copied and checked").into(),
-        RowState::Kept => tr!("Already on this computer").into(),
+        RowState::Copying => tr!("Copying"),
+        RowState::Verifying => tr!("Checking"),
+        RowState::Done => tr!("Copied and checked"),
+        RowState::Kept => tr!("Already on this computer"),
         RowState::Failed(why) => tr!("Failed: {why}", why = why),
-        RowState::Cancelled => tr!("Stopped").into(),
+        RowState::Cancelled => tr!("Stopped"),
     }
 }
 
@@ -354,7 +357,8 @@ fn shown(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
-/// The last two folders of a path, for a line that is too short to hold all of it.
+/// The last two folders of a path, or only the last when both are long, for a line too short to hold
+/// all of it; the full path is the tip, so the name of the folder is never the part that is cut.
 fn tail(path: &Path) -> String {
     let names: Vec<String> = path
         .components()
@@ -364,7 +368,10 @@ fn tail(path: &Path) -> String {
         })
         .collect();
     match names.as_slice() {
-        [.., parent, last] if names.len() > 2 => format!("\u{2026}/{parent}/{last}"),
+        [.., parent, last] if names.len() > 2 && parent.chars().count() + last.chars().count() <= 24 => {
+            format!("\u{2026}/{parent}/{last}")
+        }
+        [.., last] if names.len() > 2 => format!("\u{2026}/{last}"),
         _ => shown(path),
     }
 }
@@ -476,6 +483,12 @@ struct State {
     timer: Timer,
     advanced: bool,
     detail: detail::Detail,
+    /// What this computer read of the lent card, once it was asked.
+    card_facts: Option<Computer>,
+    card_asked: bool,
+    ejecting: bool,
+    /// The identity of a recording to play from its copy as soon as the copy in progress is done.
+    listen_after: Option<String>,
 }
 
 type Shared = Rc<RefCell<State>>;
@@ -526,6 +539,10 @@ impl State {
             recovered: Vec::new(),
             timer: Timer::default(),
             advanced: false,
+            card_facts: None,
+            card_asked: false,
+            ejecting: false,
+            listen_after: None,
             env,
         }
     }
@@ -576,6 +593,14 @@ impl State {
             .find(|v| v.present && v.kind == openstentor_device::recordings::VolumeKind::Sd)
     }
 
+    fn card_lent(&self) -> bool {
+        self.sd_volume().is_some_and(Volume::lent)
+    }
+
+    fn copy_runs(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| s.finished.is_none())
+    }
+
     fn copy_blocker(&self) -> String {
         if self.view.recorder.state.is_running() {
             return tr!(
@@ -583,7 +608,7 @@ impl State {
             );
         }
         match self.sd_volume() {
-            None => tr!("There is no SD card in the console.").into(),
+            None => tr!("There is no SD card in the console."),
             Some(_) => String::new(),
         }
     }
@@ -623,7 +648,19 @@ fn notify(ui: &AppWindow, kind: ToastKind, text: String) {
     ui.global::<Ui>().invoke_notify(kind, text.into());
 }
 
+/// The health line of the card and the key that ejects it.
+fn push_card(ui: &AppWindow, st: &State) {
+    let page = ui.global::<RecordingsPage>();
+    let card = st.sd_volume().and_then(|v| v.state);
+    let health = card.and_then(|c| cardcare::health(&c, st.card_facts.as_ref()));
+    page.set_health_text(health.as_ref().map(|h| h.text.as_str()).unwrap_or_default().into());
+    page.set_health_kind(health.map_or(0, |h| h.level as i32));
+    page.set_can_eject(st.card_lent() && !st.copy_runs());
+    page.set_ejecting(st.ejecting);
+}
+
 fn push_console(ui: &AppWindow, st: &State) {
+    push_card(ui, st);
     let page = ui.global::<RecordingsPage>();
     let keys: Vec<RecKey> = key_help(st.view.options.key)
         .into_iter()
@@ -677,6 +714,7 @@ fn push_rows(ui: &AppWindow, st: &State) {
 }
 
 fn push_copy(ui: &AppWindow, st: &State) {
+    push_card(ui, st);
     let page = ui.global::<RecordingsPage>();
     let busy = st.session.as_ref().is_some_and(|s| s.finished.is_none());
     let finished = st.session.as_ref().is_some_and(|s| s.finished.is_some());
@@ -758,11 +796,11 @@ fn outcome_code(session: &Session) -> i32 {
 fn stage_text(s: &Session) -> String {
     use crate::transfers::Stage;
     match s.stage {
-        Some(Stage::Entering) => tr!("Asking the console to lend its card").into(),
-        Some(Stage::Waiting) => tr!("Waiting for the card to appear on this computer").into(),
-        Some(Stage::Leaving) => tr!("Giving the card back to the console").into(),
-        Some(Stage::Preparing) | None => tr!("Preparing").into(),
-        _ => tr!("Copying").into(),
+        Some(Stage::Entering) => tr!("Asking the console to lend its card"),
+        Some(Stage::Waiting) => tr!("Waiting for the card to appear on this computer"),
+        Some(Stage::Leaving) => tr!("Giving the card back to the console"),
+        Some(Stage::Preparing) | None => tr!("Preparing"),
+        _ => tr!("Copying"),
     }
 }
 
@@ -896,9 +934,11 @@ fn push_computer(ui: &AppWindow, st: &State) {
     } else if !st.computer_blocker.is_empty() {
         st.computer_blocker.clone()
     } else if capture.is_none() && !platform::RECORDS {
-        tr!("Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there.").into()
+        tr!(
+            "Recording the console's sound on this computer is not available on this system. The console can record on its card, and the files are copied from there."
+        )
     } else if capture.is_none() {
-        tr!("The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running.").into()
+        capture::console_not_found()
     } else {
         String::new()
     };
@@ -948,6 +988,15 @@ pub fn console_changed(ui: &AppWindow, view: ConsoleView) {
             st.selected.retain(|k| known.contains(k));
         }
         st.advanced = ui.global::<Ui>().get_advanced();
+        if st.card_lent() {
+            if !st.card_asked && !st.copy_runs() {
+                st.card_asked = true;
+                (st.env.sender)(Command::InspectCard);
+            }
+        } else {
+            st.card_asked = false;
+            st.card_facts = None;
+        }
         push_console(ui, &st);
         push_rows(ui, &st);
         if ui.global::<RecordingsPage>().get_copy_open() || st.session.is_some() {
@@ -958,6 +1007,54 @@ pub fn console_changed(ui: &AppWindow, view: ConsoleView) {
             }
             push_copy(ui, &st);
         }
+    });
+}
+
+/// What this computer read of the lent card arrived.
+pub fn card_facts(ui: &AppWindow, facts: Option<Computer>) {
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.card_facts = facts;
+        push_card(ui, &st);
+    });
+}
+
+/// The card was ejected and given back, or the system kept it.
+pub fn card_ejected(ui: &AppWindow, result: Result<(), String>) {
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.ejecting = false;
+        if result.is_ok() {
+            st.card_facts = None;
+            st.card_asked = false;
+        }
+        push_card(ui, &st);
+    });
+    match result {
+        Ok(()) => {
+            notify(ui, ToastKind::Success, tr!("The card was ejected safely and given back to the console."))
+        }
+        Err(why) => notify(ui, ToastKind::Warning, tr!("The card was not ejected: {reason}", reason = why)),
+    }
+}
+
+fn eject_card(ui: &AppWindow) {
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        if st.ejecting || !st.card_lent() {
+            return;
+        }
+        if st.copy_runs() {
+            notify(
+                ui,
+                ToastKind::Warning,
+                tr!("A copy is running. Wait for it to end, then eject the card."),
+            );
+            return;
+        }
+        st.ejecting = true;
+        (st.env.sender)(Command::EjectCard);
+        push_card(ui, &st);
     });
 }
 
@@ -996,6 +1093,7 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
     if !copies::owns(id) {
         return false;
     }
+    let mut listen = None;
     with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(session) = st.session.as_mut() else { return };
@@ -1018,11 +1116,104 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
             crate::desktop::job_finished(&text, failed, took);
             notify(ui, if failed { ToastKind::Error } else { ToastKind::Success }, text);
             push_all(ui, &st);
+            listen = st.listen_after.take().filter(|uuid| st.copied.contains_key(uuid));
         } else {
             push_copy(ui, &st);
         }
     });
+    if let Some(uuid) = listen {
+        close_copy(ui);
+        listen_local(ui, &uuid, 0.0);
+    }
     true
+}
+
+/// Whether a recording of the console, by its identity, has a copy on this computer, and whether a
+/// copy of it can start now.
+pub fn copy_state(ui: &AppWindow, uuid: &str) -> (bool, bool) {
+    with_state(ui, |shared| {
+        let st = shared.borrow();
+        (st.copied.contains_key(uuid), !st.copy_runs() && st.copy_blocker().is_empty())
+    })
+    .unwrap_or_default()
+}
+
+/// Plays on this computer the recording the console plays: from its copy, or once it is copied.
+pub fn listen_here(ui: &AppWindow) -> bool {
+    let path = with_state(ui, |shared| shared.borrow().view.player.path.clone()).flatten();
+    path.is_some_and(|path| listen_to(ui, &path))
+}
+
+/// Plays on this computer the recording of the console at `path`, from the place where the console
+/// stands in it: from its copy at once, or once it is copied. Says why when that cannot start.
+/// Returns whether the sound now comes from this computer, or will once the copy is done.
+pub fn listen_to(ui: &AppWindow, path: &str) -> bool {
+    let page = ui.global::<RecordingsPage>();
+    page.set_listen_note(SharedString::new());
+    let found = with_state(ui, |shared| {
+        let st = shared.borrow();
+        let recording = st.view.recordings.iter().find(|r| r.path.as_deref() == Some(path))?;
+        let uuid = recording.uuid.clone()?;
+        let from = if st.view.player.path.as_deref() == Some(path) {
+            openstentor_device::recordings::position_of(&st.view.player, recording.duration_s)
+        } else {
+            0.0
+        };
+        Some((uuid, key_of(recording), from))
+    })
+    .flatten();
+    let Some((uuid, key, from)) = found else { return false };
+    if copy_state(ui, &uuid).0 {
+        listen_local(ui, &uuid, from);
+        return true;
+    }
+    let blocker = with_state(ui, |shared| {
+        let st = shared.borrow();
+        if st.copy_runs() { tr!("A copy is already running: wait for it to end.") } else { st.copy_blocker() }
+    })
+    .unwrap_or_default();
+    if !blocker.is_empty() {
+        page.set_listen_note(blocker.into());
+        return false;
+    }
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.selected.clear();
+        st.selected.insert(key);
+        push_rows(ui, &st);
+    });
+    open_copy(ui);
+    start_copy(ui);
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        st.listen_after = st.copy_runs().then_some(uuid);
+    });
+    true
+}
+
+/// Opens the copy of a recording of the console on this computer and plays its sound from `from_s`.
+fn listen_local(ui: &AppWindow, uuid: &str, from_s: f64) {
+    let found = with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        let dir = st.copied.get(uuid)?.clone();
+        if !st.locals.iter().any(|l| l.dir == dir) {
+            st.rescan();
+        }
+        let index = st.locals.iter().position(|l| l.dir == dir)?;
+        let local = &st.locals[index];
+        let main = local.main_tracks().into_iter().next()?;
+        Some((index as i32, local.dir.join(&main.relative)))
+    })
+    .flatten();
+    let Some((index, path)) = found else { return };
+    ui.global::<RecordingsPage>().set_tab(1);
+    select_local(ui, index);
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        play_from(ui, &mut st, path, from_s.max(0.0));
+        push_local(ui, &st);
+        push_position(ui, &st);
+    });
 }
 
 fn start_copy(ui: &AppWindow) {
@@ -1150,32 +1341,31 @@ fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
         crate::pages::recordings::wavecache::peaks(cache.as_deref(), &files, OVERVIEW_COLUMNS)
             .map(|w| (path.clone(), w))
     };
-    let apply = move |ui: AppWindow, result: std::io::Result<(PathBuf, audio::Waveform)>| {
-        with_state(&ui, |shared| {
-            let mut st = shared.borrow_mut();
-            match result {
-                Ok((path, w)) if st.wave_path.as_ref() == Some(&path) => {
-                    let page = ui.global::<RecordingsPage>();
-                    page.set_wave_path(bars::path(&w).into());
-                    page.set_wave_columns(bars::WIDTH);
-                    st.wave_cache.insert(path, w);
-                    st.wave_state = Wave::Ready;
-                }
-                Ok((path, w)) => {
-                    st.wave_cache.insert(path, w);
-                }
-                Err(_) => st.wave_state = Wave::Failed,
+    fn apply(ui: &AppWindow, st: &mut State, result: std::io::Result<(PathBuf, audio::Waveform)>) {
+        match result {
+            Ok((path, w)) if st.wave_path.as_ref() == Some(&path) => {
+                let page = ui.global::<RecordingsPage>();
+                page.set_wave_path(bars::path(&w).into());
+                page.set_wave_columns(bars::WIDTH);
+                st.wave_cache.insert(path, w);
+                st.wave_state = Wave::Ready;
             }
-            push_local(&ui, &st);
-        });
-    };
+            Ok((path, w)) => {
+                st.wave_cache.insert(path, w);
+            }
+            Err(_) => st.wave_state = Wave::Failed,
+        }
+        push_local(ui, st);
+    }
     if st.env.background {
         std::thread::spawn(move || {
             let result = read();
-            let _ = weak.upgrade_in_event_loop(move |ui| apply(ui, result));
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                with_state(&ui, |shared| apply(&ui, &mut shared.borrow_mut(), result));
+            });
         });
     } else if let Some(ui) = weak.upgrade() {
-        apply(ui, read());
+        apply(&ui, st, read());
     }
 }
 
@@ -1331,10 +1521,10 @@ fn computer_record(ui: &AppWindow) {
             );
             return push_computer(ui, &st);
         }
-        let name = copies::readable_name(Some(local::now_ms()), "Computer recording", &st.env.tz);
+        let name = copies::readable_name(Some(local::now_ms()), &tr!("Computer recording"), &st.env.tz);
         let folder = base.join(free_name(&base, &name, None));
         let spec = Spec {
-            name: "Computer recording".into(),
+            name: tr!("Computer recording"),
             folder,
             channels: capture.channels,
             rate: capture.rate,
@@ -1426,6 +1616,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
             }
         }
     };
+    page.on_eject_card(on_ui.clone()(eject_card));
     page.on_open_copy(on_ui.clone()(open_copy));
     page.on_close_copy(on_ui.clone()(close_copy));
     page.on_start_copy(on_ui.clone()(start_copy));
@@ -1624,6 +1815,13 @@ pub fn key_of_index(index: i32) -> Option<RecordButton> {
 mod tests {
     use super::*;
     use openstentor_device::recordings::PlayerState;
+
+    #[test]
+    fn the_folder_name_is_the_part_that_stays() {
+        assert_eq!(tail(Path::new("/home/a/demo/records")), "\u{2026}/demo/records");
+        assert_eq!(tail(Path::new("/home/a/demo-recordings/second-session")), "\u{2026}/second-session");
+        assert_eq!(tail(Path::new("/home")), "/home");
+    }
 
     fn recorder(state: RecorderState, remaining: Option<u64>) -> ConsoleRecorder {
         ConsoleRecorder { state, remaining_s: remaining, ..ConsoleRecorder::default() }

@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, ScrollArea, EmptyState } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icon, Icons, Touchable, ScrollArea, EmptyState } from "../../components.slint";
 import { RecordingsPage, RecordingRow } from "state.slint";
 import { RecordDial } from "dial.slint";
 import { Tick, PlayMark, RoomBar, Hint, Notice } from "parts.slint";
@@ -11,6 +11,8 @@ component FileRow inherits Rectangle {
     height: Ui.compact ? 54px : 67px;
     accessible-role: list-item;
     accessible-label: root.entry.name;
+    accessible-description: root.entry.date;
+    accessible-item-selectable: true;
     accessible-item-selected: root.entry.selected;
     HorizontalLayout {
         spacing: Theme.s4;
@@ -41,7 +43,7 @@ component FileRow inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.s3;
                 Text {
-                    text: root.plays ? root.entry.position : root.entry.date;
+                    text: root.plays ? root.entry.position : Ui.compact ? root.entry.short-date : root.entry.date;
                     color: Theme.legend-soft;
                     font-size: Theme.text-body;
                     overflow: elide;
@@ -86,14 +88,36 @@ component FileRow inherits Rectangle {
             alignment: center;
             PlayMark {
                 playing: root.entry.playing;
-                label: root.entry.playing ? @tr("Stop {}", root.entry.name) : @tr("Play {}", root.entry.name);
-                tip: root.entry.playing ? @tr("The console cannot pause a recording it plays: this stops it") : @tr("Play on the console");
+                pausable: true;
+                label: root.entry.playing ? @tr("Pause {}", root.entry.name) : root.entry.paused ? @tr("Resume {}", root.entry.name) : @tr("Play {}", root.entry.name);
+                tip: root.entry.playing ? @tr("Pause on the console") : root.entry.paused ? @tr("Resume on the console") : @tr("Play on the console");
                 clicked => {
-                    if root.entry.playing {
-                        RecordingsPage.play-stopped();
-                    } else {
-                        RecordingsPage.play-pressed(root.entry.path);
-                    }
+                    RecordingsPage.play-pressed(root.entry.path);
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.headphones;
+                small: true;
+                label: root.entry.copied != "" ? @tr("Listen to {} on this computer", root.entry.name) : @tr("Copy {} and listen here", root.entry.name);
+                clicked => {
+                    RecordingsPage.listen-row(root.entry.path);
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.trash;
+                small: true;
+                label: @tr("Delete {}", root.entry.name);
+                enabled: !RecordingsPage.delete-busy && root.entry.uid >= 0;
+                clicked => {
+                    RecordingsPage.delete-asked(root.index);
                 }
             }
         }
@@ -108,6 +132,148 @@ component FileRow inherits Rectangle {
     }
 }
 
+/// The recording the console plays: its name, its state, a bar with the time, and the keys.
+component PlayerStrip inherits VerticalLayout {
+    property <bool> scrubbing;
+    property <float> scrub;
+    property <bool> can-seek: RecordingsPage.player-seekable;
+    property <float> head: root.scrubbing ? root.scrub : max(0, min(1, RecordingsPage.player-fraction));
+    spacing: Theme.s2;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        Text {
+            text: RecordingsPage.player-name;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: RecordingsPage.player-state;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            horizontal-stretch: 0;
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s2;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            Text {
+                text: RecordingsPage.player-time;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                overflow: elide;
+            }
+        }
+
+        Button {
+            small: true;
+            text: @tr("-10 s");
+            label: @tr("Back 10 seconds");
+            enabled: root.can-seek;
+            clicked => {
+                RecordingsPage.player-skip(-10);
+            }
+        }
+
+        IconButton {
+            icon: RecordingsPage.player-playing ? Icons.pause : Icons.play;
+            small: true;
+            label: RecordingsPage.player-playing ? @tr("Pause the recording") : @tr("Resume the recording");
+            clicked => {
+                RecordingsPage.player-toggled();
+            }
+        }
+
+        IconButton {
+            icon: Icons.stop;
+            small: true;
+            label: @tr("Stop playing");
+            clicked => {
+                RecordingsPage.play-stopped();
+            }
+        }
+
+        Button {
+            small: true;
+            text: @tr("+10 s");
+            label: @tr("Forward 10 seconds");
+            enabled: root.can-seek;
+            clicked => {
+                RecordingsPage.player-skip(10);
+            }
+        }
+    }
+
+    bar := Rectangle {
+        height: 28px;
+        accessible-role: progress-indicator;
+        accessible-label: @tr("Position in the recording");
+        accessible-value: round(root.head * 100) + "%";
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 6px;
+            background: Theme.trough;
+            Rectangle {
+                x: 0px;
+                width: parent.width * root.head;
+                background: Theme.green;
+            }
+        }
+
+        if root.can-seek: TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.up && root.scrubbing {
+                    root.scrubbing = false;
+                    RecordingsPage.player-seek(root.scrub);
+                }
+            }
+            changed pressed => {
+                if self.pressed {
+                    root.scrub = max(0, min(1, self.mouse-x / self.width));
+                    root.scrubbing = true;
+                }
+            }
+            moved => {
+                if root.scrubbing {
+                    root.scrub = max(0, min(1, self.mouse-x / self.width));
+                }
+            }
+        }
+    }
+
+    Text {
+        text: @tr("This sound comes out of the console, in its headphones and speakers, not on this computer.");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            small: true;
+            icon: Icons.headphones;
+            text: RecordingsPage.player-listen == 1 ? @tr("Listen on this computer") : @tr("Copy and listen here");
+            clicked => {
+                RecordingsPage.listen-here();
+            }
+        }
+    }
+
+    if RecordingsPage.listen-note != "": Notice {
+        kind: 1;
+        text: RecordingsPage.listen-note;
+    }
+}
+
 /// The left column: the record key with the time inside, Stop and Marker, the room left.
 component Recorder inherits VerticalLayout {
     spacing: Theme.s4;
@@ -119,6 +285,14 @@ component Recorder inherits VerticalLayout {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
         }
+    }
+
+    Text {
+        text: !RecordingsPage.can-record ? "" : RecordingsPage.paused ? @tr("Press to resume") : RecordingsPage.recording ? (RecordingsPage.key-mode == 1 ? @tr("Press to stop") : @tr("Press to pause")) : @tr("Press to record");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        horizontal-alignment: center;
+        accessible-role: none;
     }
 
     HorizontalLayout {
@@ -170,8 +344,17 @@ component Recorder inherits VerticalLayout {
         }
         if RecordingsPage.remaining != "" || RecordingsPage.room-text != "": VerticalLayout {
             alignment: center;
+            spacing: 4px;
+            width: Ui.compact ? 98px : 216px;
+            Text {
+                text: @tr("Card used");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                horizontal-alignment: right;
+                wrap: word-wrap;
+            }
+
             RoomBar {
-                width: Ui.compact ? 98px : 216px;
                 value: RecordingsPage.room-used;
                 label: @tr("Space used");
             }
@@ -213,6 +396,8 @@ component Card inherits VerticalLayout {
         message: @tr("Start a recording from here.");
     }
     if RecordingsPage.recordings.length > 0: ScrollArea {
+        min-height: 90px;
+        more-rule: true;
         space-right: 14px;
         space-below: 0px;
         for file[i] in RecordingsPage.recordings: FileRow {
@@ -220,15 +405,34 @@ component Card inherits VerticalLayout {
             index: i;
         }
     }
-    if RecordingsPage.recordings.length > 1: HorizontalLayout {
+    if RecordingsPage.player-loaded: PlayerStrip { }
+    if RecordingsPage.delete-status != "": Notice {
+        kind: RecordingsPage.delete-failed ? 2 : 0;
+        text: RecordingsPage.delete-status;
+    }
+    if RecordingsPage.recordings.length > 1 || RecordingsPage.recordings.length > 0: HorizontalLayout {
         alignment: start;
-        Button {
+        spacing: Theme.s3;
+        if RecordingsPage.recordings.length > 1: Button {
             kind: ButtonKind.quiet;
             small: true;
             text: RecordingsPage.selected-count == RecordingsPage.recordings.length ? @tr("Select none") : @tr("Select all");
             label: @tr("Select every recording");
             clicked => {
                 RecordingsPage.select-all(RecordingsPage.selected-count != RecordingsPage.recordings.length);
+            }
+        }
+
+        Button {
+            kind: ButtonKind.danger;
+            small: true;
+            text: RecordingsPage.selected-count == 0 ? @tr("Delete from the console") : @tr("Delete {} from the console", RecordingsPage.selected-count);
+            label: @tr("Delete the selected recordings from the console");
+            icon: Icons.trash;
+            enabled: RecordingsPage.selected-count > 0 && !RecordingsPage.delete-busy;
+            tip: RecordingsPage.selected-count == 0 ? @tr("Tick the recordings to delete") : "";
+            clicked => {
+                RecordingsPage.delete-asked(-1);
             }
         }
     }
@@ -287,9 +491,9 @@ component Card inherits VerticalLayout {
             }
         }
     }
-    Hint {
-        text: @tr("Deleting is done on the console.");
-        tip: @tr("Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy.");
+    if RecordingsPage.selected-count > 0: Hint {
+        text: @tr("Deleting cannot be undone.");
+        tip: @tr("A deleted recording is gone for good. Copy it to this computer first, and check the copy.");
         label: self.text;
     }
 }

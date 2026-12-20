@@ -14,6 +14,7 @@
 //! - [`rules`]: remembered routing, applied when a stream appears.
 //! - [`presets`]: suggested routing splits.
 //! - [`combined`]: combined microphone sources as PipeWire configuration fragments.
+//! - [`guest`]: links to a VDO.Ninja room and the routing of a call app to the chat channel.
 //! - [`flow`]: feedback loop detection and recognition of hand-made equivalents.
 //! - [`system`]: what the operating system allows; everything else here is for PipeWire.
 //! - [`diagnosis`]: what is wrong between the computer and the console.
@@ -27,10 +28,13 @@ pub mod demo;
 pub mod diagnosis;
 pub mod error;
 pub mod flow;
+pub mod fold;
 pub mod graph;
+pub mod guest;
 pub mod monitor;
 pub mod presets;
 pub mod rules;
+pub mod sounds;
 pub mod system;
 pub mod tools;
 

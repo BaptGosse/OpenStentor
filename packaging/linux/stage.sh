@@ -47,18 +47,18 @@ if [ "${GUARD:-yes}" != no ]; then
     sed "s|@LIBEXEC@|$libexec|" "$here/openstentor-guard@.service.in" | put "$dest$unitdir/openstentor-guard@.service"
 fi
 
-if out=$("$bin" man 2>/dev/null) && [ -n "$out" ]; then
-    printf '%s\n' "$out" | put "$dest$prefix/share/man/man1/openstentor.1"
+if text=$("$bin" man 2>/dev/null) && [ -n "$text" ]; then
+    printf '%s\n' "$text" | put "$dest$prefix/share/man/man1/openstentor.1"
 else
     echo "stage.sh: 'openstentor man' not available, man page skipped" >&2
 fi
-if out=$("$bin" completions bash 2>/dev/null) && [ -n "$out" ]; then
-    printf '%s\n' "$out" | put "$dest$prefix/share/bash-completion/completions/openstentor"
-    if out=$("$bin" completions zsh 2>/dev/null) && [ -n "$out" ]; then
-        printf '%s\n' "$out" | put "$dest$prefix/share/zsh/site-functions/_openstentor"
+if text=$("$bin" completions bash 2>/dev/null) && [ -n "$text" ]; then
+    printf '%s\n' "$text" | put "$dest$prefix/share/bash-completion/completions/openstentor"
+    if text=$("$bin" completions zsh 2>/dev/null) && [ -n "$text" ]; then
+        printf '%s\n' "$text" | put "$dest$prefix/share/zsh/site-functions/_openstentor"
     fi
-    if out=$("$bin" completions fish 2>/dev/null) && [ -n "$out" ]; then
-        printf '%s\n' "$out" | put "$dest$prefix/share/fish/vendor_completions.d/openstentor.fish"
+    if text=$("$bin" completions fish 2>/dev/null) && [ -n "$text" ]; then
+        printf '%s\n' "$text" | put "$dest$prefix/share/fish/vendor_completions.d/openstentor.fish"
     fi
 else
     echo "stage.sh: 'openstentor completions' not available, completions skipped" >&2

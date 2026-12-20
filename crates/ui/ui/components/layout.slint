@@ -1,7 +1,40 @@
 import { Theme } from "../theme.slint";
 import { Ui } from "../state.slint";
 import { Icon, Glyph } from "icons.slint";
-import { Touchable } from "buttons.slint";
+import { Touchable, Tip } from "buttons.slint";
+import { TipArea, CursorRing } from "touch.slint";
+
+/// A name on one line. When it does not fit it is cut with "…" and its tooltip tells it whole.
+export component CutText inherits Rectangle {
+    in property <string> text;
+    in property <color> tint: Theme.legend;
+    in property <length> size: Theme.text-body;
+    in property <int> weight: Theme.regular;
+    in property <TextHorizontalAlignment> align: left;
+    out property <bool> cut: probe.preferred-width > root.width;
+    probe := Text {
+        visible: false;
+        text: root.text;
+        font-size: root.size;
+        font-weight: root.weight;
+    }
+
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: root.tint;
+        font-size: root.size;
+        font-weight: root.weight;
+        horizontal-alignment: root.align;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    TipArea {
+        text: root.cut ? root.text : "";
+    }
+}
 
 /// Body text.
 export component Label inherits Text {
@@ -35,49 +68,32 @@ export component Rule inherits Rectangle {
     background: Theme.line;
 }
 
-/// Vertical scrolling with a thin bar. Children are laid out in a column.
-export component ScrollArea inherits Rectangle {
-    in property <length> spacing;
-    in property <length> space-below: Theme.s8;
-    in property <length> space-right: Theme.s6;
-    /// Widest content, left aligned; 0 for no limit.
-    in property <length> limit;
-    vertical-stretch: 1;
-    horizontal-stretch: 1;
-    min-height: 0px;
-    clip: true;
-    flick := Flickable {
-        width: 100%;
-        height: 100%;
-        mouse-drag-pan-enabled: false;
-        content-width: self.width;
-        content-height: content.preferred-height;
-        content := VerticalLayout {
-            x: 0px;
-            width: root.limit > 0px ? min(root.limit + root.space-right, flick.width) : flick.width;
-            height: self.preferred-height;
-            alignment: start;
-            padding-bottom: root.space-below;
-            padding-right: root.space-right;
-            spacing: root.spacing;
-            @children
-        }
+/// What a `ScrollArea` draws over its content: focus border, foot line and bar. Kept out of
+/// `ScrollArea`, which is copied at every use.
+component ScrollMarks inherits Rectangle {
+    in property <bool> focused;
+    in property <bool> more-rule;
+    in property <length> content-height;
+    in property <length> view-height;
+    in-out property <length> content-y;
+    CursorRing {
+        shown: root.focused;
     }
 
-    /// Scrolls so that the point at `absolute-y` (a window coordinate) is near the top.
-    public function show(absolute-y: length) {
-        let top = absolute-y - root.absolute-position.y - flick.content-y;
-        flick.content-y = -max(0px, min(flick.content-height - flick.height, top - 72px));
+    if root.more-rule && root.content-height > root.view-height + 1px && -root.content-y < root.content-height - root.view-height - 1px: Rectangle {
+        y: parent.height - self.height;
+        height: 1px;
+        background: Theme.edge;
     }
 
-    if flick.content-height > flick.height + 1px: bar := Rectangle {
-        property <length> thumb: max(32px, root.height * (flick.height / flick.content-height));
-        property <length> range: flick.content-height - flick.height;
+    if root.content-height > root.view-height + 1px: bar := Rectangle {
+        property <length> thumb: max(32px, root.height * (root.view-height / root.content-height));
+        property <length> range: root.content-height - root.view-height;
         x: parent.width - self.width;
         width: 12px;
         Rectangle {
             x: 4px;
-            y: -flick.content-y / bar.range * (bar.height - bar.thumb);
+            y: -root.content-y / bar.range * (bar.height - bar.thumb);
             width: 5px;
             height: bar.thumb;
             border-radius: Theme.radius-inner;
@@ -88,13 +104,107 @@ export component ScrollArea inherits Rectangle {
             property <length> from;
             pointer-event(event) => {
                 if event.kind == PointerEventKind.down {
-                    self.from = flick.content-y;
+                    self.from = root.content-y;
                 }
             }
             moved => {
-                flick.content-y = max(-bar.range, min(0px, self.from - (self.mouse-y - self.pressed-y) * (bar.range / max(1px, bar.height - bar.thumb))));
+                root.content-y = max(-bar.range, min(0px, self.from - (self.mouse-y - self.pressed-y) * (bar.range / max(1px, bar.height - bar.thumb))));
             }
         }
+    }
+}
+
+/// Vertical scrolling with a thin bar. Children are laid out in a column.
+export component ScrollArea inherits Rectangle {
+    in property <length> spacing;
+    in property <length> space-below: Theme.s8;
+    in property <length> space-right: Theme.s6;
+    /// Widest content, left aligned; 0 for no limit.
+    in property <length> limit;
+    /// What a screen reader says for the area when it takes the focus.
+    in property <string> label: @tr("Scrollable area");
+    /// Draws a line along the foot while there is more below, so that a cut control shows that the
+    /// area scrolls.
+    in property <bool> more-rule;
+    vertical-stretch: 1;
+    horizontal-stretch: 1;
+    min-height: 0px;
+    clip: true;
+    /// More content than room: the area takes a stop of the Tab key, and keys can scroll it.
+    property <bool> overflowing: flick.content-height > flick.height + 1px;
+    keys := FocusScope {
+        width: 100%;
+        height: 100%;
+        focus-on-tab-navigation: root.overflowing;
+        focus-on-click: false;
+        accessible-role: groupbox;
+        accessible-label: root.label;
+        key-pressed(event) => {
+            if !root.overflowing {
+                return reject;
+            }
+            if event.text == Key.PageDown {
+                root.scroll-by(flick.height - 40px);
+                return accept;
+            }
+            if event.text == Key.PageUp {
+                root.scroll-by(-(flick.height - 40px));
+                return accept;
+            }
+            if event.text == Key.Home && !event.repeat {
+                root.scroll-by(-flick.content-height);
+                return accept;
+            }
+            if event.text == Key.End && !event.repeat {
+                root.scroll-by(flick.content-height);
+                return accept;
+            }
+            if keys.has-focus && event.text == Key.DownArrow {
+                root.scroll-by(48px);
+                return accept;
+            }
+            if keys.has-focus && event.text == Key.UpArrow {
+                root.scroll-by(-48px);
+                return accept;
+            }
+            reject
+        }
+
+        flick := Flickable {
+            width: 100%;
+            height: 100%;
+            mouse-drag-pan-enabled: false;
+            content-width: self.width;
+            content-height: max(content.preferred-height, content.min-height);
+            content := VerticalLayout {
+                x: 0px;
+                width: root.limit > 0px ? min(root.limit + root.space-right, flick.width) : flick.width;
+                height: max(self.preferred-height, self.min-height);
+                alignment: start;
+                padding-bottom: root.space-below;
+                padding-right: root.space-right;
+                spacing: root.spacing;
+                @children
+            }
+        }
+    }
+
+    ScrollMarks {
+        focused: keys.has-focus;
+        more-rule: root.more-rule;
+        content-height: flick.content-height;
+        view-height: flick.height;
+        content-y <=> flick.content-y;
+    }
+
+    function scroll-by(dy: length) {
+        flick.content-y = -max(0px, min(flick.content-height - flick.height, -flick.content-y + dy));
+    }
+
+    /// Scrolls so that the point at `absolute-y` (a window coordinate) is near the top.
+    public function show(absolute-y: length) {
+        let top = absolute-y - root.absolute-position.y - flick.content-y;
+        flick.content-y = -max(0px, min(flick.content-height - flick.height, top - 72px));
     }
 }
 
@@ -125,6 +235,25 @@ export component Page inherits VerticalLayout {
     @children
 }
 
+/// The line above a `Section`, with the gap below it, which is nothing while it is not shown.
+component SectionRule inherits Rectangle {
+    in property <bool> shown;
+    height: root.shown ? 1px + Theme.s4 : 0px;
+    if root.shown: Rule {
+        y: 0px;
+    }
+}
+
+/// The name of a `Section` in its own column.
+component SectionName inherits VerticalLayout {
+    in property <bool> shown;
+    in property <string> text;
+    if root.shown: Heading {
+        text: root.text;
+        wrap: word-wrap;
+    }
+}
+
 /// A named part of a page. The name has its own column when the window is wide enough, so that
 /// every control of the page starts on the same vertical.
 export component Section inherits VerticalLayout {
@@ -134,17 +263,19 @@ export component Section inherits VerticalLayout {
     in property <bool> stacked;
     in property <length> content-spacing: Theme.s2;
     property <bool> beside: Ui.wide && !root.stacked && root.title != "";
-    spacing: Theme.s4;
-    if root.ruled: Rule { }
+    spacing: 0px;
+    SectionRule {
+        shown: root.ruled;
+    }
     HorizontalLayout {
         spacing: root.beside ? Theme.s4 : 0px;
         VerticalLayout {
             width: root.beside ? Theme.label-column : 0px;
             alignment: start;
             padding-top: 5px;
-            if root.beside: Heading {
+            SectionName {
+                shown: root.beside;
                 text: root.title;
-                wrap: word-wrap;
             }
         }
 
@@ -204,7 +335,7 @@ export component Fact inherits HorizontalLayout {
         font-size: Theme.text-body;
         vertical-alignment: center;
         horizontal-stretch: 1;
-        overflow: elide;
+        wrap: word-wrap;
     }
 }
 
@@ -224,8 +355,11 @@ export component ListRow inherits Touchable {
     in property <bool> selected;
     in property <bool> has-mark;
     in property <color> mark;
+    /// The arrows of the list it belongs to are on this line; the list holds the keyboard.
+    in property <bool> cursor;
     label: root.text;
     accessible-role: list-item;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-description: root.detail;
     height: Theme.row;
@@ -247,6 +381,7 @@ export component ListRow inherits Touchable {
             }
         }
         Text {
+            accessible-role: none;
             text: root.text;
             color: root.enabled ? Theme.legend : Theme.legend-off;
             font-size: Theme.text-body;
@@ -257,6 +392,7 @@ export component ListRow inherits Touchable {
         }
 
         Text {
+            accessible-role: none;
             text: root.detail;
             color: Theme.legend-soft;
             font-size: Theme.text-small;
@@ -265,6 +401,11 @@ export component ListRow inherits Touchable {
         }
 
         @children
+    }
+
+    CursorRing {
+        shown: root.cursor;
+        radius: 0px;
     }
 }
 

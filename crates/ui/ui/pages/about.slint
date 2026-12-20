@@ -1,7 +1,9 @@
 import { AboutSlint } from "std-widgets.slint";
-import { Theme, Ui, ScrollArea, Button, ButtonKind, Icons } from "../components.slint";
+import { Theme, Ui, ScrollArea, Button, ButtonKind, Icons, Switch } from "../components.slint";
 import { Logo } from "../components/logo.slint";
-import { PrefsPage } from "settings/state.slint";
+import { PrefsPage, UpdatePage } from "settings/state.slint";
+import { UpdateLook } from "settings/update.slint";
+import { GuidePage } from "guide/state.slint";
 
 component Block inherits VerticalLayout {
     in property <string> title;
@@ -73,10 +75,31 @@ export component AboutPage inherits Rectangle {
             }
 
             Text {
-                text: @tr("A native companion for the RØDECaster Pro II and Duo on Linux, made by its users.");
+                text: @tr("A native companion for the RØDECaster Pro II and Duo, made by its users.");
                 color: Theme.legend;
                 font-size: Theme.text-value;
                 wrap: word-wrap;
+            }
+
+            Block {
+                title: @tr("Updates");
+                UpdateLook { }
+
+                HorizontalLayout {
+                    alignment: start;
+                    Switch {
+                        text: @tr("Look once a day");
+                        checked: UpdatePage.daily && UpdatePage.can-look;
+                        enabled: UpdatePage.can-look;
+                        toggled(on) => {
+                            UpdatePage.daily-toggled(on);
+                        }
+                    }
+                }
+
+                Paragraph {
+                    text: UpdatePage.daily-note;
+                }
             }
 
             Block {
@@ -144,6 +167,14 @@ export component AboutPage inherits Rectangle {
                         icon: Icons.external;
                         clicked => {
                             PrefsPage.open-link(PrefsPage.repository);
+                        }
+                    }
+
+                    Button {
+                        text: @tr("Setup guide");
+                        kind: ButtonKind.quiet;
+                        clicked => {
+                            GuidePage.begin();
                         }
                     }
 
