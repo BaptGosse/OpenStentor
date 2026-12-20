@@ -91,6 +91,10 @@ The sound card, its meters and its MIDI port are found by the same place.
 | Sound | `device.sysfs.path` in PipeWire | container of the audio endpoint | location or serial number in the Core Audio identifier |
 | MIDI | sound card in sysfs | not told: refused with two consoles | not told: refused with two consoles |
 
+On FreeBSD the console's place is its port in the device tree (`bus-hub.port`, from `sysctl dev.usbhid`). Its disk
+has none, because `geom disk list` and `mount -p` say nothing of the USB device: the disk is recognised by its
+description and its folder, and storage is refused as soon as two consoles are connected.
+
 On Windows and macOS only "same device" can be proven: neither the other half of a USB 3 port nor a hub
 that holds nothing else. A card reader with a place of its own is therefore accepted there when it is the
 only explanation ("appeared", "only console"), never by its place.
@@ -148,6 +152,8 @@ What a thread or a timer does later goes through `ui.as_weak()`.
 - `--console NAME|KEY` and the `console` parameter choose a console. Without it, the console shown is
   used. With two or more, a command that cannot be taken back (recorder, named parameters, raw writes,
   realign) is refused with the list of consoles when none is named.
+- What reads a console before it writes (a toggle or mute-all of the command line, a desktop shortcut, the
+  tray) sends every write to the console it read, even when another one is shown meanwhile.
 - Events carry `console`. A subscription follows the console shown unless it names one, or `*`.
 - OSC: `/openstentor/console/<name>/…` for one console, the usual addresses for the one shown.
 - MIDI: a binding acts on the console its message came from, unless it names another.

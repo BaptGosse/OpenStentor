@@ -1,7 +1,8 @@
 //! Report channels to a console and the errors they raise.
 //!
 //! [`Transport`] is all the session needs. Each operating system provides its own: `hidraw` on
-//! Linux, the `hidapi` crate on Windows and macOS, and a scriptable simulation for tests.
+//! Linux, `hidraw` through the device tree on FreeBSD, the `hidapi` crate on Windows and macOS, and
+//! a scriptable simulation for tests.
 
 use std::fmt;
 use std::io;
@@ -11,6 +12,9 @@ use crate::platform::{BUSY_CODES, GONE_CODES};
 
 #[cfg(target_os = "linux")]
 pub mod hidraw;
+
+#[cfg(any(target_os = "freebsd", all(test, unix)))]
+pub mod bsd;
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub mod hid;

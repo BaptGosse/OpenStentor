@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use openstentor_device::controls::{Button, press_writes};
+use openstentor_device::controls::{Button, hold_writes, press_writes};
 use openstentor_device::pads::ops::PadOperation;
 use openstentor_device::pads::{self, CALL_ME, Envelope, NewPad, Pad, PadColour, PadType, PlayMode};
 use openstentor_protocol::{Change, Node};
@@ -13,12 +13,14 @@ use crate::pages::Editor;
 use crate::pages::trim;
 use crate::window::At;
 use crate::worker::{Command as WorkerCommand, Stage, TransferKind, TransferUpdate};
-use crate::{AppWindow, BankInfo, PadConfirm, PadInfo, PadsPage, Ui};
+use crate::{AppWindow, BankInfo, PadConfirm, PadInfo, PadsPage, Ui, UnderTest};
 
 pub mod boards;
 pub mod demo;
+pub mod drop_plan;
 pub mod moves;
 pub mod options;
+pub mod pc_board;
 pub mod picker;
 pub mod record;
 pub mod save;
@@ -83,6 +85,12 @@ fn empty_info(index: i32) -> PadInfo {
     PadInfo { index, colour: color(UNCOLOURED), colour_index: -1, ..PadInfo::default() }
 }
 
+/// The longest word of a pad name, which the tile measures to shrink the name instead of cutting it.
+pub fn longest_word(name: &str) -> &str {
+    name.split_whitespace()
+        .fold("", |best, w| if w.chars().count() > best.chars().count() { w } else { best })
+}
+
 /// The row shown for one pad slot.
 pub fn info(index: i32, pad: Option<&Pad>) -> PadInfo {
     let Some(p) = pad else { return empty_info(index) };
@@ -90,6 +98,8 @@ pub fn info(index: i32, pad: Option<&Pad>) -> PadInfo {
         index,
         present: true,
         name: p.name.as_str().into(),
+        word: longest_word(&p.name).into(),
+        hold: crate::view::is_hold(p),
         kind: p.kind.raw(),
         colour: pad_colour(p.colour),
         colour_index: p.colour,
@@ -385,6 +395,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     if first_time(ui, |s| &mut s.page) {
         preselect(ui, &page);
     }
+    pc_board::wire(ui);
     let palette: Vec<Color> = PALETTE.iter().copied().map(color).collect();
     page.set_palette(ModelRc::from(Rc::new(VecModel::from(palette))));
     let names: Vec<SharedString> = PALETTE_NAMES.iter().map(|n| SharedString::from(i18n::t(n))).collect();
@@ -402,6 +413,14 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             && valid(&weak, index as i32)
         {
             e(Box::new(move |tree| press_writes(tree, Button::Pad(index))));
+        }
+    });
+    let (weak, e) = (ui.as_weak(), edit.clone());
+    page.on_held(move |index, down| {
+        if let Ok(index) = usize::try_from(index)
+            && valid(&weak, index as i32)
+        {
+            e(Box::new(move |tree| hold_writes(tree, Button::Pad(index), down)));
         }
     });
     let e = edit.clone();
@@ -515,8 +534,12 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             None => e(Box::new(move |tree| change_type_writes(tree, index, kind))),
         }
     });
-    let e = edit.clone();
+    let (weak, e) = (ui.as_weak(), edit.clone());
     page.on_set_option(move |index, key, value| {
+        let allowed = weak.upgrade().is_some_and(|ui| ui.global::<UnderTest>().get_voice_effects());
+        if options::needs_test(&key) && !allowed {
+            return;
+        }
         let (key, value) = (key.to_string(), f64::from(value));
         e(Box::new(move |tree| options::set_option(tree, index, &key, value)));
     });
@@ -540,7 +563,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
     let weak = ui.as_weak();
     page.on_snap_silence(move |_, value| trim::snap_to_quiet(&weak, f64::from(value)) as f32);
-    page.on_make_drag(|text| slint::DataTransfer::from(text));
+    page.on_make_drag(slint::DataTransfer::from);
     page.on_drag_kind(|data| {
         if data.has_file_paths() {
             return 2;
@@ -662,9 +685,15 @@ pub fn wire_transfer(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
         if data.has_file_paths() {
             let files: Vec<PathBuf> =
                 data.file_paths().map(|p| p.map(Path::to_path_buf).collect()).unwrap_or_default();
-            return session::drop_files(&ui, &s, files, target);
+            return session::drop_files(&ui, &s, files, target, copy);
         }
         session::drop_on_pad(&ui, &s, data.plain_text().unwrap_or_default().as_str(), target, copy);
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_answer_drop(move |replace| {
+        if let Some(ui) = weak.upgrade() {
+            session::answer_drop(&ui, &s, replace);
+        }
     });
     let (weak, s) = (ui.as_weak(), send.clone());
     page.on_drop_on_bank(move |data, bank, copy| {
@@ -777,5 +806,19 @@ pub fn show_transfer(ui: &AppWindow, update: &TransferUpdate) {
             .map(|row| row.file_path)
             .unwrap_or_default();
         page.invoke_inspect(update.pad_index, file_path);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::longest_word;
+
+    #[test]
+    fn the_longest_word_is_the_one_with_the_most_characters() {
+        assert_eq!(longest_word("Megaphone"), "Megaphone");
+        assert_eq!(longest_word("Voice Disguise"), "Disguise");
+        assert_eq!(longest_word("Grosse  Été"), "Grosse");
+        assert_eq!(longest_word("Applaudissements nourris"), "Applaudissements");
+        assert_eq!(longest_word(""), "");
     }
 }

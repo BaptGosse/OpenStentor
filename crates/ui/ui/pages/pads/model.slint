@@ -4,6 +4,10 @@ export struct PadInfo {
     index: int,
     present: bool,
     name: string,
+    /// Longest word of the name, to make the name smaller rather than cut a word.
+    word: string,
+    /// Acts only while pressed: a sound in hold mode, a momentary effect or mixer action.
+    hold: bool,
     kind: int,
     colour: color,
     colour-index: int,
@@ -58,6 +62,8 @@ export struct OptionRow {
     enabled: bool,
     reason: string,
     unsure: bool,
+    /// Never written to a real console: locked until "Under test" allows it.
+    test: bool,
 }
 
 /// A sound file chosen on this computer and not sent yet.
@@ -116,7 +122,7 @@ export struct UnusedRow {
     chosen: bool,
 }
 
-export enum PadConfirm { none, create, clear, change-type, delete-unused }
+export enum PadConfirm { none, create, clear, change-type, delete-unused, replace-drop }
 
 export enum BoardStep { none, importing, unused }
 
@@ -128,6 +134,10 @@ export global PadsPage {
     in-out property <int> console-bank: -1;
     in-out property <int> bank: 0;
     in-out property <int> selected-slot: -1;
+    /// The presentation mode is shown: the pads of the bank alone, over the whole window.
+    in-out property <bool> presenting: false;
+    /// The window is asked to fill the screen while presenting.
+    in-out property <bool> full-screen: false;
     in property <[int]> grid-slots: [0, 4, 1, 5, 2, 6, 3, 7];
     out property <int> bank-count: 8;
     in property <int> pads-per-bank: 8;
@@ -236,6 +246,8 @@ export global PadsPage {
 
     callback select-bank(int);
     callback press(int);
+    /// A pad that acts only while pressed went down or up.
+    callback held(int, bool);
     callback rename(int, string);
     callback set-colour(int, int);
     callback set-play-mode(int, int);
@@ -276,6 +288,8 @@ export global PadsPage {
     callback move-to-bank(int, int, bool);
     callback drop-on-pad(data-transfer, int, bool);
     callback drop-on-bank(data-transfer, int, bool);
+    /// The answer about the pads that have a sound under a drop of files: true replaces them.
+    callback answer-drop(bool);
     pure callback make-drag(string) -> data-transfer;
     pure callback drag-kind(data-transfer) -> int;
     callback drag-started(int);
@@ -348,7 +362,7 @@ export global PadsPage {
         if kind == 3 { return @tr("Mixer"); }
         if kind == 4 { return @tr("MIDI trigger"); }
         if kind == 5 { return @tr("Call"); }
-        if kind == 6 { return @tr("Sync"); }
+        if kind == 6 { return @tr("Video"); }
         if kind == 7 { return @tr("Icecast stream"); }
         return @tr("Type {}", kind);
     }
@@ -370,4 +384,202 @@ export global PadsPage {
     public pure function slot-name(bank: int, slot: int) -> string {
         return @tr("Bank {} pad {}", bank + 1, slot + 1);
     }
+}
+
+/// A binding that has to do with the pad, besides the one its editor changes.
+export struct PadBinding {
+    text: string,
+    detail: string,
+    /// It can be removed here; otherwise it answers more than this pad and is changed in Settings.
+    removable: bool,
+}
+
+/// What a MIDI trigger pad does on this computer. The application fills it from the binding of
+/// the settings that answers the pad's message, and applies what the person changes.
+export global PadsComputer {
+    /// The pad the editor shows.
+    in-out property <int> pad: -1;
+    /// The library is open to choose the sound of this pad.
+    in-out property <bool> picking;
+    /// The message the pad sends, in words.
+    in property <string> message;
+    /// What is wrong with that message: another pad sends it too.
+    in property <string> conflict;
+    /// A number no other pad sends, or -1.
+    in property <int> free-number: -1;
+    in property <string> note;
+    in property <[string]> kinds;
+    in-out property <int> kind;
+    in-out property <bool> demo;
+    in property <string> error;
+    /// What the choice made lacks before it works.
+    in property <string> missing;
+    /// What the pad keeps doing until then.
+    in property <string> pending;
+    in property <[PadBinding]> others;
+    /// The bindings are switched off, so the pad does nothing; what switching them on runs besides.
+    in property <string> off-note;
+    /// What was just removed from the pad, to give back.
+    in property <string> removed;
+
+    in property <string> sound-name;
+    in-out property <string> sound-path;
+    in property <[string]> outputs;
+    in-out property <int> output;
+    in property <bool> output-ok;
+    in property <bool> volume-ok;
+    in-out property <int> volume: 100;
+    in-out property <int> mode;
+    in property <bool> playing;
+    in property <string> sound-error;
+
+    in-out property <string> keys;
+    /// `keys` with the names of the keys in the language of the program.
+    in property <string> keys-shown;
+    in property <bool> keys-offered;
+    in property <bool> keys-allowed;
+    in property <bool> keys-busy;
+    in-out property <bool> recording;
+    in property <string> keys-note;
+
+    in-out property <string> program;
+    in-out property <string> args;
+
+    in property <[string]> actions;
+    in-out property <int> action: -1;
+    in-out property <int> p1: 1;
+    in-out property <int> p2: 1;
+    in property <string> p1-label;
+    in property <string> p2-label;
+    in property <int> p1-max: 8;
+    in property <bool> custom;
+
+    /// What OBS is asked: switch the scene, start or stop the recording, start or stop the stream.
+    in property <[string]> obs-actions;
+    in-out property <int> obs-action;
+    in-out property <string> scene;
+    /// The source of a scene, or the audio source to mute, and what is done to it: 0 on, 1 off, 2 the other one.
+    in-out property <string> obs-source;
+    in-out property <int> obs-toggle: 2;
+    /// The scenes OBS answered with, and what to say when it did not answer.
+    in property <[string]> obs-scenes;
+    in property <string> obs-note;
+    in property <bool> obs-busy;
+
+    /// The compositions that can be run, and the one this pad runs (-1 for none).
+    in property <[string]> compositions;
+    in-out property <int> composition: -1;
+
+    /// The editor opens or the pad's message changed: fill everything again.
+    callback refresh(int);
+    /// The person chose what the pad does.
+    callback kind-selected(int);
+    /// The person changed a field: apply it.
+    callback changed();
+    /// Text is being typed: it is applied by Enter, or when the person goes elsewhere.
+    callback typed();
+    callback typing-done();
+    callback remove-other(int);
+    callback undo-remove();
+    callback run-bindings();
+    callback pick-sound();
+    callback sound-chosen(string);
+    callback test-sound();
+    callback stop-sounds();
+    callback keys-recorded(string, bool, bool, bool, bool);
+    callback keys-clear();
+    callback allow-keys();
+    callback action-selected(int);
+    callback obs-load-scenes();
+    callback obs-scene-picked(int);
+}
+
+export struct SoundTile {
+    id: int,
+    name: string,
+    colour: color,
+    colour-index: int,
+    file: string,
+    file-name: string,
+    volume: int,
+    /// 0 toggle, 1 one shot, 2 hold.
+    mode: int,
+    /// "Bank 2 pad 3" when a pad of the console plays this tile.
+    pad-text: string,
+    /// The file is not on this computer any more.
+    gone: bool,
+    playing: bool,
+    progress: float,
+    shortcut: bool,
+}
+
+export global Soundboard {
+    /// The soundboard is shown in place of the pads of the console.
+    in-out property <bool> open;
+    /// The tiles of the page shown.
+    in property <[SoundTile]> tiles;
+    in property <[string]> pages;
+    in-out property <int> page;
+    /// The name of the page shown, as it was typed; empty when it has none.
+    in property <string> page-name;
+    /// The tile the keys and the editor act on, or -1.
+    in property <int> selected: -1;
+    in property <SoundTile> chosen;
+    /// Clicking a tile chooses it instead of playing it.
+    in-out property <bool> editing;
+    /// The library is open in the side column.
+    in-out property <bool> library;
+    /// The tile the library chooses a sound for, or -1 to add tiles.
+    in-out property <int> library-tile: -1;
+    in property <[string]> outputs;
+    in-out property <int> output;
+    in property <bool> output-ok;
+    in property <bool> volume-ok;
+    /// The pads of the console that can play a tile, first "No pad".
+    in property <[string]> pad-choices;
+    in property <int> pad-choice;
+    in property <bool> pad-offered;
+    /// Says what a tile put its sound over on its pad, which `undo-pad` gives back; empty when it
+    /// replaced nothing.
+    in property <string> pad-taken;
+    /// The file of the soundboard cannot be read, so it is left alone.
+    in property <bool> damaged;
+    /// The file was written by a newer version, so it is shown and never written over.
+    in property <bool> newer;
+    in property <bool> any-playing;
+    /// 1 asks whether to remove the tile chosen, 2 the page shown.
+    in-out property <int> confirm;
+
+    callback refresh();
+    callback press(int);
+    callback release(int);
+    callback test(int);
+    callback stop-all();
+    callback select(int);
+    callback cursor(int, int, int);
+    callback step(int, int);
+    callback rename-tile(int, string);
+    callback set-colour(int, int);
+    callback set-volume(int, int);
+    callback set-mode(int, int);
+    callback set-shortcut(int, bool);
+    callback set-pad(int, int);
+    callback undo-pad();
+    /// A name is being typed, not confirmed yet: the tile or the page, and what is typed.
+    callback tile-name-typed(int, string);
+    callback page-name-typed(int, string);
+    /// Lets go of the tiles that a press holds down.
+    callback release-held();
+    callback move-to-page(int, int);
+    callback remove-tile(int);
+    callback sound-chosen(string);
+    callback add-sound(string);
+    callback dropped(data-transfer, int);
+    callback add-page();
+    callback select-page(int);
+    callback rename-page(int, string);
+    callback remove-page(int);
+    callback set-output(int);
+    callback add-from-pad(int);
+    pure callback drag-kind(data-transfer) -> int;
 }

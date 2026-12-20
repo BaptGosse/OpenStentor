@@ -1,0 +1,36 @@
+import { Theme, Button, ButtonKind, Icons } from "../../components.slint";
+import { UpdatePage } from "state.slint";
+
+/// The button that looks for a new version, the one that opens the download page when there is
+/// one, and the sentence the look ended with.
+export component UpdateLook inherits VerticalLayout {
+    spacing: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        alignment: start;
+        Button {
+            text: UpdatePage.looking ? @tr("Looking…") : @tr("Look for a new version");
+            enabled: !UpdatePage.looking;
+            clicked => {
+                UpdatePage.look();
+            }
+        }
+
+        if UpdatePage.download: Button {
+            text: @tr("Open the download page");
+            icon: Icons.external;
+            kind: ButtonKind.main;
+            clicked => {
+                UpdatePage.open-download();
+            }
+        }
+    }
+
+    if UpdatePage.result != "": Text {
+        text: UpdatePage.result;
+        color: Theme.legend-soft;
+        font-size: Theme.text-strong;
+        wrap: word-wrap;
+        accessible-live-region: AccessibleLiveness.polite;
+    }
+}

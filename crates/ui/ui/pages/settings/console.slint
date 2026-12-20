@@ -1,4 +1,5 @@
 import { Theme, Button, Icons, Segmented, Slider, Select, Lamp, ProgressBar } from "../../components.slint";
+import { UnderTest } from "../../state.slint";
 import { SettingsPage, SettingsRow, SettingsVolume } from "state.slint";
 import { Findable, Row, ToggleRow, ReadRow, SectionTitle, NotReported, Warning } from "parts.slint";
 import { ScreenPicture, KeysPicture } from "preview.slint";
@@ -140,6 +141,7 @@ export component ScreenSection inherits VerticalLayout {
         padding-top: Theme.s6;
         spacing: Theme.s2;
         if SettingsPage.auto-known: ToggleRow {
+            aligned: true;
             key: "auto-brightness";
             text: @tr("Automatic brightness");
             checked: SettingsPage.auto-brightness;
@@ -227,6 +229,7 @@ export component BehaviourSection inherits VerticalLayout {
     }
 
     if SettingsPage.midi-known: ToggleRow {
+        aligned: true;
         key: "midi-control";
         text: @tr("MIDI control");
         checked: SettingsPage.midi-control;
@@ -256,6 +259,43 @@ export component BehaviourSection inherits VerticalLayout {
             }
         }
         if !SettingsPage.language-known: NotReported { }
+    }
+
+    if SettingsPage.clock-known: Row {
+        key: "clock";
+        label: @tr("Clock format");
+        Segmented {
+            label: @tr("Clock format");
+            options: [@tr("12 hours"), @tr("24 hours")];
+            current: SettingsPage.clock-24h ? 1 : 0;
+            enabled: UnderTest.clock-display;
+            selected(i) => {
+                SettingsPage.clock-24h-selected(i == 1);
+            }
+        }
+    }
+    if SettingsPage.clock-home-known: ToggleRow {
+        aligned: true;
+        key: "clock-home";
+        text: @tr("Clock on the home screen");
+        checked: SettingsPage.clock-home;
+        enabled: UnderTest.clock-display;
+        detail: UnderTest.clock-display ? "" : @tr("Not yet tried on a real console.");
+        link: UnderTest.clock-display ? "" : @tr("Under test");
+        toggled(on) => {
+            SettingsPage.clock-home-toggled(on);
+        }
+        link-clicked => {
+            SettingsPage.highlight = "";
+            SettingsPage.section = 18;
+        }
+    }
+    if SettingsPage.clock-known && !SettingsPage.clock-home-known && !UnderTest.clock-display: HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            text: UnderTest.notice;
+        }
     }
 
     for row in SettingsPage.behaviour-rows: ReadRow {
@@ -351,6 +391,14 @@ export component NetworkSection inherits VerticalLayout {
     for row in SettingsPage.network-rows: ReadRow {
         entry: row;
     }
+    if SettingsPage.network-help != "": HorizontalLayout {
+        padding-top: Theme.s3;
+        padding-left: Theme.s3;
+        Warning {
+            text: SettingsPage.network-help;
+            horizontal-stretch: 1;
+        }
+    }
     if SettingsPage.network-known: HorizontalLayout {
         padding-top: Theme.s4;
         padding-left: Theme.s3;
@@ -362,6 +410,39 @@ export component NetworkSection inherits VerticalLayout {
             clicked => {
                 SettingsPage.reveal-names = !SettingsPage.reveal-names;
                 SettingsPage.reveal-toggled(SettingsPage.reveal-names);
+            }
+        }
+    }
+}
+
+export component WirelessSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Wireless microphones");
+    }
+
+    if !SettingsPage.wireless-known: NotReported {
+        text: @tr("The console has not reported wireless microphones.");
+        height: Theme.control;
+    }
+    for row[i] in SettingsPage.wireless-rows: VerticalLayout {
+        padding-top: row.group && i != 0 ? Theme.s8 : 0px;
+        ReadRow {
+            entry: row;
+            label-tint: row.group || row.label == "" ? Theme.legend : Theme.legend-soft;
+            tip: i != 0 ? "" : @tr("Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them.");
+        }
+    }
+    if SettingsPage.wireless-known: HorizontalLayout {
+        padding-top: Theme.s4;
+        padding-left: Theme.s3;
+        alignment: start;
+        Button {
+            text: SettingsPage.reveal-serials ? @tr("Hide the serial numbers") : @tr("Show the serial numbers");
+            icon: Icons.eye;
+            clicked => {
+                SettingsPage.reveal-serials = !SettingsPage.reveal-serials;
+                SettingsPage.reveal-serials-toggled(SettingsPage.reveal-serials);
             }
         }
     }
@@ -413,12 +494,23 @@ export component FirmwareSection inherits VerticalLayout {
     Row {
         key: "updater";
         label: @tr("Update");
-        tip: @tr("OpenStentor never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus.");
-        Button {
-            text: @tr("Open RØDE Central");
-            icon: Icons.external;
-            clicked => {
-                SettingsPage.open-updater();
+        tip: SettingsPage.updater-app-available ? @tr("OpenStentor never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus.") : @tr("OpenStentor never updates, resets or formats the console. Update it on the console itself, and reset or format it from the console's own menus.");
+        VerticalLayout {
+            spacing: 8px;
+            alignment: start;
+            Text {
+                text: @tr("To update from the console: Settings, System, Firmware update, with the console on Wi-Fi or Ethernet. With no network, set one up in Settings, Network, on the console.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-strong;
+                wrap: word-wrap;
+            }
+
+            if SettingsPage.updater-app-available: Button {
+                text: @tr("Open RØDE Central");
+                icon: Icons.external;
+                clicked => {
+                    SettingsPage.open-updater();
+                }
             }
         }
     }

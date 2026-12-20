@@ -83,7 +83,13 @@ fn element(ui: &AppWindow, label: &str) -> ElementHandle {
         .find(|e| {
             matches!(
                 e.accessible_role(),
-                Some(AccessibleRole::Button | AccessibleRole::Checkbox | AccessibleRole::Slider)
+                Some(
+                    AccessibleRole::Button
+                        | AccessibleRole::Checkbox
+                        | AccessibleRole::RadioButton
+                        | AccessibleRole::Switch
+                        | AccessibleRole::Slider
+                )
             )
         })
         .unwrap_or_else(|| panic!("no control labelled {label}"))
@@ -169,7 +175,7 @@ fn a_sound_pad_is_played_and_edited() {
     let pad = [2, 0];
     click(&ui, "Pad colour");
     click(&ui, "Amber");
-    click(&ui, "Toggle");
+    click(&ui, "Hold");
     click(&ui, "Loop");
     click(&ui, "Replay");
     element(&ui, "Gain").set_accessible_value("-6");

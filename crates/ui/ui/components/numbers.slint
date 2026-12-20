@@ -3,7 +3,7 @@ import { FocusRing } from "touch.slint";
 import { IconButton, ButtonKind } from "buttons.slint";
 import { GhostCap, RingKnob, SideCap } from "hardware.slint";
 import { Icons } from "icons.slint";
-import { Ui } from "../state.slint";
+import { Ui, Keyboard } from "../state.slint";
 
 /// A number that can be typed over: click it, or press Enter when it has the focus. Enter applies,
 /// Escape gives up. With `display` another text is shown until it is edited.
@@ -18,6 +18,8 @@ export component Reading inherits Rectangle {
     in property <bool> level;
     in property <bool> enabled: true;
     in property <bool> editable: true;
+    /// What the number is, for a screen reader.
+    in property <string> label;
     /// The text is typed and handed over as written, for values that need the unit of a console.
     in property <bool> text-entry;
     in property <length> font-size: Theme.text-body;
@@ -33,6 +35,23 @@ export component Reading inherits Rectangle {
     callback committed(float);
     callback text-committed(string);
     property <bool> editing;
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: scope.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            scope.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     min-width: 64px;
     height: Theme.control-small;
     horizontal-stretch: 0;
@@ -41,6 +60,14 @@ export component Reading inherits Rectangle {
     border-width: root.editing && !root.bare ? 1px : 0px;
     border-color: root.on-black ? Hardware.glass-text : Theme.focus;
     forward-focus: scope;
+    accessible-role: text-input;
+    accessible-label: root.label;
+    accessible-value: root.shown;
+    accessible-enabled: root.enabled;
+    accessible-read-only: !root.editable;
+    accessible-action-set-value(v) => {
+        root.commit-text(v);
+    }
 
     /// Starts typing, as a click does.
     public function start() {
@@ -51,18 +78,25 @@ export component Reading inherits Rectangle {
             input.select-all();
         }
     }
-    function finish(apply: bool) {
-        if root.editing {
-            root.editing = false;
-            if apply && root.text-entry {
-                root.text-committed(input.text);
-            } else if apply && root.level {
-                let position = Ui.parse-level(input.text);
+    function commit-text(typed: string) {
+        if root.enabled && root.editable {
+            if root.text-entry {
+                root.text-committed(typed);
+            } else if root.level {
+                let position = Ui.parse-level(typed);
                 if position >= 0 {
                     root.committed(position);
                 }
-            } else if apply && input.text.is-float() {
-                root.committed(max(root.minimum, min(root.maximum, input.text.to-float())));
+            } else if typed.is-float() {
+                root.committed(max(root.minimum, min(root.maximum, typed.to-float())));
+            }
+        }
+    }
+    function finish(apply: bool) {
+        if root.editing {
+            root.editing = false;
+            if apply {
+                root.commit-text(input.text);
             }
         }
     }
@@ -70,7 +104,7 @@ export component Reading inherits Rectangle {
         enabled: root.enabled && root.editable && !root.editing;
         focus-on-click: false;
         key-pressed(event) => {
-            if event.text == Key.Return {
+            if event.text == Key.Return && !event.repeat {
                 root.start();
                 return accept;
             }
@@ -97,6 +131,7 @@ export component Reading inherits Rectangle {
     }
 
     if !root.editing: Text {
+        accessible-role: none;
         x: root.alignment == TextHorizontalAlignment.left ? 0px : 6px;
         width: parent.width - self.x - 6px;
         height: 100%;
@@ -169,7 +204,8 @@ export component NumberField inherits Rectangle {
     background: Theme.trough;
     accessible-role: spinbox;
     accessible-label: root.label;
-    accessible-value: reading.shown;
+    accessible-value: root.display != "" ? root.display : root.value.to-fixed(root.decimals);
+    accessible-description: root.display == "" ? root.unit : "";
     accessible-value-minimum: root.minimum;
     accessible-value-maximum: root.maximum;
     accessible-value-step: root.step;
@@ -204,6 +240,7 @@ export component NumberField inherits Rectangle {
             height: 28px;
             alignment: center;
             horizontal-stretch: 1;
+            label: root.label;
             value: root.value;
             minimum: root.minimum;
             maximum: root.maximum;
@@ -284,17 +321,42 @@ export component Control inherits Rectangle {
     property <bool> travelled;
     property <float> grab-value;
     property <bool> by-keyboard;
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: scope.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            scope.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     forward-focus: scope;
     accessible-role: slider;
     accessible-label: root.label;
-    accessible-value: root.text;
-    accessible-value-minimum: root.minimum;
-    accessible-value-maximum: root.maximum;
-    accessible-value-step: root.key-step;
+    accessible-value: root.level ? Ui.level-db(root.shown).to-fixed(1) : root.display != "" ? root.display : root.shown.to-fixed(root.decimals);
+    accessible-value-minimum: root.level ? Ui.level-db(0) : root.minimum;
+    accessible-value-maximum: root.level ? Ui.level-db(1) : root.maximum;
+    accessible-value-step: root.level ? 1 : root.key-step;
+    accessible-description: root.level ? "dB" : root.display == "" ? root.unit : "";
     accessible-enabled: root.enabled;
     accessible-read-only: root.read-only;
     accessible-action-set-value(v) => {
-        root.put(v.to-float());
+        if root.level {
+            let position = Ui.parse-level(v);
+            if position >= 0 {
+                root.put(position);
+            }
+        } else if v.is-float() {
+            root.put(v.to-float());
+        }
     }
     accessible-action-increment => {
         root.put(root.value + root.key-step);
@@ -339,20 +401,10 @@ export component Control inherits Rectangle {
                 root.put(root.value - amount);
                 return accept;
             }
-            if event.text == Key.PageUp {
-                root.put(root.value + 5 * root.key-step);
-                return accept;
-            }
-            if event.text == Key.PageDown {
-                root.put(root.value - 5 * root.key-step);
-                return accept;
-            }
-            if event.text == Key.Home {
-                root.put(root.minimum);
-                return accept;
-            }
-            if event.text == Key.End {
-                root.put(root.maximum);
+            if event.text == Key.PageUp || event.text == Key.PageDown || event.text == Key.Home || event.text == Key.End {
+                if !event.repeat {
+                    root.put(event.text == Key.PageUp ? root.value + 5 * root.key-step : event.text == Key.PageDown ? root.value - 5 * root.key-step : event.text == Key.Home ? root.minimum : root.maximum);
+                }
                 return accept;
             }
             reject
@@ -534,6 +586,7 @@ export component Slider inherits HorizontalLayout {
         padding-top: 2px;
         alignment: start;
         Reading {
+            label: root.label;
             width: root.reading-width;
             editable: root.typed || root.text-entry;
             text-entry: root.text-entry;
@@ -659,6 +712,7 @@ export component Knob inherits VerticalLayout {
         height: 5px;
     }
     if root.show-text: Text {
+        accessible-role: none;
         text: root.label;
         color: root.enabled ? Theme.legend : Theme.legend-off;
         font-size: Theme.text-strong;
@@ -668,6 +722,7 @@ export component Knob inherits VerticalLayout {
     if root.show-text: HorizontalLayout {
         alignment: center;
         Reading {
+            label: root.label;
             alignment: center;
             height: 26px;
             min-width: max(76px, root.size);
@@ -696,10 +751,17 @@ export component CapFader inherits Control {
     in property <length> u: 0.43px;
     in property <bool> ghost;
     in property <bool> graduated: true;
+    /// Where unity is, as a fraction of the travel; negative for a fader that has none. The long
+    /// mark stands there, and a second one faces it on the other side of the slot.
+    in property <float> unity: -1;
     /// Top of the travel of the cap centre, its length and the centre line, for children.
     out property <length> top: 60 * self.u + 2px;
     out property <length> run: self.height - 2 * self.top;
     out property <length> middle: self.width / 2;
+    /// The cap stands on unity (to within half a step of the console's fader).
+    out property <bool> at-unity: self.unity >= 0 && abs(self.fraction - self.unity) < 0.004;
+    /// The cap is at the bottom: nothing passes.
+    out property <bool> at-zero: self.fraction < 0.001;
     vertical: true;
     absolute: true;
     travel: max(1px, self.run);
@@ -709,12 +771,22 @@ export component CapFader inherits Control {
 
     if root.graduated: Rectangle {
         for k in 11: Rectangle {
+            property <float> place: k == 3 && root.unity >= 0 ? 1 - root.unity : k / 10;
+            property <bool> lit: root.enabled && ((k == 3 && root.at-unity) || (k == 10 && root.at-zero));
             x: root.middle - 28px;
-            y: root.top + root.run * k / 10 - self.height / 2;
-            width: k == 3 ? 16px : 11px;
-            height: k == 0 || k == 3 || k == 10 ? 3.2px : 1.2px;
-            background: root.enabled ? Theme.print : Theme.print-off;
+            y: root.top + root.run * self.place - self.height / 2;
+            width: k == 3 || (k == 10 && root.at-zero) ? 16px : 11px;
+            height: k == 0 || k == 3 || k == 10 ? (self.lit ? 4.4px : 3.2px) : 1.2px;
+            background: !root.enabled ? Theme.print-off : k == 10 && root.at-zero ? Theme.red : self.lit ? Theme.print-strong : Theme.print;
         }
+    }
+
+    if root.graduated && root.unity >= 0: Rectangle {
+        x: root.middle + 17px;
+        y: root.top + root.run * (1 - root.unity) - self.height / 2;
+        width: root.at-unity ? 14px : 11px;
+        height: root.at-unity ? 4.4px : 3.2px;
+        background: !root.enabled ? Theme.print-off : root.at-unity ? Theme.print-strong : Theme.print;
     }
 
     Rectangle {
@@ -876,6 +948,7 @@ export component Meter inherits Rectangle {
 
     if root.scale && !root.horizontal: Rectangle {
         for db in [0, -6, -12, -24, -36, -48, -60]: Text {
+            accessible-role: AccessibleRole.none;
             x: root.thickness + 6px;
             y: max(0px, min(root.height - self.height, root.height * (-db / 60) - self.height / 2));
             text: db;

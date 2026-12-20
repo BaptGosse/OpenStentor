@@ -74,7 +74,7 @@ export component CheckTab inherits ScrollArea {
             text: MixesPage.check.note;
         }
         if MixesPage.listen-count > 0 && MixesPage.check-listen-kind > 0: ListenNotice {
-            kind: MixesPage.check-listen-kind;
+            whose: MixesPage.check-listen-kind;
         }
         if !MixesPage.check.certain: Legend {
             text: @tr("To be confirmed: this reading rests on an inference that no console has shown yet.");

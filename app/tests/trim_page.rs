@@ -22,6 +22,8 @@ type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
 
 const FILE: &str = "/Application/emmc-data/pads/1/applause.wav";
 const PAD: [usize; 2] = [2, 0];
+/// The room kept on each side of the waveform for its markers.
+const MARGIN: f32 = 24.0;
 
 fn node(name: &str, props: Vec<(&str, Value)>) -> Node {
     let mut n = Node::new(name);
@@ -125,6 +127,12 @@ impl Bench {
         std::mem::take(&mut self.backend.borrow_mut().transport_mut().received)
     }
 
+    /// Selects the first pad as a click does, and gives what that sent: the key of the pad pressed.
+    fn select(&self) -> Vec<Change> {
+        self.click("Pad 1");
+        self.sent()
+    }
+
     fn element(&self, label: &str) -> ElementHandle {
         ElementHandle::find_by_accessible_label(&*self.ui, label)
             .next()
@@ -172,7 +180,7 @@ impl Bench {
     fn at(&self, x: f32, y: f32) -> LogicalPosition {
         let wave = self.element("Waveform");
         let (pos, size) = (wave.absolute_position(), wave.size());
-        LogicalPosition::new(pos.x + 12.0 + x * (size.width - 24.0), pos.y + y * size.height)
+        LogicalPosition::new(pos.x + MARGIN + x * (size.width - 2.0 * MARGIN), pos.y + y * size.height)
     }
 
     fn pointer(&self, event: WindowEvent) {
@@ -210,10 +218,16 @@ fn close(changes: &[Change], expected: &[(&str, f64)]) {
 #[test]
 fn im4_selecting_a_pad_never_asks_the_console_for_its_sound_by_itself() {
     let bench = Bench::new(false, None);
-    bench.click("Pad 1");
+    let pressed = bench.select();
     bench.refresh();
     let page = bench.page();
     assert_eq!((page.get_wave_pad(), page.get_wave_state()), (0, trim::WAVE_UNKNOWN));
+    assert!(
+        pressed
+            .iter()
+            .all(|c| matches!(c, Change::PropertyChanged { name, .. } if name == "padButtonPressed")),
+        "{pressed:?}"
+    );
     assert!(bench.commands.try_recv().is_err() && bench.sent().is_empty());
     bench.click("Load waveform from console");
     assert!(matches!(bench.commands.try_recv(), Ok(Command::FetchSound { pad_index: 0 })));
@@ -222,7 +236,7 @@ fn im4_selecting_a_pad_never_asks_the_console_for_its_sound_by_itself() {
 #[test]
 fn a_cached_sound_shows_its_waveform_and_times() {
     let bench = Bench::new(true, None);
-    bench.click("Pad 1");
+    bench.select();
     let page = bench.page();
     assert_eq!((page.get_wave_pad(), page.get_wave_state()), (0, trim::WAVE_READY));
     assert!((page.get_wave_duration() - 2.0).abs() < 1e-4);
@@ -239,7 +253,7 @@ fn a_cached_sound_shows_its_waveform_and_times() {
 #[test]
 fn markers_are_sent_once_the_drag_ends() {
     let bench = Bench::new(true, None);
-    bench.click("Pad 1");
+    bench.select();
     bench.drag((0.0, 0.95), &[0.1, 0.2, 0.25]);
     close(&bench.sent(), &[("padEnvStart", 0.25), ("padEnvFadeIn", 0.25)]);
     bench.refresh();
@@ -269,7 +283,7 @@ fn markers_are_sent_once_the_drag_ends() {
 #[test]
 fn exact_times_can_be_typed() {
     let bench = Bench::new(true, None);
-    bench.click("Pad 1");
+    bench.select();
     bench.page().invoke_commit_position(0, 1, "0:00.50".into(), 2.0);
     assert_eq!(bench.sent(), vec![prop("padEnvFadeIn", 0.25)]);
     bench.page().invoke_commit_position(0, 3, "1,5".into(), 2.0);
@@ -284,7 +298,7 @@ fn exact_times_can_be_typed() {
 #[test]
 fn without_a_copy_the_editor_works_in_percent_and_offers_a_download() {
     let bench = Bench::new(false, None);
-    bench.click("Pad 1");
+    bench.select();
     assert_eq!(bench.page().get_wave_state(), trim::WAVE_UNKNOWN);
     assert_eq!(bench.value("Start position"), "0.0 %");
     assert_eq!(bench.value("Stop position"), "100.0 %");
@@ -316,7 +330,7 @@ fn without_a_copy_the_editor_works_in_percent_and_offers_a_download() {
 #[test]
 fn the_preview_plays_the_trimmed_section_locally() {
     let bench = Bench::new(true, Some("true"));
-    bench.click("Pad 1");
+    bench.select();
     bench.page().invoke_commit_position(0, 0, "0:00.50".into(), 2.0);
     bench.page().invoke_commit_position(0, 3, "0:01.50".into(), 2.0);
     bench.refresh();
@@ -331,23 +345,30 @@ fn the_preview_plays_the_trimmed_section_locally() {
     assert_eq!(bench.page().get_preview_pad(), -1);
     assert!(bench.sent().is_empty(), "the preview sends nothing to the console");
 
-    bench.click("Pad 1");
-    assert!(!bench.sent().is_empty());
+    let pressed = bench.select();
+    let down = |c: &Change| match c {
+        Change::PropertyChanged { name, value, .. } => {
+            name == "padButtonPressed" && *value == Value::Bool(true)
+        }
+        _ => false,
+    };
+    assert!(pressed.iter().any(down), "the pad is pressed on the console again: {pressed:?}");
 }
 
 #[test]
 fn the_preview_explains_what_is_missing() {
     let bench = Bench::new(true, None);
-    bench.click("Pad 1");
+    bench.select();
     bench.click("Preview on this computer");
-    assert!(bench.page().get_preview_error().contains("pw-play"));
+    let named = if cfg!(target_os = "linux") { "pw-play" } else { "plays sounds" };
+    assert!(bench.page().get_preview_error().contains(named));
     assert_eq!(bench.page().get_preview_pad(), -1);
 }
 
 #[test]
 fn the_preview_needs_a_waveform() {
     let bench = Bench::new(false, Some("true"));
-    bench.click("Pad 1");
+    bench.select();
     bench.page().invoke_preview(0, 0.0, 0.0, 1.0, 1.0, 1.0, true, 0.0);
     assert!(bench.page().get_preview_error().contains("waveform"));
 }
@@ -355,10 +376,10 @@ fn the_preview_needs_a_waveform() {
 #[test]
 fn the_speed_control_shows_the_new_length_and_asks_for_a_new_rendering() {
     let bench = Bench::new(true, None);
-    bench.click("Pad 1");
+    bench.select();
     assert_eq!(bench.value("Length"), "of 0:02.00");
     assert!(!bench.can_apply(), "nothing to apply at the current speed");
-    assert_eq!(bench.control("Keep pitch", AccessibleRole::Checkbox).accessible_checked(), Some(true));
+    assert_eq!(bench.control("Keep pitch", AccessibleRole::Switch).accessible_checked(), Some(true));
 
     bench.set_speed("1.25");
     assert!(bench.value("Speed result").starts_with("Plays 0:01.60 at 1.25× once applied."));
@@ -374,7 +395,7 @@ fn the_speed_control_shows_the_new_length_and_asks_for_a_new_rendering() {
     assert!(bench.value("Speed result").starts_with("Plays 0:02.00 at 0.50×"), "only the trimmed part plays");
 
     bench.click("Keep pitch");
-    assert_eq!(bench.control("Keep pitch", AccessibleRole::Checkbox).accessible_checked(), Some(false));
+    assert_eq!(bench.control("Keep pitch", AccessibleRole::Switch).accessible_checked(), Some(false));
     bench.sent();
     bench.click("Apply speed");
     match bench.commands.try_recv() {
@@ -395,7 +416,7 @@ fn the_speed_control_shows_the_new_length_and_asks_for_a_new_rendering() {
 #[test]
 fn without_a_copy_the_speed_cannot_be_applied() {
     let bench = Bench::new(false, None);
-    bench.click("Pad 1");
+    bench.select();
     bench.element("Load waveform from console");
     assert!(!bench.can_apply());
     bench.set_speed("1.5");
@@ -406,7 +427,7 @@ fn without_a_copy_the_speed_cannot_be_applied() {
 #[test]
 fn an_applied_speed_shows_the_new_sound() {
     let bench = Bench::new(true, None);
-    bench.click("Pad 1");
+    bench.select();
     bench.set_speed("1.25");
     let dir = bench.dir.path();
     let original = audio_cache::original_file(dir, 0);
@@ -454,7 +475,7 @@ fn the_preview_can_play_at_the_chosen_speed() {
         return;
     }
     let bench = Bench::new(true, Some("true"));
-    bench.click("Pad 1");
+    bench.select();
     bench.page().invoke_commit_position(0, 0, "0:00.50".into(), 2.0);
     bench.page().invoke_commit_position(0, 3, "0:01.50".into(), 2.0);
     bench.refresh();

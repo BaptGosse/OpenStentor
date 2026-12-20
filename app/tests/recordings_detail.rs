@@ -91,7 +91,6 @@ fn cuts_are_listed_undone_and_kept_beside_the_copy_without_touching_the_sound() 
     page.invoke_redo_cut();
     assert_eq!(page.get_cuts().row_count(), 1);
 
-    page.invoke_jump(0.5);
     page.invoke_passage_from();
     assert!(page.get_passage_shown() && !page.get_can_remove_passage());
     page.invoke_jump(0.5);

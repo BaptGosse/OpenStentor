@@ -1,4 +1,4 @@
-import { KNOBS } from './model.ts';
+import { KNOBS, lean, table } from './model.ts';
 import type { Scene } from './scenes.ts';
 import { STILL, type Shot } from './shot.ts';
 
@@ -53,17 +53,20 @@ const area = (left: number, top: number, right: number, foot: number, lift = 0):
 	...along(4, [left, foot], [right, foot], lift)
 ];
 
-/** The whole console: its outline, what stands highest on it, and its front, down to the table. */
-export const WHOLE: Point[] = [
-	...along(15, [100, 20], [1700, 20]),
-	...along(14, [88, 60], [88, 1400]),
-	...along(14, [1714, 60], [1714, 1400]),
-	...along(15, [100, 1440], [1700, 1440]),
-	...along(8, [337, 88], [1078, 88], 46),
-	...KNOBS.map(({ x }) => ({ x, y: 184, lift: 70 })),
-	...along(8, [100, 1440], [1700, 1440], -175)
+const FRAME = along(8, [350, 122], [1063, 122], lean(122));
+/** The outline of the console, and what stands highest on it: the back of the display and the four knobs. */
+export const OUTLINE: Point[] = [
+	...along(15, [165, 78], [1636, 78]),
+	...along(15, [165, 20], [1636, 20], -44),
+	...along(14, [88, 100], [88, 1380]),
+	...along(14, [1714, 100], [1714, 1380]),
+	...along(15, [150, 1442], [1652, 1442]),
+	...FRAME,
+	...KNOBS.map(({ x }) => ({ x, y: 184, lift: 70 }))
 ];
-export const DISPLAY = area(337, 88, 1078, 525, 46);
+/** The whole console, down to the table. */
+export const WHOLE: Point[] = [...OUTLINE, ...along(8, [150, 1442], [1652, 1442], table(1442)), ...along(2, [110, 60], [1692, 60], table(60))];
+export const DISPLAY: Point[] = [...FRAME, ...along(8, [337, 519], [1076, 519])];
 /** What each scene shows from close. The voice needs room at the left of its key: it comes from beyond the window. */
 export const VOICE: Point[] = [...DISPLAY, { x: -90, y: 700, lift: 0 }, { x: 297, y: 900, lift: 0 }];
 const FADER = area(226, 690, 372, 1230, 60);
@@ -71,6 +74,29 @@ const KNOB_ROW = area(1112, 150, 1669, 296, 70);
 const PADS = area(1258, 534, 1631, 1290, 17);
 export const RECORD = [...DISPLAY, ...area(150, 330, 282, 474, 20), ...area(263, 562, 331, 630, 13)];
 export const STRIPS = area(714, 540, 1200, 1180, 60);
+
+/** The ring laid on the table around the whole console, its circles leaving it: the sound sent out. */
+export const spread = (around: number): Partial<Shot> => ({
+	ringLaid: 1,
+	ringX: 901,
+	ringY: 728,
+	ringLift: table(728) + 2,
+	ringTilt: -(Math.atan(table(1) - table(0)) * 180) / Math.PI,
+	ringTurn: 0,
+	ringAround: around,
+	ringLines: 1,
+	ringGather: -1
+});
+
+/** How far its circles go, in radii: the largest fades out there. */
+const WAVES = 1.68;
+
+/** The ends of that ring and its circles: the front and the rear, and the sides when they must stay in the window. */
+export const rim = (around: number, sides = true): Point[] => {
+	const reach = around * WAVES;
+	const at = (x: number, y: number): Point => ({ x, y, lift: table(y) });
+	return [at(901, 728 - reach), at(901, 728 + reach), ...(sides ? [at(901 - reach, 728), at(901 + reach, 728)] : [])];
+};
 
 /** Where a point of the console lands in the window, in CSS pixels, as the stage would draw it. `null` behind the camera. */
 export function project(shot: Placed, { h }: Size, point: Point): { left: number; top: number } | null {
@@ -183,14 +209,18 @@ export function narrowKeys(size: Size, { ring, rooms, beside = false, edge: wait
 	const toApp = between('record', 'app', -12, -4);
 	const toSetup = between('app', 'setup', 2, -8);
 	const toApps = between('setup', 'apps', 13, 17);
-	const toEnd = between('apps', 'apps', 4, -5);
+	const toEverywhere = between('apps', 'everywhere', 4, -5);
+	const toEnd = between('everywhere', 'everywhere', 4, -5);
 	const voice = close('voice', VOICE, { x: 480, y: 500, lift: 0, elevation: 42, azimuth: -24, lens: 22 }, { azimuth: -14 });
 	const faders = close('faders', FADER, { x: 299, y: 960, lift: 20, elevation: 30, azimuth: 38, lens: 30 }, { azimuth: 26, elevation: 34 });
 	const mixes = close('mixes', KNOB_ROW, { x: 1390, y: 223, lift: 20, elevation: 38, azimuth: -20, lens: 24 }, { azimuth: 4, elevation: 42 }, [0.5, 0.2]);
 	const pads = close('pads', PADS, { x: 1445, y: 930, lift: 8, elevation: 42, azimuth: 20, lens: 30 }, { azimuth: 8 });
 	const record = close('record', RECORD, { x: 400, y: 380, lift: 10, elevation: 32, azimuth: -56, lens: 38 }, { azimuth: -42, elevation: 35 }, [0.5, 0.35]);
-	const app = close('app', DISPLAY, { x: 707, y: 317, lift: 36, elevation: 52, azimuth: -10, lens: 17 }, { azimuth: 6, elevation: 58 }, [0.5, 0.2]);
+	const app = close('app', DISPLAY, { x: 707, y: 317, lift: 61, elevation: 62, azimuth: -10, lens: 17 }, { azimuth: 6, elevation: 70 }, [0.5, 0.2]);
 	const apps = close('apps', STRIPS, { x: 957, y: 860, lift: 14, elevation: 40, azimuth: 18, lens: 24 }, { azimuth: 6 });
+	/** The console whole, with the front and the rear of its ring: the sides may leave the window. */
+	const out = (azimuth: number, elevation: number, around: number) =>
+		fill({ x: 901, y: 728, lift: 0, elevation, azimuth, lens: 24 }, [...WHOLE, ...rim(around, false)], inset(room('everywhere'), air, 8), size, [0.5, 0.45]);
 
 	/* The console comes into the ring, which grows around it until its bars touch the sides of the window. */
 	const meeting = room('opening');
@@ -263,7 +293,13 @@ export function narrowKeys(size: Size, { ring, rooms, beside = false, edge: wait
 			[0.28, { ...apps[0], names: 1 }],
 			[0.66, { ...apps[1], sweep: -20 }],
 			[0.74, { names: 0 }],
-			[0.86, toEnd[0]],
+			[0.86, toEverywhere[0]]
+		],
+		everywhere: [
+			[0.06, { ...toEverywhere[1], ...spread(700), ringAlpha: 0, sweep: 0 }],
+			[0.28, { ...out(-8, 56, 760), ...spread(760), ringAlpha: 1 }],
+			[0.66, { ...out(6, 60, 900), ...spread(900), sweep: 20 }],
+			[0.86, { ...toEnd[0], ringAlpha: 0 }],
 			[0.99, toEnd[1]]
 		],
 		download: [

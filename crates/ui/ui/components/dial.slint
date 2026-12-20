@@ -1,3 +1,4 @@
+import { Ui } from "../state.slint";
 import { Hardware, Theme } from "../theme.slint";
 import { FocusRing, Touchable } from "touch.slint";
 import { Glyph, Icon } from "icons.slint";
@@ -108,6 +109,7 @@ export component GainDial inherits Control {
     }
 
     for db in [-60, -48, -36, -24, -12, 0]: Text {
+        accessible-role: none;
         visible: root.show-scale;
         x: (300 + (db == -12 ? 284 : 256) * cos(135deg + 4.5deg * (db + 60))) * root.s - 30px;
         y: (300 + (db == -12 ? 284 : 256) * sin(135deg + 4.5deg * (db + 60))) * root.s - 12px;
@@ -180,6 +182,7 @@ export component GainDial inherits Control {
     }
 
     Reading {
+        label: root.label;
         x: 150 * root.s;
         y: 241 * root.s;
         width: 300 * root.s;
@@ -202,6 +205,7 @@ export component GainDial inherits Control {
     }
 
     Text {
+        accessible-role: none;
         x: 200 * root.s;
         y: 361 * root.s;
         width: 200 * root.s;
@@ -310,7 +314,7 @@ export component RecordDial inherits Rectangle {
         cy: 300 * root.s;
         radius: 191 * root.s;
         background: root.plain ? Hardware.plain-ring
-            : @radial-gradient(circle, root.body.brighter(0.16) 0%, root.body.brighter(0.12) 58%, root.body 65%, root.body.darker(0.2) 71%);
+            : Ui.software ? root.body : @radial-gradient(circle, root.body.brighter(0.16) 0%, root.body.brighter(0.12) 58%, root.body 65%, root.body.darker(0.2) 71%);
     }
 
     Disc {

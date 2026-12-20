@@ -2,6 +2,7 @@
 name = "openstentor-device"
 description = "Connection, live session and show snapshots for RØDECaster Pro II consoles"
 version.workspace = true
+publish = false
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

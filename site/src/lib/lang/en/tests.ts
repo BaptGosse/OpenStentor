@@ -13,8 +13,8 @@ export const TESTS: TestsCopy = {
 	last: 'Last campaign on {date}, commit {commit}.',
 	log: 'Full log',
 	areas: {
-		'01': 'Know every console value',
-		'02': 'A connection that never breaks',
+		'01': 'Values of the console',
+		'02': 'Connection to the console',
 		'03': 'Design system and shell',
 		'04': 'Console page',
 		'05': 'Inputs and microphones',
@@ -27,11 +27,19 @@ export const TESTS: TestsCopy = {
 		'12': 'Computer audio integration',
 		'13': 'Automation and remote control',
 		'14': 'Linux packages',
-		'15': 'Every system, every processor',
+		'15': 'Systems and processors',
 		'16': 'Languages of the application',
+		'17': 'Quality and performance',
 		'19': 'Website and test results',
 		'20': 'RØDECaster Duo',
-		'21': 'Two consoles at the same time'
+		'21': 'Two consoles at the same time',
+		'22': 'Remote control from a phone',
+		'45': 'OBS, the console as a video switcher',
+		'49': 'Streaming to a radio',
+		'50': 'Local network, listen and intercom',
+		'51': 'Companion module for Stream Deck',
+		'52': 'The Broadcast and OBS pages',
+		'53': 'Compositions'
 	},
 	area: 'Area',
 	table: 'Checks by area and kind',
@@ -52,11 +60,11 @@ export const TESTS: TestsCopy = {
 		failed: 'Failed',
 		notRun: 'Not run',
 		share: 'Share',
-		empty: 'The first campaign will be listed here with its counts and a link to its log.'
+		empty: 'No campaign so far. The first one will be added here, with a link to its log.'
 	},
 	hardware: {
 		title: `Sessions on a real ${COMPATIBLE}`,
-		text: 'Each session is a person on a real console, who follows the manipulations of the test book and writes the result of each.',
+		text: 'During a session, someone goes through the test book with a real console and writes down the result of each step.',
 		date: 'Date',
 		console: 'Console',
 		firmware: 'Firmware',
@@ -70,6 +78,6 @@ export const TESTS: TestsCopy = {
 		crate: 'Crate',
 		lines: 'Lines run by the tests',
 		of: '{percent} % of {total}',
-		empty: 'Measured with the unit tests, so there is no figure yet.'
+		empty: 'Coverage is measured while the unit tests run, and there is no figure yet.'
 	}
 };

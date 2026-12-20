@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Builds one part of the static package repositories, signed, from a folder of packages.
+# Builds one part of the former package repository, signed, from a folder of packages, and the packages for Arch
+# that Builds and the AUR need. The repository for newcomers is BaptGosse/linux-packages: see docs/repositories.md.
 #
 # Usage: build.sh STEP --packages DIR --previous DIR --out DIR [--site DIR]
 #   STEP      rpm, deb, arch, package, aur or check
-#   --packages  folder (searched recursively) with the packages of one release
+#   --packages  folder (searched recursively) with the packages of one release; rpm, deb and arch also need
+#               release/ in it, made by shared-release.sh
 #   --previous  tree of the last publication, with rpm/, deb/ and arch/; may be missing or empty
 #   --out       empty folder where the step writes its part (rpm/, deb/ or arch/; package: the .pkg.tar.zst
 #               files of the release; aur: one folder per AUR package); check reads the assembled tree here
@@ -15,12 +17,12 @@
 #   GNUPGHOME                       an empty folder for the keyring; a new one is made when unset
 #   RESIGN_OLD=yes                  sign again the packages of the previous tree (after a change of key)
 #   ARCH_GUARD_HOOK                 the pacman hook of the freeze guard (default: packaging/linux/arch/)
-#                                   the aur step also reads the source and vendored-crates archives of the release
+#                                   read by package and aur; the aur step also reads the source and vendored-crates archives of the release
 #   every name of settings.env      overrides the value of that file
 #
-# Tools: rpm step: createrepo_c rpm rpm-build rpm-sign gnupg2 (Fedora).
+# Tools: rpm step: createrepo_c rpm rpm-sign gnupg2 (Fedora).
 #        deb step: apt-utils dpkg gnupg gpgv gzip xz-utils (Debian, Ubuntu).
-#        arch step: pacman makepkg repo-add zstd gnupg util-linux (Arch Linux).
+#        arch step: pacman repo-add zstd gnupg (Arch Linux).
 #        package and aur steps: makepkg (Arch Linux); they need no key and do not compile anything.
 #        check: gnupg, coreutils, and rpm to look inside the rpm packages.
 # The steps do not need each other: run each one where its tools are, then assemble the folders.
@@ -39,7 +41,7 @@ usage() {
 [ $# -ge 1 ] || usage
 STEP=$1
 shift
-PACKAGES= PREVIOUS= OUT= SITE=
+PACKAGES='' PREVIOUS='' OUT='' SITE=''
 while [ $# -gt 0 ]; do
     case $1 in
         --packages) PACKAGES=${2:?--packages needs a folder}; shift 2 ;;
@@ -57,7 +59,6 @@ fi
 BASE=$REPOSITORY_BASE_URL
 case $BASE in http://* | https://*) ;; *) die "REPOSITORY_BASE_URL must start with http:// or https://" ;; esac
 [[ $BASE != */ ]] || die "REPOSITORY_BASE_URL must not end with a slash"
-[[ $REPOSITORY_CONFIG_REVISION =~ ^[0-9]+$ ]] || die "REPOSITORY_CONFIG_REVISION must be a number"
 
 prepare_out() {
     [ ! -e "$OUT/$1" ] || die "$OUT/$1 exists already: give an empty output folder"
@@ -73,6 +74,11 @@ list_files() {
     shift
     [ -d "$folder" ] || return 0
     find "$folder" -type f "$@" | sort
+}
+
+# The packages that shared-release.sh took: without them, nobody would be moved.
+need_release() {
+    compgen -G "$PACKAGES/release/$1" >/dev/null || die "no $1 in $PACKAGES/release: run shared-release.sh first"
 }
 
 missing_arches() {
@@ -97,37 +103,6 @@ gpgcheck=1
 repo_gpgcheck=1
 gpgkey=$key
 EOF
-}
-
-build_release_rpm() {
-    local work=$1 top=$1/rpmbuild
-    mkdir -p "$top/SOURCES" "$top/SPECS" "$top/RPMS" "$top/BUILD" "$top/BUILDROOT" "$top/SRPMS"
-    rpm_repo_file "file:///etc/pki/rpm-gpg/RPM-GPG-KEY-$REPOSITORY_ID" >"$top/SOURCES/$REPOSITORY_ID.repo"
-    cp "$OUT/rpm/$REPOSITORY_ID.asc" "$top/SOURCES/RPM-GPG-KEY-$REPOSITORY_ID"
-    cat >"$top/SPECS/release.spec" <<EOF
-Name:           $RELEASE_PACKAGE_NAME
-Version:        $REPOSITORY_CONFIG_REVISION
-Release:        1
-Summary:        Address and signing key of the OpenStentor repository
-License:        $PACKAGE_LICENSE
-URL:            https://github.com/$GITHUB_REPOSITORY
-BuildArch:      noarch
-Source0:        $REPOSITORY_ID.repo
-Source1:        RPM-GPG-KEY-$REPOSITORY_ID
-
-%description
-The configuration of the OpenStentor repository: its address and the key that signs it. Updating this
-package moves the computer to a new address or a new key without any other step.
-
-%install
-install -Dm644 %{SOURCE0} %{buildroot}%{_sysconfdir}/yum.repos.d/$REPOSITORY_ID.repo
-install -Dm644 %{SOURCE1} %{buildroot}%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-$REPOSITORY_ID
-
-%files
-%config %{_sysconfdir}/yum.repos.d/$REPOSITORY_ID.repo
-%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-$REPOSITORY_ID
-EOF
-    rpmbuild -bb --quiet --define "_topdir $top" --define '_binary_payload w19.zstdio' "$top/SPECS/release.spec" >&2
 }
 
 # Prints "name TAB version TAB arch" for an rpm.
@@ -175,16 +150,16 @@ rpm_verify() {
 }
 
 step_rpm() {
-    need rpm rpmsign rpmkeys rpmbuild createrepo_c gpg
+    need rpm rpmsign rpmkeys createrepo_c gpg
+    need_release "$SHARED_RELEASE_PACKAGE_NAME-*.rpm"
     setup_gpg
     prepare_out rpm
     local dir=$OUT/rpm work arch path target
     work=$(mktemp -d)
     export_public_key "$dir"
-    build_release_rpm "$work"
 
     local -a fresh=() old=()
-    mapfile -t fresh < <(list_files "$PACKAGES" -name '*.rpm' ! -name '*.src.rpm'; list_files "$work/rpmbuild/RPMS" -name '*.rpm')
+    mapfile -t fresh < <(list_files "$PACKAGES" -name '*.rpm' ! -name '*.src.rpm')
     if previous_has rpm; then
         mapfile -t old < <(list_files "$PREVIOUS/rpm" -name '*.rpm')
     fi
@@ -240,29 +215,6 @@ Signed-By: /etc/apt/keyrings/$REPOSITORY_ID.gpg
 EOF
 }
 
-build_release_deb() {
-    local tree=$1/release-deb out=$2
-    mkdir -p "$tree/DEBIAN" "$tree/etc/apt/sources.list.d" "$tree/etc/apt/keyrings" "$out"
-    deb_sources_file >"$tree/etc/apt/sources.list.d/$REPOSITORY_ID.sources"
-    cp "$OUT/deb/$REPOSITORY_ID.gpg" "$tree/etc/apt/keyrings/$REPOSITORY_ID.gpg"
-    chmod 0644 "$tree/etc/apt/sources.list.d/$REPOSITORY_ID.sources" "$tree/etc/apt/keyrings/$REPOSITORY_ID.gpg"
-    echo "/etc/apt/sources.list.d/$REPOSITORY_ID.sources" >"$tree/DEBIAN/conffiles"
-    cat >"$tree/DEBIAN/control" <<EOF
-Package: $RELEASE_PACKAGE_NAME
-Version: $REPOSITORY_CONFIG_REVISION
-Architecture: all
-Maintainer: BaptGosse <baptgosse@users.noreply.github.com>
-Section: misc
-Priority: optional
-Homepage: https://github.com/$GITHUB_REPOSITORY
-Description: Address and signing key of the OpenStentor repository
- The configuration of the OpenStentor repository: its address and the key that
- signs it. Updating this package moves the computer to a new address or a new
- key without any other step.
-EOF
-    dpkg-deb --root-owner-group --build "$tree" "$out/${RELEASE_PACKAGE_NAME}_${REPOSITORY_CONFIG_REVISION}_all.deb" >&2
-}
-
 deb_candidates() {
     local priority=$1 file name version arch
     shift
@@ -274,15 +226,15 @@ deb_candidates() {
 
 step_deb() {
     need dpkg-deb apt-ftparchive gpg gpgv gzip xz
+    need_release "${RELEASE_PACKAGE_NAME}_*.deb"
     setup_gpg
     prepare_out deb
     local dir=$OUT/deb work arch path name
     work=$(mktemp -d)
     export_public_key "$dir"
-    build_release_deb "$work" "$work/release"
 
     local -a fresh=() old=()
-    mapfile -t fresh < <(list_files "$PACKAGES" -name '*.deb'; list_files "$work/release" -name '*.deb')
+    mapfile -t fresh < <(list_files "$PACKAGES" -name '*.deb')
     if previous_has deb; then
         mapfile -t old < <(list_files "$PREVIOUS/deb/pool" -name '*.deb')
     fi
@@ -421,31 +373,6 @@ EOF
     }
 }
 
-render_release_pkgbuild() {
-    local sums=$1
-    cat <<EOF
-# Maintainer: BaptGosse <baptgosse@users.noreply.github.com>
-pkgname=$RELEASE_PACKAGE_NAME
-pkgver=$REPOSITORY_CONFIG_REVISION
-pkgrel=1
-pkgdesc='Address and signing key of the OpenStentor repository'
-arch=(any)
-url='https://github.com/$GITHUB_REPOSITORY'
-license=('$PACKAGE_LICENSE')
-install=$REPOSITORY_ID.install
-backup=(etc/pacman.d/$REPOSITORY_ID-mirrorlist)
-source=($REPOSITORY_ID.gpg $REPOSITORY_ID-trusted $REPOSITORY_ID-revoked $REPOSITORY_ID-mirrorlist $REPOSITORY_ID.install)
-sha256sums=($sums)
-
-package() {
-  install -Dm644 $REPOSITORY_ID.gpg "\$pkgdir/usr/share/pacman/keyrings/$REPOSITORY_ID.gpg"
-  install -Dm644 $REPOSITORY_ID-trusted "\$pkgdir/usr/share/pacman/keyrings/$REPOSITORY_ID-trusted"
-  install -Dm644 $REPOSITORY_ID-revoked "\$pkgdir/usr/share/pacman/keyrings/$REPOSITORY_ID-revoked"
-  install -Dm644 $REPOSITORY_ID-mirrorlist "\$pkgdir/etc/pacman.d/$REPOSITORY_ID-mirrorlist"
-}
-EOF
-}
-
 # Runs makepkg for one folder as the unprivileged user, for the processor CARCH.
 arch_makepkg() {
     local folder=$1 carch=$2 conf=$3
@@ -536,48 +463,16 @@ step_package() {
 }
 
 step_arch() {
-    need makepkg repo-add zstd gpg sha256sum bsdtar
+    need repo-add zstd gpg bsdtar
+    need_release "$RELEASE_PACKAGE_NAME-*.pkg.tar.zst"
     setup_gpg
     prepare_out arch
-    local dir=$OUT/arch arch path name version hook
+    local dir=$OUT/arch arch path work
+    work=$(mktemp -d)
     export_public_key "$dir"
-    hook=$(guard_hook)
-    arch_workspace
-    local work=$WORK conf=$CONF
-    arch_versions
-    arch_bin_packages "$hook"
-
-    local release=$work/build-release
-    mkdir -p "$release"
-    gpg --batch --export "$KEY_FPR" >"$release/$REPOSITORY_ID.gpg"
-    echo "$KEY_FPR:4:" >"$release/$REPOSITORY_ID-trusted"
-    : >"$release/$REPOSITORY_ID-revoked"
-    {
-        echo "# Address of the OpenStentor repository. The package $RELEASE_PACKAGE_NAME updates it."
-        echo "Server = $BASE/arch/\$arch"
-    } >"$release/$REPOSITORY_ID-mirrorlist"
-    cat >"$release/$REPOSITORY_ID.install" <<EOF
-post_install() {
-  pacman-key --populate $REPOSITORY_ID
-  pacman-key --lsign-key $KEY_FPR
-}
-
-post_upgrade() {
-  post_install
-}
-EOF
-    local sums
-    sums=$(for f in "$REPOSITORY_ID.gpg" "$REPOSITORY_ID-trusted" "$REPOSITORY_ID-revoked" "$REPOSITORY_ID-mirrorlist" "$REPOSITORY_ID.install"; do
-        printf "'%s' " "$(sha256sum "$release/$f" | cut -d' ' -f1)"
-    done)
-    render_release_pkgbuild "$sums" >"$release/PKGBUILD"
-    sed "s/^CARCH=.*/CARCH=\"x86_64\"/" "$conf" >"$release/makepkg.conf"
-    chmod -R a+rX "$release"
-    chown -R builder "$release" 2>/dev/null || true
-    arch_makepkg "$release" any "$release/makepkg.conf"
 
     local -a fresh=() old=()
-    mapfile -t fresh < <(list_files "$work/built" -name '*.pkg.tar.zst')
+    mapfile -t fresh < <(list_files "$PACKAGES" -name '*.pkg.tar.zst')
     if previous_has arch; then
         mapfile -t old < <(list_files "$PREVIOUS/arch" -path "$PREVIOUS/arch/*/*.pkg.tar.zst")
     fi

@@ -1,0 +1,8 @@
+bin/openstentor
+etc/devd/openstentor.conf
+@(,,555) etc/rc.d/openstentor_hidraw
+libexec/openstentor-hidraw-access
+share/applications/io.github.baptgosse.OpenStentor.desktop
+share/icons/hicolor/scalable/apps/io.github.baptgosse.OpenStentor.svg
+share/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
+share/metainfo/io.github.baptgosse.OpenStentor.metainfo.xml

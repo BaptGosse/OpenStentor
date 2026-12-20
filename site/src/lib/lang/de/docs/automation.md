@@ -17,7 +17,8 @@ Konsole selbst. Dieselben Befehle gibt es, wenn du sie einschaltest, auch über 
 ```
 openstentor                              # öffnet die Anwendung (ein zweiter Start zeigt das erste Fenster)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # Kanal 3, oder V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # Kanal 3, oder V1, V2, "Combo 1", oder der Name, den du ihm gegeben hast
+openstentor channel Alice mute                  # ein Kanal, den du auf der Seite Kanäle Alice genannt hast
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # nur physische Kanäle
 openstentor channel V2 level 80%                # nur virtuelle Fader (7 bis 9); 0.8 geht auch
@@ -25,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # alle Kanäle auf einmal, für 
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # ein Pad der Bank, die die Konsole gerade zeigt
 openstentor pad save BANK PAD [--cut] [--output DIR]   # speichert den Sound eines Pads auf diesem Computer
+openstentor sound play NAME                     # eine Kachel des Soundboards dieses Computers, ohne Rücksicht auf die Groß- und Kleinschreibung
+openstentor sound stop [NAME]                   # eine Kachel oder alle Sounds dieses Computers
+openstentor sound list                          # die Kacheln, Seite für Seite
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (auch: save-show)
@@ -79,10 +83,10 @@ nicht unterstützt.
 
 | Methode | Parameter | Ergebnis |
 |---|---|---|
-| `api.version` | keine | `{api_version, app, app_version}` |
+| `api.version` | keine | `{api_version, app, app_version}`; am lokalen Socket auch `program`, die Kopie, die antwortet, und `folder`, wo sie ihre Dateien ablegt |
 | `consoles.list` | keine | `[{number, name, model, state, shown}]`, mit `key` am lokalen Socket |
 | `state.get` | keine | Verbindung, Konsole, `channels[]`, aktuelle Pad-Bank, Recorder |
-| `channels.list` | keine | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | keine | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` ist der dem Kanal gegebene Name, fehlt, wenn es keinen gibt |
 | `channel.mute` | `channel`, `muted`  | `{ok}` |
 | `channel.listen` | `channel`, `on` (physische Kanäle) | `{ok}` |
 | `channel.level` | `channel`, `level` 0 bis 1 (nur virtuelle Fader) | `{ok}` |
@@ -98,20 +102,43 @@ nicht unterstützt.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | siehe unten |
 | `midi.note` | `channel` 1 bis 16, `note`, `velocity` (100), `duration_ms` (100, höchstens 5000) | `{ok}` |
 | `app.show` | keine | `{ok}`, holt das Fenster nach vorn |
+| `sounds.list` | keine | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` nur auf dem lokalen Socket |
+| `sound.play` | `name` | `{ok}`: drückt die Kachel des Soundboards namens `name`; es wird keine Konsole gebraucht |
+| `sound.stop` | `name` (ohne ihn alle Sounds) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | siehe Ereignisse | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | nur lokaler Socket |
 
-`channel` ist eine Zahl (`3`) oder ein Name: das Label (`"V1"`) oder das, was der Kanal abspielt (`"Combo 1"`),
-Groß- und Kleinschreibung spielen keine Rolle. Ein Name, der auf mehrere Kanäle passt, ergibt `ambiguous_channel`.
+`channel` ist eine Zahl (`3`) oder ein Name: das Label (`"V1"`), der Name, den du dem Kanal auf der Seite
+Kanäle gegeben hast (`"Alice"`), oder das, was der Kanal abspielt (`"Combo 1"`); Groß- und Kleinschreibung
+spielen keine Rolle. Eine Zahl bedeutet immer die Position, auch wenn ein Kanal diese Zahl als Namen bekommen hat.
+Das Label wird zuerst angesehen; passt es auf nichts, zählen der einem Kanal gegebene Name und das, was ein Kanal
+abspielt, zusammen: Ein Name, den ein Kanal bekommen hat und den ein anderer abspielt, ergibt also
+`ambiguous_channel`, wie jeder Name, der auf mehrere Kanäle passt. Die den Kanälen gegebenen Namen bleiben auf dem
+Computer: Sie werden nie in die Konsole geschrieben, und die Konsole, nach der gefragt wird, entscheidet, welche
+Namen zählen (`--console`).
 
 Ein **Pegel** lässt sich nur an virtuellen Fadern setzen. Der Pegel eines physischen Kanals folgt seinem Hardware-
 Fader. Ihn aus einem Programm zu schreiben, hat an einer echten Konsole den Ton abgeschnitten, deshalb wird es abgelehnt.
 `raw.set` lehnt außerdem `mixLevelWithAnchor` ab.
 
+Ein roher Schreibzugriff auf `channelInputSource` wird so geprüft, wie die Seite „Kanäle“ die Wahl einer Quelle prüft.
+Ohne `unsafe: true` (`--unsafe`) nennt der Fehler den Grund, wenn die Quelle auf zwei Kanälen zugleich läge oder
+gleich beim Eintreffen zu hören wäre (Fader oben, Kanal im Abhörmodus, ein eigener Pegel in einem Mix oder ein Fader,
+dessen Stellung die Konsole nicht meldet). Mit der Angabe wird die Änderung unverändert geschrieben: Der Rohzugriff
+nimmt nie eine Quelle von einem anderen Kanal weg.
+
 `recorder.start` braucht einen Recorder im Leerlauf, `pause` einen aufnehmenden, `resume` einen pausierten, `stop`
 und `marker` einen laufenden. Alles andere ergibt `wrong_state` (kein Umschalter, der das Gegenteil
 dessen tut, was du meintest). Die Recorder-Befehle drücken die Aufnahmetaste so, wie es die Konsole tut.
 Ihre Wirkung an einer echten Konsole wurde noch nicht geprüft.
+
+### OBS, Sendung, Netzwerk und Mixe
+
+Diese Methoden betreffen die Anwendung, nicht eine Konsole: Sie nehmen kein `console`, antworten mit zwei Konsolen gleich, und die Kommandozeile antwortet `not_running`, wenn die Anwendung nicht läuft. `obs.scene`, `obs.transition` und `obs.studio` fragen OBS über seinen WebSocket-Server mit Adresse und Passwort von OBS, Szenen und Pads; `obs.state` und das Thema `obs` sagen, was die Anwendung von OBS weiß, solange „OBS steuern“ an ist. `streaming.state`, `streaming.start` und `streaming.stop` steuern die Radioziele von Übertragung, Radio wie dessen Tasten. `lan.state`, `lan.share` und `lan.output` sind die Schalter von Übertragung, Lokales Netzwerk, mit denselben Prüfungen. `mixes.list`, `mix.strip`, `mix.create`, `mix.channels`, `mix.effect` und `mix.offer` lesen und ändern die Mixe von Übertragung, Mixe, die die virtuellen Kanäle der Seite Computer sind; sie schreiben nie in die Konsole, und keine löscht einen Mix. Vollständige Beispiele stehen auf der [englischen Seite](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+### Kompositionen
+
+Eine Komposition ist eine benannte Liste von Schritten, die ein Druck ausführt. `compositions.list` listet sie auf, `composition.run` nimmt `id` oder `name`, `composition.stop` beendet die laufende nach ihrem aktuellen Schritt, und `composition.answer` beantwortet die Frage eines Schritts „Vor dem Weitermachen fragen“. Das Thema `compositions` sendet die Zustände `started`, `step`, `waiting`, `failed`, `done`, `stopped` und `declined`. Kommandozeile: `openstentor composition list`, `composition run Pause`, `composition stop`.
 
 ### Mehrere Konsolen
 
@@ -169,7 +196,8 @@ Der String `error.data.code` und die JSON-RPC-Nummer ändern sich nie:
 `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel` -32002,
 `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed` -32006,
 `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010, `failed` -32011,
-`not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Beispiele
 
@@ -260,6 +288,10 @@ def script_load(settings):
 - Mit Rückmeldung (eine Taste, die den Mute-Zustand anzeigt): Bitfocus Companion mit einer allgemeinen OSC- oder
   WebSocket-Verbindung, mit den Adressen und Nachrichten weiter unten.
 
+### Stream Deck und Bedienflächen (Companion)
+
+`integrations/companion/` enthält ein Modul für [Bitfocus Companion](https://bitfocus.io/companion), das ein Stream Deck (und andere Flächen) zur Bedienfläche der Konsole macht. Es spricht mit dem WebSocket der Anwendung (Einstellungen, Fernsteuerung; Port 9171 und Token aus `~/.config/openstentor/api-token`). Aktionen: Stummschaltungen, virtuelle Fader, Pads, Bänke, Recorder, Soundboard, OBS, Sendung, Netzwerkfreigabe und Kanäle eines Mixes. Rückmeldungen, Variablen und Presets gibt es dazu; was die API nicht anbietet, kann keine Taste sein. Einzelheiten: `integrations/companion/README.md`.
+
 ## WebSocket
 
 Standardmäßig aus. Schalte ihn in den Einstellungen ein (`websocket_enabled`). Er lauscht auf
@@ -272,6 +304,14 @@ Standardmäßig aus. Schalte ihn in den Einstellungen ein (`websocket_enabled`).
 - Eine Anfrage mit einem `Origin`-Header (eine Webseite) wird abgelehnt, es sei denn, der Host ist `localhost`,
   `127.0.0.1` oder `[::1]` oder der Origin steht in `websocket_origins`.
 - Nicht aus dem Netzwerk verfügbar: `raw.*`, `show.save` mit `output`, Dateipfade in Antworten.
+
+## Fernbedienung per Smartphone
+
+Eine Seite, die die Anwendung für ein Smartphone oder Tablet im selben Netzwerk ausliefert, ohne etwas zu installieren. Sie ist standardmäßig aus: Schalte „Fernsteuerung per Smartphone oder Tablet“ in Einstellungen, Fernsteuerung ein; die Seite liegt dann unter `http://<Adresse dieses Computers>:9173/remote`. Das Koppeln verlangt den 6-stelligen Code aus den Einstellungen (einmal gültig, 10 Minuten, 5 Versuche) und gibt ein Token mit 256 Bit, das das Smartphone behält; der Computer behält nur den Fingerabdruck, für höchstens 16 Geräte, und „Gekoppelte Geräte vergessen“ löscht sie. Ein gekoppeltes Token darf nur eine feste Liste von Methoden aufrufen (Zustand, Kanäle, Pads, Recorder, Sendung). Der Verkehr ist einfaches HTTP: Nutze ein Netzwerk, dem du vertraust.
+
+## Den Klang im lokalen Netzwerk teilen
+
+Der Mix der Konsole kann im lokalen Netzwerk als HTTP-, RTP- oder VBAN-Stream ausgeliefert werden: Übertragung, Lokales Netzwerk, und die Methoden `lan.state`, `lan.share` und `lan.output` oben. Siehe [local-network.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/local-network.md).
 
 ## OSC
 
@@ -335,9 +375,135 @@ Befehl dieses Dokuments aus. `shell` startet `program` mit `args` **ohne Shell**
 Quoting, kein `&&`, keine Pipes: schreibe ein Skript und rufe es auf), mit der Nachricht in
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` und `_VALUE`; höchstens 8 Programme laufen gleichzeitig.
 Bei mehreren Konsolen wirkt eine Bindung auf die Konsole, von der ihre Nachricht kam. Mit `console`, einem Namen oder einem
-Schlüssel neben `trigger`, schickst du sie an eine andere. `shell`-Programme bekommen den Namen in
+Schlüssel neben `trigger`, schickst du sie an eine andere, und mit `source`, dem ganzen Schlüssel einer Konsole,
+antwortet sie nur auf diese. `shell`-Programme bekommen den Namen in
 `OPENSTENTOR_CONSOLE`. `midi.note` sendet Noten an die Konsole, was nur
-etwas bewirkt, wenn die Konsole auf MIDI-Eingang reagieren soll.
+etwas bewirkt, wenn die Konsole auf MIDI-Eingang reagieren soll. Eine Zuordnung, die ein Pad drückt oder eine Note
+sendet, läuft innerhalb von 0,4 Sekunden nicht noch einmal, damit die Antwort der Konsole sie nicht endlos auslöst.
+
+### Etwas auf diesem Computer tun
+
+Drei weitere Aktionen wirken auf den Computer und nicht auf die Konsole. Sie werden von der Seite Pads (weiter unten)
+geschrieben und lassen sich von Hand schreiben:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` spielt eine Datei mit dem Programm ab, das die Vorhören der Bibliothek spielt (`pw-play` unter Linux,
+  `afplay` unter macOS, OpenStentor selbst unter Windows). `output` ist der Name eines Knotens des Audiosystems, wie
+  `pw-dump` ihn angibt, und ist ohne Angabe der gewohnte Ausgang: nur Linux. `volume` geht von 0 bis 100 (100 ohne
+  Angabe), nur Linux und macOS. `mode` ist `toggle` (der Standard: ein Druck startet den Sound, der nächste stoppt ihn),
+  `one_shot` (jeder Druck spielt ihn von vorn bis zum Ende) oder `hold` (er spielt, solange das Pad gehalten wird: Das
+  Pad muss auch sein Loslassen senden, was eine Note mit einem Note-off und ein Controller mit jedem anderen Wert als
+  dem des Drucks tut, oder mit 0, wenn der Auslöser kein `value` hat; er stoppt auch, wenn die Konsole verschwindet).
+  Mehrere Sounds spielen gleichzeitig, höchstens sechzehn. Eine Datei, die der Player nicht lesen kann (zum
+  Beispiel MP3), wird einmal mit `ffmpeg` umgewandelt, und die Kopie bleibt im Cache-Ordner.
+- `keys` drückt ein Tastenkürzel: die Modifikatoren `Ctrl`, `Alt`, `Shift` und `Super`, dann eine Taste, etwa
+  `F5`, `Space`, `Page Down` oder ein Buchstabe. Der Desktop muss es erlauben, siehe unten.
+- `stop_sounds` stoppt jeden Sound, den die Zuordnungen gestartet haben. Dieselbe Aktion steht in der Liste des Editors
+  von Einstellungen, MIDI-Zuordnungen, als „Alle Sounds dieses Computers stoppen“.
+
+Der Sound kommt aus dem Computer, nicht aus der Konsole. Um ihn in den Stream zu holen, gib `output` den Knoten eines
+Kanals der Konsole (die Seite Computer listet sie): Er erreicht dann den Mix über den Fader, der diesen Kanal trägt.
+
+Unter Linux läuft das Drücken von Tasten über das RemoteDesktop-Portal (`org.freedesktop.portal.RemoteDesktop`), das
+GNOME und KDE anbieten: OpenStentor bittet nur um die Tastatur, mit `persist_mode` 2 (bis zum Widerruf), und behält
+das Wiederherstellungs-Token in `keyboard-token` im Zustandsordner, damit der Desktop nur einmal fragt. Es sendet dann
+die Tastensymbole mit `NotifyKeyboardKeysym`, Modifikatoren zuerst und zuletzt losgelassen. Nichts wird gedrückt, bevor
+die Person im Pad-Editor „Tastendrücke erlauben“ gewählt hat. Ist die Erlaubnis zurückgezogen, fragt der Desktop
+vielleicht einmal bei einem Druck; lehnt er ab oder antwortet 20 Sekunden lang niemand, wird das Token vergessen, und
+das Pad bietet wieder „Tastendrücke erlauben“ an. Ein Tastenkürzel, das nicht innerhalb einer Sekunde gedrückt werden
+kann, entfällt, damit es nicht in einem anderen Fenster landet. Nur du kannst das Token lesen. Unter Windows und macOS und auf einem Desktop ohne dieses Portal tut `keys` nichts, und die Seite Pads sagt es.
+
+Nichts davon funktioniert, solange OpenStentor nicht läuft: Die Zuordnungen werden von der Anwendung ausgeführt, die
+laufen muss, im Hintergrund, wenn das Fenster geschlossen ist (Einstellungen, Im Hintergrund, „Im Hintergrund
+weiterlaufen“).
+
+### Von einem Pad aus
+
+Im Editor eines MIDI-Trigger-Pads wählt „Auf diesem Computer“, was das Pad hier tut: nichts, einen Sound spielen,
+ein Tastenkürzel drücken, einen Befehl ausführen oder eine Aktion von OpenStentor. Die Wahl ist eine Zuordnung genau
+dieser Liste: Der Editor findet die Zuordnung, deren Auslöser auf die Nachricht des Pads antwortet (der Kanal und die
+Noten- oder Controller-Nummer des Pads; bei einem Pad ohne eigene Nachricht der Controller 0 bis 63 auf Kanal 1,
+nummeriert wie das Pad), und legt sie an, ändert oder entfernt sie. Sie erscheint in Einstellungen,
+MIDI-Zuordnungen, wo sie umbenannt oder gelöscht werden kann, und ein Sound oder ein Tastenkürzel bleibt dort
+so, wie sie ist. Die Zuordnung trägt den Schlüssel der Konsole in `source`. In den Argumenten eines Befehls steht eines
+mit Leerzeichen zwischen geraden Anführungszeichen.
+
+Etwas zu wählen schaltet „Die Zuordnungen ausführen“ nie ein: Solange es aus ist, sagt das Pad, dass es nichts tut und
+wie viele andere Zuordnungen laufen würden, mit einer Taste zum Einschalten. Eine unvollständige Wahl lässt, was das
+Pad vorher tat, und die Seite sagt, was das ist. „Nichts“ entfernt die Zuordnung, und die Seite kann es rückgängig
+machen. Jede andere Zuordnung, die ein Druck oder ein Loslassen des Pads auslöst, steht ebenfalls dort: Eine nur für
+dieses Pad lässt sich dort entfernen; eine für jeden Kanal, jeden Wert eines Controllers oder, bei mehreren Konsolen,
+jede Konsole wird nur in den Einstellungen geändert.
+
+Senden zwei Pads dieselbe Nachricht, oder ein Pad die der Aufnahmetaste (Controller 17 auf Kanal 1, 1, dann 0), sagt der
+Editor es und bietet die niedrigste Nummer an, die nichts anderes sendet.
+Sie zu benutzen schreibt `padTriggerCustom` und `padTriggerControl` dieses Pads mit demselben Schreiben wie die Zeilen
+„Eigene Nachricht“ und „Controller“. Die Zuordnung eines Pads folgt seiner Nachricht, wenn sie sich im Editor ändert,
+außer ein anderes Pad sendet die alte oder die neue, oder die neue hat schon eine Zuordnung: Dann bleibt sie auf der
+alten Nachricht, und die Seite sagt es mit einer Taste zum Entfernen.
+
+### OBS-Szenen von einem Pad
+
+Ein Pad kann die Szene von OBS Studio wechseln oder seine Aufnahme oder seinen Stream starten und stoppen. OpenStentor spricht mit dem WebSocket-Server von OBS 28 und neuer (Werkzeuge, WebSocket-Servereinstellungen; Port 4455). Im Editor eines Pads bietet „OBS steuern“ „OBS-Szene wechseln“ sowie Start und Stopp von Aufnahme und Stream; die Zuweisungen heißen `obs_scene`, `obs_recording` und `obs_streaming`. Das Passwort liegt bei OBS, Szenen und Pads, in einer Datei, die nur du lesen kannst, und gelangt nie in ein Protokoll. Ein Problem wird nur einmal gemeldet, und alles funktioniert nur, solange OpenStentor läuft.
+
+### Eine Sendung mit OBS fahren
+
+Der Reiter Szenen und Pads der Seite OBS macht die Konsole zu einem kleinen Videomischer: „OBS steuern“ hält eine Verbindung, die Szenen, Studiomodus, Aufnahme, Stream und Audioeingänge verfolgt. Die Videopads der Konsole können OBS steuern, und eine Bank von Pads kann als Szenenumschalter dienen (Zuweisungen `obs_switch` und `obs_take`, Übergang als Schnitt oder Fade). Das Tally leuchtet rot für die Szene auf Sendung und grün für die Vorschau. Weitere Aktionen: `obs_source`, `obs_mute`, `obs_replay`, `obs_screenshot`, `obs_virtual_cam`; ein virtueller Fader kann die Lautstärke eines Eingangs von -100 bis +26 dB folgen. Jede Anfrage steht auf der [englischen Seite](https://github.com/BaptGosse/OpenStentor/blob/main/docs/automation.md).
+
+## Das Soundboard dieses Computers
+
+Die Seite Pads hat zwei Seiten, „Auf der Konsole“ und „Auf diesem Computer“. Die zweite ist ein Board aus Kacheln, die
+Sounds der Bibliothek auf diesem Computer abspielen: so viele Kacheln, wie du willst, in Seiten, die du benennst. Eine
+Kachel hat einen Namen, eine Farbe, einen Sound, eine Lautstärke und eine Art zu wirken: Umschalten (ein Druck spielt,
+ein weiterer stoppt), Einmal (jeder Druck spielt von vorn) oder Halten (spielt, solange du drückst). Eine spielende
+Kachel zeigt, wie weit sie ist, und stoppt, wenn du sie noch einmal drückst; Esc, die Taste „Alle Sounds stoppen“ und
+das globale Tastenkürzel gleichen Namens stoppen alles. Dateien kommen hinzu, indem du sie auf das Board ziehst, aus
+der Bibliothek oder von einem Sound-Pad („Zum Soundboard hinzufügen“ in seinem Menü, wenn der Sound unter demselben
+Namen in der Bibliothek liegt). Kacheln verschiebst du per Ziehen oder mit Strg und den Pfeiltasten. Ein Sound, dessen
+Datei weg ist, wird als „Fehlt“ markiert und kann durch einen anderen ersetzt werden.
+
+Der Ausgang wird einmal für das Board gewählt: der gewohnte Ausgang des Systems oder ein Kanal der Konsole, der den
+Sound über den Fader dieses Kanals in den Stream bringt. Auf die Konsole wird nichts geschrieben. Das Board liegt in
+`soundboard.json` im Datenordner, geschrieben in eine temporäre Datei und dann umbenannt. Es trägt eine `version`; nur
+eine fehlende Datei ist ein leeres Board, eine nicht lesbare Datei bleibt unangetastet, und eine Datei mit höherer
+Version, als dieses Programm schreibt, wird so weit gezeigt, wie sie sich lesen lässt, und nie überschrieben, damit
+nichts verloren geht, was eine neuere Version gespeichert hat.
+
+Eine Kachel kann gespielt werden durch:
+
+- einen Klick oder eine Berührung auf der Seite;
+- ein Pad der Konsole: Im Editor der Kachel listet „Von einem Pad der Konsole abgespielt“ die MIDI-Trigger-Pads, und
+  die Wahl ist die Zuordnung unter Einstellungen, MIDI-Zuordnungen, die auf die Nachricht des Pads antwortet (siehe
+  Von einem Pad aus). Die Kachel hält sie auf dem neuesten Stand, wenn sich ihr Sound, die Lautstärke, die Art oder
+  der Ausgang ändert. Die Kachel rührt diese Zuordnung nur an, solange sie genau der Sound ist, den die Kachel dort
+  eingetragen hat: Tut das Pad inzwischen etwas anderes, oder wurde die Zuordnung in den Einstellungen entfernt, lässt
+  die Kachel das Pad los und sagt, was das Pad jetzt tut. Wählst du ein Pad, das „schon belegt“ ist, ersetzt das seine
+  Aktion, nennt die Aktion, die wegfällt, und bietet „Rückgängig“ an. Die Kachel merkt sich die Konsole ihres Pads,
+  damit eine zweite Konsole nie dieselbe Nummer geschrieben bekommt; ein Pad gehört zu einer einzigen Kachel; eine
+  Kachel mit „Halten“ auf einem Pad, das kein Loslassen sendet, sagt das: Der Sound würde bis zum Ende spielen;
+- ein globales Tastenkürzel, im erweiterten Modus: Die Kachel steht dann unter Einstellungen, Tastenkürzel, als „NAME
+  auf dem Soundboard abspielen“, mit dem Befehl, der dasselbe tut. Wähle die Tasten noch einmal, damit der Desktop
+  danach fragt;
+- die Kommandozeile und die lokale API: `openstentor sound play NAME`, `sound.play` mit `name`. Ein unbekannter Name
+  ist `unknown_sound`, ein Name, den zwei Kacheln teilen, ist `invalid_params`, ein fehlender Sound ist `failed`, und
+  läuft die Anwendung nicht, ist `sound play` `not_running` wie die anderen Befehle, die sie brauchen. Eine Kachel,
+  die nur beim Halten spielt, spielt auf diese Weise angefordert bis zum Ende. Über das Netzwerk (WebSocket, OSC)
+  enthalten die Fehler nie den Pfad einer Datei: Ein fehlender Sound wird nur mit dem Namen seiner Kachel genannt.
+
+Ein Sound, der gestoppt wurde (Esc, ein Loslassen, `sound.stop`, das Entfernen der Kachel), während seine Datei noch
+umgewandelt wurde, startet nicht, wenn die Umwandlung endet. Höchstens 16 Sounds spielen zugleich. Ein Sound startet
+nie von selbst beim Öffnen der Anwendung oder nach einem Import: Nur ein Druck, ein Pad, ein Tastenkürzel oder ein
+Befehl startet einen. Im Demonstrationsmodus ist nichts zu hören.
 
 ## Desktop: Benachrichtigungen, Tastenkürzel und Infobereich
 

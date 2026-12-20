@@ -15,7 +15,7 @@ What a person comes to the page for, counted in actions from the page itself.
 | Undo a restore I regret | 2 | "Undo…" in the message, the result or the top of the library, then confirm |
 | Switch between two setups | 3 | the other show, "Restore…", "Restore N changes" |
 | Move my setup to a new console | 2 then 3 | "Export…" and "Import a show…" on another computer, then a restore; on the same one, a restore |
-| Know what changed | 2 | the show, "What changed since"; between two shows, "Compare with…" then the other one |
+| Know what changed | 2 | the show, "Compare with now"; between two shows, "Compare with…" then the other one |
 
 ## Unit and integration
 
@@ -33,7 +33,7 @@ What a person comes to the page for, counted in actions from the page itself.
 | E09-84 | unit | `cargo test -p openstentor-device snapshot::tests::what_names` | the serial number of a wireless transmitter, the phones paired or seen, the SIP unit name, the cellular access point and the stream mount point are left out of a show unless asked, and never restored | to run |
 | E09-81 | unit | `cargo test -p openstentor-device im9_` | another source on a channel that is not muted waits for the agreement, with every other change of source; a channel the show has muted is muted before its source changes | to run |
 | E09-82 | unit | `cargo test -p openstentor-device im10_` | a show saved on a Duo is refused as a whole on a Pro II, and the reverse | to run |
-| E09-07 | unit | `cargo test -p openstentor-device --test restore` | a whole show restored by the engine on the simulated console; nothing excluded is written; faders, declined and reported items are in the report | to run |
+| E09-07 | unit | `cargo test -p openstentor-device --test restore` | a whole show restored by the engine on the simulated console; nothing excluded is written; faders, declined and reported items are in the report; the clock format and the home screen clock are reported and not written while their switch of Under test is off, and restored when it is on | to run |
 | E09-08 | unit | `cargo test -p openstentor-device --test restore_engine` | staged restore proven stage by stage with a fresh full sync; safety backup saved first and a failing backup stops everything; undo; cancel at each of the 6 stages then undo; pause and resume; connection lost; console deaf to the handshake; busy console refused; no backup when there is nothing to write; dangerous changes; other layout; credentials never written; selection; proptest: random alteration restored exactly, then undone exactly | to run |
 | E09-09 | unit | `cargo test -p openstentor shows` | library listing cached in `.index.json`, rename, notes and tags, duplicate, trash (folder and freedesktop spec), import and export, compare two shows in words, sounds stored from the local cache, restore and undo through the backend | to run |
 | E09-10 | unit | `cargo test -p openstentor backups` | automatic backup skipped when disabled or unchanged (live state is not a change), old ones to the trash by kind, restore log round trip, preferences mapping | to run |
@@ -68,13 +68,14 @@ Run with `XDG_CACHE_HOME`, `XDG_DATA_HOME` and `XDG_CONFIG_HOME` set to a scratc
 | E09-65 | e2e | Turn the advanced mode on in a restore preview | the raw settings not understood and the pace appear below; nothing that was visible moves, and the next preview opens with its list | to run |
 | E09-66 | e2e | During a restore (`--shows-state running`), open the Console page and mute a channel | a banner says that a restore runs; the channel is muted at once | to run |
 | E09-67 | e2e | Export to a name ending in `.json` a show that holds sounds, then import both | the `.json` one has no sound, the `.osshow` one has them | to run |
-| E09-68 | e2e | Save with no console connected | "Save show", "Restore…" and "What changed since" are off and say why; the rest of the library works | to run |
+| E09-68 | e2e | Save with no console connected | "Save show", "Restore…" and "Compare with now" are off and say why; the rest of the library works | to run |
 | E09-71 | e2e | `--shows-state plan` at 1280x800 | the console of the show on the left at 520 wide, only what changes lit; the dangers in the one orange frame, each with its switch off, what it touches and its reason; "To move by hand" under it; "Restore N changes" at the bottom right, 222 by 56, away from "Close" | to run |
 | E09-72 | e2e | In the preview turn a danger on, then off | the switch is orange while on and the number on the main key grows by what it adds, then goes back | to run |
 | E09-73 | e2e | A preview with more than three dangers | the orange frame scrolls inside, the main key never moves | to run |
 | E09-74 | e2e | Open a preview and press the key that opened it twice quickly | the second press reaches nothing: Close ignores presses for its first 400 ms | to run |
 | E09-75 | e2e | `--shows-state running`, then `stopped` and `result` | the console lights up stage by stage, Pause and Cancel stand where the main key was; a stopped restore says where the console stands and offers the way back; success is announced only when the console proved it | to run |
 | E09-76 | e2e | Two shows, a Duo and a Pro II setup | each is recognised by the picture of its console, with the number of faders it has | to run |
+| E09-87 | e2e | `openstentor --demo`: save a show, change the clock format in Settings, Behaviour with "Clock format and home screen clock" on, switch it off, then ask for the restore; switch it on and ask again | first the clock format is listed among what cannot be restored ("switched off in Settings, Under test"), then it is a change like the others; what the preview says is what the restore does | to run |
 | E09-69 | e2e | Orca and the keyboard only, on the library and on a preview | every show, change and agreement is reached in reading order and says its name and state | to run |
 | E09-85 | unit | `cargo test -p openstentor-device shows_saved_under_the_former_name_are_still_read` | a show saved before the new name opens unchanged, with either extension | to run |
 | E09-86 | unit | `cargo test -p openstentor --lib folders_of_the_former_name_are_copied_once_and_left_in_place` | shows, settings and state of the former name are copied once, the originals stay | to run |
@@ -117,7 +118,7 @@ after a lost message.
 | E09-80 | hardware | Step 4 above: `openstentor raw watch` during ten minutes of normal use | no line starts with `LOST:`; otherwise note how many, and what was done at that moment | to run |
 | E09-40 | hardware | `openstentor raw resync --repeat 10`, then the same after five minutes | always the same answer, identical state, about the same time | to run |
 | E09-41 | hardware | At the end of the previous command, move one fader and press one pad while it listens | changes are received, 0 of them twice | to run |
-| E09-42 | hardware | Save a show, then at once "What changed since" on it | no difference at all: nothing to write, nothing held back, nothing left to do by hand | to run |
+| E09-42 | hardware | Save a show, then at once "Compare with now" on it | no difference at all: nothing to write, nothing held back, nothing left to do by hand | to run |
 | E09-43 | hardware | On the console change one gain, one microphone type, one pad type, one custom mix level and one effect preset, then compare with the show saved before | each of the five is named; the gain, the type and the custom level are in the right list (held back when they raise something) | to run |
 | E09-44 | hardware | On the console change the multitrack mode, reconnect, compare | the mode is in "Also different", with the advice to change it on the console | to run |
 | E09-45 | hardware | `openstentor raw watch`: take the SD card out, then put it back | `recordState` is 3 without the card and 0 with it | to run |
@@ -155,3 +156,10 @@ Speakers off, headphones down, and the show also saved on the console itself.
 | E09-57 | hardware | **Care, storage.** Quit during the copy of a long sound to a pad | the volume disappears from the computer before the console leaves transfer mode; the pads still play afterwards | to run |
 | E09-58 | hardware | **Care.** Enter transfer mode from another program, then start OpenStentor | a question is asked and nothing happens until the answer | to run |
 | E09-59 | hardware | **Care, may cut the sound.** One channel on one output in custom mode, its level changed: restore with "Levels of custom mixes" allowed, listening | the level returns; no cut on the other outputs; the undo works too | to run |
+| E09-90 | e2e | Shows with two shows, at 1280 by 800 and 900 by 800 | thumbnails draw no number or letter on the strips (no garbled text over the Voice); the open show's picture shows its channel numbers | to run |
+| E09-91 | e2e | Shows at 1280 by 800 | title, picture and the row "Compare with, Duplicate, Export, Move to trash" are whole; the facts scroll above a printed line; the note and tags stand under the picture | to run |
+| E09-92 | e2e | Shows at 900 by 800 with a long show name | "Compare with now" and "Restore" stand whole on their own line; the title elides first | to run |
+| E09-93 | e2e | Read the open show's keys and sounds line | "Compare with now"; "Add the sounds to the show" | to run |
+| E09-94 | e2e | List, subtitle "was restored on …" and the Advanced "Saved" row | dates read "27 Oct 2026, 20:55" as on Recordings, never 2026-12-19 | to run |
+| E09-95 | e2e | Finish a restore on the Shows page, then on another page | on Shows no toast covers the keys; on another page the toast with "Undo…" still appears; the library banner offers the undo | to run |
+| E09-96 | e2e | `openstentor --demo --page shows --size 900x600` then `1280x800`, English and French, a show with a two-line note | no key under the show is cut (they are on two lines at 900x600); at 1280x800 the two-line note is whole, with a small gap above the printed line | to run |

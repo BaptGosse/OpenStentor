@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>baptgosse@users.noreply.github.com</email>
+		<name>BaptGosse</name>
+	</maintainer>
+	<longdescription>
+		OpenStentor controls a RØDECaster Pro II from the desktop: mixer, pads, recordings and backup of the shows.
+		Independent project, not affiliated with RØDE. It installs a udev rule and a small guard that keeps the console
+		from freezing.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">BaptGosse/OpenStentor</remote-id>
+	</upstream>
+</pkgmetadata>

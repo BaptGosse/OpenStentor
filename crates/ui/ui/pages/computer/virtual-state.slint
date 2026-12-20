@@ -1,0 +1,112 @@
+/// What the tab "Virtual channels" shows and asks. A virtual channel is a mix of this computer, the same
+/// as in Broadcast, Mixes.
+
+/// One channel of the console that a virtual channel can take. Levels are in tenths of a dB, the meter from
+/// 0 to 1000.
+export struct VirtualInput {
+    /// Its position in the mix.
+    index: int,
+    /// "4" or "V2", as printed on the console.
+    label: string,
+    name: string,
+    colour: color,
+    has-colour: bool,
+    in-mix: bool,
+    level: int,
+    level-text: string,
+    /// Added after the effects, as it is.
+    around: bool,
+    meter: int,
+}
+
+/// One effect, in the order the sound goes through them.
+export struct VirtualEffect {
+    slug: string,
+    name: string,
+    explanation: string,
+    on: bool,
+    /// What it takes away now, such as "-6 dB", or empty.
+    work: string,
+}
+
+/// One setting of the effect that is open.
+export struct VirtualSetting {
+    key: string,
+    label: string,
+    value: float,
+    minimum: float,
+    maximum: float,
+    step: float,
+    usual: float,
+    reading: string,
+}
+
+export struct VirtualStart {
+    slug: string,
+    name: string,
+    explanation: string,
+}
+
+export global VirtualChannels {
+    in property <[string]> names;
+    in property <int> current: -1;
+    in property <string> name;
+    /// "Input 1, Input 2: Low cut, Noise reduction".
+    in property <string> sentence;
+    /// No channel goes in.
+    in property <bool> empty;
+    in property <bool> can-add: true;
+    in property <[VirtualInput]> inputs;
+    in property <[VirtualEffect]> effects;
+    /// The effect whose settings are open, by its name for programs.
+    in-out property <string> open-effect;
+    in property <[VirtualSetting]> settings;
+    in property <bool> any-effect;
+    /// How long the effects hold the sound back, in milliseconds.
+    in property <int> delay;
+    in property <bool> stereo: true;
+    in property <int> meter;
+
+    in property <bool> offer;
+    /// 0 the system makes a microphone, 1 it takes a virtual cable.
+    in property <int> offer-way;
+    /// A virtual cable is installed.
+    in property <bool> has-cable;
+    /// 0 running, 1 waiting, 2 in trouble.
+    in property <int> offer-state;
+    in property <string> offer-text;
+    /// What to choose as the microphone in the other program.
+    in property <string> offer-name;
+    /// Position of it in `ComputerPage.source-names`, or -1.
+    in property <int> source-index: -1;
+    /// The outputs of Broadcast that send it.
+    in property <[string]> outputs;
+    in property <bool> listening;
+    in property <string> error;
+
+    /// The ready-made ones are shown although there is a virtual channel already.
+    in-out property <bool> starting;
+    in property <[VirtualStart]> starts;
+    /// The microphone chosen on the Channels page, or empty.
+    in property <string> only-name;
+    in-out property <bool> confirm-delete;
+
+    callback chosen(int);
+    callback started(string);
+    /// Leaves the ready-made ones without making any.
+    callback leave-starts();
+    callback renamed(string);
+    callback input-switched(int, bool);
+    callback input-levelled(int, int);
+    callback input-sent-around(int, bool);
+    callback effect-switched(string, bool);
+    callback effect-opened(string);
+    callback effect-moved(string, int);
+    callback effect-set(string, string, float);
+    callback offered(bool);
+    callback stereo-chosen(bool);
+    callback listen(bool);
+    callback deleted();
+    /// Opens the tab for the microphone of a channel of the Channels page, by its position there.
+    callback clean(int);
+}

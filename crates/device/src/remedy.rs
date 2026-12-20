@@ -86,9 +86,35 @@ pub fn no_access() -> Remedy {
     Remedy {
         problem: Problem::NoAccess,
         title: tr!("OpenStentor is not allowed to open the console"),
-        steps: if platform::HAS_ACCESS_RULE { rule_steps() } else { account_steps() },
+        steps: if platform::HAS_DEVD_RULE {
+            devd_steps()
+        } else if platform::HAS_ACCESS_RULE {
+            rule_steps()
+        } else {
+            account_steps()
+        },
         temporary: Vec::new(),
     }
+}
+
+/// FreeBSD: the driver is a module, and the node is only open to root until a `devd` rule of the
+/// package gives it to the group of the console.
+fn devd_steps() -> Vec<Step> {
+    vec![
+        Step::run(
+            tr!("Load the driver that gives programs raw access to USB HID devices, now and at every start."),
+            "sudo kldload hidraw; sudo sysrc -f /boot/loader.conf hidraw_load=YES",
+        ),
+        Step::run(
+            tr!("Join the group that may open the console, then log in again."),
+            "sudo pw groupmod openstentor -m \"$USER\"",
+        ),
+        Step::run(
+            tr!("Give that group the console: now, each time it is plugged in and at every start."),
+            "sudo sysrc openstentor_hidraw_enable=YES; sudo service devd restart; sudo service openstentor_hidraw start",
+        ),
+        Step::text(tr!("OpenStentor connects by itself as soon as the rule is active.")),
+    ]
 }
 
 fn rule_steps() -> Vec<Step> {
@@ -166,6 +192,18 @@ mod tests {
             assert!(command.contains(line), "{line}");
         }
         assert!(command.contains("/etc/udev/rules.d/"));
+    }
+
+    #[test]
+    fn the_steps_of_freebsd_load_the_driver_and_give_the_group_the_node() {
+        let steps = devd_steps();
+        let commands: Vec<&str> = steps.iter().filter_map(|s| s.command.as_deref()).collect();
+        assert!(commands[0].contains("kldload hidraw"));
+        assert!(commands[1].contains("openstentor"));
+        for part in ["openstentor_hidraw_enable=YES", "service devd restart", "openstentor_hidraw start"] {
+            assert!(commands[2].contains(part), "{part}");
+        }
+        assert!(commands.iter().all(|c| !c.contains('!')));
     }
 
     #[test]

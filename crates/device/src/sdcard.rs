@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use crate::cardcare::{self, Computer};
 use crate::place::{Owner, Thing};
 use crate::transfer::plugs::{Identity, Mounted, Plugs, Sysfs};
 use crate::transfer::{Claimant, Error, Hesitation, Storage, Volume, VolumeKind, find_program, in_use, run};
@@ -170,6 +171,18 @@ pub trait Disks: Plugs + Send {
     fn sync(&mut self, root: &Path);
     fn mount_read_only(&mut self, device: &str) -> Result<(), Error>;
     fn unmount(&mut self, device: &str) -> Result<(), Error>;
+    /// What can be read of the filesystem `device`, mounted at `mountpoint` or not, without writing.
+    fn facts(&mut self, _device: &str, _mountpoint: Option<&Path>) -> Option<Computer> {
+        None
+    }
+    /// The programs that hold something under `root`.
+    fn holders(&mut self, _root: &Path) -> Vec<String> {
+        Vec::new()
+    }
+    /// Asks the system to switch the disk that holds `device` off, once nothing is mounted.
+    fn power_off(&mut self, _device: &str) -> Result<(), Error> {
+        Ok(())
+    }
 }
 
 /// The disks reached through `lsblk` and `udisksctl`.
@@ -233,6 +246,24 @@ impl Disks for SystemDisks {
 
     fn unmount(&mut self, device: &str) -> Result<(), Error> {
         run("udisksctl", &["unmount", "--no-user-interaction", "-b", device]).map(|_| ())
+    }
+
+    fn facts(&mut self, device: &str, mountpoint: Option<&Path>) -> Option<Computer> {
+        let listing = run("lsblk", &["-b", "-J", "-o", "PATH,FSTYPE,SIZE,RO,MOUNTPOINT"]).ok()?;
+        let (facts, _) = cardcare::computer_from_lsblk(&listing, device)?;
+        let quiet = mountpoint.is_none() || !self.mounted_for_writing(device);
+        let sector = if quiet { cardcare::read_boot_sector(Path::new(device)) } else { None };
+        Some(cardcare::with_boot_sector(facts, sector.as_deref()))
+    }
+
+    fn holders(&mut self, root: &Path) -> Vec<String> {
+        cardcare::holders_of(root)
+    }
+
+    fn power_off(&mut self, device: &str) -> Result<(), Error> {
+        let whole = cardcare::whole_disk(device)
+            .ok_or_else(|| Error::Command(format!("cannot tell which disk holds {device}")))?;
+        run("udisksctl", &["power-off", "--no-user-interaction", "-b", &whole]).map(|_| ())
     }
 }
 
@@ -418,6 +449,43 @@ impl<D: Disks> Storage for SdCard<D> {
 
     fn release(&mut self) -> Result<(), Error> {
         self.unmount(self.waits.settle)
+    }
+
+    fn inspect(&mut self) -> Option<Computer> {
+        let own = self.own().ok()?;
+        let cards: Vec<Candidate> = own.into_iter().filter(|c| self.is_card(c)).collect();
+        let [card] = cards.as_slice() else { return None };
+        self.disks.facts(&card.device, card.mountpoint.as_deref())
+    }
+
+    fn eject(&mut self) -> Result<(), Error> {
+        let own = self.own()?;
+        let cards: Vec<Candidate> = own.into_iter().filter(|c| self.is_card(c)).collect();
+        if cards.is_empty() {
+            return Err(Error::CardNotFound);
+        }
+        if let Err(e) = self.unmount(Duration::ZERO) {
+            return Err(match e {
+                Error::Command(why) if cardcare::is_busy_message(&why) => {
+                    let mut programs = Vec::new();
+                    for root in cards.iter().filter_map(|c| c.mountpoint.as_deref()) {
+                        programs.extend(self.disks.holders(root));
+                    }
+                    programs.sort();
+                    programs.dedup();
+                    Error::Refused(cardcare::busy_text(&programs))
+                }
+                e => e,
+            });
+        }
+        let mut disks: Vec<String> = cards.iter().filter_map(|c| cardcare::whole_disk(&c.device)).collect();
+        disks.sort();
+        disks.dedup();
+        for disk in &disks {
+            self.disks.power_off(disk)?;
+        }
+        self.device = None;
+        Ok(())
     }
 }
 
@@ -660,6 +728,100 @@ mod tests {
         both.release().expect("the card is released");
         assert_eq!(both.disks.0[0], photos, "the other disk is left alone");
         assert_eq!(both.disks.0[1].mountpoint, None);
+    }
+
+    /// A card that is mounted, a program that may hold it, and the disks that were switched off.
+    struct Ejecting {
+        disks: Fixed,
+        holders: Vec<String>,
+        busy: bool,
+        off: Vec<String>,
+    }
+
+    impl Plugs for Ejecting {
+        fn present() -> Vec<Identity> {
+            Fixed::present()
+        }
+
+        fn thing(device: &str, before: &[Identity]) -> Thing {
+            Fixed::thing(device, before)
+        }
+
+        fn mounted(root: &Path) -> Result<Mounted, Error> {
+            Fixed::mounted(root)
+        }
+    }
+
+    impl Disks for Ejecting {
+        fn candidates(&mut self) -> Result<Vec<Candidate>, Error> {
+            self.disks.candidates()
+        }
+
+        fn reader_present(&mut self) -> Result<bool, Error> {
+            Ok(self.off.is_empty() && self.disks.reader_present()?)
+        }
+
+        fn mounted_for_writing(&mut self, _: &str) -> bool {
+            false
+        }
+
+        fn sync(&mut self, _: &Path) {}
+
+        fn mount_read_only(&mut self, _: &str) -> Result<(), Error> {
+            Ok(())
+        }
+
+        fn unmount(&mut self, device: &str) -> Result<(), Error> {
+            if self.busy {
+                return Err(Error::Command(
+                    "udisksctl failed: Error unmounting /dev/sdb1: GDBus.Error:org.freedesktop.UDisks2.Error.DeviceBusy: target is busy".into(),
+                ));
+            }
+            self.disks.unmount(device)
+        }
+
+        fn holders(&mut self, _: &Path) -> Vec<String> {
+            self.holders.clone()
+        }
+
+        fn power_off(&mut self, device: &str) -> Result<(), Error> {
+            self.off.push(device.to_string());
+            Ok(())
+        }
+    }
+
+    fn mounted_card(busy: bool) -> SdCard<Ejecting> {
+        let card = Candidate {
+            device: "/dev/sdb1".into(),
+            label: CARD_LABEL.into(),
+            mountpoint: Some(PathBuf::from("/run/media/u/RodeCaster")),
+        };
+        let disks = Ejecting { disks: Fixed(vec![card]), holders: vec!["vlc".into()], busy, off: Vec::new() };
+        SdCard::on(disks, Waits::NONE, owner())
+    }
+
+    #[test]
+    fn ejecting_unmounts_the_card_then_switches_its_disk_off() {
+        let mut storage = mounted_card(false);
+        storage.eject().expect("ejected");
+        assert_eq!(storage.disks.disks.0[0].mountpoint, None);
+        assert_eq!(storage.disks.off, vec!["/dev/sdb".to_string()]);
+    }
+
+    #[test]
+    fn a_card_a_program_holds_is_not_switched_off_and_the_program_is_named() {
+        let mut storage = mounted_card(true);
+        let refused = storage.eject().expect_err("refused");
+        assert_eq!(refused, Error::Refused(cardcare::busy_text(&["vlc".to_string()])));
+        assert!(storage.disks.off.is_empty());
+    }
+
+    #[test]
+    fn nothing_is_ejected_when_the_card_is_not_there() {
+        let disks = Ejecting { disks: Fixed(Vec::new()), holders: Vec::new(), busy: false, off: Vec::new() };
+        let mut storage = SdCard::on(disks, Waits::NONE, owner());
+        assert_eq!(storage.eject(), Err(Error::CardNotFound));
+        assert!(storage.disks.off.is_empty());
     }
 
     #[test]

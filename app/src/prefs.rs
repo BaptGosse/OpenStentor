@@ -5,9 +5,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use openstentor_device::{Capabilities, Capability};
+use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::api::midi::Binding;
+use crate::api::obs_show::Setup as ObsSetup;
 use crate::paths;
 
 pub const FILE: &str = "preferences.json";
@@ -23,6 +25,10 @@ pub struct Preferences {
     pub language: String,
     /// `light` or `dark`; empty to follow the system.
     pub theme: String,
+    /// Size of the interface in percent: 90, 100, 115, 130, 150 or 175.
+    pub size: u32,
+    /// More contrast: `on` or `off`; empty to follow the system.
+    pub contrast: String,
     /// Saves the show each time a console connects.
     pub auto_backup: bool,
     /// Automatic backups kept; older ones are moved to the trash.
@@ -39,6 +45,9 @@ pub struct Preferences {
     pub notify_back: bool,
     /// The global shortcuts were chosen once: the portal is asked for them again at each start.
     pub shortcuts_chosen: bool,
+    /// The keys chosen in OpenStentor for each global shortcut, where the desktop does not choose them:
+    /// the name of the action and its shortcut ("Ctrl+Alt+R").
+    pub shortcut_keys: std::collections::BTreeMap<String, String>,
     /// Serves the local control socket, which also keeps the application to one instance.
     pub api_socket: bool,
     /// Address the network bridges listen on; only this computer by default.
@@ -47,6 +56,11 @@ pub struct Preferences {
     pub websocket_port: u16,
     /// Web page origins allowed to use the WebSocket besides localhost.
     pub websocket_origins: Vec<String>,
+    /// Serves the remote page for phones and tablets, on every network address of this computer.
+    pub remote_enabled: bool,
+    pub remote_port: u16,
+    /// Sharing the console's sound on the local network: all off until turned on.
+    pub lan: crate::lan::LanPrefs,
     pub osc_enabled: bool,
     pub osc_port: u16,
     /// `host:port` receiving OSC feedback; empty to answer whoever sent messages.
@@ -54,14 +68,34 @@ pub struct Preferences {
     /// Reads the console's MIDI port and runs the bindings below.
     pub midi_enabled: bool,
     pub midi_bindings: Vec<Binding>,
+    /// `host:port` of the WebSocket server of OBS, for the pads that control it; empty for this computer.
+    pub obs_address: String,
+    /// Controls OBS: keeps a connection open to follow what it does. Off until chosen.
+    pub obs_control: bool,
+    /// The scene switcher, the tally and the faders that follow OBS.
+    pub obs_setup: ObsSetup,
     /// Folders of sounds the Pads page reads for its library; none until the user adds one.
     pub library_folders: Vec<PathBuf>,
     /// Behaviour that is still being checked on a console: the level of physical channels, writing
-    /// a saved show back, importing a board of pads, deleting the sounds no pad plays.
+    /// a saved show back, importing a board of pads, deleting the sounds no pad plays, choosing the
+    /// reverb size and the robot voice of an effect pad.
     pub physical_level: bool,
     pub restore: bool,
     pub board_import: bool,
     pub unused_files: bool,
+    pub voice_effects: bool,
+    /// The 24 hour clock and the clock on the home screen of the console.
+    pub clock_display: bool,
+    /// The setup guide was shown: it never opens by itself again.
+    pub guide_seen: bool,
+    /// The first-visit note of the Mixes page was dismissed.
+    pub mixes_intro_seen: bool,
+    /// Looks for a newer version once a day while the application runs. Off until chosen.
+    pub update_daily: bool,
+    /// Offers each channel of the console to other software as a microphone of its own. Off until chosen.
+    pub offer_channels: bool,
+    /// Key of the source of the computer's sound chosen last in the pad recording panel; empty for the first.
+    pub computer_source: String,
 }
 
 impl Default for Preferences {
@@ -70,6 +104,8 @@ impl Default for Preferences {
             advanced: false,
             language: String::new(),
             theme: String::new(),
+            size: 100,
+            contrast: String::new(),
             auto_backup: true,
             backups_kept: 20,
             keep_in_background: false,
@@ -80,21 +116,35 @@ impl Default for Preferences {
             notify_copied: true,
             notify_back: false,
             shortcuts_chosen: false,
+            shortcut_keys: Default::default(),
             api_socket: true,
             bridge_listen: "127.0.0.1".into(),
             websocket_enabled: false,
             websocket_port: 9171,
             websocket_origins: Vec::new(),
+            remote_enabled: false,
+            remote_port: 9173,
+            lan: crate::lan::LanPrefs::default(),
             osc_enabled: false,
             osc_port: 9172,
             osc_feedback: String::new(),
             midi_enabled: false,
             midi_bindings: Vec::new(),
+            obs_address: String::new(),
+            obs_control: false,
+            obs_setup: ObsSetup::default(),
             library_folders: Vec::new(),
             physical_level: false,
             restore: false,
             board_import: false,
             unused_files: false,
+            voice_effects: false,
+            clock_display: false,
+            guide_seen: false,
+            mixes_intro_seen: false,
+            update_daily: false,
+            offer_channels: false,
+            computer_source: String::new(),
         }
     }
 }
@@ -113,6 +163,8 @@ impl Preferences {
             (self.restore, Capability::Restore),
             (self.board_import, Capability::BoardImport),
             (self.unused_files, Capability::UnusedFiles),
+            (self.voice_effects, Capability::VoiceEffects),
+            (self.clock_display, Capability::ClockDisplay),
         ] {
             if chosen {
                 capabilities.set(capability, true);
@@ -121,14 +173,34 @@ impl Preferences {
         capabilities
     }
 
+    fn read(path: &Path) -> Option<Preferences> {
+        fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok())
+    }
+
     /// Reads the preferences; a missing or unreadable file gives the defaults.
     pub fn load(path: &Path) -> Preferences {
-        fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+        Preferences::read(path).unwrap_or_default()
+    }
+
+    /// Takes from the file what other parts of the application write there on their own, so that a
+    /// copy read earlier does not undo it: the interface mode, the folders of sounds and the channels offered to other software.
+    pub fn take_shared(&mut self, path: &Path) {
+        if let Some(file) = Preferences::read(path) {
+            self.advanced = file.advanced;
+            self.library_folders = file.library_folders;
+            self.offer_channels = file.offer_channels;
+        }
     }
 
     /// Writes a temporary file next to `path`, then renames it, so that a crash never leaves a
-    /// truncated file.
+    /// truncated file. A file that cannot be read is left alone.
     pub fn save(&self, path: &Path) -> io::Result<()> {
+        if fs::read_to_string(path).is_ok_and(|t| serde_json::from_str::<Preferences>(&t).is_err()) {
+            return Err(io::Error::other(tr!(
+                "{file} cannot be read, so it was left alone",
+                file = path.display()
+            )));
+        }
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
@@ -160,20 +232,71 @@ mod tests {
         assert_eq!(Preferences::load(&path), Preferences { advanced: true, ..Preferences::default() });
         fs::write(&path, "not json").expect("write");
         assert_eq!(Preferences::load(&path), Preferences::default());
+        assert!(prefs.save(&path).is_err(), "what the person wrote by hand is not erased");
+        assert_eq!(fs::read_to_string(&path).expect("read"), "not json");
+    }
+
+    #[test]
+    fn a_copy_read_earlier_keeps_what_others_wrote_since() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(FILE);
+        let mut early = Preferences { library_folders: vec!["/old".into()], ..Preferences::default() };
+        early.take_shared(&path);
+        assert_eq!(early.library_folders, [PathBuf::from("/old")], "there is no file yet");
+        let since =
+            Preferences { advanced: true, library_folders: vec!["/sounds".into()], ..Preferences::default() };
+        since.save(&path).expect("save");
+        early.midi_enabled = true;
+        early.take_shared(&path);
+        early.save(&path).expect("save");
+        assert_eq!(Preferences::load(&path), Preferences { midi_enabled: true, ..since });
+        fs::write(&path, "not json").expect("write");
+        early.take_shared(&path);
+        assert_eq!(early.library_folders, [PathBuf::from("/sounds")]);
     }
 
     #[test]
     fn behaviour_under_test_is_off_unless_chosen() {
         let off = Preferences::default();
-        assert!(!off.physical_level && !off.restore && !off.board_import && !off.unused_files);
+        assert!(
+            !off.physical_level
+                && !off.restore
+                && !off.board_import
+                && !off.unused_files
+                && !off.voice_effects
+                && !off.clock_display
+        );
         for (prefs, capability) in [
             (Preferences { physical_level: true, ..off.clone() }, Capability::PhysicalLevel),
             (Preferences { restore: true, ..off.clone() }, Capability::Restore),
             (Preferences { board_import: true, ..off.clone() }, Capability::BoardImport),
             (Preferences { unused_files: true, ..off.clone() }, Capability::UnusedFiles),
+            (Preferences { voice_effects: true, ..off.clone() }, Capability::VoiceEffects),
+            (Preferences { clock_display: true, ..off.clone() }, Capability::ClockDisplay),
         ] {
             assert!(prefs.capabilities().has(capability), "{}", capability.name());
         }
+    }
+
+    #[test]
+    fn the_guide_is_not_seen_until_it_was_shown() {
+        assert!(!Preferences::default().guide_seen);
+        let loaded: Preferences = serde_json::from_str(r#"{ "advanced": true }"#).expect("parse");
+        assert!(!loaded.guide_seen);
+        let seen: Preferences = serde_json::from_str(r#"{ "guide_seen": true }"#).expect("parse");
+        assert!(seen.guide_seen);
+        assert!(!Preferences::default().mixes_intro_seen);
+        let intro: Preferences = serde_json::from_str(r#"{ "mixes_intro_seen": true }"#).expect("parse");
+        assert!(intro.mixes_intro_seen && !intro.guide_seen);
+    }
+
+    #[test]
+    fn the_daily_look_for_a_new_version_is_off_until_chosen() {
+        assert!(!Preferences::default().update_daily);
+        let loaded: Preferences = serde_json::from_str(r#"{ "advanced": true }"#).expect("parse");
+        assert!(!loaded.update_daily);
+        let chosen: Preferences = serde_json::from_str(r#"{ "update_daily": true }"#).expect("parse");
+        assert!(chosen.update_daily);
     }
 
     #[test]
@@ -193,6 +316,14 @@ mod tests {
         let defaults = Preferences::default();
         assert!(defaults.api_socket);
         assert!(!defaults.websocket_enabled && !defaults.osc_enabled && !defaults.midi_enabled);
+        assert!(!defaults.remote_enabled);
+        assert_eq!(defaults.lan, crate::lan::LanPrefs::default());
+        assert!(
+            !defaults.lan.http_on
+                && !defaults.lan.rtp_on
+                && !defaults.lan.vban_send_on
+                && !defaults.lan.vban_recv_on
+        );
         assert_eq!(defaults.bridge_listen, "127.0.0.1");
         let text = r#"{ "midi_enabled": true, "midi_bindings": [
             { "trigger": { "kind": "note_on", "number": 36 },
