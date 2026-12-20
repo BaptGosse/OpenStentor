@@ -5,10 +5,13 @@
 set -eu
 
 : "${VERSION:?}" "${ARCH:?}"
-apk add --no-cache cargo rust gcc musl-dev pkgconf fontconfig-dev coreutils tar python3
+apk add --no-cache cargo rust gcc musl-dev pkgconf fontconfig-dev coreutils tar python3 jemalloc
 export CARGO_TARGET_DIR=/tmp/target
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
-cargo build --release --locked -p openstentor -p openstentor-device
+set -- build --release --locked -p openstentor -p openstentor-device
+# The allocator of musl makes the compiler several times slower: it runs with the one that the official
+# compiler has on glibc. The program itself does not change.
+LD_PRELOAD=/usr/lib/libjemalloc.so.2 cargo "$@" || cargo "$@"
 /tmp/target/release/openstentor --version
 packaging/linux/stage.sh /tmp/target/release/openstentor /tmp/tree /usr
 tar -C /tmp/tree --owner=0 --group=0 -czf "dist/openstentor-$VERSION-linux-musl-$ARCH.tar.gz" usr
