@@ -203,6 +203,12 @@ impl Roster {
         if let Some(wanted) = wanted {
             return self.find(wanted);
         }
+        self.refuse_unnamed(command)?;
+        self.shown().ok_or_else(|| ApiError::new(ErrorCode::NotConnected, "no console is known yet"))
+    }
+
+    /// Refuses a command that cannot be taken back and names no console, while several are connected.
+    pub fn refuse_unnamed(&self, command: &Command) -> Result<(), ApiError> {
         if command.cannot_be_undone() && self.entries().iter().filter(|e| e.is_live()).count() > 1 {
             return Err(ApiError::new(
                 ErrorCode::AmbiguousConsole,
@@ -213,7 +219,7 @@ impl Roster {
                 ),
             ));
         }
-        self.shown().ok_or_else(|| ApiError::new(ErrorCode::NotConnected, "no console is known yet"))
+        Ok(())
     }
 }
 

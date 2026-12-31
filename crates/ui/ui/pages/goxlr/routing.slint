@@ -1,0 +1,14 @@
+import { Theme, ScrollArea } from "../../components.slint";
+import { MixerPage } from "../mixer/state.slint";
+import { SettingRows } from "../mixer/rows.slint";
+import { RouteMatrix } from "../mixer/matrix.slint";
+
+/// The routing table, then what the headphones and the two mixes play.
+export component GoxlrRoutingTab inherits ScrollArea {
+    spacing: Theme.s2;
+    RouteMatrix { }
+
+    SettingRows {
+        rows: MixerPage.monitor;
+    }
+}

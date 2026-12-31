@@ -1,0 +1,154 @@
+import { Theme, Ui, Heading, Slider, Select, Switch, Segmented, Button, TextField } from "../../components.slint";
+import { MixerPage, SettingRow } from "state.slint";
+
+/// One line: its name in a column, then its control. A heading is a line of its own.
+component SettingLine inherits VerticalLayout {
+    in property <SettingRow> item;
+    /// The choice of a list that waits for its key.
+    property <int> picked: root.item.current;
+    property <string> typed;
+    if !root.item.advanced || Ui.advanced: HorizontalLayout {
+        padding-top: root.item.kind == 0 ? Theme.s4 : 2px;
+        padding-bottom: 2px;
+        spacing: Theme.s3;
+        min-height: Theme.control;
+        if root.item.kind == 0: Heading {
+            text: root.item.label;
+            vertical-alignment: center;
+        }
+        if root.item.kind != 0: Text {
+            width: Ui.compact ? 200px : 260px;
+            text: root.item.label;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+        if root.item.kind == 1: Slider {
+            label: root.item.label;
+            value: root.item.value;
+            minimum: root.item.minimum;
+            maximum: root.item.maximum;
+            step: root.item.step;
+            unit: root.item.unit;
+            origin: root.item.minimum < 0 && root.item.maximum > 0 ? 0 : root.item.minimum;
+            absolute: false;
+            reading-width: 88px;
+            moved(v) => {
+                MixerPage.line-moved(root.item.key, v);
+            }
+        }
+        if root.item.kind == 2: Select {
+            label: root.item.label;
+            label-beside: true;
+            options: root.item.choices;
+            current: root.item.current;
+            horizontal-stretch: 0;
+            min-width: 220px;
+            selected(i) => {
+                MixerPage.line-chosen(root.item.key, i);
+            }
+        }
+        if root.item.kind == 3: Switch {
+            label: root.item.label;
+            text: root.item.checked ? @tr("On") : @tr("Off");
+            checked: root.item.checked;
+            toggled(on) => {
+                MixerPage.line-switched(root.item.key, on);
+            }
+        }
+        if root.item.kind == 4: Segmented {
+            label: root.item.label;
+            options: root.item.choices;
+            current: root.item.current;
+            small: true;
+            selected(i) => {
+                MixerPage.line-chosen(root.item.key, i);
+            }
+        }
+        if root.item.kind == 5: Text {
+            width: Ui.compact ? 160px : 220px;
+            text: root.item.note == "" ? @tr("Empty") : root.item.note;
+            color: root.item.note == "" ? Theme.legend-soft : Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.item.kind == 5: Button {
+            text: @tr("Play next");
+            label: @tr("Play next: {}", root.item.label);
+            small: true;
+            enabled: root.item.note != "";
+            clicked => {
+                MixerPage.line-pressed(root.item.key, 0);
+            }
+        }
+        if root.item.kind == 5: Button {
+            text: @tr("Stop");
+            label: @tr("Stop: {}", root.item.label);
+            small: true;
+            enabled: root.item.checked;
+            clicked => {
+                MixerPage.line-pressed(root.item.key, 1);
+            }
+        }
+        if root.item.kind == 6: Select {
+            label: root.item.label;
+            label-beside: true;
+            options: root.item.choices;
+            current: root.picked;
+            horizontal-stretch: 0;
+            min-width: 220px;
+            selected(i) => {
+                root.picked = i;
+            }
+        }
+        if root.item.kind == 6: Button {
+            text: @tr("Load");
+            label: @tr("Load: {}", root.item.label);
+            enabled: root.picked >= 0;
+            clicked => {
+                MixerPage.line-chosen(root.item.key, root.picked);
+            }
+        }
+        if root.item.kind == 7: Button {
+            text: @tr("Save");
+            label: root.item.label;
+            clicked => {
+                MixerPage.line-pressed(root.item.key, 0);
+            }
+        }
+        if root.item.kind == 8: TextField {
+            label: root.item.label;
+            preferred-width: 220px;
+            max-width: 220px;
+            edited(text) => {
+                root.typed = text;
+            }
+            accepted(text) => {
+                MixerPage.line-named(root.item.key, text);
+            }
+        }
+        if root.item.kind == 8: Button {
+            text: @tr("Save as");
+            label: @tr("Save as: {}", root.item.label);
+            enabled: root.typed != "";
+            clicked => {
+                MixerPage.line-named(root.item.key, root.typed);
+            }
+        }
+        if root.item.kind > 1: Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+export component SettingRows inherits VerticalLayout {
+    in property <[SettingRow]> rows;
+    alignment: start;
+    max-width: 760px;
+    for row in root.rows: SettingLine {
+        item: row;
+    }
+}

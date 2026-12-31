@@ -55,7 +55,7 @@ for library in AppDir/usr/lib/*.so*; do
         exit 1
     fi
     install -Dm644 "$notice" "AppDir$notice"
-    for common in $(grep -oh '/usr/share/common-licenses/[A-Za-z0-9.+-]*[A-Za-z0-9+]' "$notice" | sort -u); do
+    grep -oh '/usr/share/common-licenses/[A-Za-z0-9.+-]*[A-Za-z0-9+]' "$notice" | sort -u | while IFS= read -r common; do
         [ ! -f "$common" ] || install -Dm644 "$common" "AppDir$common"
     done
 done

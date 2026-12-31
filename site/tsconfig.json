@@ -7,5 +7,5 @@
 		"allowImportingTsExtensions": true,
 		"types": ["$app/types", "bun"]
 	},
-	"include": ["src", "campaign", "tests", "vite.config.ts"]
+	"include": ["src", "campaign", "scripts", "tests", "vite.config.ts"]
 }

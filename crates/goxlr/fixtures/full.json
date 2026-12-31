@@ -1,0 +1,901 @@
+{
+  "config": {
+    "http_settings": {
+      "enabled": true,
+      "bind_address": "localhost",
+      "cors_enabled": true,
+      "port": 14564
+    },
+    "daemon_version": "1.2.4",
+    "driver_interface": {
+      "interface": "LIBUSB",
+      "version": [
+        1,
+        0,
+        27,
+        null
+      ]
+    },
+    "latest_firmware": null,
+    "locale": {
+      "user_locale": null,
+      "system_locale": "en-US"
+    },
+    "activation": {
+      "active_path": null,
+      "app_path": null
+    },
+    "autostart_enabled": false,
+    "show_tray_icon": true,
+    "tts_enabled": null,
+    "allow_network_access": false,
+    "log_level": "Info",
+    "firmware_source": "Live",
+    "open_ui_on_launch": false,
+    "platform": "linux",
+    "handle_macos_aggregates": false
+  },
+  "firmware": {},
+  "mixers": {
+    "S000000000001": {
+      "hardware": {
+        "versions": {
+          "firmware": [
+            1,
+            5,
+            0,
+            0
+          ],
+          "fpga_count": 7,
+          "dice": [
+            1,
+            3,
+            9,
+            0
+          ]
+        },
+        "serial_number": "S000000000001",
+        "manufactured_date": "2021-01-01",
+        "device_type": "Full",
+        "colour_way": "Black",
+        "usb_device": {
+          "manufacturer_name": "TC-Helicon",
+          "product_name": "GoXLR",
+          "version": [
+            1,
+            0,
+            0
+          ],
+          "bus_number": 1,
+          "address": 2,
+          "identifier": null
+        }
+      },
+      "shutdown_commands": [],
+      "sleep_commands": [],
+      "wake_commands": [],
+      "fader_status": {
+        "A": {
+          "channel": "Mic",
+          "mute_type": "All",
+          "scribble": {
+            "file_name": null,
+            "bottom_text": "Mic",
+            "left_text": null,
+            "inverted": false
+          },
+          "mute_state": "Unmuted"
+        },
+        "B": {
+          "channel": "Music",
+          "mute_type": "All",
+          "scribble": {
+            "file_name": null,
+            "bottom_text": "Music",
+            "left_text": null,
+            "inverted": false
+          },
+          "mute_state": "Unmuted"
+        },
+        "C": {
+          "channel": "Chat",
+          "mute_type": "ToStream",
+          "scribble": {
+            "file_name": null,
+            "bottom_text": "Chat",
+            "left_text": null,
+            "inverted": false
+          },
+          "mute_state": "Unmuted"
+        },
+        "D": {
+          "channel": "System",
+          "mute_type": "All",
+          "scribble": {
+            "file_name": null,
+            "bottom_text": "System",
+            "left_text": null,
+            "inverted": false
+          },
+          "mute_state": "Unmuted"
+        }
+      },
+      "mic_status": {
+        "mic_type": "Dynamic",
+        "mic_gains": {
+          "Dynamic": 45,
+          "Condenser": 30,
+          "Jack": 20
+        },
+        "equaliser": {
+          "gain": {
+            "Equalizer31Hz": 0,
+            "Equalizer63Hz": 0,
+            "Equalizer125Hz": 0,
+            "Equalizer250Hz": 0,
+            "Equalizer500Hz": 0,
+            "Equalizer1KHz": 0,
+            "Equalizer2KHz": 0,
+            "Equalizer4KHz": 0,
+            "Equalizer8KHz": 0,
+            "Equalizer16KHz": 0
+          },
+          "frequency": {
+            "Equalizer31Hz": 31.5,
+            "Equalizer63Hz": 63.0,
+            "Equalizer125Hz": 125.0,
+            "Equalizer250Hz": 250.0,
+            "Equalizer500Hz": 500.0,
+            "Equalizer1KHz": 1000.0,
+            "Equalizer2KHz": 2000.0,
+            "Equalizer4KHz": 4000.0,
+            "Equalizer8KHz": 8000.0,
+            "Equalizer16KHz": 16000.0
+          }
+        },
+        "equaliser_mini": {
+          "gain": {
+            "Equalizer90Hz": 0,
+            "Equalizer250Hz": 0,
+            "Equalizer500Hz": 0,
+            "Equalizer1KHz": 0,
+            "Equalizer3KHz": 0,
+            "Equalizer8KHz": 0
+          },
+          "frequency": {
+            "Equalizer90Hz": 90.0,
+            "Equalizer250Hz": 250.0,
+            "Equalizer500Hz": 500.0,
+            "Equalizer1KHz": 1000.0,
+            "Equalizer3KHz": 3000.0,
+            "Equalizer8KHz": 8000.0
+          }
+        },
+        "noise_gate": {
+          "threshold": -35,
+          "attack": 1,
+          "release": 19,
+          "enabled": true,
+          "attenuation": 80
+        },
+        "compressor": {
+          "threshold": -18,
+          "ratio": 8,
+          "attack": 3,
+          "release": 9,
+          "makeup_gain": 4
+        }
+      },
+      "levels": {
+        "submix_supported": true,
+        "output_monitor": "Headphones",
+        "volumes": {
+          "Mic": 200,
+          "LineIn": 128,
+          "Console": 128,
+          "System": 180,
+          "Game": 150,
+          "Chat": 170,
+          "Sample": 140,
+          "Music": 160,
+          "Headphones": 190,
+          "MicMonitor": 100,
+          "LineOut": 255
+        },
+        "submix": {
+          "inputs": {
+            "Mic": {
+              "volume": 200,
+              "linked": true,
+              "ratio": 1.0
+            },
+            "LineIn": {
+              "volume": 128,
+              "linked": true,
+              "ratio": 1.0
+            },
+            "Console": {
+              "volume": 128,
+              "linked": true,
+              "ratio": 1.0
+            },
+            "System": {
+              "volume": 180,
+              "linked": true,
+              "ratio": 1.0
+            },
+            "Game": {
+              "volume": 150,
+              "linked": true,
+              "ratio": 1.0
+            },
+            "Chat": {
+              "volume": 170,
+              "linked": true,
+              "ratio": 1.0
+            },
+            "Sample": {
+              "volume": 140,
+              "linked": true,
+              "ratio": 1.0
+            },
+            "Music": {
+              "volume": 160,
+              "linked": true,
+              "ratio": 1.0
+            }
+          },
+          "outputs": {
+            "Headphones": "A",
+            "BroadcastMix": "A",
+            "ChatMic": "A",
+            "Sampler": "A",
+            "LineOut": "A",
+            "StreamMix2": "A"
+          }
+        },
+        "bleep": -20,
+        "deess": 0
+      },
+      "router": {
+        "Microphone": {
+          "Headphones": false,
+          "BroadcastMix": true,
+          "ChatMic": true,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        },
+        "Chat": {
+          "Headphones": true,
+          "BroadcastMix": true,
+          "ChatMic": false,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        },
+        "Music": {
+          "Headphones": true,
+          "BroadcastMix": true,
+          "ChatMic": false,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        },
+        "Game": {
+          "Headphones": true,
+          "BroadcastMix": true,
+          "ChatMic": false,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        },
+        "Console": {
+          "Headphones": true,
+          "BroadcastMix": true,
+          "ChatMic": false,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        },
+        "LineIn": {
+          "Headphones": true,
+          "BroadcastMix": true,
+          "ChatMic": false,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        },
+        "System": {
+          "Headphones": true,
+          "BroadcastMix": true,
+          "ChatMic": false,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        },
+        "Samples": {
+          "Headphones": true,
+          "BroadcastMix": true,
+          "ChatMic": false,
+          "Sampler": false,
+          "LineOut": false,
+          "StreamMix2": false
+        }
+      },
+      "cough_button": {
+        "is_toggle": false,
+        "mute_type": "All",
+        "state": "Unmuted"
+      },
+      "lighting": {
+        "animation": {
+          "supported": true,
+          "mode": "None",
+          "mod1": 0,
+          "mod2": 0,
+          "waterfall_direction": "Off"
+        },
+        "faders": {
+          "A": {
+            "style": "Gradient",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "B": {
+            "style": "Gradient",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "C": {
+            "style": "Gradient",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "D": {
+            "style": "Gradient",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          }
+        },
+        "buttons": {
+          "Fader1Mute": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "Fader2Mute": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "Fader3Mute": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "Fader4Mute": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "Bleep": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "Cough": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectSelect1": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectSelect2": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectSelect3": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectSelect4": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectSelect5": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectSelect6": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectFx": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectMegaphone": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectRobot": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "EffectHardTune": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerSelectA": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerSelectB": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerSelectC": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerTopLeft": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerTopRight": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerBottomLeft": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerBottomRight": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          },
+          "SamplerClear": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000"
+            }
+          }
+        },
+        "simple": {
+          "Global": {
+            "colour_one": "00FFFF"
+          },
+          "Accent": {
+            "colour_one": "00FFFF"
+          },
+          "Scribble1": {
+            "colour_one": "00FFFF"
+          },
+          "Scribble2": {
+            "colour_one": "00FFFF"
+          },
+          "Scribble3": {
+            "colour_one": "00FFFF"
+          },
+          "Scribble4": {
+            "colour_one": "00FFFF"
+          }
+        },
+        "sampler": {
+          "SamplerSelectA": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000",
+              "colour_three": "000000"
+            }
+          },
+          "SamplerSelectB": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000",
+              "colour_three": "000000"
+            }
+          },
+          "SamplerSelectC": {
+            "off_style": "Dimmed",
+            "colours": {
+              "colour_one": "00FFFF",
+              "colour_two": "000000",
+              "colour_three": "000000"
+            }
+          }
+        },
+        "encoders": {
+          "Reverb": {
+            "colour_one": "00FFFF",
+            "colour_two": "000000",
+            "colour_three": "000000"
+          },
+          "Pitch": {
+            "colour_one": "00FFFF",
+            "colour_two": "000000",
+            "colour_three": "000000"
+          },
+          "Echo": {
+            "colour_one": "00FFFF",
+            "colour_two": "000000",
+            "colour_three": "000000"
+          },
+          "Gender": {
+            "colour_one": "00FFFF",
+            "colour_two": "000000",
+            "colour_three": "000000"
+          }
+        }
+      },
+      "effects": {
+        "is_enabled": false,
+        "active_preset": "Preset1",
+        "preset_names": {
+          "Preset1": "Big Room",
+          "Preset2": "Radio",
+          "Preset3": "Robot",
+          "Preset4": "Hard Tune",
+          "Preset5": "Low Voice",
+          "Preset6": "Echo"
+        },
+        "current": {
+          "reverb": {
+            "style": "Chapel",
+            "amount": 20,
+            "decay": 1500,
+            "early_level": -10,
+            "tail_level": -12,
+            "pre_delay": 20,
+            "lo_colour": 0,
+            "hi_colour": 0,
+            "hi_factor": 0,
+            "diffuse": 0,
+            "mod_speed": 0,
+            "mod_depth": 0,
+            "raw_encoder": 5
+          },
+          "echo": {
+            "style": "Quarter",
+            "amount": 0,
+            "feedback": 30,
+            "tempo": 120,
+            "delay_left": 250,
+            "delay_right": 250,
+            "feedback_left": 30,
+            "feedback_right": 30,
+            "feedback_xfb_l_to_r": 0,
+            "feedback_xfb_r_to_l": 0,
+            "raw_encoder": 0
+          },
+          "pitch": {
+            "style": "Narrow",
+            "amount": 0,
+            "character": 50,
+            "raw_encoder": 0
+          },
+          "gender": {
+            "style": "Medium",
+            "amount": 0,
+            "raw_encoder": 0
+          },
+          "megaphone": {
+            "is_enabled": false,
+            "style": "Megaphone",
+            "amount": 50,
+            "post_gain": 0
+          },
+          "robot": {
+            "is_enabled": false,
+            "style": "Robot1",
+            "low_gain": 0,
+            "low_freq": 88,
+            "low_width": 32,
+            "mid_gain": 0,
+            "mid_freq": 100,
+            "mid_width": 32,
+            "high_gain": 0,
+            "high_freq": 112,
+            "high_width": 32,
+            "waveform": 0,
+            "pulse_width": 50,
+            "threshold": -36,
+            "dry_mix": -12
+          },
+          "hard_tune": {
+            "is_enabled": false,
+            "style": "Natural",
+            "amount": 50,
+            "rate": 50,
+            "window": 200,
+            "source": "All"
+          }
+        }
+      },
+      "sampler": {
+        "processing_state": {
+          "progress": null,
+          "last_error": null
+        },
+        "active_bank": "A",
+        "clear_active": false,
+        "record_buffer": 0,
+        "banks": {
+          "A": {
+            "TopLeft": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [
+                {
+                  "name": "applause.wav",
+                  "start_pct": 0.0,
+                  "stop_pct": 100.0
+                }
+              ],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "TopRight": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [
+                {
+                  "name": "drum-roll.wav",
+                  "start_pct": 0.0,
+                  "stop_pct": 100.0
+                },
+                {
+                  "name": "rimshot.wav",
+                  "start_pct": 0.0,
+                  "stop_pct": 100.0
+                }
+              ],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "BottomLeft": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "BottomRight": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            }
+          },
+          "B": {
+            "TopLeft": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [
+                {
+                  "name": "jingle.wav",
+                  "start_pct": 0.0,
+                  "stop_pct": 100.0
+                }
+              ],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "TopRight": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "BottomLeft": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "BottomRight": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            }
+          },
+          "C": {
+            "TopLeft": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "TopRight": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "BottomLeft": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            },
+            "BottomRight": {
+              "function": "PlayNext",
+              "order": "Sequential",
+              "samples": [],
+              "is_playing": false,
+              "is_recording": false
+            }
+          }
+        }
+      },
+      "settings": {
+        "display": {
+          "gate": "Simple",
+          "compressor": "Simple",
+          "equaliser": "Simple",
+          "equaliser_fine": "Simple"
+        },
+        "mute_hold_duration": 500,
+        "vc_mute_also_mute_cm": false,
+        "enable_monitor_with_fx": false,
+        "reset_sampler_on_clear": true,
+        "lock_faders": false,
+        "fade_duration": 500,
+        "vod_mode": "Routable"
+      },
+      "button_down": {
+        "Fader1Mute": false,
+        "Fader2Mute": false,
+        "Fader3Mute": false,
+        "Fader4Mute": false,
+        "Bleep": false,
+        "Cough": false,
+        "EffectSelect1": false,
+        "EffectSelect2": false,
+        "EffectSelect3": false,
+        "EffectSelect4": false,
+        "EffectSelect5": false,
+        "EffectSelect6": false,
+        "EffectFx": false,
+        "EffectMegaphone": false,
+        "EffectRobot": false,
+        "EffectHardTune": false,
+        "SamplerSelectA": false,
+        "SamplerSelectB": false,
+        "SamplerSelectC": false,
+        "SamplerTopLeft": false,
+        "SamplerTopRight": false,
+        "SamplerBottomLeft": false,
+        "SamplerBottomRight": false,
+        "SamplerClear": false
+      },
+      "profile_name": "Default",
+      "mic_profile_name": "Default"
+    }
+  },
+  "paths": {
+    "profile_directory": "/home/user/.local/share/goxlr-utility/profiles",
+    "mic_profile_directory": "/home/user/.local/share/goxlr-utility/mic-profiles",
+    "samples_directory": "/home/user/.local/share/goxlr-utility/samples",
+    "presets_directory": "/home/user/.local/share/goxlr-utility/presets",
+    "icons_directory": "/home/user/.local/share/goxlr-utility/icons",
+    "logs_directory": "/home/user/.local/share/goxlr-utility/logs"
+  },
+  "files": {
+    "profiles": [
+      "Default",
+      "Stream"
+    ],
+    "mic_profiles": [
+      "Default"
+    ],
+    "presets": [
+      "Big Room",
+      "Radio"
+    ],
+    "samples": {
+      "applause.wav": {
+        "name": "applause.wav",
+        "gain_pct": 100
+      },
+      "drum-roll.wav": {
+        "name": "drum-roll.wav",
+        "gain_pct": 100
+      },
+      "jingle.wav": {
+        "name": "jingle.wav",
+        "gain_pct": 100
+      },
+      "rimshot.wav": {
+        "name": "rimshot.wav",
+        "gain_pct": 100
+      }
+    },
+    "icons": []
+  }
+}

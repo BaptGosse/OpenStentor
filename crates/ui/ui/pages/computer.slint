@@ -1,12 +1,15 @@
-import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Tabs, Banner, ToastKind, ScrollArea, EmptyState, Legend, Dialog } from "../components.slint";
+import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Tabs, Banner, ToastKind, ScrollArea, SearchField, EmptyState, Legend, Dialog } from "../components.slint";
 import { ComputerPage } from "computer/data.slint";
 import { Board } from "computer/lanes.slint";
 import { CaptureTab } from "computer/capture.slint";
 import { ChecksTab } from "computer/checks.slint";
 import { PresetsSheet, CombinedSheet } from "computer/sheets.slint";
 import { ElsewhereView } from "computer/elsewhere.slint";
+import { VirtualTab } from "computer/virtual.slint";
+import { VirtualChannels } from "computer/virtual-state.slint";
 
 export { ComputerPage } from "computer/data.slint";
+export { VirtualChannels } from "computer/virtual-state.slint";
 
 /// The hint under the title, and what sits at its right end.
 component HintLine inherits HorizontalLayout {
@@ -30,24 +33,14 @@ component PlaybackTab inherits VerticalLayout {
     spacing: Theme.s3;
     HintLine {
         text: ComputerPage.phase == 1 && ComputerPage.apps.length == 0 ? @tr("No application is playing sound. Start one: it appears on the fader it plays on.") : @tr("Drag an application to another fader.");
-        IconButton {
-            visible: board.overflowing;
-            icon: Icons.left;
-            kind: ButtonKind.normal;
-            small: true;
-            label: @tr("Show the faders on the left");
-            clicked => {
-                board.nudge(-1);
+        if ComputerPage.searchable: SearchField {
+            width: 240px;
+            placeholder: @tr("Find an application");
+            init => {
+                self.text = ComputerPage.filter;
             }
-        }
-        IconButton {
-            visible: board.overflowing;
-            icon: Icons.right;
-            kind: ButtonKind.normal;
-            small: true;
-            label: @tr("Show the faders on the right");
-            clicked => {
-                board.nudge(1);
+            edited(text) => {
+                ComputerPage.filter-changed(text);
             }
         }
         Button {
@@ -66,7 +59,7 @@ component PlaybackTab inherits VerticalLayout {
     }
     if ComputerPage.phase >= 2: EmptyState {
         title: ComputerPage.banner != "" ? ComputerPage.banner : @tr("Nothing to show");
-        message: @tr("The Checks tab says what to do.");
+        message: ComputerPage.phase == 2 ? @tr("The Checks tab says how to install it.") : @tr("The Checks tab says what to do.");
         Button {
             text: @tr("Open the checks");
             clicked => {
@@ -84,6 +77,10 @@ component PlaybackTab inherits VerticalLayout {
 /// The computer's audio as a patch to the console: where each application plays, what it
 /// listens to, and what stands in the way.
 export component ComputerView inherits Rectangle {
+    /// The tab "Virtual channels" stands between Playback and Microphones; its number came last.
+    property <int> virtual-tab: 3;
+    /// Where the system keeps the choice of the outputs, only the first tab and this one have something to say.
+    property <bool> elsewhere: ComputerPage.phase == 4;
     property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
     VerticalLayout {
         padding-left: Ui.compact ? 20px : 28px;
@@ -91,12 +88,12 @@ export component ComputerView inherits Rectangle {
         padding-top: Ui.compact ? 14px : 22px;
         padding-bottom: Ui.compact ? 12px : 24px;
         spacing: Theme.s3;
-        if ComputerPage.phase != 4: HorizontalLayout {
+        HorizontalLayout {
             spacing: Theme.s3;
             height: Ui.compact ? 40px : 52px;
             vertical-stretch: 0;
             Text {
-                text: ComputerPage.tab == 0 ? @tr("Where does each application play?") : ComputerPage.tab == 1 ? @tr("What does each application hear?") : @tr("What stands in the way?");
+                text: ComputerPage.tab == root.virtual-tab ? @tr("What should the others hear?") : root.elsewhere || ComputerPage.tab == 0 ? @tr("Where does each application play?") : ComputerPage.tab == 1 ? @tr("What does each application hear?") : @tr("What stands in the way?");
                 color: Theme.legend;
                 font-size: root.title-size;
                 font-weight: Theme.heavy;
@@ -110,17 +107,24 @@ export component ComputerView inherits Rectangle {
             VerticalLayout {
                 alignment: end;
                 horizontal-stretch: 0;
-                Tabs {
-                    options: [@tr("Playback"), @tr("Microphones"), @tr("Checks")];
-                    current: ComputerPage.tab;
+                if !root.elsewhere: Tabs {
+                    options: [@tr("Playback"), @tr("Virtual channels"), @tr("Microphones"), @tr("Checks")];
+                    current: ComputerPage.tab == 0 ? 0 : ComputerPage.tab == root.virtual-tab ? 1 : ComputerPage.tab + 1;
                     selected(i) => {
-                        ComputerPage.tab = i;
+                        ComputerPage.tab = i == 0 ? 0 : i == 1 ? root.virtual-tab : i - 1;
+                    }
+                }
+                if root.elsewhere: Tabs {
+                    options: [@tr("Playback"), @tr("Virtual channels")];
+                    current: ComputerPage.tab == root.virtual-tab ? 1 : 0;
+                    selected(i) => {
+                        ComputerPage.tab = i == 1 ? root.virtual-tab : 0;
                     }
                 }
             }
         }
 
-        if ComputerPage.worst >= 2 && ComputerPage.tab != 2 && ComputerPage.banner != "": Banner {
+        if ComputerPage.worst >= 2 && ComputerPage.tab != 2 && ComputerPage.tab != root.virtual-tab && ComputerPage.banner != "" && !(ComputerPage.tab == 0 && ComputerPage.phase >= 2): Banner {
             kind: ComputerPage.worst >= 3 ? ToastKind.error : ToastKind.warning;
             text: ComputerPage.banner;
             VerticalLayout {
@@ -134,7 +138,10 @@ export component ComputerView inherits Rectangle {
                 }
             }
         }
-        if ComputerPage.phase == 4: ElsewhereView {
+        if ComputerPage.tab == root.virtual-tab: VirtualTab {
+            vertical-stretch: 1;
+        }
+        if root.elsewhere && ComputerPage.tab != root.virtual-tab: ElsewhereView {
             vertical-stretch: 1;
         }
         if ComputerPage.phase != 4 && ComputerPage.tab == 0: PlaybackTab {
@@ -144,13 +151,16 @@ export component ComputerView inherits Rectangle {
             vertical-stretch: 1;
             spacing: Theme.s3;
             HintLine {
-                text: @tr("Drag a cable to another source.");
+                text: ComputerPage.listeners.length == 0 ? @tr("Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder.") : @tr("Choose what each program on this computer hears as its microphone: Discord, Zoom, OBS, a recorder. Drag its cable to another source, or pick one in the list under the program.");
             }
 
             ScrollArea {
                 space-below: Theme.s2;
                 space-right: Theme.s2;
-                CaptureTab { }
+                VerticalLayout {
+                    alignment: start;
+                    CaptureTab { }
+                }
             }
         }
         if ComputerPage.phase != 4 && ComputerPage.tab == 2: ScrollArea {
@@ -170,6 +180,21 @@ export component ComputerView inherits Rectangle {
         height: 100%;
     }
 
+    if VirtualChannels.confirm-delete: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Delete {}?", VirtualChannels.name);
+        message: VirtualChannels.outputs.length > 0 ? @tr("It is also the mix that outputs of Broadcast send: they stop until you choose another one. Programs that hear it lose their microphone.") : @tr("Programs that hear it lose their microphone. Nothing changes on the console.");
+        confirm-text: @tr("Delete");
+        danger: true;
+        accepted => {
+            VirtualChannels.confirm-delete = false;
+            VirtualChannels.deleted();
+        }
+        cancelled => {
+            VirtualChannels.confirm-delete = false;
+        }
+    }
     if ComputerPage.confirm-profile: Dialog {
         width: 100%;
         height: 100%;

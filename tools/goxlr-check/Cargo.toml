@@ -1,0 +1,19 @@
+[package]
+name = "goxlr-check"
+description = "Checks openstentor-goxlr against the types of the GoXLR Utility daemon"
+version = "0.0.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+# Outside the workspace: the daemon's crates are only needed by this check.
+[workspace]
+
+[dependencies]
+goxlr-ipc = { git = "https://github.com/GoXLR-on-Linux/goxlr-utility", tag = "v1.2.4" }
+goxlr-types = { git = "https://github.com/GoXLR-on-Linux/goxlr-utility", tag = "v1.2.4", features = ["serde"] }
+json-patch = "4.1.0"
+openstentor-goxlr = { path = "../../crates/goxlr" }
+serde = "1"
+serde_json = "1"
+strum = "0.27"

@@ -36,7 +36,7 @@ jobs:
           ls -l /home/builder/aur/*.pkg.tar.zst
       - name: Check, install and start it
         run: |
-          package=$(ls /home/builder/aur/openstentor-*.pkg.tar.zst | head -n 1)
+          for package in /home/builder/aur/openstentor-*.pkg.tar.zst; do break; done
           namcap /home/builder/aur/PKGBUILD "$package" || true
           pacman -U --noconfirm "$package"
           openstentor --version

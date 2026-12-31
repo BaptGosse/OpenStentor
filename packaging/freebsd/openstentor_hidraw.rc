@@ -1,0 +1,21 @@
+#!/bin/sh
+
+# PROVIDE: openstentor_hidraw
+# REQUIRE: devd
+# KEYWORD: nojail
+
+. /etc/rc.subr
+
+name=openstentor_hidraw
+rcvar=openstentor_hidraw_enable
+start_cmd="openstentor_hidraw_start"
+stop_cmd=":"
+
+openstentor_hidraw_start()
+{
+	/usr/local/libexec/openstentor-hidraw-access
+}
+
+load_rc_config $name
+: ${openstentor_hidraw_enable:=NO}
+run_rc_command "$1"

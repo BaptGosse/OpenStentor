@@ -49,13 +49,15 @@ export component Tick inherits Touchable {
 export component PlayMark inherits Touchable {
     in property <bool> playing;
     in property <bool> busy;
+    /// Shows a pause key while playing instead of a stop key.
+    in property <bool> pausable;
     width: 36px;
     height: 36px;
     horizontal-stretch: 0;
     Icon {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        glyph: root.playing ? Icons.stop : Icons.play;
+        glyph: root.playing ? (root.pausable ? Icons.pause : Icons.stop) : Icons.play;
         size: 22px;
         tint: !root.enabled ? Theme.legend-off : root.playing ? Theme.green : root.busy ? Theme.legend-faint : root.hovered ? Theme.print-strong : Theme.print;
     }
@@ -70,6 +72,7 @@ export component Notice inherits HorizontalLayout {
     min-height: 28px;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
+    accessible-live-region: polite;
     VerticalLayout {
         alignment: center;
         Icon {

@@ -62,7 +62,7 @@ impl VolumeKind {
 pub fn enter_volume_writes(tree: &Node, volume: VolumeKind) -> Result<Vec<Change>, Error> {
     pads::transfer_mode_write(tree, volume.mode())
         .map(|w| vec![w])
-        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node")))
 }
 
 /// Leaves the transfer mode of `volume`: the pad storage is remounted first, the SD card is
@@ -242,13 +242,20 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// A size in bytes as megabytes or gigabytes, for messages.
+/// A size in bytes as printed on a card or a disk: decimal units, 1 GB being 1 000 000 000 bytes. The one
+/// function every page uses, so that a size never reads two ways.
 pub fn size_text(bytes: u64) -> String {
-    let mb = bytes as f64 / 1_048_576.0;
-    if mb >= 1024.0 {
-        tr!("{size} GB", size = i18n::decimal(mb / 1024.0, 1))
+    const UNITS: [&str; 5] = [tr_noop!("B"), tr_noop!("KB"), tr_noop!("MB"), tr_noop!("GB"), tr_noop!("TB")];
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1000.0 && unit < UNITS.len() - 1 {
+        value /= 1000.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        tr!("{bytes} B", bytes = bytes)
     } else {
-        tr!("{size} MB", size = i18n::decimal(mb, 1))
+        tr!("{value} {unit}", value = i18n::decimal(value, 1), unit = i18n::t(UNITS[unit]))
     }
 }
 
@@ -287,7 +294,7 @@ pub fn check_target(tree: &Node, pad_index: i32) -> Result<Option<Pad>, Error> {
     }
     match pads::find_pad(tree, pad_index) {
         Some(pad) if !matches!(pad.kind, PadType::Sound | PadType::Empty) => {
-            Err(Error::InvalidPad(tr!("only sound pads can play a file").into()))
+            Err(Error::InvalidPad(tr!("only sound pads can play a file")))
         }
         found => Ok(found),
     }
@@ -407,7 +414,11 @@ pub fn copy_to_volume(root: &Path, pad_index: i32, source: &Path, stem: &str) ->
             error = e
         ))
     })?;
-    File::open(&target).and_then(|f| f.sync_all()).map_err(|e| io_error(Doing::Flush, &target, &e))?;
+    OpenOptions::new()
+        .write(true)
+        .open(&target)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| io_error(Doing::Flush, &target, &e))?;
     if copied != expected {
         return Err(Error::Io(tr!(
             "{file} is incomplete ({copied} of {expected} bytes)",
@@ -442,12 +453,12 @@ pub fn creation_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Ch
         Some(old) if old.kind == PadType::Empty => pads::replace_pad_writes(tree, old, &new),
         Some(_) => Some(Vec::new()),
     };
-    creation.ok_or_else(|| Error::Console(tr!("the console state has no SOUNDPADS node").into()))
+    creation.ok_or_else(|| Error::Console(tr!("the console state has no SOUNDPADS node")))
 }
 
 fn transfer_on(tree: &Node) -> Result<Change, Error> {
     pads::transfer_mode_write(tree, TRANSFER_ON)
-        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node")))
 }
 
 /// Enters transfer mode, then creates a sound pad named `name` when the slot is empty or the
@@ -462,8 +473,7 @@ pub fn enter_batch_writes(tree: &Node, sounds: &[(i32, String)]) -> Result<Vec<C
     let mut out = vec![transfer_on(tree)?];
     let mut working = Some(tree.clone());
     for (pad_index, name) in sounds {
-        let current =
-            working.as_ref().ok_or_else(|| Error::Console(tr!("the console state is gone").into()))?;
+        let current = working.as_ref().ok_or_else(|| Error::Console(tr!("the console state is gone")))?;
         let writes = creation_writes(current, *pad_index, name)?;
         for change in &writes {
             apply(&mut working, change);
@@ -477,7 +487,7 @@ pub fn enter_batch_writes(tree: &Node, sounds: &[(i32, String)]) -> Result<Vec<C
 pub fn enter_read_writes(tree: &Node) -> Result<Vec<Change>, Error> {
     pads::transfer_mode_write(tree, TRANSFER_ON)
         .map(|w| vec![w])
-        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node")))
 }
 
 /// Storage remount, then transfer mode off. Always safe to send.
@@ -721,10 +731,10 @@ pub fn convert_with(ffmpeg: &Path, input: &Path, output: &Path, filter: Option<&
     }
     let n = written.map_err(|e| Error::Conversion(e.to_string()))?;
     if n == 0 {
-        return Err(Error::Conversion(tr!("the file has no audio").into()));
+        return Err(Error::Conversion(tr!("the file has no audio")));
     }
     if u32::try_from(n).map_or(true, |len| len > u32::MAX - 36) {
-        return Err(Error::Conversion(tr!("the sound is too long for a WAV file").into()));
+        return Err(Error::Conversion(tr!("the sound is too long for a WAV file")));
     }
     Ok(())
 }
@@ -760,7 +770,7 @@ pub fn render(source: &Path, output: &Path, speed: Option<Speed>) -> Result<(), 
     convert_with(&ffmpeg, source, output, filter.as_deref())?;
     match wav_format(output) {
         Ok(Some(f)) if f.is_console_format() => Ok(()),
-        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file").into())),
+        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file"))),
     }
 }
 
@@ -973,7 +983,7 @@ pub fn volume_relative(root: &Path, relative: &str) -> Result<PathBuf, Error> {
         path.push(part);
         any = true;
     }
-    if any { Ok(path) } else { Err(Error::Refused(tr!("the path is empty").into())) }
+    if any { Ok(path) } else { Err(Error::Refused(tr!("the path is empty"))) }
 }
 
 /// An entry of a folder of a volume.
@@ -1290,7 +1300,7 @@ pub fn measure_loudness(
         return Err(Error::Conversion(detail));
     }
     parse_loudnorm(&text)
-        .ok_or_else(|| Error::Conversion(tr!("the sound is silent: its loudness cannot be measured").into()))
+        .ok_or_else(|| Error::Conversion(tr!("the sound is silent: its loudness cannot be measured")))
 }
 
 /// How a sound is rendered again from its original: the steps of the non-destructive
@@ -1328,7 +1338,7 @@ pub fn render_with(source: &Path, output: &Path, settings: &RenderSettings) -> R
     convert_with(&ffmpeg, source, output, filter.as_deref())?;
     match wav_format(output) {
         Ok(Some(f)) if f.is_console_format() => Ok(()),
-        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file").into())),
+        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file"))),
     }
 }
 
@@ -1370,6 +1380,18 @@ pub trait Storage: Send {
     /// something else or by a previous run. `Ok` means that nothing here uses it any more, which is
     /// what allows the console to take it back. The volume of another console is left alone.
     fn release(&mut self) -> Result<(), Error>;
+    /// What this computer reads of the volume it was lent, without writing anything. `None` when
+    /// it reads nothing.
+    fn inspect(&mut self) -> Option<crate::cardcare::Computer> {
+        None
+    }
+    /// Ejects the volume the way the system does for a removable disk: unmounts it, then switches
+    /// the disk off. Only the SD card allows it, because the pad storage belongs to the same USB
+    /// device as the console itself. When programs keep the volume, nothing is changed and the
+    /// error says which ones.
+    fn eject(&mut self) -> Result<(), Error> {
+        Err(Error::Unsupported(tr_noop!("Only the console's SD card can be ejected")))
+    }
 }
 
 /// The console's filesystem as `lsblk` lists it.
@@ -1716,12 +1738,21 @@ pub(crate) fn unmount(mounted: impl Fn() -> Result<Vec<String>, Error>) -> Resul
     if mounted()?.is_empty() {
         return Ok(());
     }
-    last.and(Err(Error::Command(tr!("the volume is mounted again each time it is unmounted").into())))
+    last.and(Err(Error::Command(tr!("the volume is mounted again each time it is unmounted"))))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_size_function_reads_decimal() {
+        assert_eq!(size_text(512), "512 B");
+        assert_eq!(size_text(2_560_000), "2.6 MB");
+        assert_eq!(size_text(128_200_000_000), "128.2 GB");
+        assert_eq!(size_text(119_400_000_000), "119.4 GB");
+        assert_eq!(size_text(1_000_000_000), "1.0 GB");
+    }
 
     #[test]
     fn stems_are_fat_safe() {
@@ -1840,8 +1871,7 @@ mod tests {
 
     #[test]
     fn a_disk_of_another_console_is_waited_out_and_a_doubtful_one_is_refused() {
-        let mut patient = Hesitation::default();
-        patient.since = Some(Instant::now() - DOUBT_GRACE);
+        let mut patient = Hesitation { since: Some(Instant::now() - DOUBT_GRACE), ..Default::default() };
         let other: Result<Vec<u8>, Error> = patient.weigh(Err(doubtful(Doubt::OtherConsole)));
         assert_eq!(other, Ok(Vec::new()), "ours may still appear");
         assert_eq!(patient.or(Error::CardNotFound), doubtful(Doubt::OtherConsole));

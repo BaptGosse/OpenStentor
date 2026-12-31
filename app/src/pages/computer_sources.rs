@@ -13,6 +13,9 @@ pub const KIND_CHAT: i32 = 2;
 pub const KIND_MAIN: i32 = 3;
 pub const KIND_FADERS: i32 = 4;
 pub const KIND_DEVICE: i32 = 5;
+pub const KIND_VIRTUAL: i32 = 6;
+/// `SourceRow.status` of a source that does not carry what its name says.
+pub const STATUS_TROUBLE: i32 = 5;
 
 /// One line of the left column: a source, or the line that holds the faders as keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,8 +25,8 @@ pub struct Line {
     pub kind: i32,
 }
 
-/// The order of the left column: combined sources, the main mix, the chat send, the faders as
-/// keys, then the rest of the computer's inputs.
+/// The order of the left column: the virtual channels, what the console prepares for calls, the main
+/// mix, combined sources, the faders as keys, then what the system chooses and the computer's inputs.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arrangement {
     pub lines: Vec<Line>,
@@ -33,6 +36,7 @@ pub struct Arrangement {
 
 fn kind_number(kind: SourceKind) -> i32 {
     match kind {
+        SourceKind::Virtual => KIND_VIRTUAL,
         SourceKind::Default => KIND_DEFAULT,
         SourceKind::Combined => KIND_COMBINED,
         SourceKind::Chat => KIND_CHAT,
@@ -47,7 +51,7 @@ pub fn arrange(sources: &[SourceChoice]) -> Arrangement {
         sources.iter().enumerate().filter(|(_, s)| s.kind == kind).map(|(i, _)| i).collect()
     };
     let mut lines = Vec::new();
-    for kind in [SourceKind::Combined, SourceKind::Main, SourceKind::Chat] {
+    for kind in [SourceKind::Virtual, SourceKind::Chat, SourceKind::Main, SourceKind::Combined] {
         lines.extend(of(kind).into_iter().map(|i| Line { index: Some(i), kind: kind_number(kind) }));
     }
     let keys = of(SourceKind::Fader);
@@ -101,19 +105,26 @@ pub fn rows(
             let Some(i) = line.index else {
                 return SourceRow { index: -1, kind: line.kind, ..SourceRow::default() };
             };
-            let (name, detail) = text(i);
-            let mine = sources
-                .get(i)
+            let (name, _) = text(i);
+            let choice = sources.get(i);
+            let trouble = choice.map(|s| s.trouble.as_str()).filter(|t| !t.is_empty());
+            let mine = choice
                 .filter(|s| s.kind == SourceKind::Combined)
                 .and_then(|s| combined.iter().find(|c| c.name == s.name));
             SourceRow {
                 index: i as i32,
                 kind: line.kind,
                 name,
-                detail,
+                detail: choice.map(|s| s.detail.as_str().into()).unwrap_or_default(),
                 slug: mine.map(|c| c.slug.as_str().into()).unwrap_or_default(),
-                status: mine.map_or(-1, |c| crate::pages::computer::status_number(c.status)),
-                status_text: mine.map(|c| c.status_text.as_str().into()).unwrap_or_default(),
+                status: match trouble {
+                    Some(_) => STATUS_TROUBLE,
+                    None => mine.map_or(-1, |c| crate::pages::computer::status_number(c.status)),
+                },
+                status_text: trouble
+                    .or(mine.map(|c| c.status_text.as_str()))
+                    .map(SharedString::from)
+                    .unwrap_or_default(),
                 recommended: sources.get(i).is_some_and(|s| s.recommended),
             }
         })
@@ -151,6 +162,7 @@ mod tests {
             detail: String::new(),
             kind,
             recommended: false,
+            trouble: String::new(),
         }
     }
 
@@ -167,12 +179,33 @@ mod tests {
     }
 
     #[test]
-    fn the_column_runs_from_combined_sources_to_the_other_inputs() {
+    fn the_column_runs_from_what_is_for_calls_to_the_other_inputs() {
         let a = arrange(&sample());
         let order: Vec<Option<usize>> = a.lines.iter().map(|l| l.index).collect();
-        assert_eq!(order, [Some(1), Some(3), Some(2), None, Some(0), Some(6)]);
+        assert_eq!(order, [Some(2), Some(3), Some(1), None, Some(0), Some(6)]);
         assert_eq!(a.keys, [4, 5]);
         assert_eq!(a.group(), 3);
+    }
+
+    #[test]
+    fn a_virtual_channel_comes_first() {
+        let mut sources = sample();
+        sources.push(choice(SourceKind::Virtual, "mine"));
+        let a = arrange(&sources);
+        assert_eq!(a.lines[0], Line { index: Some(7), kind: KIND_VIRTUAL });
+    }
+
+    #[test]
+    fn a_source_in_trouble_says_so_in_place_of_its_status() {
+        let mut sources = sample();
+        sources[1].trouble = "It needs something.".into();
+        sources[1].recommended = true;
+        let names: Vec<SharedString> = sources.iter().map(|s| s.name.as_str().into()).collect();
+        let a = arrange(&sources);
+        let (rows, _) = rows(&a, &sources, &names, &names, &ConsoleLayout::default(), &[]);
+        assert_eq!(rows[2].status, STATUS_TROUBLE);
+        assert_eq!(rows[2].status_text, "It needs something.");
+        assert_eq!(rows[0].status, -1);
     }
 
     #[test]

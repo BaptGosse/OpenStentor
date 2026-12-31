@@ -1,20 +1,19 @@
 name: Repositories
 
-# Builds the rpm, deb and Arch repositories of a published release, signed with the key of the
-# project, and hands them to the Pages deployment of the site.
+# Keeps the former package repository alive, the one of this site (/rpm, /deb and /arch). Newcomers are sent to the
+# shared one, BaptGosse/linux-packages, which takes the packages of each release by itself.
 #
-# The packages are the files of the release that Builds prepared and the maintainer reviewed and
-# published: their checksums and provenance are checked first. The scripts and settings are the
-# ones of the default branch, so that a fix or a new address needs no new tag; only the pacman hook
-# of the freeze guard comes from the tag of the release. The previous tree of the repositories
-# lives in a release asset (tag repository-tree, file repositories.tar): this workflow rebuilds it,
-# replaces the asset, then starts pages.yml, which puts the tree in the site it deploys. Every later
-# deployment of the site alone carries the repositories along, because it reads the same asset.
-# Nothing becomes public before the repository variable PUBLISH_SITE is "true": pages.yml decides.
+# Those who added the former one for the 0.2.0 are moved by their next update: this workflow gives them, beside
+# the packages of the release, the release package of the shared repository, which changes the address on their
+# computer. It refuses to run while the shared repository does not serve yet.
 #
-# Secrets: REPOSITORY_SIGNING_KEY (required), REPOSITORY_SIGNING_PASSPHRASE (when the key has one),
-# AUR_SSH_PRIVATE_KEY (used by aur.yml, which this workflow calls last: it fails alone when the AUR
-# refuses the push). See docs/repositories.md.
+# The files of the release are checked first (checksums and provenance). The scripts and settings are the ones of the
+# default branch. The previous tree lives in a release asset (tag repository-tree, file repositories.tar): this
+# workflow rebuilds it, replaces the asset, then starts pages.yml, which puts the tree in the site it deploys. Every
+# later deployment of the site alone carries it along, because it reads the same asset: once this workflow is
+# disabled, the last tree goes on being served. See docs/repositories.md.
+#
+# Secrets: REPOSITORY_SIGNING_KEY (required), REPOSITORY_SIGNING_PASSPHRASE (when the key has one).
 on:
   release:
     types: [published]
@@ -64,7 +63,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       - name: Settings
-        run: packaging/repository/check-settings.sh --for-release
+        run: packaging/repository/check-settings.sh
       - name: Download and verify the packages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,13 +71,16 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           mkdir -p packages
+          # Only the rpm of Fedora: the openSUSE (.suse) and RHEL (.el10) ones are for repositories of their own.
           gh release download "$TAG" --dir packages \
-            --pattern '*.rpm' --pattern '*.deb' --pattern '*-linux-*.tar.gz' --pattern SHA256SUMS
+            --pattern '*.fc*.rpm' --pattern '*.deb' --pattern '*.pkg.tar.zst' --pattern SHA256SUMS
           cd packages
           sha256sum -c SHA256SUMS --ignore-missing
-          for file in *.rpm *.deb *-linux-*.tar.gz; do
+          for file in *.fc*.rpm *.deb *.pkg.tar.zst; do
             gh attestation verify "$file" --repo "$GH_REPO"
           done
+      - name: Release packages of the shared repository
+        run: packaging/repository/shared-release.sh packages
       - name: Previous tree
         env:
           GH_TOKEN: ${{ github.token }}
@@ -108,14 +110,14 @@ jobs:
           if-no-files-found: error
 
   rpm:
-    name: rpm repositories
+    name: rpm repository
     needs: fetch
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     container: registry.fedoraproject.org/fedora:44
     steps:
       - name: Install tools
-        run: dnf install -y git createrepo_c rpm-build rpm-sign gnupg2 findutils
+        run: dnf install -y git createrepo_c rpm-sign gnupg2 findutils
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -141,7 +143,7 @@ jobs:
           if-no-files-found: error
 
   deb:
-    name: deb repositories
+    name: deb repository
     needs: fetch
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -175,23 +177,17 @@ jobs:
           if-no-files-found: error
 
   arch:
-    name: Arch repositories
+    name: Arch repository
     needs: fetch
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     container: docker.io/library/archlinux:base-devel
     steps:
       - name: Install tools
-        run: pacman -Syu --noconfirm --needed git zstd gnupg util-linux
+        run: pacman -Syu --noconfirm --needed git zstd gnupg
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.fetch.outputs.tag }}
-          path: tagged
-          sparse-checkout: packaging/linux/arch
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -205,7 +201,6 @@ jobs:
         env:
           REPOSITORY_SIGNING_KEY: ${{ secrets.REPOSITORY_SIGNING_KEY }}
           REPOSITORY_SIGNING_PASSPHRASE: ${{ secrets.REPOSITORY_SIGNING_PASSPHRASE }}
-          ARCH_GUARD_HOOK: tagged/packaging/linux/arch/90-openstentor-guard.hook
           RESIGN_OLD: ${{ vars.RESIGN_OLD }}
         run: packaging/repository/build.sh arch --packages packages --previous previous --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -277,17 +272,6 @@ jobs:
           gh release upload "$TREE_RELEASE" repositories.tar --clobber
           gh workflow run pages.yml --ref "${{ github.event.repository.default_branch }}"
           {
-            echo "Repositories of $TAG rebuilt and stored in the release $TREE_RELEASE."
+            echo "Former repository rebuilt for $TAG and stored in the release $TREE_RELEASE."
             echo "The site deployment was started: it publishes them if the variable PUBLISH_SITE is true."
           } >> "$GITHUB_STEP_SUMMARY"
-
-  aur:
-    name: AUR packages
-    needs: [fetch, assemble]
-    permissions:
-      contents: read
-      attestations: read
-    uses: ./.github/workflows/aur.yml
-    with:
-      tag: ${{ needs.fetch.outputs.tag }}
-    secrets: inherit

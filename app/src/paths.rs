@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::platform;
+use crate::portable;
 
 const APP: &str = "openstentor";
 
@@ -31,7 +32,7 @@ const FORMER_NAME: &str = "opencaster";
 /// Copies the shows, settings and state kept under the former name into the folders of today, the
 /// first time only. The former folders are left as they are. Returns what could not be copied.
 pub fn adopt_former_folders() -> Vec<String> {
-    if is_demo() {
+    if is_demo() || portable::root().is_some() {
         return Vec::new();
     }
     [data_dir(), config_dir(), state_dir()]
@@ -45,7 +46,7 @@ pub fn adopt_former_folders() -> Vec<String> {
 /// is left as it is. Returns what could not be copied.
 #[cfg(windows)]
 pub fn adopt_unpackaged_data() -> Vec<String> {
-    if is_demo() || !platform::packaged() {
+    if is_demo() || portable::root().is_some() || !platform::packaged() {
         return Vec::new();
     }
     let (dir, earlier) = (data_dir(), platform::unpackaged_data().join(APP));
@@ -94,25 +95,50 @@ fn copy_folder(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Per-user data folder: `$XDG_DATA_HOME/openstentor` on Linux, the platform equivalent elsewhere.
+/// A folder of the portable mode: `name` inside the folder beside the program, and its `demo`
+/// subfolder in demo mode.
+fn inside(root: &Path, name: &str, demo: bool) -> PathBuf {
+    let dir = root.join(name);
+    if demo { dir.join("demo") } else { dir }
+}
+
+/// The folder of kind `name`: inside the portable folder when that mode is on, else the application
+/// folder inside `usual`.
+fn place(name: &str, usual: impl FnOnce() -> PathBuf) -> PathBuf {
+    match portable::root() {
+        Some(root) => inside(root, name, is_demo()),
+        None => scoped(usual(), is_demo()),
+    }
+}
+
+/// Per-user data folder: `$XDG_DATA_HOME/openstentor` on Linux, the platform equivalent elsewhere;
+/// `data` in the portable folder.
 pub fn data_dir() -> PathBuf {
-    scoped(platform::bases().data, is_demo())
+    place("data", || platform::bases().data)
 }
 
-/// Per-user cache folder: `$XDG_CACHE_HOME/openstentor` on Linux, the platform equivalent elsewhere.
+/// Per-user cache folder: `$XDG_CACHE_HOME/openstentor` on Linux, the platform equivalent elsewhere;
+/// `cache` in the portable folder.
 pub fn cache_dir() -> PathBuf {
-    scoped(platform::bases().cache, is_demo())
+    place("cache", || platform::bases().cache)
 }
 
-/// Per-user settings folder: `$XDG_CONFIG_HOME/openstentor` on Linux, the platform equivalent elsewhere.
+/// Per-user settings folder: `$XDG_CONFIG_HOME/openstentor` on Linux, the platform equivalent elsewhere;
+/// `config` in the portable folder.
 pub fn config_dir() -> PathBuf {
-    scoped(platform::bases().config, is_demo())
+    place("config", || platform::bases().config)
 }
 
 /// Per-user state folder (what to remember between runs, not user data): `$XDG_STATE_HOME/openstentor`
-/// on Linux, the platform equivalent elsewhere.
+/// on Linux, the platform equivalent elsewhere; `state` in the portable folder.
 pub fn state_dir() -> PathBuf {
-    scoped(platform::bases().state, is_demo())
+    place("state", || platform::bases().state)
+}
+
+/// Where the files the user keeps go in the portable mode (recordings, pad sounds), `name` inside
+/// the portable folder; nothing when that mode is off.
+pub fn portable_files(name: &str) -> Option<PathBuf> {
+    portable::root().map(|root| root.join(name))
 }
 
 /// Where shows are saved. `OPENSTENTOR_SHOWS_DIR` overrides it.
@@ -131,6 +157,30 @@ pub fn notices() -> Option<PathBuf> {
         .find(|file| file.is_file())
 }
 
+/// The folder in `text`, the content of `user-dirs.dirs`, that is named `XDG_DOWNLOAD_DIR`.
+fn download_line(text: &str, home: &Path) -> Option<PathBuf> {
+    let value = text.lines().find_map(|l| l.trim().strip_prefix("XDG_DOWNLOAD_DIR="))?;
+    let value = value.trim().trim_matches('"');
+    match value.strip_prefix("$HOME") {
+        Some(rest) => Some(home.join(rest.trim_start_matches('/'))),
+        None => Some(PathBuf::from(value)).filter(|p| p.is_absolute()),
+    }
+}
+
+/// The Downloads folder of the person: the one the desktop names on Linux, else `Downloads` in
+/// the home folder.
+pub fn downloads_dir() -> Option<PathBuf> {
+    let home = env::var_os("HOME").or_else(|| env::var_os("USERPROFILE")).map(PathBuf::from)?;
+    let config = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home.join(".config"));
+    std::fs::read_to_string(config.join("user-dirs.dirs"))
+        .ok()
+        .and_then(|text| download_line(&text, &home))
+        .or_else(|| Some(home.join("Downloads")))
+}
+
 /// Opens a folder in the file manager, creating it first if needed.
 pub fn open_folder(dir: &Path) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
@@ -141,11 +191,29 @@ pub fn open_folder(dir: &Path) -> io::Result<()> {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn the_downloads_folder_is_read_from_the_desktop_settings() {
+        let home = Path::new("/home/ana");
+        let dirs = "XDG_DESKTOP_DIR=\"$HOME/Desktop\"\nXDG_DOWNLOAD_DIR=\"$HOME/Téléchargements\"\n";
+        assert_eq!(download_line(dirs, home), Some(PathBuf::from("/home/ana/Téléchargements")));
+        assert_eq!(download_line("XDG_DOWNLOAD_DIR=\"/data/dl\"\n", home), Some(PathBuf::from("/data/dl")));
+        assert_eq!(download_line("XDG_DOWNLOAD_DIR=\"dl\"\n", home), None);
+        assert_eq!(download_line("", home), None);
+    }
+
     #[test]
     fn demo_folders_are_apart_from_the_real_ones() {
         let base = PathBuf::from("/x/.local/share");
         assert_eq!(scoped(base.clone(), false), PathBuf::from("/x/.local/share/openstentor"));
         assert_eq!(scoped(base, true), PathBuf::from("/x/.local/share/openstentor/demo"));
+    }
+
+    #[test]
+    fn portable_folders_are_named_after_their_use_and_demo_stays_apart() {
+        let root = Path::new("/usb/OpenStentor-data");
+        assert_eq!(inside(root, "config", false), PathBuf::from("/usb/OpenStentor-data/config"));
+        assert_eq!(inside(root, "config", true), PathBuf::from("/usb/OpenStentor-data/config/demo"));
     }
 
     #[test]

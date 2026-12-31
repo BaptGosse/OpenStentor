@@ -1,6 +1,6 @@
 import { Theme, Ui, Button, ButtonKind, Icon, Icons, Checkbox, Segmented, ScrollArea, Label, Legend, ProgressBar } from "../../components.slint";
 import { ShowsPage, ShowRestore } from "state.slint";
-import { UnderTest } from "../../state.slint";
+import { Consoles, UnderTest } from "../../state.slint";
 import { ShowConsole } from "console.slint";
 import { Words, MainKey, Line, StageRow, Lines, AsIs, Dangers, Hands } from "parts.slint";
 
@@ -209,6 +209,8 @@ export component RestoreView inherits Rectangle {
     property <bool> comparing: root.preview && !ShowRestore.can-apply && ShowRestore.error == "";
     property <bool> mismatch: ShowRestore.show-firmware != ShowRestore.console-firmware && ShowRestore.show-firmware != "" && ShowRestore.console-firmware != "";
     property <bool> has-list: ShowRestore.categories.length > 0 || ShowRestore.faders.length > 0 || ShowRestore.not-restorable.length > 0;
+    /// The console the restore goes to, named while several are connected.
+    property <string> console: Consoles.list.length > 1 && Consoles.current >= 0 ? Consoles.list[Consoles.current].name : "";
     property <bool> picture-shown: root.applying ? !ShowRestore.details || !root.has-list : ShowRestore.pending ? !ShowRestore.undoing : ShowRestore.finished && ShowRestore.outcome-good && !ShowRestore.undoing;
     Timer {
         interval: 400ms;
@@ -228,9 +230,9 @@ export component RestoreView inherits Rectangle {
             height: Ui.compact ? 40px : 44px;
             spacing: Theme.s4;
             Text {
-                text: ShowRestore.undoing && (ShowRestore.pending || ShowRestore.finished) ? @tr("Undo the restore of {}", ShowRestore.show-name)
+                text: ShowRestore.undoing && (ShowRestore.pending || ShowRestore.finished) ? (root.console == "" ? @tr("Undo the restore of {}", ShowRestore.show-name) : @tr("Undo the restore of {} on {}", ShowRestore.show-name, root.console))
                     : ShowRestore.show-name == "" ? @tr("Restore a show")
-                    : ShowRestore.can-apply || ShowRestore.pending || ShowRestore.finished ? @tr("Restore {}", ShowRestore.show-name)
+                    : ShowRestore.can-apply || ShowRestore.pending || ShowRestore.finished ? (root.console == "" ? @tr("Restore {}", ShowRestore.show-name) : @tr("Restore {} to {}", ShowRestore.show-name, root.console))
                     : ShowRestore.with-console ? @tr("What changed since {}", ShowRestore.show-name)
                     : @tr("From {} to {}", ShowRestore.show-name, ShowRestore.other-name);
                 color: Theme.legend;
@@ -272,6 +274,7 @@ export component RestoreView inherits Rectangle {
             font-weight: Theme.bold;
             wrap: word-wrap;
             accessible-role: text;
+            accessible-live-region: polite;
         }
 
         if root.mismatch && root.preview: HorizontalLayout {
@@ -394,8 +397,10 @@ export component RestoreView inherits Rectangle {
             Rectangle { }
             if root.applying: VerticalLayout {
                 alignment: center;
+                horizontal-stretch: 1;
                 Text {
-                    text: UnderTest.restore ? @tr("The console is saved first, so this can be undone.") : UnderTest.notice;
+                    wrap: word-wrap;
+                    text: !UnderTest.restore ? UnderTest.notice : root.console == "" ? @tr("The console is saved first, so this can be undone.") : @tr("{} is saved first, so this can be undone.", root.console);
                     color: Theme.legend-soft;
                     font-size: Theme.text-body;
                     horizontal-alignment: right;

@@ -63,6 +63,43 @@ export component LineSlider inherits Control {
     }
 }
 
+/// The line that folds what is silent under what plays, for any list of applications: the number
+/// of the silent ones, and a chevron that says whether they are shown.
+export component FoldRow inherits Touchable {
+    in property <string> text;
+    in property <bool> open;
+    height: 36px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-inner;
+    background: root.pressed ? Theme.plate-pressed : root.hovered ? Theme.plate : transparent;
+    label: root.text;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        spacing: Theme.s2;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.open ? Icons.up : Icons.down;
+                size: 16px;
+                weight: 2.2;
+                tint: Theme.legend-soft;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
 /// A small key with an icon that lies on a card or a row.
 export component MiniKey inherits Touchable {
     in property <Glyph> icon;
@@ -220,7 +257,15 @@ export component SourcePicker inherits Touchable {
                         root.cursor = max(0, root.cursor - 1);
                         return accept;
                     }
-                    if event.text == Key.Return {
+                    if event.text == Key.Home && !event.repeat {
+                        root.cursor = 0;
+                        return accept;
+                    }
+                    if event.text == Key.End && !event.repeat {
+                        root.cursor = max(0, root.names.length - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
                         root.selected(root.cursor);
                         popup.close();
                         return accept;
@@ -252,6 +297,7 @@ export component SourcePicker inherits Touchable {
                     accessible-role: list-item;
                     accessible-label: name;
                     accessible-description: i < root.details.length ? root.details[i] : "";
+                    accessible-item-selectable: true;
                     accessible-item-selected: i == root.current;
                     hit := TouchArea {
                         clicked => {

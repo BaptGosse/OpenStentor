@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { latestHardware, parseCoverage, parseHardware, parseJunit } from '../src/lib/campaign/reports.ts';
+import { latestHardware, lostReports, parseCoverage, parseHardware, parseJunit } from '../src/lib/campaign/reports.ts';
+import type { Run } from '../src/lib/campaign/types.ts';
 
 describe('reports', () => {
 	test('JUnit', () => {
@@ -40,4 +41,20 @@ describe('reports', () => {
 		);
 		expect(latestHardware(runs).map((r) => r.session?.date)).toEqual(['2026-12-21']);
 	});
+});
+
+test('a system without the results of a package is told', () => {
+	const run = (suite: string, platform?: string): Run => ({ kind: 'unit', suite, name: 'x', outcome: 'passed', ms: 1, ...(platform ? { platform } : {}) });
+	const whole = [run('app', 'linux'), run('engine::session', 'linux'), run('app', 'macos'), run('engine', 'macos'), run('tool')];
+	expect(lostReports(whole)).toEqual([]);
+	expect(lostReports(whole.filter((r) => r.suite !== 'engine::session'))).toEqual(['linux: no result of engine']);
+});
+
+test('a suite in a suite belongs to its file', () => {
+	const xml = '<testsuites><testsuite name="tests/a.test.ts"><testcase name="one"/><testsuite name="a group"><testcase name="two"/><testcase name="three"><skipped/></testcase></testsuite></testsuite></testsuites>';
+	expect(parseJunit(xml).map((r) => [r.suite, r.name, r.outcome])).toEqual([
+		['tests/a.test.ts', 'one', 'passed'],
+		['tests/a.test.ts', 'two', 'passed'],
+		['tests/a.test.ts', 'three', 'skipped']
+	]);
 });

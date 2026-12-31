@@ -10,7 +10,7 @@ on:
         type: string
         required: true
       only:
-        description: "Only this scenario: app (empty for all)"
+        description: "Only this scenario: app, portable (empty for all)"
         type: string
         default: ""
       run-id:
@@ -82,6 +82,11 @@ jobs:
         if: ${{ inputs.only == '' || contains(inputs.only, 'setup') }}
         continue-on-error: true
         run: ./packaging/windows/proof/setup-exe.ps1 -Setup "$PWD\files\openstentor-$env:VERSION-windows-setup.exe"
+      - name: Portable program
+        id: portable
+        if: ${{ inputs.only == '' || contains(inputs.only, 'portable') }}
+        continue-on-error: true
+        run: ./packaging/windows/proof/portable.ps1 -Portable "$PWD\files\openstentor-$env:VERSION-windows-x86_64-portable.exe"
       - name: MSIX
         id: msix
         if: ${{ inputs.only == '' || contains(inputs.only, 'msix') }}
@@ -97,6 +102,7 @@ jobs:
           $names = @()
           if ($all -or $only.Contains('app')) { $names += 'app-own-picture', 'app-window-demo' }
           if ($all -or $only.Contains('silent')) { $names += 'app-demo-msi' }
+          if ($all -or $only.Contains('portable')) { $names += 'portable-window-demo', 'portable-01-folder-beside' }
           if ($all -or $only.Contains('msix')) { $names += 'msix-01-program-opened' }
           if ($all -or $only.Contains('wizard')) { $names += (1..9 | ForEach-Object { 'msi-0{0}-{1}' -f $_, ('welcome','licence','licence-accepted','options','options-desktop-ticked','ready','progress','finished','program-opened')[$_ - 1] }) }
           if ($all -or $only.Contains('setup')) { $names += (1..10 | ForEach-Object { 'setup-{0:00}-{1}' -f $_, ('welcome','licence','licence-accepted','folder','shortcuts','shortcuts-desktop-ticked','ready','installing','finished','program-opened')[$_ - 1] }) }

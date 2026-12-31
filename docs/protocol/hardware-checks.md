@@ -25,6 +25,13 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Move fader 1 to the 0 dB mark printed on the console: expect an anchor between 0.66 and 0.74.
 - [ ] **W** Fader 1 at half, quiet sound playing: send `mixUnlinkRequest` on its 13 cells, then levels 0.4 and 0.6 with the
       current anchor, then `mixLinkRequest`: expect smooth level changes, no cut, and a return to the fader level at the end.
+- [ ] **W** The short cut heard while a mix level is dragged in the application (heard by the owner of a Pro II on Headphones 1,
+      December 2026, cause unknown). Save the show first. On the Computer output, which this computer can record: play a steady
+      tone on one channel, record the output, then try apart, two seconds between each: the switch from "Everything" to "My own
+      choice" alone; `mixUnlinkRequest` alone; one level write; 5, 20 and 60 level writes a second over the same range. Look in
+      the recording for a gap or a step in the level at each of them. Up to 0.7.0 the application sends the
+      unlink once, then one level write for each movement of the pointer; after it, the movements that come together make
+      one write, with the newest position.
 
 - [ ] **W** Listen mode and the mixes. Headphones 1 in "My own choice" (`outputMixMinus` = 2), a source that makes sound
       with its own level (cell unlinked, level written and read back), then press Listen on one channel: expect
@@ -50,6 +57,7 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Apply the Neutral preset, then Broadcast, to an input set to Dynamic, then to one set to Condenser: note Depth,
       Sparkle and Punch each time.
 - [ ] Channel echo delay at its maximum: expect `echoDelay` = 1.0, and note the time shown or heard (expected: 1 second).
+- [ ] Robot level of an effect pad: move it on the console and note `robotLevel` and what it does. The pad editor shows it and never changes it; copying, moving, swapping and importing a pad carry its value along.
 - [ ] Robot voice pad, step through its three choices: expect `robotMix` = 0, 0.333, 0.667, and note the names. Same for the
       five reverb sizes with `reverbModel` = 0, 0.2, 0.4, 0.6, 0.8.
 
@@ -58,6 +66,7 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Sound pad, gain fully down then fully up: note the two limits of `padGain`.
 - [ ] MIDI pad, step through "send on": expect `padTriggerSend` = 0 press, 1 release, 2 both.
 - [ ] Call pad, step through the slots: note `padSIPCallSlot` for each choice.
+- [ ] Play a sound pad: expect `padActive` true while it plays; note whether `padProgress` goes from 0 to 1 and back to 0 at the end, and how often it changes.
 - [ ] Press each of the eight pads once: expect `padButtonPressed` on `PADBUTTON` nodes 0 to 7, in reading order.
 - [ ] During a call, use the flash function of a call pad: note `padSIPFlashState`.
 
@@ -96,6 +105,8 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Change the theme on the console: expect `themeId` to change; note one code per theme.
 - [ ] Step through the dim timer choices: expect `screenDimAfterSeconds` = 0, 30, 60, 300, 900, 1800, and note any other.
 - [ ] Change the listen (solo) settings: expect `outputPrefader` = 1 before the fader, 0 after; note `channelListenSource`.
+- [ ] With Broadcast metering and a compressor, gate or de-esser at work, read the state before and during speech: note every property that changes besides the `METER` levels and peaks. Expected: none, so no gain reduction can be shown.
+- [ ] Output delay: note whether a headphone output, the speakers or a USB output is late as well as the main mix, and whether any other property holds a delay.
 - [ ] Choose each source offered for the meters on the home screen: note `assignableMeterSource`.
 - [ ] Connect a phone by Bluetooth, play music, then take a call: note `btConnectedType` each time.
 - [ ] Pair a RØDECaster Video with RØDECaster Sync: note `rcSyncState` at each step, and `rcSyncDeviceModel`.

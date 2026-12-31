@@ -1,0 +1,60 @@
+import { GoxlrPlan, GoxlrSurface } from "../console/goxlr.slint";
+import { GoxlrDrawing } from "state.slint";
+
+/// The drawn mixer, as large as the page allows.
+export component GoxlrConsoleTab inherits Rectangle {
+    property <float> w: GoxlrDrawing.mini ? GoxlrPlan.mini-width : GoxlrPlan.width;
+    property <float> h: GoxlrDrawing.mini ? GoxlrPlan.mini-height : GoxlrPlan.height;
+    property <length> u: max(0.1px, min(self.width / self.w, self.height / self.h));
+    min-width: 0px;
+    min-height: 0px;
+    GoxlrSurface {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        u: root.u;
+        mini: GoxlrDrawing.mini;
+        state: GoxlrDrawing.surface;
+        fader-moved(i, v) => {
+            GoxlrDrawing.fader-moved(i, v);
+        }
+        mute-pressed(i) => {
+            GoxlrDrawing.mute-pressed(i);
+        }
+        mute-set(i, m) => {
+            GoxlrDrawing.mute-set(i, m);
+        }
+        cough-pressed => {
+            GoxlrDrawing.cough-pressed();
+        }
+        cough-held(down) => {
+            GoxlrDrawing.cough-held(down);
+        }
+        cough-set(m) => {
+            GoxlrDrawing.cough-set(m);
+        }
+        bleep-pressed => {
+            GoxlrDrawing.bleep-pressed();
+        }
+        preset-pressed(n) => {
+            GoxlrDrawing.preset-pressed(n);
+        }
+        effect-toggled(i) => {
+            GoxlrDrawing.effect-toggled(i);
+        }
+        encoder-changed(i, v) => {
+            GoxlrDrawing.encoder-changed(i, v);
+        }
+        bank-pressed(i) => {
+            GoxlrDrawing.bank-pressed(i);
+        }
+        sample-pressed(i) => {
+            GoxlrDrawing.sample-pressed(i);
+        }
+        sample-held(i, down) => {
+            GoxlrDrawing.sample-held(i, down);
+        }
+        clear-pressed => {
+            GoxlrDrawing.clear-pressed();
+        }
+    }
+}

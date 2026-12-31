@@ -345,7 +345,7 @@ export component ConsoleSurface inherits Rectangle {
         }
     }
 
-    if encoder.hovered || encoder.dragging: Plate {
+    if encoder.hovered || encoder.dragging || encoder.focused: Plate {
         x: encoder.x + encoder.width / 2 - self.width / 2;
         y: encoder.y + encoder.height + 4px;
         text: root.turned-strip.label + "  " + encoder.text;

@@ -88,7 +88,7 @@ pub fn snapshot(tree: &Node, device: &str, firmware: Option<&str>, kind: Kind, r
     let mut show = Show::from_tree(tree, device, firmware, ExportOptions::default());
     show.tags = vec![kind.tag().to_string()];
     show.notes = match kind {
-        Kind::Auto => tr!("Saved automatically when the console connected.").into(),
+        Kind::Auto => tr!("Saved automatically when the console connected."),
         Kind::Safety => tr!("Saved automatically before restoring \"{restoring}\".", restoring = restoring),
     };
     show

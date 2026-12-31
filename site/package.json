@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "bun campaign/language.ts && bun campaign/fonts.ts && bun campaign/pictures.ts && vite build",
+    "build": "bun campaign/language.ts && bun campaign/fonts.ts && bun campaign/pictures.ts && bun campaign/brand.ts && vite build",
     "postbuild": "bun test tests/build.test.ts",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --fail-on-warnings",
@@ -19,11 +19,13 @@
     "campaign:collect": "bun campaign/collect.ts",
     "lang": "bun campaign/lang.ts",
     "fonts": "bun campaign/fonts.ts",
+    "brand": "bun campaign/brand.ts",
     "pseudo": "PSEUDO=1 bun run build"
   },
   "devDependencies": {
     "@fontsource-variable/onest": "^5.3.2",
     "@fontsource-variable/radio-canada": "^5.3.1",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

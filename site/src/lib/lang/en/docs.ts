@@ -6,11 +6,11 @@ export const DOCS: DocsCopy = {
 	description: `Guides for the ${COMPATIBLE} on Linux, how to install and use ${NAME}, which systems it runs on, and how to automate it with scripts.`,
 	heading: 'Help',
 	guides: 'Guides',
-	using: 'Using it',
+	using: 'Install and use',
 	pages: {
 		install: {
 			description: `Install ${NAME} on Linux: the package for Fedora, Debian or Arch, an AppImage, Flatpak or Nix, then the setting that keeps the console from freezing.`,
-			summary: 'Packages, repositories and files for each system, access to the console, and the freeze protection.'
+			summary: 'The packages and repositories for each system, access to the console and the freeze protection.'
 		},
 		automation: {
 			description: `Script the ${COMPATIBLE} with ${NAME}: command line, local socket, WebSocket, OSC and MIDI, with examples for the shell, Python, OBS and Stream Deck.`,
@@ -25,7 +25,7 @@ export const DOCS: DocsCopy = {
 	navigation: 'Help',
 	onThisPage: 'On this page',
 	table: 'Table',
-	soon: `${NAME} is not out yet. This page is written for its first version: the files, the commands and the repositories it names do not work before.`,
+	soon: `${NAME} is not out yet. The files, commands and repositories named on this page will only work with the first version.`,
 	repository: '{file} in the repository',
 	results: {
 		title: 'Search',

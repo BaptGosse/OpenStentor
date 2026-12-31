@@ -11,6 +11,7 @@
 
 use std::fmt;
 
+use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::graph::{Device, Graph, Node, NodeId, NodeState, Profile};
@@ -284,10 +285,10 @@ impl CaptureChannel {
 
     pub fn display_name(self) -> String {
         match self {
-            CaptureChannel::Main => "Main mix".to_owned(),
-            CaptureChannel::Fader(n) => format!("Fader {n}"),
-            CaptureChannel::VirtualFader(n) => format!("Virtual Fader {n}"),
-            CaptureChannel::ChatSend => "Chat send".to_owned(),
+            CaptureChannel::Main => tr!("Main mix"),
+            CaptureChannel::Fader(n) => tr!("Fader {fader}", fader = n),
+            CaptureChannel::VirtualFader(n) => tr!("Virtual fader {fader}", fader = n),
+            CaptureChannel::ChatSend => tr!("Chat send"),
         }
     }
 

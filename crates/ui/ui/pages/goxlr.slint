@@ -1,0 +1,165 @@
+import { Theme, Ui, Icons, Button, Tabs, Segmented, TipArea, EmptyState, Tag, ScrollArea } from "../components.slint";
+import { GoxlrUtility, GoxlrDrawing } from "goxlr/state.slint";
+import { MixerPage } from "mixer/state.slint";
+import { GoxlrConsoleTab } from "goxlr/console.slint";
+import { SettingRows } from "mixer/rows.slint";
+import { GoxlrRoutingTab } from "goxlr/routing.slint";
+
+export { GoxlrUtility, GoxlrDrawing } from "goxlr/state.slint";
+export { MixerPage, SettingRow, RouteCell } from "mixer/state.slint";
+export { GoxlrState, GoxlrFader, GoxlrKey, GoxlrDial, GoxlrSample, GoxlrMute } from "console/goxlr.slint";
+
+/// The page of the GoXLR and of the GoXLR Mini.
+export component GoxlrView inherits Rectangle {
+    property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+    /// A Mini has neither effects nor sampler.
+    property <int> tab: GoxlrDrawing.mini && (MixerPage.tab == 4 || MixerPage.tab == 5) ? 0 : MixerPage.tab;
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 14px : 22px;
+        padding-bottom: Ui.compact ? 12px : 24px;
+        spacing: Theme.s3;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            height: Ui.compact ? 40px : 52px;
+            vertical-stretch: 0;
+            Text {
+                text: GoxlrUtility.title;
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: text;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Rectangle {
+                    width: alpha.preferred-width;
+                    height: 20px;
+                    accessible-role: text;
+                    accessible-label: @tr("alpha");
+                    accessible-description: @tr("Tried with a simulated GoXLR only.");
+                    alpha := Tag {
+                        text: @tr("alpha");
+                    }
+
+                    TipArea {
+                        text: @tr("Tried with a simulated GoXLR only.");
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            if GoxlrUtility.devices.length > 1 && GoxlrUtility.phase == 0: VerticalLayout {
+                alignment: center;
+                Segmented {
+                    label: @tr("GoXLR shown");
+                    options: GoxlrUtility.devices;
+                    current: GoxlrUtility.device;
+                    selected(i) => {
+                        GoxlrUtility.chosen(i);
+                    }
+                }
+            }
+        }
+
+        if GoxlrUtility.phase == 1: EmptyState {
+            title: @tr("GoXLR Utility does not answer.");
+            message: @tr("Open the GoXLR Utility application, or run goxlr-daemon, then try again.") + (Ui.advanced && GoxlrUtility.detail != "" ? "\n" + GoxlrUtility.detail : "");
+            Button {
+                text: @tr("Try again");
+                clicked => {
+                    GoxlrUtility.retry();
+                }
+            }
+
+            Button {
+                text: @tr("Open the GoXLR Utility website");
+                icon: Icons.external;
+                clicked => {
+                    GoxlrUtility.open-website();
+                }
+            }
+        }
+        if GoxlrUtility.phase == 2: EmptyState {
+            title: @tr("The connection to GoXLR Utility was lost.");
+            message: @tr("OpenStentor tries again every few seconds. Check that GoXLR Utility still runs.") + (Ui.advanced && GoxlrUtility.detail != "" ? "\n" + GoxlrUtility.detail : "");
+            Button {
+                text: @tr("Try again");
+                clicked => {
+                    GoxlrUtility.retry();
+                }
+            }
+        }
+        if GoxlrUtility.phase == 3: EmptyState {
+            title: @tr("GoXLR Utility sees no GoXLR.");
+            message: @tr("Plug the GoXLR into this computer: it appears here by itself.");
+        }
+        if GoxlrUtility.phase == 4: EmptyState {
+            title: @tr("This GoXLR cannot be read.");
+            message: @tr("Update OpenStentor and GoXLR Utility, then plug the GoXLR in again.") + (Ui.advanced && GoxlrUtility.detail != "" ? "\n" + GoxlrUtility.detail : "");
+        }
+        if GoxlrUtility.phase == 5: EmptyState {
+            title: @tr("The GoXLR is turned off.");
+            message: @tr("Turn on “Drive a GoXLR through GoXLR Utility” in Settings.");
+        }
+        if GoxlrUtility.phase == 6: EmptyState {
+            title: @tr("Looking for GoXLR Utility…");
+        }
+
+        if GoxlrUtility.phase == 0: Tabs {
+            options: GoxlrDrawing.mini ? [@tr("Console"), @tr("Channels"), @tr("Routing"), @tr("Microphone"), @tr("Profiles")] : [@tr("Console"), @tr("Channels"), @tr("Routing"), @tr("Microphone"), @tr("Effects"), @tr("Sampler"), @tr("Profiles")];
+            current: GoxlrDrawing.mini && root.tab == 6 ? 4 : root.tab;
+            selected(i) => {
+                MixerPage.tab = GoxlrDrawing.mini && i == 4 ? 6 : i;
+            }
+        }
+        if GoxlrUtility.phase == 0 && root.tab == 0: GoxlrConsoleTab {
+            vertical-stretch: 1;
+        }
+        if GoxlrUtility.phase == 0 && root.tab == 1: ScrollArea {
+            vertical-stretch: 1;
+            SettingRows {
+                rows: MixerPage.channels;
+            }
+        }
+        if GoxlrUtility.phase == 0 && root.tab == 2: GoxlrRoutingTab {
+            vertical-stretch: 1;
+        }
+        if GoxlrUtility.phase == 0 && root.tab == 3: ScrollArea {
+            vertical-stretch: 1;
+            SettingRows {
+                rows: MixerPage.microphone;
+            }
+        }
+        if GoxlrUtility.phase == 0 && root.tab == 4: ScrollArea {
+            vertical-stretch: 1;
+            SettingRows {
+                rows: MixerPage.effects;
+            }
+        }
+        if GoxlrUtility.phase == 0 && root.tab == 5: ScrollArea {
+            vertical-stretch: 1;
+            SettingRows {
+                rows: MixerPage.sampler;
+            }
+        }
+        if GoxlrUtility.phase == 0 && root.tab == 6: ScrollArea {
+            vertical-stretch: 1;
+            SettingRows {
+                rows: MixerPage.profiles;
+            }
+        }
+        if GoxlrUtility.phase != 0: Rectangle {
+            vertical-stretch: 1;
+        }
+    }
+}

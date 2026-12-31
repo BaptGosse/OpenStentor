@@ -160,6 +160,10 @@ export component CurveView inherits Rectangle {
                     root.point-moved(i, max(0, point.x - amount), point.y);
                     return accept;
                 }
+                if event.text == Key.PageUp || event.text == Key.PageDown {
+                    root.point-scrolled(i, event.text == Key.PageUp ? 1 : -1);
+                    return accept;
+                }
                 reject
             }
             focus-gained => {

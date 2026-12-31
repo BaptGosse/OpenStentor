@@ -14,8 +14,10 @@ use std::thread::{self, JoinHandle};
 use openstentor_device::discovery::ConsoleKey;
 use openstentor_device::place::Owner;
 
+use crate::channel_names::Names;
 use crate::connection::{ConsoleInfo, Platform};
 use crate::consoles::{self, Home, Registry};
+use crate::mixer::Kind;
 use crate::worker::{Command, DemoDesk, Source, Update, Worker};
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -45,9 +47,12 @@ pub struct Seat {
     registry: Arc<Registry>,
     key: OnceLock<ConsoleKey>,
     home: Mutex<Option<Home>>,
+    names: OnceLock<Names>,
     owner: Mutex<Option<Owner>>,
     /// The console as it was seen last.
     info: Mutex<Option<ConsoleInfo>>,
+    /// Set for a mixer that is not a RØDE console.
+    mixer: Option<Kind>,
 }
 
 impl Seat {
@@ -57,8 +62,32 @@ impl Seat {
             registry,
             key: OnceLock::new(),
             home: Mutex::new(None),
+            names: OnceLock::new(),
             owner: Mutex::new(None),
             info: Mutex::new(None),
+            mixer: None,
+        }
+    }
+
+    /// The seat of a mixer that is not a RØDE console. It is known from the start by its serial number,
+    /// which also tells two of a kind apart where the port of a console does.
+    pub fn for_mixer(id: SessionId, registry: Arc<Registry>, kind: Kind, serial: &str) -> Seat {
+        let key = ConsoleKey::of_mixer("goxlr", serial);
+        let home = registry.meet_mixer(key, kind.name());
+        let info = ConsoleInfo {
+            key,
+            name: kind.name().to_string(),
+            mode: "",
+            support: "",
+            port: serial.to_string(),
+            firmware: None,
+        };
+        Seat {
+            key: OnceLock::from(key),
+            home: Mutex::new(Some(home)),
+            info: Mutex::new(Some(info)),
+            mixer: Some(kind),
+            ..Seat::new(id, registry)
         }
     }
 
@@ -84,7 +113,13 @@ impl Seat {
         *lock(&self.info) = Some(ConsoleInfo::of(&console));
         *lock(&self.owner) = Some(owner);
         *lock(&self.home) = Some(home.clone());
+        self.names.get_or_init(|| Names::in_folder(&home.config));
         home
+    }
+
+    /// The names given to the channels of this console, once it has been connected.
+    pub fn names(&self) -> Option<Names> {
+        self.names.get().cloned()
     }
 
     /// The console is no longer connected. The seat stays its own.
@@ -117,6 +152,10 @@ impl Seat {
         lock(&self.info).as_ref().map(|i| i.name.clone()).unwrap_or_default()
     }
 
+    pub fn kind(&self) -> Kind {
+        self.mixer.unwrap_or_else(|| Kind::of_rode(&self.model()))
+    }
+
     /// Where the console was plugged in last, as shown to the user.
     pub fn port(&self) -> String {
         lock(&self.info).as_ref().map(|i| i.port.clone()).unwrap_or_default()
@@ -127,12 +166,17 @@ impl Seat {
 #[derive(Clone, Debug)]
 pub struct Remote {
     seat: Arc<Seat>,
-    commands: Sender<Command>,
+    /// None for a mixer that has no worker: what a RØDE console is asked is dropped.
+    commands: Option<Sender<Command>>,
 }
 
 impl Remote {
     pub(crate) fn new(seat: Arc<Seat>, commands: Sender<Command>) -> Remote {
-        Remote { seat, commands }
+        Remote { seat, commands: Some(commands) }
+    }
+
+    pub fn without_worker(seat: Arc<Seat>) -> Remote {
+        Remote { seat, commands: None }
     }
 
     pub fn id(&self) -> SessionId {
@@ -143,9 +187,9 @@ impl Remote {
         &self.seat
     }
 
-    /// False when the session has ended.
+    /// False when the session has ended, or has no worker.
     pub fn send(&self, command: Command) -> bool {
-        self.commands.send(command).is_ok()
+        self.commands.as_ref().is_some_and(|c| c.send(command).is_ok())
     }
 }
 
@@ -297,8 +341,9 @@ impl Fleet {
             .map(|(model, owner)| {
                 let seat = Arc::new(Seat::new(SessionId::next(), registry.clone()));
                 let home = seat.occupy(owner.clone());
+                let names = seat.names().unwrap_or_default();
                 let desk = desk.clone();
-                open(&notify, seat, |tell| Worker::spawn_demo(model, desk, owner, home, tell))
+                open(&notify, seat, |tell| Worker::spawn_demo(model, desk, owner, home, names, tell))
             })
             .collect();
         let platform = Platform { bus: Arc::new(desk), ..Platform::system() };
@@ -320,5 +365,25 @@ impl Fleet {
         let sessions = std::mem::take(&mut *lock(&self.shared.sessions));
         sessions.iter().for_each(|(_, worker)| worker.ask_to_stop());
         sessions.into_iter().for_each(|(_, worker)| worker.stop());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::consoles::Bases;
+
+    #[test]
+    fn a_mixer_has_a_seat_of_its_own_and_takes_no_command_of_a_console() {
+        let dir = tempfile::tempdir().expect("dir");
+        let registry = Arc::new(Registry::open(Bases::below(dir.path())));
+        let seat =
+            |serial| Arc::new(Seat::for_mixer(SessionId::next(), registry.clone(), Kind::Goxlr, serial));
+        let remotes = [Remote::without_worker(seat("S1")), Remote::without_worker(seat("S2"))];
+        assert!(!remotes[0].send(Command::Presence));
+        assert_eq!(remotes[0].seat().kind(), Kind::Goxlr);
+        assert_eq!(remotes[0].seat().key(), Some(ConsoleKey::of_mixer("goxlr", "S1")));
+        assert!(remotes[0].seat().owner().is_none());
+        assert_eq!(labels(&remotes), ["GoXLR (S1)", "GoXLR (S2)"]);
     }
 }

@@ -17,6 +17,7 @@ use crate::api::types::Command;
 use crate::api::{Api, read};
 use crate::background::APP_ID;
 use crate::fleet::SessionId;
+use crate::soundboard::{self, Gesture};
 
 /// Channels of a console: six faders and three virtual ones.
 pub const CHANNELS: u8 = 9;
@@ -43,6 +44,12 @@ pub enum Action {
     Pad(u8),
     /// Listens to a channel, counted from 1.
     Listen(u8),
+    /// Stops every sound of this computer.
+    StopSounds,
+    /// Presses a tile of the soundboard of this computer, by its number.
+    Tile(u32),
+    /// Runs a composition, by its number.
+    Composition(u32),
 }
 
 impl Action {
@@ -52,6 +59,9 @@ impl Action {
         all.extend((1..=CHANNELS).map(Action::Mute));
         all.extend((1..=PADS).map(Action::Pad));
         all.extend((1..=LISTENS).map(Action::Listen));
+        all.push(Action::StopSounds);
+        all.extend(soundboard::snapshot().tiles().filter(|t| t.shortcut).map(|t| Action::Tile(t.id)));
+        all.extend(crate::compositions::snapshot().list.iter().map(|c| Action::Composition(c.id)));
         all
     }
 
@@ -64,6 +74,9 @@ impl Action {
             Action::Mute(n) => format!("mute-{n}"),
             Action::Pad(n) => format!("pad-{n}"),
             Action::Listen(n) => format!("listen-{n}"),
+            Action::StopSounds => "stop-sounds".into(),
+            Action::Tile(id) => format!("sound-{id}"),
+            Action::Composition(id) => format!("composition-{id}"),
         }
     }
 
@@ -73,12 +86,15 @@ impl Action {
             "record" => Some(Action::Record),
             "marker" => Some(Action::Marker),
             "mute-all" => Some(Action::MuteAll),
+            "stop-sounds" => Some(Action::StopSounds),
             _ => {
                 let (kind, n) = id.split_once('-')?;
                 match kind {
                     "mute" => number(n, CHANNELS).map(Action::Mute),
                     "pad" => number(n, PADS).map(Action::Pad),
                     "listen" => number(n, LISTENS).map(Action::Listen),
+                    "sound" => n.parse::<u32>().ok().map(Action::Tile),
+                    "composition" => n.parse::<u32>().ok().map(Action::Composition),
                     _ => None,
                 }
             }
@@ -94,6 +110,15 @@ impl Action {
             Action::Mute(n) => tr!("Mute channel {number}", number = n),
             Action::Pad(n) => tr!("Press pad {pad} of the bank shown", pad = n),
             Action::Listen(n) => tr!("Listen to channel {channel}", channel = n),
+            Action::StopSounds => tr!("Stop all sounds of this computer"),
+            Action::Tile(id) => match tile_name(id) {
+                Some(name) => tr!("Play {name} on the soundboard", name = name),
+                None => tr!("Play a tile of the soundboard"),
+            },
+            Action::Composition(id) => match composition_name(id) {
+                Some(name) => tr!("Run the composition {name}", name = name),
+                None => tr!("Run a composition"),
+            },
         }
     }
 
@@ -108,8 +133,32 @@ impl Action {
             Action::Mute(n) => format!("{program} channel {n} mute toggle"),
             Action::Pad(n) => format!("{program} pad shown {n}"),
             Action::Listen(n) => format!("{program} channel {n} listen toggle"),
+            Action::StopSounds => format!("{program} sound stop"),
+            Action::Tile(id) => match tile_name(id) {
+                Some(name) => format!("{program} sound play {}", quoted(&name)),
+                None => format!("{program} sound list"),
+            },
+            Action::Composition(id) => match composition_name(id) {
+                Some(name) => format!("{program} composition run {}", quoted(&name)),
+                None => format!("{program} composition list"),
+            },
         }
     }
+}
+
+/// The name of the composition `id`.
+fn composition_name(id: u32) -> Option<String> {
+    crate::compositions::find(&crate::compositions::Reference::Id(id)).map(|c| c.name)
+}
+
+/// The name of the tile `id` of the soundboard.
+fn tile_name(id: u32) -> Option<String> {
+    soundboard::with(|s| s.board().tile(id).map(|t| t.name.clone()))
+}
+
+/// `text` as one word of a shell.
+fn quoted(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
 }
 
 /// How the command line is started: by name, or through Flatpak when the application is one.
@@ -261,6 +310,19 @@ impl Runner {
         if !self.fresh(action, Instant::now()) {
             return Ok(());
         }
+        match action {
+            Action::Tile(id) => return soundboard::trigger(id, Gesture::Whole).map_err(|e| e.to_string()),
+            Action::StopSounds => {
+                soundboard::stop(None);
+                return Ok(());
+            }
+            Action::Composition(id) => {
+                return crate::compositions::run::runner()
+                    .start(&crate::compositions::Reference::Id(id))
+                    .map(|_| ());
+            }
+            _ => {}
+        }
         let api = lock(&self.api).clone().ok_or_else(|| tr!("OpenStentor is not ready yet."))?;
         let console = api.roster().shown().ok_or_else(|| tr!("No console is connected."))?;
         let snapshot = console.hub.snapshot();
@@ -286,6 +348,7 @@ impl Runner {
                     strip(n).map(|s| s.listening).ok_or_else(|| tr!("This console has no such channel."))?;
                 vec![Command::ChannelListen { channel: u32::from(n).into(), on: !on }]
             }
+            Action::Tile(_) | Action::StopSounds | Action::Composition(_) => return Ok(()),
             Action::Pad(n) => {
                 vec![Command::PadPress { bank: u8::try_from(state.bank + 1).unwrap_or(1), pad: n }]
             }
@@ -301,7 +364,7 @@ impl Runner {
             }
         };
         for command in commands {
-            api.execute(command, None, Access::Local).map_err(|e| e.message)?;
+            api.execute_at(console.remote.id(), command, Access::Local).map_err(|e| e.message)?;
         }
         Ok(())
     }
@@ -313,8 +376,11 @@ mod tests {
 
     #[test]
     fn every_action_has_a_name_that_leads_back_to_it() {
-        let all = Action::all();
-        assert_eq!(all.len(), 3 + 9 + 8 + 6);
+        let mut all = Action::all();
+        all.retain(|a| !matches!(a, Action::Tile(_) | Action::Composition(_)));
+        assert_eq!(all.len(), 3 + 9 + 8 + 6 + 1);
+        all.push(Action::Tile(12));
+        all.push(Action::Composition(3));
         for action in &all {
             assert_eq!(Action::from_id(&action.id()), Some(*action), "{}", action.id());
         }
@@ -322,9 +388,33 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), all.len());
-        for wrong in ["", "mute", "mute-0", "mute-10", "pad-9", "listen-7", "mute-x", "volume-1"] {
+        for wrong in [
+            "",
+            "mute",
+            "mute-0",
+            "mute-10",
+            "pad-9",
+            "listen-7",
+            "mute-x",
+            "volume-1",
+            "sound-",
+            "sound-x",
+            "stop",
+            "composition-",
+            "composition-x",
+        ] {
             assert_eq!(Action::from_id(wrong), None, "{wrong}");
         }
+    }
+
+    #[test]
+    fn a_tile_has_its_own_shortcut_and_the_command_that_plays_it() {
+        assert_eq!(Action::Tile(12).id(), "sound-12");
+        assert_eq!(Action::from_id("sound-12"), Some(Action::Tile(12)));
+        assert_eq!(Action::from_id("stop-sounds"), Some(Action::StopSounds));
+        assert_eq!(quoted("Sad trombone"), "'Sad trombone'");
+        assert_eq!(quoted("Don't"), "'Don'\\''t'");
+        assert!(Action::Tile(4_000_000_000).command().ends_with("sound list"), "a tile that is gone");
     }
 
     #[test]
@@ -332,6 +422,7 @@ mod tests {
         assert!(Action::Record.command().ends_with("record toggle"));
         assert!(Action::Mute(3).command().ends_with("channel 3 mute toggle"));
         assert!(Action::Pad(4).command().ends_with("pad shown 4"));
+        assert!(Action::StopSounds.command().ends_with("sound stop"));
         assert!(Action::MuteAll.command().ends_with("mute-all toggle"));
         assert!(Action::all().iter().all(|a| a.command().starts_with("openstentor ")));
     }

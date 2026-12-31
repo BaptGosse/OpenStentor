@@ -189,9 +189,11 @@ fn a_cell_cycles_through_its_three_states_on_the_simulated_console() {
             let (path, name, value) = property(change);
             session.set_property(path, &name, value).expect("write");
         }
+        session.drain(WAIT).expect("drain");
         let console = session.transport_mut().tree.clone().expect("console");
         let path = mixes::mix_path(&console, 0, 4).expect("cell");
         assert_eq!(mixes::cell_state(console.at(&path).expect("node")), expected);
+        assert_eq!(state(&session), expected, "the mirror follows what the console reports");
     }
 }
 

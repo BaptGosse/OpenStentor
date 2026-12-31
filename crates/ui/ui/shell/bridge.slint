@@ -1,10 +1,10 @@
-import { Hardware, Theme, Ui, Pages, Icon, Icons, Touchable, Meter, Disc, KeyFace, ChannelKey } from "../components.slint";
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Touchable, Meter, Disc, KeyFace } from "../components.slint";
 import { Strip } from "../state.slint";
 import { ChannelsPage, ChannelTab } from "../pages/channels.slint";
 import { RecordingsPage } from "../pages/recordings.slint";
 
 /// One channel of the bar: a meter, the whole name, its key and its mute. Selected on the
-/// Channels page, the cell takes a plate. Under 84 px the name goes to the tooltip.
+/// Channels page, the cell takes a plate. When the cells are under 84 px the names go to the tooltip.
 export component BridgeChannel inherits Touchable {
     in property <ChannelTab> channel;
     in property <Strip> strip;
@@ -13,13 +13,14 @@ export component BridgeChannel inherits Touchable {
     in property <bool> selected;
     callback mute-toggled();
     property <color> tint: root.channel.has-colour ? root.channel.colour : Theme.blank-key;
-    property <bool> named: root.width >= 84px;
+    in property <bool> named: true;
     property <bool> name-cut: root.named && name-probe.preferred-width > root.width - 26px;
     property <length> key-x: root.named ? 22px : 19px;
     property <length> key-width: root.named ? 30px : 27px;
     property <length> key-y: root.named ? 31px : 20px;
     label: @tr("Channel {}", root.channel.label);
     accessible-role: AccessibleRole.tab;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-description: root.strip.muted ? @tr("{}, muted", root.channel.source) : root.channel.source;
     tip: root.named && !root.name-cut ? "" : root.channel.source;
@@ -59,18 +60,31 @@ export component BridgeChannel inherits Touchable {
         overflow: elide;
     }
 
-    ChannelKey {
+    KeyFace {
         x: root.key-x;
         y: root.key-y;
         width: root.key-width;
         height: 24px;
-        small: true;
-        enabled: false;
-        accessible-role: AccessibleRole.none;
-        over: root.hovered;
-        colour: root.tint;
+        u: 1px;
+        face: root.hovered ? Theme.lift(root.tint) : root.tint;
+        heart: 0.12;
+        corner: 4px;
+        bevel: 1.2px;
+        inset: 1.5px;
+    }
+
+    Text {
+        accessible-role: none;
+        x: root.key-x;
+        y: root.key-y;
+        width: root.key-width;
+        height: 24px;
         text: root.channel.label;
-        text-size: Theme.text-small;
+        color: Theme.ink-on(root.tint);
+        font-size: Theme.text-small;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
     }
 
     if root.has-strip: mute := Touchable {
@@ -79,6 +93,7 @@ export component BridgeChannel inherits Touchable {
         width: root.named ? 36px : parent.width - self.x;
         height: 40px;
         label: @tr("Mute channel {}", root.channel.label);
+        accessible-description: root.channel.source;
         tip: root.strip.muted ? @tr("Unmute channel {} ({})", root.channel.label, root.shortcut) : @tr("Mute channel {} ({})", root.channel.label, root.shortcut);
         accessible-checkable: true;
         accessible-checked: root.strip.muted;
@@ -120,7 +135,7 @@ component RecKey inherits Touchable {
         cx: 20px;
         cy: 20px;
         radius: root.hovered ? 18.4px : 17.8px;
-        background: @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
+        background: Ui.software ? root.lamp.brighter(0.08) : @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
     }
 
     Disc {
@@ -157,10 +172,11 @@ export component Bridge inherits Rectangle {
 
     HorizontalLayout {
         padding-left: 4px;
-        HorizontalLayout {
+        channels := HorizontalLayout {
             horizontal-stretch: 1;
             accessible-role: tab-list;
             for channel[i] in ChannelsPage.tabs: BridgeChannel {
+                named: channels.width / max(1, ChannelsPage.tabs.length) >= 84px;
                 property <int> virtual-index: i - root.physical-strips.length;
                 channel: channel;
                 shortcut: "F" + (i + 1);
@@ -197,11 +213,13 @@ export component Bridge inherits Rectangle {
             Touchable {
                 x: 54px;
                 width: parent.width - 54px;
-                label: @tr("Recordings, {}", RecordingsPage.elapsed);
+                label: @tr("Recordings");
+                accessible-description: RecordingsPage.elapsed;
                 clicked => {
                     Ui.page = Pages.recordings;
                 }
                 Text {
+                    accessible-role: none;
                     width: 100%;
                     height: 100%;
                     text: RecordingsPage.elapsed;

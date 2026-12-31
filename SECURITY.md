@@ -53,4 +53,4 @@ These are the parts where a mistake costs the most. A report about any of them i
 
 ## What we do not collect
 
-OpenStentor never contacts a server and has no telemetry. See [Privacy](README.md#privacy).
+OpenStentor has no telemetry and contacts a server only when you ask it to look for a new version (one request to `openstentor.baptgosse.eu`). See [Privacy](README.md#privacy).

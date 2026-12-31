@@ -264,25 +264,26 @@ impl Graph {
     pub fn apply_update(&mut self, objects: &[Value]) -> Applied {
         let mut applied = Applied::default();
         for object in objects {
-            let Some(kind) = object.get("type").and_then(Value::as_str) else { continue };
             let Some(id) = object.get("id").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok())
             else {
                 continue;
             };
+            // What goes away comes as `{"id": 756, "info": null}`, without a type.
+            if object.get("info").is_some_and(Value::is_null) {
+                self.remove(id);
+                continue;
+            }
+            let Some(kind) = object.get("type").and_then(Value::as_str) else { continue };
             if kind == CORE {
                 applied.restarted |= self.apply_core(object);
                 continue;
             }
-            if object.get("info").is_some_and(Value::is_null) {
-                self.remove(id);
-            } else {
-                match kind {
-                    NODE => self.upsert_node(object),
-                    LINK => self.upsert_link(object),
-                    DEVICE => self.upsert_device(object),
-                    METADATA => self.upsert_metadata(object),
-                    _ => {}
-                }
+            match kind {
+                NODE => self.upsert_node(object),
+                LINK => self.upsert_link(object),
+                DEVICE => self.upsert_device(object),
+                METADATA => self.upsert_metadata(object),
+                _ => {}
             }
         }
         self.generation += 1;
@@ -591,10 +592,28 @@ mod tests {
         assert!((v.linear - 0.5).abs() < 1e-6 && v.mute);
         g.apply_update(&[node(7, "")]);
         assert!(g.node(7).unwrap().volume.is_some());
-        let gone: Value =
-            serde_json::from_str(&format!(r#"{{"id":7,"type":"{NODE}","info":null}}"#)).unwrap();
-        g.apply_update(&[gone]);
+        g.apply_update(&[serde_json::json!({ "id": 7, "info": null })]);
+        assert!(g.node(7).is_none(), "PipeWire gives no type with what goes away");
+        g.apply_update(&[node(7, "")]);
+        g.apply_update(&[serde_json::json!({ "id": 7, "type": NODE, "info": null })]);
         assert!(g.node(7).is_none());
+    }
+
+    #[test]
+    fn a_stream_that_moved_is_only_where_its_new_links_lead() {
+        let link = |id: u32, to: u32| {
+            serde_json::json!({ "id": id, "type": LINK, "info": {
+                "output-node-id": 20, "output-port-id": id + 1, "input-node-id": to, "input-port-id": id + 2,
+                "state": "active", "props": {} } })
+        };
+        let mut g = Graph::new();
+        g.apply_snapshot(&[node(5, ""), node(6, ""), node(20, ""), link(30, 5), link(31, 5)]);
+        assert_eq!(g.downstream(20), [5]);
+        let gone = |id: u32| serde_json::json!({ "id": id, "info": null });
+        g.apply_update(&[gone(30), gone(31)]);
+        assert!(g.downstream(20).is_empty());
+        g.apply_update(&[link(40, 6), link(41, 6)]);
+        assert_eq!(g.downstream(20), [6], "the links to the former channel are forgotten");
     }
 
     #[test]

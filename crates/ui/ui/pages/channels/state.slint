@@ -71,6 +71,12 @@ export global ChannelsPage {
     in-out property <int> selected;
     in property <bool> has-channel;
     in property <string> title;
+    /// The title is a name the person gave, not the name of the source.
+    in property <bool> title-given;
+    /// The channel plays a source, so it can be given a name.
+    in property <bool> can-rename;
+    /// The name of the source of the channel: what an empty name gives back.
+    in property <string> source-name;
     /// Index of the icon in `SourceIcons`.
     in property <int> source-kind;
 
@@ -133,6 +139,16 @@ export global ChannelsPage {
     in property <string> digital-gain;
     in property <string> instrument-gain;
 
+    /// The channel plays a wireless source and the console lists its transmitter.
+    in property <bool> wireless-known;
+    /// 0 nothing paired, 1 paired but not connected, 2 connected.
+    in property <int> wireless-state;
+    in property <string> wireless-status;
+    in property <string> wireless-detail;
+    in property <bool> wireless-low;
+    in property <string> wireless-advice;
+    in property <string> wireless-raw;
+
     in property <bool> has-processing;
     in property <bool> processing-known;
     in property <bool> bypass;
@@ -170,6 +186,10 @@ export global ChannelsPage {
     in property <bool> confirm-step-redo;
     in property <string> confirm-step-text;
     callback step-confirmed(/* redo */ bool);
+    /// A source chosen for a channel, or inputs linked, that would be heard at once waits for an answer.
+    in-out property <bool> confirm-source;
+    in property <string> confirm-source-text;
+    callback source-confirmed();
 
     in property <bool> can-undo;
     in property <bool> can-redo;
@@ -185,6 +205,8 @@ export global ChannelsPage {
     in-out property <int> confirm-delete: -1;
 
     callback select(int);
+    /// Channel and name; an empty name gives the name of the source back.
+    callback rename(int, string);
     callback source-selected(int, int);
     callback pair-requested(int);
     callback model-selected(int, int);

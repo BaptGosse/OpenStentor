@@ -1,0 +1,288 @@
+import { Theme, Ui, Key, Icons } from "../../components.slint";
+import { PadsPage, PadInfo } from "model.slint";
+import { PadFace } from "tiles.slint";
+
+/// A pad to press: no drag, no menu, no editor. A pad that acts while held goes down and up with the pointer.
+component PresentationPad inherits Rectangle {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    in property <bool> ringed;
+    in property <float> zoom: 1;
+    callback clicked();
+    callback held(bool);
+    property <bool> holding;
+    PadFace {
+        width: 100%;
+        height: 100%;
+        pad: root.pad;
+        slot: root.slot;
+        selected: root.ringed;
+        zoom: root.zoom;
+        changed pressed => {
+            if self.pressed && root.pad.present && root.pad.hold {
+                root.holding = true;
+                root.held(true);
+            } else if !self.pressed && root.holding {
+                root.holding = false;
+                root.held(false);
+            }
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+/// The pads of the bank alone, as big as the window allows, with the numbering of the console: two
+/// columns of four on a tall window, turned into two rows of four on a wide one.
+export component PadsPresentation inherits Rectangle {
+    background: Theme.desk;
+    property <bool> wide: self.width > self.height;
+    property <int> per: PadsPage.pads-per-bank;
+    property <int> half: max(1, floor(root.per / 2));
+    property <int> cols: root.wide ? root.half : 2;
+    property <int> rows: root.wide ? 2 : root.half;
+    property <int> banks: max(1, PadsPage.bank-overviews.length);
+    property <length> margin: Ui.compact ? 16px : 24px;
+    property <length> gap: Ui.compact ? 12px : 18px;
+    property <length> head: 48px;
+    property <length> foot: Ui.compact ? 68px : 84px;
+    property <length> area-top: root.margin + root.head + root.gap;
+    property <length> area-width: max(0px, root.width - 2 * root.margin);
+    property <length> area-height: max(0px, root.height - root.area-top - root.margin - root.foot - root.gap);
+    property <length> tile-width: max(0px, (root.area-width - (root.cols - 1) * root.gap) / root.cols);
+    property <length> tile-height: max(0px, (root.area-height - (root.rows - 1) * root.gap) / root.rows);
+    property <float> zoom: clamp(min(root.tile-width, root.tile-height) / 110px, 1, 4);
+    property <int> cursor: 0;
+    property <bool> keyed;
+    property <int> key-holding: -1;
+
+    function slot-of(row: int, col: int) -> int {
+        return root.wide ? row * root.half + col : col * root.half + row;
+    }
+
+    function row-of(slot: int) -> int {
+        return root.wide ? floor(slot / root.half) : mod(slot, root.half);
+    }
+
+    function col-of(slot: int) -> int {
+        return root.wide ? mod(slot, root.half) : floor(slot / root.half);
+    }
+
+    function index-of(slot: int) -> int {
+        return PadsPage.bank * root.per + slot;
+    }
+
+    function move(down: int, right: int) {
+        let row = root.row-of(root.cursor) + down;
+        let col = root.col-of(root.cursor) + right;
+        if row >= 0 && row < root.rows && col >= 0 && col < root.cols {
+            root.cursor = root.slot-of(row, col);
+        }
+        root.keyed = true;
+    }
+
+    function release() {
+        if root.key-holding >= 0 {
+            PadsPage.held(root.key-holding, false);
+            root.key-holding = -1;
+        }
+    }
+
+    function leave() {
+        root.release();
+        PadsPage.presenting = false;
+        PadsPage.full-screen = false;
+    }
+
+    function go-to-bank(bank: int) {
+        let to = mod(bank + root.banks, root.banks);
+        PadsPage.bank = to;
+        PadsPage.select-bank(to);
+    }
+
+    function press(slot: int) {
+        root.cursor = slot;
+        root.keyed = false;
+        keys.focus();
+        if PadsPage.pads[root.index-of(slot)].present && !PadsPage.pads[root.index-of(slot)].hold {
+            PadsPage.press(root.index-of(slot));
+        }
+    }
+
+    init => {
+        keys.focus();
+    }
+
+    accessible-role: groupbox;
+    accessible-label: @tr("Presentation");
+
+    TouchArea { }
+
+    keys := FocusScope {
+        focus-on-click: false;
+        key-released(event) => {
+            if event.text == Key.Return && root.key-holding >= 0 {
+                root.release();
+                return accept;
+            }
+            reject
+        }
+        focus-changed-event => {
+            if !self.has-focus {
+                root.release();
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.leave();
+                return accept;
+            }
+            if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta && event.text.to-lowercase() == "p" {
+                if !event.repeat {
+                    root.leave();
+                }
+                return accept;
+            }
+            if event.text == Key.F11 {
+                if !event.repeat {
+                    PadsPage.full-screen = !PadsPage.full-screen;
+                }
+                return accept;
+            }
+            if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
+                return reject;
+            }
+            if event.text == Key.PageUp {
+                root.go-to-bank(PadsPage.bank - 1);
+                return accept;
+            }
+            if event.text == Key.PageDown {
+                root.go-to-bank(PadsPage.bank + 1);
+                return accept;
+            }
+            if event.text == Key.Return {
+                if !event.repeat {
+                    root.keyed = true;
+                    let index = root.index-of(root.cursor);
+                    if PadsPage.pads[index].hold {
+                        root.key-holding = index;
+                        PadsPage.held(index, true);
+                    } else {
+                        PadsPage.press(index);
+                    }
+                }
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.move(-1, 0);
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.move(1, 0);
+                return accept;
+            }
+            if event.text == Key.LeftArrow {
+                root.move(0, -1);
+                return accept;
+            }
+            if event.text == Key.RightArrow {
+                root.move(0, 1);
+                return accept;
+            }
+            reject
+        }
+
+        HorizontalLayout {
+            x: root.margin;
+            y: root.margin;
+            width: root.width - 2 * root.margin;
+            height: root.head;
+            spacing: Theme.s3;
+            Key {
+                text: PadsPage.full-screen ? @tr("Exit full screen") : @tr("Full screen");
+                height: root.head;
+                clicked => {
+                    PadsPage.full-screen = !PadsPage.full-screen;
+                    keys.focus();
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            Key {
+                text: @tr("Leave");
+                label: @tr("Leave the presentation");
+                icon: Icons.close;
+                height: root.head;
+                clicked => {
+                    root.leave();
+                }
+            }
+        }
+
+        for index in root.rows * root.cols: PresentationPad {
+            property <int> place: root.slot-of(floor(index / root.cols), mod(index, root.cols));
+            x: root.margin + mod(index, root.cols) * (root.tile-width + root.gap);
+            y: root.area-top + floor(index / root.cols) * (root.tile-height + root.gap);
+            width: root.tile-width;
+            height: root.tile-height;
+            slot: self.place;
+            pad: PadsPage.pads[root.index-of(self.place)];
+            ringed: root.keyed && root.cursor == self.place;
+            zoom: root.zoom;
+            clicked => {
+                root.press(self.place);
+            }
+            held(down) => {
+                root.cursor = self.place;
+                root.keyed = false;
+                PadsPage.held(root.index-of(self.place), down);
+            }
+        }
+
+        HorizontalLayout {
+            x: root.margin;
+            y: root.height - root.margin - root.foot;
+            width: root.width - 2 * root.margin;
+            height: root.foot;
+            spacing: Theme.s4;
+            alignment: center;
+            Key {
+                icon: Icons.left;
+                label: @tr("Previous bank");
+                width: Ui.compact ? 84px : 104px;
+                height: root.foot;
+                clicked => {
+                    root.go-to-bank(PadsPage.bank - 1);
+                    keys.focus();
+                }
+            }
+            Rectangle {
+                width: Ui.compact ? 150px : 210px;
+                accessible-role: text;
+                accessible-label: @tr("Bank {}", PadsPage.bank + 1);
+                Text {
+                    accessible-role: none;
+                    text: @tr("Bank {}", PadsPage.bank + 1);
+                    color: Theme.print;
+                    font-size: Ui.compact ? 32px : 44px;
+                    font-weight: Theme.heavy;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            Key {
+                icon: Icons.right;
+                label: @tr("Next bank");
+                width: Ui.compact ? 84px : 104px;
+                height: root.foot;
+                clicked => {
+                    root.go-to-bank(PadsPage.bank + 1);
+                    keys.focus();
+                }
+            }
+        }
+    }
+}

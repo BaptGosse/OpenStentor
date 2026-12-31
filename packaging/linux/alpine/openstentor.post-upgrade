@@ -1,0 +1,4 @@
+#!/bin/sh
+# The guard is never restarted by an update: a console with an open session and no reader freezes.
+/usr/libexec/openstentor/openstentor-guard-reload >/dev/null 2>&1 || :
+exit 0

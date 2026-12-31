@@ -1,0 +1,433 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>OpenStentor</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#17171b;--soft:#5f5f66;--line:#d9d9de;--action:#7a2bff;--on-action:#fff;--rec:#d6301f;--ok:#14803c;--focus:#1f7bff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#17171b;--card:#232329;--ink:#f5f5f7;--soft:#a5a5ad;--line:#3a3a42;--action:#a77bff;--on-action:#17171b;--rec:#ff6a5a;--ok:#4ade80;--focus:#6ba6ff}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:960px;margin:0 auto;padding:12px 12px 32px}
+[hidden]{display:none!important}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.02em}
+h1{font-size:1.25rem}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:20px 0 8px}
+button{font:inherit;color:inherit;min-height:48px;min-width:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button.primary{background:var(--action);color:var(--on-action);border-color:transparent;font-weight:600}
+header{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.status{display:inline-flex;align-items:center;gap:8px;color:var(--soft);font-size:.9rem}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--soft)}
+.status.ok .dot{background:var(--ok)}
+.status.bad .dot{background:var(--rec)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+#pair{max-width:420px;margin:12vh auto 0}
+#pair p{color:var(--soft);margin:8px 0 16px}
+#pair form{display:flex;flex-direction:column;gap:12px}
+label{font-size:.9rem;color:var(--soft)}
+input[type=text]{font:inherit;font-size:2rem;letter-spacing:.35em;text-align:center;min-height:64px;width:100%;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#msg{min-height:1.4em;margin:8px 0 0;color:var(--rec);font-size:.95rem}
+.listen{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;margin-top:12px}
+.rec{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rec .time{font-variant-numeric:tabular-nums;font-size:1.8rem;font-weight:700;min-width:5.5ch}
+.rec .state{color:var(--soft);flex:1;min-width:8ch}
+.rec.on .state{color:var(--rec);font-weight:600}
+.faders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fader{display:flex;flex-direction:column;gap:8px}
+.fader .names{min-height:2.7em}
+.fader .name{font-weight:600;overflow-wrap:anywhere}
+.fader .sub{color:var(--soft);font-size:.8rem}
+.keys{display:flex;gap:8px}
+.keys button{flex:1;padding:0 6px}
+button[aria-pressed=true]{background:var(--action);color:var(--on-action);border-color:transparent;font-weight:600}
+.keys .mute[aria-pressed=true]{background:var(--rec);color:#fff}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--action)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:17px 0}
+.bar i{display:block;height:100%;background:var(--soft)}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pads.six{grid-template-columns:repeat(3,1fr)}
+.pad{min-height:84px;border:0;border-radius:28%;font-weight:700;font-size:.95rem;padding:8px;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 0 0 3px transparent}
+.pad.on{box-shadow:inset 0 0 0 4px var(--ink)}
+.pad.empty{background:var(--card);border:1px dashed var(--line);color:var(--soft);font-weight:400}
+.comps{grid-template-columns:repeat(2,1fr)}
+.comps .pad{min-height:64px;border-radius:18px}
+#compState{color:var(--soft);min-height:1.4em;margin:8px 0}
+.banks{display:flex;align-items:center;gap:10px;margin-top:10px}
+.banks span{flex:1;text-align:center;font-weight:600}
+footer{margin-top:24px;text-align:center}
+footer button{background:none;border:0;color:var(--soft);text-decoration:underline;min-height:44px}
+#live{position:fixed;left:12px;right:12px;bottom:12px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;text-align:center}
+@media (max-width:400px){.pads{gap:6px}.pad{min-height:72px;font-size:.85rem}}
+@media (prefers-reduced-motion:no-preference){.pad,button{transition:box-shadow .12s,background-color .12s}}
+</style>
+</head>
+<body>
+<main>
+<section id="pair" class="card" hidden>
+<h1 id="pairTitle"></h1>
+<p id="pairHelp"></p>
+<form id="pairForm">
+<label for="code" id="codeLabel"></label>
+<input id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" required>
+<button class="primary" type="submit" id="pairBtn"></button>
+</form>
+<p id="msg" role="alert"></p>
+</section>
+<section id="app" hidden>
+<header>
+<h1 id="console"></h1>
+<span class="status" id="status" role="status"><span class="dot"></span><span id="statusText"></span></span>
+</header>
+<a class="listen" id="listenLink" target="_blank" rel="noopener" hidden></a>
+<h2 id="recTitle"></h2>
+<div class="card rec" id="rec">
+<span class="time" id="time" aria-live="off">00:00</span>
+<span class="state" id="recState"></span>
+<button class="primary" id="recStart"></button>
+<button id="recStop"></button>
+<button id="recMark"></button>
+</div>
+<div id="airBox" hidden>
+<h2 id="airTitle"></h2>
+<div class="card rec" id="air">
+<span class="state" id="airState"></span>
+<button id="airBtn" aria-pressed="false"></button>
+</div>
+</div>
+<div id="compBox" hidden>
+<h2 id="compTitle"></h2>
+<div class="pads comps" id="comps"></div>
+<p id="compState" role="status"></p>
+<div class="keys" id="compAsk" hidden><button class="primary" id="compYes"></button><button id="compNo"></button></div>
+<div class="keys" id="compStopBox" hidden><button id="compStop"></button></div>
+</div>
+<h2 id="chTitle"></h2>
+<div class="faders" id="faders"></div>
+<h2 id="padTitle"></h2>
+<div class="pads" id="pads"></div>
+<div class="banks">
+<button id="bankPrev"></button>
+<span id="bankName" aria-live="polite"></span>
+<button id="bankNext"></button>
+</div>
+<footer><button id="unpair"></button></footer>
+</section>
+</main>
+<div id="live" role="status" hidden></div>
+<script>
+"use strict";
+const S=/*STRINGS*/{};
+const $=id=>document.getElementById(id);
+const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
+const KEY="openstentor-remote-token";
+let token=null;try{token=localStorage.getItem(KEY)}catch(e){}
+let ws=null,open=false,nextId=1,pending=new Map(),retry=0,everOpen=false,failures=0;
+let comps=[],compRun=null,compNote="";
+let state=null,channels=[],recorder=null,air=null,recAt=0,refreshTimer=0,liveTimer=0,airArmed=false,airTimer=0;
+const dragging=new Set(),held=new Map();
+
+function text(){
+  document.title=S.title+" · OpenStentor";
+  $("pairTitle").textContent=S.pairTitle;$("pairHelp").textContent=S.pairHelp;
+  $("codeLabel").textContent=S.code;$("pairBtn").textContent=S.pair;
+  $("recTitle").textContent=S.recorder;$("recStart").textContent=S.start;
+  $("recStop").textContent=S.stop;$("recMark").textContent=S.marker;
+  $("chTitle").textContent=S.channels;$("padTitle").textContent=S.pads;
+  $("bankPrev").textContent="‹";$("bankPrev").setAttribute("aria-label",S.previous);
+  $("bankNext").textContent="›";$("bankNext").setAttribute("aria-label",S.next);
+  $("unpair").textContent=S.unpair;
+  $("compTitle").textContent=S.compositions;$("compYes").textContent=S.compYes;$("compNo").textContent=S.compNo;$("compStop").textContent=S.stop;
+  if(S.listenPort){const a=$("listenLink");a.textContent=S.mixListen;a.href=location.protocol+"//"+location.hostname+":"+S.listenPort+"/";a.hidden=false}
+}
+function say(msg){
+  const el=$("live");el.textContent=msg;el.hidden=false;
+  clearTimeout(liveTimer);liveTimer=setTimeout(()=>{el.hidden=true},3500);
+}
+function show(paired){$("pair").hidden=paired;$("app").hidden=!paired}
+
+async function pair(ev){
+  ev.preventDefault();
+  const msg=$("msg");msg.textContent="";
+  try{
+    const r=await fetch("/remote/pair",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:$("code").value.trim()}),cache:"no-store"});
+    const b=await r.json().catch(()=>({}));
+    if(r.ok&&b.token){
+      token=b.token;try{localStorage.setItem(KEY,token)}catch(e){}
+      $("code").value="";start();return;
+    }
+    msg.textContent=b.error==="wrong"?fmt(S.wrong,{n:b.left}):b.error==="locked"?S.locked:b.error==="expired"?S.expired:S.failed;
+  }catch(e){msg.textContent=S.failed}
+  $("code").focus();
+}
+function forget(){
+  token=null;try{localStorage.removeItem(KEY)}catch(e){}
+  if(ws){ws.onclose=null;ws.close()}ws=null;open=false;
+  show(false);
+}
+
+function call(method,params){
+  return new Promise((res,rej)=>{
+    if(!open){rej(new Error("closed"));return}
+    const id=nextId++;pending.set(id,{res,rej});
+    ws.send(JSON.stringify({jsonrpc:"2.0",id,method,params:params||{}}));
+  });
+}
+function act(method,params){
+  return call(method,params).catch(e=>{if(e&&e.rpc)say(S.refused)});
+}
+function connect(){
+  if(!token)return;
+  setStatus();
+  const proto=location.protocol==="https:"?"wss://":"ws://";
+  ws=new WebSocket(proto+location.host+"/remote/ws?token="+encodeURIComponent(token));
+  ws.onopen=()=>{
+    open=true;everOpen=true;retry=0;failures=0;setStatus();
+    call("events.subscribe",{topics:["connection","channel","pad","bank","recorder","streaming","compositions"]}).catch(()=>{});
+    refresh();
+  };
+  ws.onmessage=ev=>{
+    let m;try{m=JSON.parse(ev.data)}catch(e){return}
+    if(m.id!==undefined&&pending.has(m.id)){
+      const p=pending.get(m.id);pending.delete(m.id);
+      if(m.error){const e=new Error(m.error.message);e.rpc=true;p.rej(e)}else p.res(m.result);
+    }else if(m.method==="event")onEvent(m.params||{});
+  };
+  ws.onclose=()=>{
+    open=false;ws=null;
+    pending.forEach(p=>p.rej(new Error("closed")));pending.clear();
+    held.clear();
+    if(!token)return;
+    failures++;setStatus();
+    retry=Math.min(retry+1,6);setTimeout(connect,Math.min(500*retry,5000));
+  };
+}
+function start(){
+  if(!token){show(false);$("code").focus();return}
+  show(true);draw();connect();
+}
+
+function refresh(){
+  clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(()=>{
+    call("state.get").then(s=>{state=s;channels=s.channels||[];setRecorder(s.recorder);draw()}).catch(()=>{});
+    call("streaming.state").then(a=>{air=a;drawAir()}).catch(()=>{air=null;drawAir()});
+    call("compositions.list").then(l=>{comps=l.compositions||[];compRun=l.running||null;drawComps()}).catch(()=>{comps=[];drawComps()});
+  },60);
+}
+function onEvent(e){
+  switch(e.topic){
+    case"channel":{
+      const i=channels.findIndex(c=>c.channel===e.channel);
+      if(i<0)refresh();else{channels[i]=Object.assign({},channels[i],e);drawChannel(channels[i])}
+      break}
+    case"recorder":setRecorder(e);drawRecorder();break;
+    case"streaming":air=e;drawAir();break;
+    case"composition":compEvent(e);break;
+    default:refresh();
+  }
+}
+function setRecorder(r){recorder=r;recAt=performance.now()}
+
+function setStatus(){
+  const el=$("status");let ok=false,msg;
+  if(!open)msg=everOpen||failures>0?S.lost:S.connecting;
+  else if(state&&!["connected","demo"].includes(state.connection&&state.connection.state))msg=S.notConnected;
+  else{msg=S.connected;ok=true}
+  el.className="status "+(ok?"ok":"bad");$("statusText").textContent=msg;
+}
+
+function clock(ms){
+  const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,p=n=>String(n).padStart(2,"0");
+  return(h?h+":":"")+p(m)+":"+p(r);
+}
+function drawRecorder(){
+  const r=recorder||{state:"unknown",elapsed_ms:0},on=r.state==="recording";
+  $("rec").classList.toggle("on",on);
+  const ms=r.elapsed_ms+(on?performance.now()-recAt:0);
+  $("time").textContent=clock(ms);
+  $("recState").textContent=r.state==="recording"?S.recording:r.state==="paused"?S.paused:r.state==="idle"?S.idle:"";
+  $("recStart").disabled=r.state!=="idle";
+  $("recStop").disabled=r.state!=="recording"&&r.state!=="paused";
+  $("recMark").disabled=r.state!=="recording";
+}
+setInterval(()=>{if(recorder&&recorder.state==="recording")drawRecorder()},500);
+function drawAir(){
+  const none=!air||!air.destinations||!air.destinations.length;
+  $("airBox").hidden=none;
+  if(none)return;
+  const on=!!air.running;
+  $("air").classList.toggle("on",on);
+  $("airTitle").textContent=S.onAir;
+  $("airState").textContent=air.state||"";
+  $("airBtn").textContent=on?S.stop:airArmed?S.confirmAir:S.start;
+  $("airBtn").setAttribute("aria-pressed",on?"true":"false");
+}
+function drawComps(){
+  $("compBox").hidden=!comps.length;
+  if(!comps.length)return;
+  const box=$("comps"),els=[];
+  comps.forEach(c=>{
+    const b=document.createElement("button");b.type="button";b.className="pad";
+    const hex=S.palette[c.colour];
+    if(hex){b.style.background=hex;b.style.color=pick(hex)}
+    b.textContent=c.name;
+    b.disabled=!!compRun&&compRun.state!=="done";
+    b.onclick=()=>act("composition.run",{id:c.id});
+    els.push(b);
+  });
+  box.replaceChildren(...els);
+  const live=compRun&&["started","step","waiting"].includes(compRun.state);
+  $("compAsk").hidden=!(compRun&&compRun.state==="waiting");
+  $("compStopBox").hidden=!live;
+  $("compState").textContent=compRun?(compRun.text||""):compNote;
+}
+function compEvent(e){
+  const live=["started","step","waiting"].includes(e.state);
+  compRun=live?e:null;
+  compNote=live?"":(e.text||"");
+  drawComps();
+}
+function disarmAir(){airArmed=false;clearTimeout(airTimer);drawAir()}
+function airPressed(){
+  if(air&&air.running){disarmAir();act("streaming.stop");return}
+  if(!airArmed){airArmed=true;airTimer=setTimeout(disarmAir,4000);drawAir();return}
+  disarmAir();act("streaming.start");
+}
+
+function label(c){return c.title||c.name||c.label}
+const cards=new Map();
+function makeCard(c){
+  const card=document.createElement("div");card.className="card fader";
+  const names=document.createElement("div");names.className="names";
+  const n=document.createElement("div");n.className="name";
+  const sub=document.createElement("div");sub.className="sub";
+  names.append(n,sub);
+  const keys=document.createElement("div");keys.className="keys";
+  const mute=document.createElement("button");mute.className="mute";mute.textContent=S.mute;
+  mute.onclick=()=>{const cur=channels.find(x=>x.channel===c.channel);if(cur)act("channel.mute",{channel:c.channel,muted:!cur.muted})};
+  keys.append(mute);
+  let listen=null;
+  if(!c.virtual){
+    listen=document.createElement("button");listen.textContent=S.listen;
+    listen.onclick=()=>{const cur=channels.find(x=>x.channel===c.channel);if(cur)act("channel.listen",{channel:c.channel,on:!cur.listening})};
+    keys.append(listen);
+  }
+  let level;
+  if(c.virtual){
+    level=document.createElement("input");level.type="range";level.min=0;level.max=1000;level.step=1;
+    let last=0,timer=0;
+    const send=()=>{last=performance.now();act("channel.level",{channel:c.channel,level:level.value/1000})};
+    level.oninput=()=>{
+      dragging.add(c.channel);
+      const wait=60-(performance.now()-last);
+      clearTimeout(timer);
+      if(wait<=0)send();else timer=setTimeout(send,wait);
+    };
+    level.onchange=()=>{clearTimeout(timer);send();dragging.delete(c.channel)};
+  }else{
+    level=document.createElement("div");level.className="bar";level.setAttribute("role","meter");
+    level.setAttribute("aria-valuemin","0");level.setAttribute("aria-valuemax","100");
+    level.append(document.createElement("i"));
+  }
+  card.append(names,keys,level);
+  const o={card,n,sub,mute,listen,level};cards.set(c.channel,o);return o;
+}
+function drawChannel(c){
+  const o=cards.get(c.channel)||makeCard(c);
+  const nm=label(c);
+  o.n.textContent=nm;o.sub.textContent=c.title&&c.name?c.label+" · "+c.name:c.label;
+  o.mute.setAttribute("aria-pressed",String(!!c.muted));
+  o.mute.setAttribute("aria-label",fmt(S.muteOf,{name:nm}));
+  if(o.listen){o.listen.setAttribute("aria-pressed",String(!!c.listening));o.listen.setAttribute("aria-label",fmt(S.listenOf,{name:nm}))}
+  const pct=Math.round(c.level*100);
+  o.level.setAttribute("aria-label",fmt(S.level,{name:nm}));
+  if(c.virtual){if(!dragging.has(c.channel))o.level.value=Math.round(c.level*1000);o.level.setAttribute("aria-valuetext",pct+"%")}
+  else{o.level.setAttribute("aria-valuenow",String(pct));o.level.firstChild.style.width=pct+"%"}
+  return o.card;
+}
+function drawChannels(){
+  const box=$("faders");
+  const want=channels.map(drawChannel);
+  if(box.children.length!==want.length||want.some((el,i)=>box.children[i]!==el))box.replaceChildren(...want);
+}
+
+function pick(hex){
+  const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;
+  return(r*299+g*587+b*114)/1000>150?"#17171b":"#fff";
+}
+const padEls=[];
+function drawPads(){
+  const p=state&&state.pads;if(!p)return;
+  const box=$("pads");
+  box.classList.toggle("six",p.slots.length===6);
+  while(padEls.length<p.slots.length){
+    const b=document.createElement("button");b.className="pad";b.type="button";
+    padEls.push(b);wirePad(b,padEls.length-1);
+  }
+  padEls.length=p.slots.length;
+  p.slots.forEach((s,i)=>{
+    const b=padEls[i];
+    b.disabled=!s.assigned;b.dataset.hold=s.hold?"1":"";
+    b.className="pad"+(s.assigned?"":" empty")+(s.active?" on":"");
+    const hex=s.colour!=null?S.palette[s.colour]:null;
+    b.style.background=s.assigned&&hex?hex:"";
+    b.style.color=s.assigned&&hex?pick(hex):"";
+    b.textContent=s.assigned?(s.name||String(s.pad)):S.empty;
+    b.setAttribute("aria-label",s.assigned?(s.name||String(s.pad)):S.empty+" "+s.pad);
+    if(s.hold)b.setAttribute("aria-pressed",String(!!s.active));else b.removeAttribute("aria-pressed");
+  });
+  if(box.children.length!==padEls.length||padEls.some((el,i)=>box.children[i]!==el))box.replaceChildren(...padEls);
+  $("bankName").textContent=fmt(S.bank,{n:p.bank});
+}
+function padRef(i){return{bank:state.pads.bank,pad:state.pads.slots[i].pad}}
+function release(i){
+  const h=held.get(i);if(!h)return;
+  held.delete(i);act("pad.hold",Object.assign({down:false},h));
+}
+function wirePad(b,i){
+  const down=()=>{
+    if(!state||held.has(i))return;
+    const r=padRef(i);held.set(i,r);act("pad.hold",Object.assign({down:true},r));
+  };
+  b.addEventListener("pointerdown",ev=>{
+    if(b.dataset.hold!=="1")return;
+    ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(e){}down();
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>b.addEventListener(t,()=>release(i)));
+  b.addEventListener("keydown",ev=>{
+    if(b.dataset.hold==="1"&&(ev.key===" "||ev.key==="Enter")){ev.preventDefault();if(!ev.repeat)down()}
+  });
+  b.addEventListener("keyup",ev=>{if(b.dataset.hold==="1"&&(ev.key===" "||ev.key==="Enter")){ev.preventDefault();release(i)}});
+  b.addEventListener("click",()=>{if(b.dataset.hold!=="1"&&state)act("pad.press",padRef(i))});
+  b.addEventListener("contextmenu",ev=>ev.preventDefault());
+}
+function releaseAll(){[...held.keys()].forEach(release)}
+addEventListener("blur",releaseAll);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAll()});
+
+function draw(){
+  $("console").textContent=state&&state.console&&state.console.device?state.console.device:"OpenStentor";
+  setStatus();drawRecorder();drawAir();drawChannels();drawPads();
+}
+
+$("pairForm").addEventListener("submit",pair);
+$("unpair").onclick=forget;
+$("recStart").onclick=()=>act("recorder.start");
+$("recStop").onclick=()=>act("recorder.stop");
+$("recMark").onclick=()=>act("recorder.marker");
+$("airBtn").onclick=airPressed;
+$("compYes").onclick=()=>act("composition.answer",{yes:true});
+$("compNo").onclick=()=>act("composition.answer",{yes:false});
+$("compStop").onclick=()=>act("composition.stop");
+$("bankPrev").onclick=()=>act("bank.step",{step:-1});
+$("bankNext").onclick=()=>act("bank.step",{step:1});
+text();start();
+</script>
+</body>
+</html>

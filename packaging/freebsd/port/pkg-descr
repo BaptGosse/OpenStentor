@@ -1,0 +1,5 @@
+OpenStentor controls a RODECaster Pro II from the computer: faders, pads,
+settings, shows and recordings. It talks to the console through hidraw(4),
+and has a demo mode that needs no console.
+
+It is not made, approved or supported by RODE.

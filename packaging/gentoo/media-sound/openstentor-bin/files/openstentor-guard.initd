@@ -1,0 +1,17 @@
+#!/sbin/openrc-run
+# Freeze guard of the RØDE consoles, for systems without systemd.
+
+description="Keeps the RØDE consoles that are plugged in from freezing"
+command=/usr/libexec/openstentor/openstentor-guard-supervisor
+command_background=true
+pidfile=/run/openstentor-guard.pid
+
+depend() {
+	use dev
+	after udev
+}
+
+stop_pre() {
+	ewarn "The guards of the consoles that are plugged in keep running until the console is unplugged."
+	return 0
+}

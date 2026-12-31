@@ -118,7 +118,23 @@ Duo the type also sets phantom power.
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
 | `txDeviceType` | -1 | none | confirmed | dump |
+| `txDeviceType` | 0, 1, 2, 3, 4 | Wireless GO II, Wireless PRO, Wireless ME, Interview PRO, Wireless GO | likely | order of RØDE's product list; never seen with a transmitter |
 | `txGainAssist` | 0, 1, 2 | Auto, Dynamic, Off | decoded | dump: 2 when nothing is paired |
+| `txConnected` | bool | the transmitter is connected now | likely | name; false in the dump. Whether `txDeviceType` keeps its value while the transmitter is away is unknown |
+| `txBatteryLevel` | integer | battery of a connected transmitter, read as 1 to 100 percent | likely | name; 0 in the dump and read as "not reported". The scale is not established |
+| `txChargingState` | bool | the transmitter is charging | likely | name |
+| `txRecord` | bool | the transmitter records on its own memory | likely | name |
+| `txRemoteMute` | bool | the transmitter is muted from the console | likely | name |
+| `txSignalQuality`, `txRssi` | integers | quality and level of the radio link | unknown | names; 0 in the dump. Scale and unit unknown: shown as sent in advanced mode, never turned into bars or a verdict |
+| `txPad` | bool | unknown | unknown | name; false in the dump |
+| `txDeviceSN` | text | serial number of the transmitter | confirmed | [MCP]: redacted by the server; sensitive, read only after the user asks, never logged or exported |
+| `txConnectionId` | 0, 1 | slot, in the order of the sources: slot 0 is `inputId` 19 and slot 1 is `inputId` 20 | likely | dump |
+| `radioPair`, `radioPaired`, `radioUnpair`, `rxRadioId` | -1, 0, "" , "" | pairing and unpairing, and the id of the built-in receiver | unknown | dump. Never written by OpenStentor: pairing is done on the console |
+| `channelWirelessMute` (`CHANNEL`) | bool | the console asks the transmitter paired to this channel to stop sending | decoded | [AC]; read only here, never written by OpenStentor, never seen with a transmitter |
+
+The Pro II has two receivers (slots 0 and 1) and the Duo one; the state lists two `RADIOTX` nodes on both, so the
+application shows the number its model has. No property carries a name of the transmitter that a person gave it: the
+model is the only name the console can send.
 
 ## 3. Outputs and routing
 
@@ -189,13 +205,18 @@ The trigger format is described in section 9.
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
 | `channelCueEnable` | bool | the channel is in listen mode, its Listen key is lit; the key writes `soloPressed` on the matching `SOLOMUTEBUTTON` | confirmed | dump; our own console, December 2026 |
-| effect on an output | | while at least one channel is in listen mode, headphones and speakers may play the listened channels instead of their mix | likely | one observation, below |
+| effect on an output | | while at least one channel is in listen mode, Headphones 1 plays only the listened channels, at the level of their faders, and not its mix | confirmed | two observations, below |
+| effect on the other outputs | | the other headphones and the speakers may do the same | likely | not tried |
 
 Observed on a Pro II by its owner, December 2026: Headphones 1 set to its own mix (`outputMixMinus` = 2), the cell
 unlinked with an own level written and received (read back correctly), and nothing was heard while six channels had
 `channelCueEnable` true. Likely: these headphones played the listened channels instead of the mix. `outputPrefader` is
-the setting that tells where the listened signal is taken, after or before its fader. Not settled: which outputs are
-concerned (the four headphones, the speakers, others), and whether the mix returns the moment listen is off. The
+the setting that tells where the listened signal is taken, after or before its fader. Again on 19 December 2026 (firmware 1.7.7): Headphones 1 on
+its own mix with an own level for Music, which had no effect and followed the fader while Music was in listen mode with
+five other channels; with the listen key of Music off and the five others on, Music was no longer heard at all.
+With every listen key off, the own level of Music was heard.
+Not settled: which other outputs are
+concerned (headphones 2 to 4, the speakers, others), and whether the mix returns the moment listen is off. The
 check is in [hardware-checks.md](hardware-checks.md), "Listen mode and the mixes". OpenStentor says it in one line on
 Headphones and Speakers, and offers "Turn listening off" with an undo; it never changes the listen mode by itself.
 
@@ -231,6 +252,11 @@ The console screen shows no number for a fader, so this table cannot be checked 
 | `potLevel` | 0 to 127 | position of a knob, one node per headphone output | likely | capture: one knob turned; four nodes |
 
 Virtual faders are indices 6 to 8 on a Pro II and 4 to 8 on a Duo.
+
+The place of a physical fader is read from the anchor of the source it plays (section 4.3); a free one tells nothing.
+Not settled: whether the anchor changes as soon as a source arrives on another fader, or only when that fader moves.
+Until a check says so (E05-71 of the test book), OpenStentor does not trust an anchor that has not changed since its
+source arrived, and says that it does not know whether the fader is up.
 
 ### 4.3 `mixLevelWithAnchor`
 
@@ -375,7 +401,7 @@ With preset 1 (Podcast Studio) the dump shows depth, sparkle and punch at 0.75, 
 
 | property | conversion | range | factory value | certainty | can be checked with |
 |---|---|---|---|---|---|
-| `masterDelaySeconds` | stored in seconds | 0 to 2 s, 0.5 ms steps | 0 | confirmed | [AC] for the unit, RØDE's guide for the range; not normalised |
+| `masterDelaySeconds` | stored in seconds | 0 to 2 s, 0.5 ms steps | 0 | confirmed | [AC] for the unit, RØDE's guide for the range; not normalised. It is the only delay of the state: one `MASTERCHANNEL` node, and no property of an output or of its `MIXMINUSES` node mentions a delay (dump) |
 | `duckerDepth` | stored in dB | -12 to 0 dB, 0.1 dB steps | -9 | decoded | [AC] heard the effect down to -90 |
 
 ## 6. Pads
@@ -405,6 +431,8 @@ With preset 1 (Podcast Studio) the dump shows depth, sparkle and punch at 0.75, 
 | `padTriggerCustom` | bool | own mapping. Writing false resets control, channel, on and off values | confirmed | [AC] |
 | `padTriggerControl`, `padTriggerOn`, `padTriggerOff` | 0 to 127 | controller or note number, values sent | confirmed | [LC]; defaults: `padIdx`, 127, 0 |
 | `padTriggerChannel` | 1 to 16 | MIDI channel | confirmed | [LC] |
+| `padActive` | bool | the pad plays | likely | dump: false at rest; the program's reading, not yet seen true on a console |
+| `padProgress` | 0 to 1 | position in the sound that plays | likely | dump: 0.0 at rest; name and type double. Not yet seen moving on a console |
 | `padSIPFlashState` | 0 observed | | unknown | name |
 
 `padRCVSyncPadType` (0 to 3, 6 to 10, 13 to 17, 20 to 24 and 27 to 29 captured by [LC]; the others follow the same order):
@@ -418,6 +446,12 @@ With preset 1 (Podcast Studio) the dump shows depth, sparkle and punch at 0.75, 
 | 27, 28, 29 | fade to black, automatic transition, cut |
 
 `padIdx` 56 to 63 (bank 8) on a Pro II and 42 to 47 on a Duo are the factory video pads ([AC]).
+
+Seen on a RØDECaster Pro II 1.7.7 with no RØDECaster Video (capture, 19 Dec 2026): pressing a video pad of the bank
+shown gives `padButtonPressed` true then false on its `PADBUTTON` (`0,35+slot`), like any pad, and nothing else changes:
+the console keeps no "current scene" or "overlay shown" of its own. Choosing a video function on the console's screen
+writes `padRCVSyncPadType`, `padName` (the console's own label, "Overlay D", "Cut") and `padColourIndex` (7 for an
+overlay, -1 for a control) on the pad.
 
 Pad button order: the first eight `PADBUTTON` nodes are the pads of the current bank in order (confirmed for pad 1 on a
 Duo, [MCP]; likely for the others).
@@ -437,7 +471,7 @@ restarted a Pro II three times out of three for [AC], so leave it alone.
 | `requestRecordState` | 3 | idle: the console puts it back within 5 ms | confirmed | [MCP] |
 | `requestRecordState` | 255 | idle value before any request | confirmed | dump |
 | `requestDropMarker` | 1 | drops a marker | likely | [CM] writes 1.0; stored as an integer in the dump |
-| `recordTimeMs` | integer, ms | elapsed time, not pushed while recording | confirmed | [MCP] |
+| `recordTimeMs` | integer, ms | elapsed time, not pushed while recording (stays 0 on firmware 1.7.7); the application counts the time itself from the record state, and uses this value only when it is larger | confirmed | [MCP] |
 | `recordBytesPerSecond` | bytes/s | data rate of the next recording | likely | dump: 384000 |
 | `lastRecordingID` | integer | goes up at each start | confirmed | [MCP] |
 | `systemRecButtonSetting` | 0 | a short press pauses, a long press stops | confirmed | [AC] |
@@ -493,7 +527,9 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
-| `requestDeleteUID` | a `recordingUID` | deletes a recording | likely | name |
+| `requestDeleteUID` | a `recordingUID`, an integer on the `RECORDINGS` node | deletes a recording: written for recording 10, which left the list and the card; the others stayed | confirmed | capture, 18 Dec 2026, RØDECaster Pro II 1.7.7, `openstentor recording delete 10 --yes` |
+
+No property renames a recording on the console: neither the captures, the dumps nor the other software read or write one. OpenStentor renames the copies on this computer only.
 | `showControlImport`, `showControlDelete`, `showControlExportImport` | -1 idle, else a show | act on one show | likely | dump: -1; [AC] uses import |
 | `showControlExport` | bool | export in progress or requested | likely | dump; [LC]: writing an index returned false and error 8 |
 | `showControlNewFromDefault` | true | **restores the factory show** | confirmed | [AC] |
@@ -509,14 +545,16 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
-| `playerFilePath` | path on the console | file to open | confirmed | [AC] |
-| `playerState` | 0 | stopped | confirmed | [AC] |
-| `playerState` | 2 | plays; position is pushed every 50 ms | confirmed | [AC] |
-| `playerState` | 1 | paused, when the pause is asked on the console's screen | confirmed | capture: 2, 1, 2 while pausing and resuming a recording |
-| `playerState` | writing 1 or 3 | stored, no visible effect | likely | [AC]; to be tried again |
-| `playerProgress` | 0 to 1 | position | confirmed | [AC] |
-| `playerCurrentPositionTime` | seconds | position | confirmed | [AC] |
-| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz | likely | dump: integer plus flag (section 9); name |
+| `playerFilePath` | path on the console | file to open: the path field of `recordingContent`, such as `/Application/sd-card-mount/RODECaster/11 - 18 Dec 2026/Stereo Mix.wav` | confirmed | [AC]; capture, 18 Dec 2026 (firmware 1.7.7) |
+| `playerFilePath` | empty string | unloads the file, after `playerState` 0 | confirmed | capture, 18 Dec 2026 |
+| `playerState` | 0 | stopped; the console writes it by itself, with the position back at 0, at the end of the file | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerState` | 2 | plays once a file is loaded; position is pushed every 50 ms. Written while paused, it resumes from the same position | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerState` | 1 | pauses while playing: the state reads 1 and the position stays (8.043 s after two seconds of pause) | confirmed | capture: 2, 1, 2 on the console's screen; written, capture 18 Dec 2026 (firmware 1.7.7) |
+| sound of the player | none | while `playerState` is 2, the recording's sound does not reach the computer over USB: a 90 s capture of the 20-channel USB input during playback held only the music of the computer on the Music fader and in the main mix, nothing of the recording. It goes to the console's own outputs (headphones plugged into the console, monitor speakers, Bluetooth) | confirmed | capture, 18 Dec 2026 (firmware 1.7.7) |
+| `playerState` | 3 | stored, no visible effect | likely | [AC] |
+| `playerProgress` | 0 to 1 | position; advances in step with the time | confirmed | [AC]; capture, 18 Dec 2026 (2.5 s per 2.5 s) |
+| `playerCurrentPositionTime` | seconds | position | confirmed | [AC]; capture, 18 Dec 2026 |
+| `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz: written 288000 (6 s) while playing, the position jumped from 2.03 s to 6.09 s and kept playing | confirmed | capture, 18 Dec 2026, RØDECaster Pro II 1.7.7, `openstentor recording seek 11 6` |
 | `playerSpeed` | 0 observed | | unknown | dump |
 
 ## 8. Settings
@@ -528,15 +566,22 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 | `autoBrightness` | 0, 1 | ambient light sensor | confirmed | [AC] |
 | `metering` | 0, 1 | default meters, broadcast meters | confirmed | [AC] |
 | `broadcastMeters` | bool | sends the meters to the computer | likely | [MCP]: no meter traffic while false |
+| gain reduction | none | what the compressor, the gate and the de-esser take away, drawn by the console in Broadcast metering: no property of the state carries it. The `METER` nodes hold `meterLevelL`, `meterLevelR`, `meterPeakL`, `meterPeakR` and `meterStereo` only | unknown | dump; no source names one |
 | `systemHapticSetting` | 0, 1, 2 | off, on long press, always | confirmed | [AC] |
 | `systemMidiControl` | 0, 1 | MIDI control off, on | confirmed | [AC] |
 | `systemChannelSelected` | -1, 0 to 9 | channel chosen on the console; -1 gives the encoder back to the virtual faders and the monitor | confirmed | capture, [AC] |
+| `systemDateTime24h` | bool | 24 hour clock; 12 hours with am and pm when false | decoded | [AC] offers it as a switch; written by OpenStentor only behind Settings, Under test |
+| `systemDateTimeOnHome` | bool | the clock is shown on the home screen | decoded | [AC]; same condition |
+| `systemDateTimeDaylightSavings` | bool | daylight saving | decoded | [AC]: a write is stored and the clock does not move, because the touchscreen applies it. Read only |
+| date, time, automatic setting (NTP) | none | the current date and time and whether the console sets them from the network | unknown | no property of the state carries them (dump, every source); the application says so instead of showing a value |
 | `systemDateTimezone` | 0 to 136 | position in a list of 137 time zones, west to east; 49 is Amsterdam, Berlin, Rome | confirmed | x1h0/rcp2-cli `settings_labels.rs`. Writing it does not move the clock ([AC]) |
 | `lang` | en, es, fr, it, pt, de, ru, ko, zh, ja | language | confirmed | x1h0/rcp2-cli |
 | `boardType` | 0, 1 | Pro II, Duo | confirmed | dump, [MCP] |
 | `boardType` | others | other models have their own code | unknown | |
 | `disableAllPhysicalButtons`, `disableAllHeadphoneOutputs`, `disableAllLineoutOutputs` | bool | lock the buttons, silence the headphones, silence the line outputs | confirmed | [AC] |
-| `themeId`, `assignableMeterSource`, `channelListenSource`, `engineMode`, `unifyMode`, `playerSpeed`, `systemMixSelected` | 0, 0, 1, 0, false, 0, 13 observed | | unknown | dump |
+| `systemName` | text | the model name (`RODECaster Pro II`), the one device detection reads | confirmed | [AC], dump. It is not a name a person gives: no property holds one, so the application calls it the model |
+| `themeId` | 0 | theme of the screen; what each number looks like is unknown | unknown | dump: 0. Shown as "Theme 1" in advanced mode, never written |
+| `assignableMeterSource`, `channelListenSource`, `engineMode`, `unifyMode`, `playerSpeed`, `systemMixSelected` | 0, 1, 0, false, 0, 13 observed | | unknown | dump |
 | `eqParamModeLow`, `eqParamModeMid`, `eqParamModeHigh`, `appOutputDevice`, `appMonitorMix`, `appRecording`, `appCompression` | | preferences of RØDE's application kept in the console; no effect on sound seen | confirmed | [AC] |
 | `shareAnom`, `shareResource` | bool | probably usage statistics | unknown | [AC] |
 
@@ -562,8 +607,38 @@ RØDECaster Sync (`rcSync*`, `RCSYNCMIX`, `RCSYNCMIXMINUES`):
 | `rcSyncDeviceModel` | -1 | no device | confirmed | dump; other codes unknown |
 | `RCSYNCMIX` | 17 outputs of 9 sources | mix towards the paired device; grows with the number of supported devices | likely | dump: 153 = 17 x 9; [AC] |
 
-CallMe: `sipSlotCallState` is `Idle` or a small JSON text with `state` (`Connecting`, `Active`, `Expiring`, `Idle`) and
-`reason` (confirmed, [AC]). `btConnectedType` (3 with nothing connected) is unknown.
+Network and Bluetooth (`NETWORK`). Credentials, names and addresses are sensitive: the application reads them only
+after the user asks, and never logs, exports or shows a password.
+
+| property | meaning | certainty | can be checked with |
+|---|---|---|---|
+| `wiredConnected` | a cable is connected | likely | name; [AC] reads "online" from it and from `wifiIpAddress` |
+| `wifi` | Wi-Fi is on | likely | dump |
+| `wifiIpAddress` | filled once Wi-Fi has joined a network: the application counts that as connected | decoded | [AC] (`online()`: "a wifi address means joined; the radio being on does not") |
+| `wifiIncorrectPSK` | the console refused the password | likely | name |
+| `wifiSSID`, `ipAddress`, `wifiIpAddress`, `cellIpAddress`, `wifiPSK` | network name, addresses, password | confirmed | dump; hidden until asked, and the password is never read |
+| signal strength of Wi-Fi, quality of Ethernet | none | unknown | no property of `NETWORK` carries them (dump): the application says "not sent by the console" |
+| `btConnectedAddress` | filled while a phone is connected; its content is an address and is never shown | likely | name |
+| `btPairedNumber1` to `btPairedNumber5` | one entry per paired phone; the application only counts them | likely | name |
+| `btVisible` | the console is visible to other devices | likely | name |
+| `btConnectedType` | 3 with nothing connected; the other values are unknown | unknown | dump |
+| `btDoPair`, `btDoUnPair`, `btDoConnect`, `btDoDisconnect`, `btDoScan`, `wifiScan`, `staticIpSet` | pairing, connecting and scanning | unknown | dump. Never written by OpenStentor; `staticIpSet` is a flag with no operands ([AC]) |
+
+CallMe and SIP (`SIPCALLSLOTS`, `SIPCALLING`, `SIPADVANCED`):
+
+| property | meaning | certainty | can be checked with |
+|---|---|---|---|
+| `sipSlotCallState` | `Idle` or a small JSON text with `state` (`Connecting`, `Active`, `Expiring`, `Idle`) and `reason` | confirmed | [AC]. The application says "Free", "Connecting", "In a call", "Call about to end"; the last reading of `Expiring` is likely |
+| `sipSlotCallQuality`, `sipSlotCallJitter`, `sipSlotCallBitrate`, `sipSlotCallPacketLoss` | figures of the line while it is busy | unknown | names; 0 in the dump. Scale and unit unknown: shown as sent in advanced mode |
+| `sipSlotCallIsHost` | this console started the call | likely | name |
+| `sipSlotCallAddress`, `sipSlotCallUUID`, `sipIncomingCallDetails`, `sipOutgoingCallDetails`, `sipRegistrationDetails` | who is on the line | confirmed | dump; sensitive, never read |
+| `sipCallHostingEnabled` | the console accepts CallMe calls | likely | name |
+| `sipRegistrationIsRegistered` (two `SIPREGISTRATION` nodes) | registered with a server | likely | dump: true then false. Which service each node is for is unknown, so the application counts them |
+| `sipAccountUsername`, `sipAccountDomain` | the SIP account | confirmed | dump; hidden until asked. The passwords (`sipAccountPassword`, `sipWebPassword`) are never read |
+| `sipUnitName`, `sipAccountTransport` | name of the unit and transport (`UDP`) | confirmed | dump |
+| `sipRemainingCalltime` | time left; unit unknown | unknown | dump: 600 |
+
+The state of a call is only read: placing, answering and ending a call are never written.
 
 ## 9. Trigger values
 

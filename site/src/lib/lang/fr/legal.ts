@@ -85,7 +85,8 @@ const write: Write = (publisher, held, source) => {
 					{
 						p: `Ce que vous écrivez au projet ${mail ? `par e-mail reste entre vous et l’éditeur, qui s’en sert pour vous répondre et améliorer le logiciel, dans son intérêt légitime à faire vivre le projet. Pour y accéder, le corriger, le faire effacer ou vous opposer à cet usage, écrivez à ${mailto(mail)}. Aucun compte n’est nécessaire.` : 'sert à vous répondre et à améliorer le logiciel, dans l’intérêt légitime de l’éditeur à faire vivre le projet.'}${source.issues ? ' Ce que vous écrivez sur GitHub est public et porte le nom de votre compte ; vous pouvez modifier vos messages ou demander qu’un message soit retiré.' : ''}`
 					},
-					{ p: 'L’application travaille sur votre ordinateur. Elle n’envoie à l’éditeur ni statistiques d’usage, ni rapports d’erreur.' }
+					{ p: 'L’application travaille sur votre ordinateur. Elle n’envoie à l’éditeur ni statistiques d’usage, ni rapports d’erreur.' },
+					{ p: 'L’application ne contacte le site que si vous le lui demandez : le bouton « Chercher une nouvelle version » le fait une fois, et l’interrupteur « Chercher une fois par jour », désactivé tant que vous ne l’activez pas, le fait une fois par jour au plus pendant que l’application tourne. Une recherche est une requête ordinaire vers openstentor.baptgosse.eu pour le fichier `version.json`, qui nomme la dernière version. Elle porte le nom OpenStentor et rien d’autre : ni version, ni système, ni identifiant. Comme toute visite du site, elle laisse la trace de l’hébergeur décrite plus haut, votre adresse IP dans les journaux de GitHub. Rien n’est téléchargé ni installé.' }
 				]
 			},
 			{

@@ -9,9 +9,11 @@ use std::path::{Path, PathBuf};
 use super::Bases;
 use super::unix::{answer, home, launch, put_or_remove};
 
+#[path = "enigo_keys.rs"]
+pub mod keys;
 #[path = "notify_macos.rs"]
 pub mod notify;
-#[path = "no_shortcuts.rs"]
+#[path = "hotkeys.rs"]
 pub mod shortcuts;
 
 pub use super::native::*;
@@ -40,11 +42,27 @@ pub fn player_arguments(_program: &Path) -> &'static [&'static str] {
     &[]
 }
 
+/// Whether the volume of a sound played for a pad can be set.
+pub const SOUND_VOLUME: bool = true;
+
+/// Whether the output of a sound played for a pad can be chosen: it cannot, `afplay` uses the usual one.
+pub const SOUND_OUTPUT: bool = false;
+
+/// What to give [`player`] before the name of the file to play at `volume` (0 to 1).
+pub fn sound_arguments(volume: f32, _output: Option<&str>) -> Vec<std::ffi::OsString> {
+    vec!["-v".into(), format!("{:.2}", volume.clamp(0.0, 1.0)).into()]
+}
+
 /// "Reduce motion" of the accessibility settings.
 pub fn reduced_motion() -> bool {
     [("com.apple.Accessibility", "ReduceMotionEnabled"), ("com.apple.universalaccess", "reduceMotion")]
         .iter()
         .any(|(domain, key)| answer(DEFAULTS, &["read", domain, key]).as_deref() == Some("1"))
+}
+
+/// "Increase contrast" of the accessibility settings.
+pub fn increased_contrast() -> bool {
+    answer(DEFAULTS, &["read", "com.apple.universalaccess", "increaseContrast"]).as_deref() == Some("1")
 }
 
 /// First preferred language: `defaults` prints the list as `( "fr-FR", "en-US" )`.

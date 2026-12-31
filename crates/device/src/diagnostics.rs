@@ -287,13 +287,13 @@ mod tests {
     fn the_report_lists_what_support_needs() {
         let text = sample().render_with(&Personal::default());
         for expected in [
-            "Version:      0.1.0",
+            "Version:     0.1.0",
             "Fedora Linux 44, kernel 7.3.8-200.fc44.x86_64, x86_64",
-            "Boot loader:  grubby",
+            "Boot loader: grubby",
             "RØDECaster Pro II (supported)",
-            "USB mode:     multitrack",
-            "Firmware:     1.7.7",
-            "Protection:   kernel-quirk",
+            "USB mode:    multitrack",
+            "Firmware:    1.7.7",
+            "Protection:  kernel-quirk",
             "connected for 2 min 5 s",
             "reconnects 2",
             "unplugged",

@@ -1,17 +1,47 @@
 import { Ui, Toast } from "../components.slint";
+import { Keyboard } from "../state.slint";
 
 /// Shows the latest message of `Ui.notify` for a few seconds, longer when it is long or can be
-/// acted on, and as long as the pointer is over it.
+/// acted on, and as long as the pointer is over it. When it closes while the focus is on one of its
+/// keys, the focus goes back to where it was, else to the page.
 export component Toasts inherits Rectangle {
+    /// Nothing took the focus back: the page takes it.
+    callback to-page();
     property <bool> open <=> Ui.toast-open;
     property <int> serial: Ui.toast-serial;
+    property <bool> inside: toast.has-focus;
+    property <bool> had-focus;
     visible: root.open;
     width: toast.width;
     height: toast.height;
+    function give-back() {
+        root.had-focus = false;
+        if Keyboard.last == 0 {
+            root.to-page();
+            return;
+        }
+        Keyboard.opener = Keyboard.last;
+        Keyboard.close-question();
+        back.running = true;
+    }
     changed serial => {
         root.open = true;
         timer.running = false;
         timer.running = true;
+    }
+    changed open => {
+        if !root.open && root.inside {
+            root.give-back();
+        }
+    }
+    changed inside => {
+        if root.inside {
+            root.had-focus = true;
+        } else if root.had-focus && !root.open {
+            root.give-back();
+        } else {
+            root.had-focus = false;
+        }
     }
     timer := Timer {
         interval: Ui.toast-action != "" || Ui.toast-text.character-count > 60 ? 9s : 5s;
@@ -20,6 +50,18 @@ export component Toasts inherits Rectangle {
             if !hover.has-hover {
                 self.running = false;
                 root.open = false;
+            }
+        }
+    }
+
+    back := Timer {
+        interval: 120ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if Keyboard.opener != 0 {
+                Keyboard.opener = 0;
+                root.to-page();
             }
         }
     }

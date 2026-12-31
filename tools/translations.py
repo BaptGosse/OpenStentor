@@ -2,7 +2,7 @@
 """Keeps the translation catalogues of OpenStentor in step with the sources.
 
     tools/translations.py update   find every text, rewrite the template and bring each language up to date
-    tools/translations.py check    say what is missing, wrong or out of date; exit 1 on a mistake
+    tools/translations.py check    say what is missing, wrong or out of date, and which texts of the pages skipped tr!; exit 1 on a mistake
     tools/translations.py stats    count the texts and the words
 
 A text is an `@tr(...)` of a `.slint` file, or a `tr!`, `trn!` or `tr_noop!` of a `.rs` file. Everything
@@ -198,9 +198,9 @@ def slint_texts(path, text, add, problems):
 
 
 def rust_texts(path, text, add, problems):
-    cut = text.find("#[cfg(test)]")
-    if cut >= 0:
-        text = text[:cut]
+    found = re.search(r"#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))?\s+)?mod\s", text)
+    if found:
+        text = text[: found.start()]
     for marker, i in scan(text, ["trn!(", "tr_noop!(", "tr!("], True):
         where = f"{path.relative_to(ROOT)}:{line_of(text, i)}"
         i = skip_space(text, i)
@@ -533,6 +533,79 @@ def update():
     print(f"{PSEUDO}: made from the template{' (written)' if changed else ''}")
 
 
+# ---------------------------------------------------------------- texts that skipped tr!
+
+TEXT_FUNCTIONS = ["label", "hint", "tip", "heading", "note", "choice", "Row::new"]
+# The functions of the comparison and of the restore that make a sentence, a name or a reason.
+RESTORE_FUNCTIONS = ["skip", "unclassified", "structural", "titled", "sentence", "change", "write_str"]
+RESTORE_FILES = ["app/src/chord.rs", "app/src/pages/shows.rs", "crates/device/src/restore.rs"]
+RESTORE_DIRS = ["crates/device/src/restore"]
+# Literals that are given to those functions and are not words a person reads: a brand, a unit, a key.
+NOT_TRANSLATED = {"USB", "MIDI", "OSC", "dB", "Hz", "kHz"}
+TRANSLATED_CALLS = ["trn!(", "tr_noop!(", "tr!("]
+
+
+def closing(text, i):
+    """The offset of the parenthesis that closes the one opened just before `text[i]`."""
+    depth = 0
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            _, i = read_string(text, i, True)
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                return i
+            depth -= 1
+        i += 1
+    return len(text)
+
+
+def plain_literals(path, text, functions=TEXT_FUNCTIONS, any_case=False):
+    """Words given in plain English to the functions that make a label, a hint, a tip, a heading, a
+    note or a choice, with the line where they are. A sentence of the restore may start in lower case."""
+    found = []
+    marks = scan(text, [name + "(" for name in functions], True)
+    for marker, start in marks:
+        end = closing(text, start)
+        span = text[start:end]
+        for _, inner in scan(span, TRANSLATED_CALLS, True):
+            inner_end = closing(span, inner)
+            span = span[:inner] + " " * (inner_end - inner) + span[inner_end:]
+        i = 0
+        while i < len(span):
+            if span[i] == '"':
+                literal, after = read_string(span, i, True)
+                words = re.findall(r"[A-Za-z]{2,}", literal)
+                if words and (any_case or literal[:1].isupper()) and literal not in NOT_TRANSLATED:
+                    found.append((line_of(text, start + i), marker[:-1], literal))
+                i = after
+            else:
+                i += 1
+    return found
+
+
+def literals_without_tr():
+    problems = []
+    checked = [(path, TEXT_FUNCTIONS, False) for path in sorted((ROOT / "app" / "src" / "pages").rglob("*.rs"))]
+    restore = [ROOT / name for name in RESTORE_FILES]
+    for name in RESTORE_DIRS:
+        restore += sorted((ROOT / name).rglob("*.rs"))
+    checked += [(path, RESTORE_FUNCTIONS, True) for path in restore if path.name != "tests.rs"]
+    for path, functions, any_case in checked:
+        text = path.read_text(encoding="utf-8")
+        cut = re.search(r"#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))?\s+)?mod\s", text)
+        if cut:
+            text = text[: cut.start()]
+        for line, name, literal in plain_literals(path, text, functions, any_case):
+            problems.append(
+                f"{path.relative_to(ROOT)}:{line}: \"{literal}\" goes to {name}() without tr!"
+            )
+    return problems
+
+
 # ---------------------------------------------------------------- checking
 
 
@@ -543,7 +616,7 @@ def placeholders(text):
 
 def check(strict):
     texts, problems = collect()
-    mistakes = list(problems)
+    mistakes = list(problems) + literals_without_tr()
     template = template_entries(texts)
     if not TEMPLATE.exists() or TEMPLATE.read_text(encoding="utf-8") != render("", template, []):
         mistakes.append(f"{TEMPLATE.relative_to(ROOT)} is out of date: run tools/translations.py update")

@@ -11,7 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use openstentor_computer::system::ROUTING;
@@ -27,6 +27,8 @@ use crate::computer::{self, Claim, ComputerWorker, Mode, RULES_FILE, Scenario, S
 use crate::connection::ConnectionInfo;
 use crate::consoles::{Home, Registry};
 use crate::fleet::{self, Remote, SessionEvent, SessionId};
+use crate::goxlr;
+use crate::mixer::{self, Family};
 use crate::pages::app_settings::Shared as Settings;
 use crate::pages::{self, ToastOwner, files, pads, shows, trim};
 use crate::prefs::Preferences;
@@ -37,7 +39,7 @@ use crate::worker::{Command, Link, Update};
 use crate::{
     AppWindow, BoardStep, ChannelsPage, ComputerPage, Connection, ConsoleAlarm, ConsoleTab, Consoles,
     MixesPage, PadConfirm, PadsPage, RecordingsPage, ShowRestore, ShowsPage, StorageQuestion, Theme,
-    ToastKind, Ui, bridge, cli, gui, language, meters, platform, theme,
+    ToastKind, Ui, VirtualChannels, bridge, cli, gui, language, meters, platform, theme, zoom,
 };
 
 #[allow(clippy::all)]
@@ -106,6 +108,19 @@ struct View {
     /// The last state and the last account of the connection, to write again when the language changes.
     last: Option<ConsoleState>,
     explained: Option<ConnectionInfo>,
+    /// Offered in the switcher; false for a mixer whose support is turned off.
+    listed: bool,
+}
+
+impl View {
+    fn is_rode(&self) -> bool {
+        self.remote.seat().kind().family() == Family::Rode
+    }
+
+    /// The seat that waits for the first RØDE console.
+    fn is_vacant(&self) -> bool {
+        self.remote.seat().key().is_none()
+    }
 }
 
 struct Pane {
@@ -149,6 +164,17 @@ impl State {
     fn is_watched(&self, view: &View) -> bool {
         view.pane == self.main || self.panes.get(view.pane).is_some_and(|p| p.visible)
     }
+
+    /// Whether the switcher offers a session. The vacant seat is offered only while nothing else is.
+    fn is_listed(&self, view: &View) -> bool {
+        view.listed && (!view.is_vacant() || !self.views.iter().any(|v| v.listed && !v.is_vacant()))
+    }
+
+    /// Whether only one RØDE console has a session: its worker then follows the sound card the system
+    /// chose. Mixers of other families do not count.
+    fn rode_alone(&self) -> bool {
+        self.views.iter().filter(|v| v.is_rode()).count() == 1
+    }
 }
 
 thread_local! {
@@ -178,19 +204,57 @@ pub struct Post {
 
 impl Post {
     pub fn send(&self, id: SessionId, event: SessionEvent) {
-        self.letters.lock().unwrap_or_else(PoisonError::into_inner).push_back((id, event));
+        self.letters().push_back((id, event));
         let post = self.clone();
         let _ = slint::invoke_from_event_loop(move || post.deliver());
     }
 
-    /// Gives the desk of this thread everything that has arrived.
+    /// Gives the desk of this thread what had arrived when it was called. What comes meanwhile waits
+    /// for the next time: consoles that tell more than a slow computer can show would never let it end.
     pub fn deliver(&self) {
-        loop {
-            let letter = self.letters.lock().unwrap_or_else(PoisonError::into_inner).pop_front();
+        self.deliver_to(|id, event| with(|desk| desk.event(id, event)));
+    }
+
+    fn deliver_to(&self, mut read: impl FnMut(SessionId, SessionEvent)) {
+        let mut left = self.letters().len();
+        while left > 0 {
+            let letter = {
+                let mut letters = self.letters();
+                let before = letters.len();
+                let letter = next_letter(&mut letters);
+                left = left.saturating_sub(before - letters.len());
+                letter
+            };
             let Some((id, event)) = letter else { return };
-            with(|desk| desk.event(id, event));
+            read(id, event);
         }
     }
+
+    fn letters(&self) -> MutexGuard<'_, VecDeque<(SessionId, SessionEvent)>> {
+        self.letters.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The oldest letter, without the states of a console that a newer one already replaces.
+fn next_letter(letters: &mut VecDeque<(SessionId, SessionEvent)>) -> Option<(SessionId, SessionEvent)> {
+    loop {
+        let (id, event) = letters.pop_front()?;
+        if !is_state(&event) || !is_replaced(id, letters) {
+            return Some((id, event));
+        }
+    }
+}
+
+fn is_state(event: &SessionEvent) -> bool {
+    matches!(event, SessionEvent::Update(Update::State(_)))
+}
+
+/// Whether the next thing said about this console, its levels aside, is another state.
+fn is_replaced(id: SessionId, later: &VecDeque<(SessionId, SessionEvent)>) -> bool {
+    later
+        .iter()
+        .find(|(of, event)| *of == id && !matches!(event, SessionEvent::Update(Update::Meters(_))))
+        .is_some_and(|(_, event)| is_state(event))
 }
 
 pub struct Desk {
@@ -204,6 +268,11 @@ pub struct Desk {
     /// The desktop asks for less motion.
     still: Cell<bool>,
     theme: Cell<theme::Choice>,
+    /// Size of the interface in percent.
+    size: Cell<u32>,
+    contrast: Cell<theme::Contrast>,
+    /// The desktop asks for more contrast.
+    firm: Cell<bool>,
 }
 
 impl Desk {
@@ -218,6 +287,9 @@ impl Desk {
             changing: Cell::new(false),
             still: Cell::new(false),
             theme: Cell::default(),
+            size: Cell::new(zoom::DEFAULT),
+            contrast: Cell::default(),
+            firm: Cell::new(false),
         });
         DESK.set(Rc::downgrade(&desk));
         desk.add_pane()?;
@@ -229,12 +301,16 @@ impl Desk {
         gui::dress(&window);
         window.global::<Theme>().set_reduced_motion(self.still.get());
         theme::apply(&window, self.theme.get());
+        zoom::dress(&window, self.size.get());
+        theme::apply_contrast(&window, self.contrast.get());
+        window.global::<Theme>().set_system_contrast(self.firm.get());
         language::dress(&window);
         theme::keep_frame(&window);
         gui::wire_preferences(&window, self.setup.preferences.clone(), self.setup.advanced);
         if let Some((w, h)) = self.setup.size {
             window.window().set_size(slint::LogicalSize::new(w as f32, h as f32));
         }
+        goxlr::with(|goxlr| goxlr.attach(&window));
         let index = self.state.borrow().panes.len();
         let consoles = window.global::<Consoles>();
         consoles.on_choose(move |id| with(|desk| desk.choose_number(index, id)));
@@ -309,22 +385,32 @@ impl Desk {
     pub fn set_language(&self, saved: &str) {
         language::choose(saved);
         self.each_window(language::dress);
+        goxlr::with(goxlr::Goxlr::show);
         let again: Vec<_> = self
             .state
             .borrow()
             .views
             .iter()
-            .map(|v| (v.session.id(), v.last.clone(), v.explained.clone(), v.home.shows.clone()))
+            .map(|v| {
+                (
+                    v.session.id(),
+                    v.last.clone(),
+                    v.explained.clone(),
+                    v.is_rode().then(|| v.home.shows.clone()),
+                )
+            })
             .collect();
         for (id, state, info, shows_dir) in again {
             let Some(ui) = self.window_of(id) else { continue };
-            if let Some(info) = info {
-                bridge::show_connection(&ui, &ConnectionInfo { dropped_commands: 0, ..info });
+            if let Some(shows_dir) = shows_dir {
+                if let Some(info) = info {
+                    bridge::show_connection(&ui, &ConnectionInfo { dropped_commands: 0, ..info });
+                }
+                if let Some(state) = state {
+                    bridge::apply(&ui, Update::State(state), &shows_dir);
+                }
+                pages::shows::refresh(&ui, &shows_dir);
             }
-            if let Some(state) = state {
-                bridge::apply(&ui, Update::State(state), &shows_dir);
-            }
-            pages::shows::refresh(&ui, &shows_dir);
             pages::settings::retext(&ui);
         }
         if let Some(settings) = self.settings.borrow().clone() {
@@ -338,6 +424,29 @@ impl Desk {
         self.each_window(|window| theme::apply(window, choice));
     }
 
+    /// More contrast, always, never or as the desktop says, in every window to come as well.
+    pub fn set_contrast(&self, choice: theme::Contrast) {
+        self.contrast.set(choice);
+        self.each_window(|window| theme::apply_contrast(window, choice));
+    }
+
+    /// What the desktop says about contrast.
+    pub fn set_system_contrast(&self, firm: bool) {
+        self.firm.set(firm);
+        self.each_window(|window| window.global::<Theme>().set_system_contrast(firm));
+    }
+
+    /// The size of the interface, in every window to come as well.
+    pub fn set_size(&self, percent: u32) {
+        let percent = zoom::nearest(percent);
+        self.size.set(percent);
+        self.each_window(|window| zoom::dress(window, percent));
+    }
+
+    pub fn size(&self) -> u32 {
+        self.size.get()
+    }
+
     // ---- What happens to the sessions
 
     pub fn event(&self, id: SessionId, event: SessionEvent) {
@@ -348,15 +457,87 @@ impl Desk {
                 }
             }
             SessionEvent::Assigned => {
+                self.last_in_line(id);
                 self.settle(id);
                 if self.shown() == Some(id) {
                     self.remember_shown();
                 }
                 self.give_back_window(id);
+                self.yield_main();
                 self.aim();
                 self.refresh();
             }
             SessionEvent::Update(update) => self.update(id, update),
+        }
+    }
+
+    /// Gives a window to a mixer that is not a RØDE console. Its session has no worker; what it shows
+    /// is written by whoever drives it, and [`Desk::set_link`] tells its state to the switcher.
+    pub fn open_mixer(&self, remote: Remote) -> Result<(), PlatformError> {
+        self.receive(remote)
+    }
+
+    /// Whether a mixer is offered in the switcher. One that is not leaves the main window to another
+    /// session and its own window closes; offered again, it finds its own window again.
+    pub fn set_listed(&self, id: SessionId, listed: bool) {
+        let own = {
+            let mut state = self.state.borrow_mut();
+            let main = state.main;
+            let Some(view) = state.view_mut(id).filter(|v| v.listed != listed) else { return };
+            view.listed = listed;
+            let pane = view.pane;
+            let visible = state.panes.get(pane).is_some_and(|p| p.visible);
+            (!listed && pane != main && visible).then_some(pane)
+        };
+        if let Some(pane) = own
+            && let Some(ui) = self.window_of(id)
+        {
+            ui.invoke_leave_field();
+            pages::hidden(&ui);
+            if let Some(pane) = self.state.borrow_mut().panes.get_mut(pane) {
+                pane.visible = false;
+            }
+            let _ = ui.hide();
+        }
+        if listed {
+            self.give_back_window(id);
+        }
+        self.yield_main();
+        self.refresh();
+    }
+
+    /// The state of the link to a mixer that is not a RØDE console, for its lamp in the switcher.
+    pub fn set_link(&self, id: SessionId, link: Link) {
+        if let Some(view) = self.state.borrow_mut().view_mut(id) {
+            view.link = link;
+        }
+        self.refresh();
+    }
+
+    /// The vacant seat was given a console while the switcher offered others: it comes last in it, so
+    /// that the rows already there keep their place and their number.
+    fn last_in_line(&self, id: SessionId) {
+        let mut state = self.state.borrow_mut();
+        let others = state.views.iter().any(|v| v.session.id() != id && v.listed && !v.is_vacant());
+        if let Some(at) = state.views.iter().position(|v| v.session.id() == id).filter(|_| others) {
+            let view = state.views.remove(at);
+            state.views.push(view);
+        }
+    }
+
+    /// The main window shows a session the switcher does not offer: the first one it offers, and that
+    /// nobody sees, takes its place.
+    fn yield_main(&self) {
+        let next = {
+            let state = self.state.borrow();
+            let Some(shown) = state.in_pane(state.main) else { return };
+            if state.is_listed(shown) {
+                return;
+            }
+            state.views.iter().find(|v| state.is_listed(v) && !state.is_watched(v)).map(|v| v.session.id())
+        };
+        if let Some(id) = next {
+            self.change(id, None);
         }
     }
 
@@ -375,6 +556,7 @@ impl Desk {
             computer: None,
             last: None,
             explained: None,
+            listed: true,
         };
         self.state.borrow_mut().views.push(view);
         let settings = self.settings.borrow().clone();
@@ -388,6 +570,7 @@ impl Desk {
             self.give_back_window(id);
             self.glance.start(TimerMode::Repeated, GLANCE, || with(Desk::look));
         }
+        self.yield_main();
         self.aim();
         self.refresh();
         Ok(())
@@ -396,7 +579,10 @@ impl Desk {
     /// Opens the window a console had of its own the last time, unless it is the one shown. While
     /// the application is in the background, that waits for [`Desk::raise`].
     fn give_back_window(&self, id: SessionId) {
-        let key = self.state.borrow().view(id).and_then(|v| v.remote.seat().key());
+        let key = {
+            let state = self.state.borrow();
+            state.view(id).filter(|v| state.is_listed(v)).and_then(|v| v.remote.seat().key())
+        };
         let wanted = key.is_some_and(|key| self.setup.registry.own_window(key));
         if wanted && self.main_is_visible() && self.shown() != Some(id) && !self.is_visible(id) {
             self.reveal(id);
@@ -443,8 +629,15 @@ impl Desk {
             view.link = *link;
         }
         if matches!(update, Update::Link { .. } | Update::Connection(_)) {
+            let kind = self.state.borrow().view(id).map(|v| v.remote.seat().kind());
+            if let Some(kind) = kind {
+                mixer::show(&ui, kind);
+            }
             self.settle(id);
             self.aim();
+        }
+        if matches!(update, Update::State(_)) && self.shown() == Some(id) {
+            pages::own_mixes(&ui);
         }
         let shows_dir = self.state.borrow().view(id).map(|v| v.home.shows.clone());
         bridge::apply(&ui, update, &shows_dir.unwrap_or_default());
@@ -491,7 +684,7 @@ impl Desk {
     /// Tells the worker of each console which sound card is its own.
     fn aim(&self) {
         let mut state = self.state.borrow_mut();
-        let alone = state.views.len() == 1 || self.setup.demo;
+        let alone = state.rode_alone() || self.setup.demo;
         for view in &mut state.views {
             let card = sound_card(&view.remote, alone);
             if view.card.as_ref() != Some(&card)
@@ -527,7 +720,7 @@ impl Desk {
         let Some(ui) = self.window_of(id) else { return };
         content::silence(&ui);
         self.wire(id, &ui);
-        let absent = self.state.borrow().view(id).is_some_and(|v| v.computer.is_none());
+        let absent = self.state.borrow().view(id).is_some_and(|v| v.is_rode() && v.computer.is_none());
         if absent {
             let worker = self.start_computer(id, &ui);
             if let Some(view) = self.state.borrow_mut().view_mut(id) {
@@ -544,18 +737,43 @@ impl Desk {
     }
 
     fn wire_computer(&self, id: SessionId, ui: &AppWindow) {
+        pages::virtual_channels::wire(ui);
         if self.chosen_elsewhere() {
             return pages::computer::show_elsewhere(ui, &ROUTING);
         }
         let state = self.state.borrow();
         if let Some(worker) = state.view(id).and_then(|v| v.computer.as_ref()) {
             pages::computer::wire(ui, worker.sender());
+            if Preferences::load(&self.setup.preferences).offer_channels {
+                let _ = worker.sender().send(computer::Command::Offer(true));
+            }
         }
     }
 
     fn wire(&self, id: SessionId, ui: &AppWindow) {
         let known = self.state.borrow().view(id).map(|v| (v.remote.clone(), v.home.clone()));
         let Some((remote, home)) = known else { return };
+        let kind = remote.seat().kind();
+        mixer::show(ui, kind);
+        match kind.family() {
+            Family::Rode => self.wire_rode(id, ui, remote, home),
+            Family::Goxlr => self.wire_other(ui),
+        }
+    }
+
+    /// Connects a window whose mixer is not a RØDE console: the pages of the application and the search
+    /// of the settings. What they would ask a console goes nowhere.
+    fn wire_other(&self, ui: &AppWindow) {
+        let nowhere: pages::Editor = Rc::new(|_| {});
+        pages::settings::wire(ui, nowhere.clone());
+        pages::wire_app(ui, &nowhere);
+        if let Some(settings) = self.settings() {
+            pages::app_settings::connect_console(ui, &settings);
+        }
+        pages::on_toast_action(ui, ToastOwner::Desk, |_| with(Desk::follow));
+    }
+
+    fn wire_rode(&self, id: SessionId, ui: &AppWindow, remote: Remote, home: Home) {
         let real = self.setup.sound != Sound::Absent;
         let picker = platform::Picker::find().filter(|_| real);
         let r = remote.clone();
@@ -579,7 +797,10 @@ impl Desk {
         pages::wire_all(ui, &editor);
         let s = send.clone();
         let guarded: pages::GuardedEditor = Rc::new(move |edit| s(Command::EditGuarded(edit)));
-        pages::wire_guarded(ui, &guarded);
+        pages::wire_guarded(ui, &editor, &guarded);
+        let s = send.clone();
+        let reader: pages::Reader = Rc::new(move |read| s(Command::ReadAgain(read)));
+        pages::wire_reader(ui, &reader);
 
         let r = remote.clone();
         let shared: pads::Sender = Arc::new(move |command| {
@@ -602,6 +823,9 @@ impl Desk {
             pads::sounds::scan_at_start(ui);
         }
         self.wire_computer(id, ui);
+        if let Some(settings) = self.settings() {
+            pages::app_settings::connect_console(ui, &settings);
+        }
         pages::on_toast_action(ui, ToastOwner::Desk, |_| with(Desk::follow));
     }
 
@@ -629,15 +853,16 @@ impl Desk {
         if self.chosen_elsewhere() {
             return None;
         }
-        let (home, console) = {
+        let (home, console, duo) = {
             let state = self.state.borrow();
-            let view = state.view(id)?;
-            (view.home.clone(), sound_card(&view.remote, state.views.len() == 1))
+            let view = state.view(id).filter(|v| v.is_rode())?;
+            let duo = view.remote.seat().model().contains("Duo");
+            (view.home.clone(), sound_card(&view.remote, state.rode_alone()), duo)
         };
         let mode = match self.setup.sound {
             Sound::Absent => return None,
             Sound::Real => Mode::Real { rules: home.config.join(RULES_FILE), console },
-            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario },
+            Sound::Demo(scenario) => Mode::Demo { dir: home.cache.join("computer-demo"), scenario, duo },
         };
         let weak = ui.as_weak();
         Some(ComputerWorker::sharing(self.shares.clone(), mode, move |update| {
@@ -705,6 +930,27 @@ impl Desk {
             }
             None => self.change(id, None),
         }
+    }
+
+    /// Shows the recordings of a console and offers to copy its latest one, on that console in whatever
+    /// window it ends up: the main window only takes it two turns later. Without a console, on the one
+    /// shown.
+    pub fn offer_latest_recording(&self, id: Option<SessionId>) {
+        if let Some(id) = id {
+            self.choose(id);
+        }
+        self.raise();
+        let Some(id) = id.or_else(|| self.shown()) else { return };
+        let Some(ui) = self.window_of(id) else { return };
+        let page = cli::Page::Recordings.index();
+        if !self.is_visible(id)
+            && let Some(main) = self.main_window()
+        {
+            main.set_page(page);
+        }
+        ui.set_page(page);
+        self.catch_up(id);
+        files::offer_latest(&ui);
     }
 
     /// Shows the console the message on screen is about.
@@ -802,9 +1048,13 @@ impl Desk {
     }
 
     /// The console of the main window is the one used by commands that name none, and the one shown
-    /// first the next time.
+    /// first the next time. A mixer of another family in the main window leaves both to the last RØDE
+    /// console shown.
     fn remember_shown(&self) {
         let Some(id) = self.shown() else { return };
+        if !self.state.borrow().view(id).is_some_and(View::is_rode) {
+            return;
+        }
         self.setup.roster.show(id);
         let key = self.state.borrow().view(id).and_then(|v| v.remote.seat().key());
         if let Some(key) = key {
@@ -820,7 +1070,7 @@ impl Desk {
         let Some(main) = self.main_window() else { return };
         let other = {
             let state = self.state.borrow();
-            state.views.iter().find(|v| !state.is_watched(v)).map(|v| v.session.id())
+            state.views.iter().find(|v| !state.is_watched(v) && state.is_listed(v)).map(|v| v.session.id())
         };
         match (other, unfinished(&main)) {
             (None, _) => {
@@ -977,30 +1227,32 @@ impl Desk {
         let state = self.state.borrow();
         let remotes: Vec<Remote> = state.views.iter().map(|v| v.remote.clone()).collect();
         let labels = fleet::labels(&remotes);
-        let tabs: Vec<ConsoleTab> = state
-            .views
+        let listed: Vec<usize> =
+            (0..state.views.len()).filter(|i| state.is_listed(&state.views[*i])).collect();
+        let tabs: Vec<ConsoleTab> = listed
             .iter()
-            .zip(&labels)
-            .filter_map(|(view, label)| {
+            .filter_map(|i| {
+                let view = &state.views[*i];
                 let pane = state.panes.get(view.pane)?;
                 let own_window = pane.visible && view.pane != state.main;
-                Some(tab(view, &pane.window, label, own_window))
+                Some(tab(view, &pane.window, &labels[*i], own_window))
             })
             .collect();
         for (index, pane) in state.panes.iter().enumerate() {
             let consoles = pane.window.global::<Consoles>();
             let here = state.views.iter().position(|v| v.pane == index);
+            let row = here.and_then(|i| listed.iter().position(|l| *l == i));
             let given = here.and_then(|i| {
                 let seat = state.views[i].remote.seat();
                 seat.key().and_then(|key| self.setup.registry.given_name(key))
             });
-            let title = match here.filter(|_| tabs.len() > 1) {
+            let title = match here.filter(|_| row.is_some() && tabs.len() > 1) {
                 Some(i) => tr!("{console}, OpenStentor", console = labels[i]),
                 None => "OpenStentor".to_string(),
             };
             consoles.set_name(given.unwrap_or_default().into());
             consoles.set_title(title.into());
-            consoles.set_current(here.map_or(-1, |i| i as i32));
+            consoles.set_current(row.map_or(-1, |i| i as i32));
             put_tabs(&consoles, &tabs);
         }
     }
@@ -1021,8 +1273,10 @@ impl Desk {
     fn overhear(&self) {
         let next = {
             let mut state = self.state.borrow_mut();
+            let unlisted: Vec<SessionId> =
+                state.views.iter().filter(|v| !state.is_listed(v)).map(|v| v.session.id()).collect();
             let State { views, panes, main, heard, .. } = &mut *state;
-            for view in views.iter().filter(|v| v.pane != *main) {
+            for view in views.iter().filter(|v| v.pane != *main && !unlisted.contains(&v.session.id())) {
                 let Some(pane) = panes.get_mut(view.pane).filter(|p| !p.visible) else { continue };
                 let said = pane.window.global::<Ui>();
                 if said.get_toast_serial() != pane.toast {
@@ -1127,6 +1381,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm_model()
                 || page.get_confirm_phantom()
                 || page.get_confirm_step()
+                || page.get_confirm_source()
                 || page.get_confirm_fix() >= 0
                 || page.get_confirm_delete() >= 0
         }
@@ -1135,6 +1390,14 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm() != PadConfirm::None || page.get_board_step() != BoardStep::None
         }
         Page::Mixes => ui.global::<MixesPage>().get_asking(),
+        Page::Guide => {
+            let page = ui.global::<ChannelsPage>();
+            page.get_confirm_model()
+                || page.get_confirm_phantom()
+                || page.get_confirm_step()
+                || page.get_confirm_source()
+                || ui.global::<MixesPage>().get_asking()
+        }
         Page::Shows => {
             let (page, restore) = (ui.global::<ShowsPage>(), ui.global::<ShowRestore>());
             page.get_ask_trash()
@@ -1151,8 +1414,110 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
                 || page.get_confirm_anyway()
                 || !page.get_confirm_remove().is_empty()
                 || page.get_form_open()
+                || ui.global::<VirtualChannels>().get_confirm_delete()
         }
         _ => false,
     };
     asked.then_some(Unfinished::Question)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::meters::Level;
+    use crate::worker::MeterFrame;
+
+    fn state(show: &str) -> SessionEvent {
+        SessionEvent::Update(Update::State(ConsoleState { show: show.into(), ..ConsoleState::default() }))
+    }
+
+    fn refused(why: &str) -> SessionEvent {
+        SessionEvent::Update(Update::Refused(why.into()))
+    }
+
+    fn levels() -> SessionEvent {
+        let frame = MeterFrame { strips: Vec::new(), physical: 0, main: Level::SILENT };
+        SessionEvent::Update(Update::Meters(frame))
+    }
+
+    fn read(post: &Post) -> Vec<(SessionId, String)> {
+        let mut seen = Vec::new();
+        post.deliver_to(|id, event| {
+            let text = match event {
+                SessionEvent::Update(Update::State(state)) => state.show,
+                SessionEvent::Update(Update::Refused(why)) => why,
+                SessionEvent::Update(Update::Meters(_)) => "levels".into(),
+                _ => "other".into(),
+            };
+            seen.push((id, text));
+        });
+        seen
+    }
+
+    #[test]
+    fn another_mixer_neither_counts_as_a_console_nor_hides_from_the_switcher() {
+        use crate::consoles::Bases;
+        use crate::fleet::Seat;
+        use crate::mixer::Kind;
+
+        let dir = tempfile::tempdir().expect("dir");
+        let registry = Arc::new(Registry::open(Bases::below(dir.path())));
+        let view = |remote: Remote| View {
+            session: Session::new(Some(remote.clone())),
+            home: remote.seat().home(),
+            remote,
+            pane: 0,
+            link: Link::Searching,
+            late: None,
+            card: None,
+            computer: None,
+            last: None,
+            explained: None,
+            listed: true,
+        };
+        let (commands, _) = std::sync::mpsc::channel();
+        let rode = Remote::new(Arc::new(Seat::new(SessionId::next(), registry.clone())), commands);
+        let seat = Seat::for_mixer(SessionId::next(), registry, Kind::Goxlr, "S1");
+        let mut state = State { views: vec![view(rode.clone())], ..State::default() };
+        assert!(state.is_listed(&state.views[0]), "the vacant seat while it is alone");
+
+        state.views.push(view(Remote::without_worker(Arc::new(seat))));
+        assert!(state.rode_alone());
+        assert_eq!(sound_card(&rode, state.rode_alone()), None, "it keeps the sound card of the system");
+        assert!(!state.is_listed(&state.views[0]) && state.is_listed(&state.views[1]));
+
+        state.views[1].listed = false;
+        assert!(state.is_listed(&state.views[0]) && !state.is_listed(&state.views[1]));
+    }
+
+    #[test]
+    fn a_delivery_ends_while_letters_keep_coming() {
+        let (post, id) = (Post::default(), SessionId::next());
+        post.letters().extend([(id, refused("first")), (id, state("second"))]);
+        let mut count = 0;
+        post.deliver_to(|_, _| {
+            count += 1;
+            assert!(count < 10, "the delivery never ends");
+            post.letters().extend([(id, refused("more")), (id, refused("and more"))]);
+        });
+        assert_eq!(count, 2);
+        assert_eq!(read(&post).len(), 4);
+        assert!(read(&post).is_empty());
+    }
+
+    #[test]
+    fn a_state_already_replaced_is_not_shown_and_the_order_is_kept() {
+        let (post, one, two) = (Post::default(), SessionId::next(), SessionId::next());
+        post.letters().extend([
+            (one, state("a")),
+            (one, levels()),
+            (two, state("of the other")),
+            (one, state("b")),
+            (one, refused("no")),
+            (one, state("c")),
+            (one, state("d")),
+        ]);
+        let expected = [(one, "levels"), (two, "of the other"), (one, "b"), (one, "no"), (one, "d")];
+        assert_eq!(read(&post), expected.map(|(id, text)| (id, text.to_string())));
+    }
 }

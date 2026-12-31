@@ -47,7 +47,8 @@ pub(super) fn of_plan(plan: &Plan, chosen: impl Fn(&Step) -> bool) -> (Vec<Strip
         for item in &step.items {
             match item {
                 ItemRef::Channel(c) => {
-                    let mark = strip_mark(&mut strips, *c);
+                    let Some(c) = plan.channel_in_show(*c) else { continue };
+                    let mark = strip_mark(&mut strips, c);
                     if kept {
                         light(&mut mark.lit, &mut mark.stage, stage);
                     }
@@ -88,6 +89,7 @@ mod tests {
             stage,
             description: String::new(),
             title: String::new(),
+            owner: String::new(),
             label: String::new(),
             from: String::new(),
             to: String::new(),
@@ -128,5 +130,16 @@ mod tests {
         };
         let (strips, _) = of_plan(&plan, |_| false);
         assert!(!strips[1].lit && strips[1].key_ring);
+    }
+    #[test]
+    fn a_show_of_another_model_is_lit_on_its_own_channels() {
+        let plan = Plan {
+            steps: vec![step(vec![ItemRef::Channel(2)], vec![], Stage::Processing)],
+            other_model: Some([(2, 8)].into()),
+            ..Plan::default()
+        };
+        let (strips, _) = of_plan(&plan, |_| true);
+        assert_eq!(strips.len(), 9);
+        assert!(strips[8].lit && !strips[2].lit);
     }
 }

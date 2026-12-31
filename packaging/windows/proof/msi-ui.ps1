@@ -12,7 +12,9 @@ function Page([string] $Name) {
     return $window
 }
 
+Close-Wizards
 Start-Process msiexec.exe -ArgumentList "/i `"$Msi`" /l*v `"$Logs\$Prefix-ui.log`""
+Wait-Ready $title | Out-Null
 $w = Page '01-welcome'
 Click $w '^Next' | Out-Null
 $w = Page '02-licence'

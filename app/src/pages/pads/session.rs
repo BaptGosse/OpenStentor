@@ -14,6 +14,7 @@ use openstentor_device::transfer::{self, Advice};
 use openstentor_protocol::Node;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+use super::drop_plan::{self, SOUND_EXTENSIONS};
 use super::moves::{self, Payload, Plan, file_name, pad_label, pad_words};
 use super::picker::{Picker, Request};
 use crate::pages::pads::Sender;
@@ -22,13 +23,11 @@ use crate::transfers::{
 };
 use crate::window::At;
 use crate::worker::Command;
-use crate::{AppWindow, PadsPage, SessionItem, ToastKind, Ui, WaitingSound};
+use crate::{AppWindow, PadConfirm, PadsPage, SessionItem, ToastKind, Ui, WaitingSound};
 use openstentor_device::pads::ops::PadOperation;
 
 /// First id this page gives to what it sends, far from the ones the connection thread makes.
 const FIRST_ID: u64 = 1_000_000;
-const SOUND_EXTENSIONS: [&str; 10] =
-    ["wav", "flac", "mp3", "ogg", "opus", "m4a", "aac", "aif", "aiff", "wma"];
 const UNDO_DEPTH: usize = 20;
 
 /// What a running transfer is, for the words around it.
@@ -124,6 +123,15 @@ struct State {
     sender: Option<Sender>,
     /// Recordings that are on no pad, until the user says whether they are thrown away.
     doomed: Vec<PathBuf>,
+    /// Sounds dropped on pads that have a sound, until the user says whether those are replaced.
+    dropped: Option<DroppedSounds>,
+}
+
+/// Sounds dropped from outside, with the pad under the pointer.
+struct DroppedSounds {
+    sounds: Vec<PathBuf>,
+    target: i32,
+    others: Vec<String>,
 }
 
 impl Default for State {
@@ -137,6 +145,7 @@ impl Default for State {
             picker: None,
             sender: None,
             doomed: Vec::new(),
+            dropped: None,
         }
     }
 }
@@ -256,12 +265,12 @@ fn describe(path: &Path) -> Waiting {
             let problem = if SOUND_EXTENSIONS.contains(&extension.as_str()) {
                 String::new()
             } else {
-                tr!("Not an audio file").into()
+                tr!("Not an audio file")
             };
             (format!("{}, {}", extension.to_uppercase(), transfer::size_text(m.len())), problem)
         }
-        Ok(_) => (String::new(), tr!("Not a file").into()),
-        Err(_) => (String::new(), tr!("Cannot be read").into()),
+        Ok(_) => (String::new(), tr!("Not a file")),
+        Err(_) => (String::new(), tr!("Cannot be read")),
     };
     Waiting { path: path.to_path_buf(), name, detail, problem }
 }
@@ -344,22 +353,22 @@ pub fn remedy(why: &str) -> String {
 
 fn stage_text(running: &Running) -> String {
     if running.cancelling {
-        return tr!("Cancelling after the sound being copied…").into();
+        return tr!("Cancelling after the sound being copied…");
     }
     let total = running.lines.len();
     let current = running.lines.iter().position(|l| !matches!(l.state, 4..=6)).map_or(total, |i| i + 1);
     match running.stage {
-        None | Some(Stage::Preparing) => "Preparing…".into(),
-        Some(Stage::Entering) => tr!("Putting the console in transfer mode. Its controls pause.").into(),
-        Some(Stage::Waiting) => tr!("Waiting for the console's storage to appear…").into(),
+        None | Some(Stage::Preparing) => tr!("Preparing…"),
+        Some(Stage::Entering) => tr!("Putting the console in transfer mode. Its controls pause."),
+        Some(Stage::Waiting) => tr!("Waiting for the console's storage to appear…"),
         Some(Stage::Copying) if total > 1 => {
             tr!("Copying sound {current} of {total}…", current = current.min(total), total = total)
         }
-        Some(Stage::Copying) => "Copying…".into(),
-        Some(Stage::Leaving) => tr!("Giving the console back…").into(),
-        Some(Stage::Done) => "Done.".into(),
-        Some(Stage::Failed) => "Failed.".into(),
-        Some(Stage::Cancelled) => "Cancelled.".into(),
+        Some(Stage::Copying) => tr!("Copying…"),
+        Some(Stage::Leaving) => tr!("Giving the console back…"),
+        Some(Stage::Done) => tr!("Done."),
+        Some(Stage::Failed) => tr!("Failed."),
+        Some(Stage::Cancelled) => tr!("Cancelled."),
     }
 }
 
@@ -513,18 +522,66 @@ pub fn drop_on_pad(ui: &AppWindow, send: &Sender, text: &str, target: i32, copy:
     }
 }
 
-/// Files dropped from outside the application on pad `target`: the first goes there, the others
-/// to the free pads that follow in its bank.
-pub fn drop_files(ui: &AppWindow, send: &Sender, files: Vec<PathBuf>, target: i32) {
-    let (Some(first), Some(tree)) = (files.first().cloned(), tree(ui)) else { return };
-    match moves::on_pad(&tree, &Payload::Sound(first), target, false, &[]) {
-        Err(why) => say_error(ui, &why),
-        Ok(Some(Plan::Send { mut sends, .. })) => {
-            let free = moves::free_from(&tree, target).into_iter().filter(|i| *i != target);
-            sends.extend(free.zip(files.into_iter().skip(1)));
-            begin_send(ui, send, sends, false);
+/// Files dropped from outside the application on pad `target`. They are put in name order and fill
+/// the pads of the bank from `target` on, one each. A pad that has a sound is skipped; when some
+/// lie in the way the user is asked whether they are replaced, unless `replace` (Ctrl held).
+pub fn drop_files(ui: &AppWindow, send: &Sender, files: Vec<PathBuf>, target: i32, replace: bool) {
+    let Some(tree) = tree(ui) else { return };
+    let (mut sounds, others) = drop_plan::split_audio(files);
+    if sounds.is_empty() {
+        if let Some(text) = drop_plan::left_out(&others, 0) {
+            toast(ui, ToastKind::Warning, &text);
         }
-        Ok(_) => {}
+        return;
+    }
+    if let Err(why) = moves::accepts_sound(&tree, target) {
+        return say_error(ui, &why);
+    }
+    drop_plan::sort_by_name(&mut sounds);
+    let slots = drop_plan::slots_from(&tree, target);
+    let count = drop_plan::sounds_in_the_way(&slots, &sounds);
+    if !replace && count > 0 {
+        with(ui, |s| s.dropped = Some(DroppedSounds { sounds, target, others }));
+        let page = ui.global::<PadsPage>();
+        page.set_confirm_kind(i32::try_from(count).unwrap_or(i32::MAX));
+        page.set_confirm(PadConfirm::ReplaceDrop);
+        return;
+    }
+    send_dropped(ui, send, &tree, sounds, target, replace, &others);
+}
+
+/// A drop of files from outside that no pad took: it starts at pad `target`, with the usual question.
+pub fn drop_unplaced(ui: &AppWindow, files: Vec<PathBuf>, target: i32) {
+    let Some(send) = with(ui, |s| s.sender.clone()) else { return };
+    drop_files(ui, &send, files, target, false);
+}
+
+/// The answer to "Replace the pads that have a sound?": true replaces them, false fills the free pads.
+pub fn answer_drop(ui: &AppWindow, send: &Sender, replace: bool) {
+    let Some(dropped) = with(ui, |s| s.dropped.take()) else { return };
+    let Some(tree) = tree(ui) else { return };
+    send_dropped(ui, send, &tree, dropped.sounds, dropped.target, replace, &dropped.others);
+}
+
+fn send_dropped(
+    ui: &AppWindow,
+    send: &Sender,
+    tree: &Node,
+    sounds: Vec<PathBuf>,
+    target: i32,
+    replace: bool,
+    others: &[String],
+) {
+    let layout = drop_plan::lay_out(&drop_plan::slots_from(tree, target), &sounds, replace);
+    let note = drop_plan::left_out(others, layout.left_over);
+    if layout.sends.is_empty() {
+        let text = note.unwrap_or_else(|| tr!("There is no free pad from here to the end of the bank."));
+        return toast(ui, ToastKind::Warning, &text);
+    }
+    if begin_send(ui, send, layout.sends, false)
+        && let Some(text) = note
+    {
+        toast(ui, ToastKind::Warning, &text);
     }
 }
 
@@ -600,14 +657,7 @@ pub fn undo(ui: &AppWindow, send: &Sender) {
     let Some(entry) = with(ui, |s| s.undo.pop()) else { return };
     show_undo(ui);
     let id = next_id(ui);
-    let label = entry.label.trim_start_matches("Undo ").to_string();
-    let running = Running::new(
-        id,
-        Kind::Undo,
-        tr!("Undoing {label}", label = label),
-        tr!("Undone: {label}", label = label),
-        "",
-    );
+    let running = Running::new(id, Kind::Undo, tr!("{label}…", label = entry.label), tr!("Undone."), "");
     start(ui, send, running, Vec::new(), Command::PadOperation { id, operation: entry.operation });
 }
 
@@ -673,7 +723,7 @@ fn apply_item(line: &mut Line, state: &ItemState) {
     let (code, message) = line_state(state);
     line.state = code;
     if code == 5 {
-        line.remedy = remedy(&message).into();
+        line.remedy = remedy(&message);
         line.message = message;
     }
 }
@@ -755,7 +805,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
         if matches!(item.state, ItemState::Done) {
             line.progress = 1.0;
             if let ItemOutput::Placed { reused: true, .. } = item.output {
-                line.message = tr!("Already there").into();
+                line.message = tr!("Already there");
             }
         }
     }
@@ -830,7 +880,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
                 toast(
                     ui,
                     ToastKind::Error,
-                    &failure_text.unwrap_or_else(|| tr!("The export did not finish.").into()),
+                    &failure_text.unwrap_or_else(|| tr!("The export did not finish.")),
                 );
             }
         }
@@ -839,11 +889,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
             toast(ui, ToastKind::Info, &tr!("Cancelled. Nothing was saved."))
         }
         (BatchStatus::Failed(_), Kind::Save) => {
-            toast(
-                ui,
-                ToastKind::Error,
-                &failure_text.unwrap_or_else(|| tr!("The sounds were not saved.").into()),
-            );
+            toast(ui, ToastKind::Error, &failure_text.unwrap_or_else(|| tr!("The sounds were not saved.")));
         }
         (BatchStatus::Done, Kind::DeleteUnused) => super::boards::unused_deleted(ui, &report),
         (BatchStatus::Done, _) if undoable => toast_undo(ui, &summary),
@@ -1033,7 +1079,7 @@ mod tests {
         assert!(remedy("the console's storage did not appear on this computer").contains("USB"));
         assert!(remedy("ffmpeg is not installed").contains("ffmpeg"));
         assert!(remedy("no such file").contains("moved"));
-        assert_eq!(remedy(crate::transfers::RECORDING), "Then try again.");
+        assert_eq!(remedy(&crate::transfers::recording()), "Then try again.");
         assert!(remedy("something unforeseen").contains("Try again"));
     }
 

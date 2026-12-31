@@ -7,7 +7,15 @@ import { OutputLook, StripScroller, ScrollKeys, AllSources, Unreported } from "p
 component SourceCell inherits Touchable {
     in property <MixSourceItem> item;
     in property <bool> selected;
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
     label: @tr("{}, {}", root.item.name, root.item.status);
+    cut-text: root.item.name.character-count > 14 ? root.item.name : "";
     accessible-checkable: true;
     accessible-checked: root.selected;
     ring-radius: 10px;
@@ -46,8 +54,10 @@ component SourceCell inherits Touchable {
     }
 }
 
-/// The sources that can be chosen, in the order of the faders.
+/// The sources that can be chosen, in the order of the faders. One stop of the Tab key, on the chosen
+/// source; the arrows move between the others.
 export component SourceBar inherits Rectangle {
+    property <int> cursor: -1;
     property <length> cell: Ui.compact ? 76px : 90px;
     property <bool> overflows: MixesPage.sources.length * root.cell > root.width;
     height: Ui.compact ? 90px : 100px;
@@ -57,15 +67,50 @@ export component SourceBar inherits Rectangle {
         height: 100%;
         content-width: max(self.width, MixesPage.sources.length * root.cell + (root.overflows ? keys.width + Theme.s2 : 0px));
         content-height: self.height;
-        HorizontalLayout {
+        FocusScope {
             x: 0px;
             width: MixesPage.sources.length * root.cell;
             height: bar.height;
-            alignment: start;
-            for item in MixesPage.sources: SourceCell {
-                width: root.cell;
-                item: item;
-                selected: item.source == MixesPage.selected-source;
+            focus-on-tab-navigation: false;
+            key-pressed(event) => {
+                if root.cursor < 0 {
+                    return reject;
+                }
+                if event.text == Key.RightArrow || event.text == Key.DownArrow {
+                    root.cursor = min(MixesPage.sources.length - 1, root.cursor + 1);
+                    return accept;
+                }
+                if event.text == Key.LeftArrow || event.text == Key.UpArrow {
+                    root.cursor = max(0, root.cursor - 1);
+                    return accept;
+                }
+                if event.text == Key.Home {
+                    root.cursor = 0;
+                    return accept;
+                }
+                if event.text == Key.End {
+                    root.cursor = MixesPage.sources.length - 1;
+                    return accept;
+                }
+                reject
+            }
+            HorizontalLayout {
+                alignment: start;
+                for item[i] in MixesPage.sources: SourceCell {
+                    width: root.cell;
+                    item: item;
+                    selected: item.source == MixesPage.selected-source;
+                    tab-stop: item.source == MixesPage.selected-source || (i == 0 && MixesPage.current-source.source != MixesPage.selected-source);
+                    aimed: i == root.cursor;
+                    focused-in => {
+                        root.cursor = i;
+                        if i * root.cell < -bar.content-x {
+                            bar.content-x = -i * root.cell;
+                        } else if (i + 1) * root.cell > -bar.content-x + bar.width {
+                            bar.content-x = bar.width - (i + 1) * root.cell;
+                        }
+                    }
+                }
             }
         }
     }
@@ -90,7 +135,7 @@ export component SourcesBody inherits VerticalLayout {
         }
 
         Text {
-            text: Ui.compact ? @tr("Outlined: follows its fader. White: set here.") : @tr("An outlined cap follows its fader. A white one is set here.");
+            text: Ui.compact ? @tr("Outlined: as on the console. White: set for this output only.") : @tr("An outlined cap is the same level as on the console. A white cap is a level set for that output only.");
             color: Theme.legend-soft;
             font-size: Ui.compact ? Theme.text-small : Theme.text-body;
             vertical-alignment: center;
@@ -120,7 +165,7 @@ export component SourcesBody inherits VerticalLayout {
             fader-enabled: hearer.on;
             fader-label: @tr("Level of {} in {}", MixesPage.current-source.name, hearer.name);
             level: true;
-            reading: hearer.state == 2 ? @tr("Off") : hearer.level-text;
+            reading: hearer.state == 2 ? @tr("Off here") : hearer.level-text;
             faint: hearer.state == 2;
             has-follow: hearer.state == 1;
             follow: hearer.fader;
@@ -130,7 +175,9 @@ export component SourcesBody inherits VerticalLayout {
             has-why: !hearer.heard && hearer.on;
             why-label: @tr("Why is {} silent on {}", MixesPage.current-source.name, hearer.name);
             mute-on: !hearer.on;
-            mute-label: @tr("{} off on {}", MixesPage.current-source.name, hearer.name);
+            mute-label: @tr("Take {} out of {} only. The channel stays on everywhere else.", MixesPage.current-source.name, hearer.name);
+            mute-tip: @tr("Take {} out of {} only. The channel stays on everywhere else.", MixesPage.current-source.name, hearer.name);
+            fader-tip: hearer.state != 1 && hearer.on ? @tr("Move it to give {} its own level for {}.", hearer.name, MixesPage.current-source.name) : "";
             moved(v) => {
                 MixesPage.level(MixesPage.current-source.source, hearer.output, v);
             }

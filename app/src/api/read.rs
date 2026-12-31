@@ -52,6 +52,7 @@ pub fn channels(state: &ConsoleState) -> Vec<ChannelInfo> {
             channel: u8::try_from(i + 1).unwrap_or(u8::MAX),
             label: s.label.clone(),
             name: names.get(i).cloned().unwrap_or_default(),
+            title: if s.given { s.name.clone() } else { String::new() },
             is_virtual: s.is_virtual,
             muted: s.muted,
             listening: s.listening,
@@ -72,6 +73,8 @@ pub fn pad_bank(state: &ConsoleState) -> PadBankInfo {
                 name: p.label.clone(),
                 assigned: p.assigned,
                 active: p.active,
+                colour: p.colour,
+                hold: p.hold,
             })
             .collect(),
     }

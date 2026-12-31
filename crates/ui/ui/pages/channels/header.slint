@@ -1,5 +1,6 @@
-import { Hardware, Theme, Ui, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip } from "../../components.slint";
+import { Hardware, Theme, Ui, FocusRing, IconButton, Button, Icons, Icon, ExtraIcons, KeyFace, Tip, Touchable, TextField } from "../../components.slint";
 import { ChannelsPage, ChannelTab } from "state.slint";
+import { ArrangePage } from "arrange.slint";
 import { ColourKey } from "colour.slint";
 
 /// Hears the channel without its processing. Held down it comes back on release; a quick press
@@ -12,7 +13,7 @@ component BeforeKey inherits Rectangle {
     property <duration> down-at;
     property <bool> swallow-up;
     height: Theme.control;
-    min-width: 96px;
+    min-width: max(96px, row.preferred-width);
     horizontal-stretch: 0;
     border-radius: Theme.radius;
     forward-focus: scope;
@@ -21,6 +22,7 @@ component BeforeKey inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.active;
     accessible-enabled: root.enabled;
+    accessible-description: root.tip;
     property <color> face: root.active ? Hardware.orange : Theme.key;
     accessible-action-default => {
         root.changed(!root.active);
@@ -40,7 +42,9 @@ component BeforeKey inherits Rectangle {
         focus-on-click: false;
         key-pressed(event) => {
             if event.text == " " || event.text == Key.Return {
-                root.changed(!root.active);
+                if !event.repeat {
+                    root.changed(!root.active);
+                }
                 return accept;
             }
             reject
@@ -70,7 +74,7 @@ component BeforeKey inherits Rectangle {
         }
     }
 
-    HorizontalLayout {
+    row := HorizontalLayout {
         padding-left: 12px;
         padding-right: 14px;
         spacing: 7px;
@@ -85,7 +89,7 @@ component BeforeKey inherits Rectangle {
         }
 
         Text {
-            text: @tr("Before");
+            text: @tr("Unprocessed");
             color: !root.enabled ? Theme.legend-off : root.active ? Hardware.key-ink : Theme.legend;
             font-size: Theme.text-body;
             font-weight: Theme.bold;
@@ -93,19 +97,129 @@ component BeforeKey inherits Rectangle {
         }
     }
 
-    if scope.has-focus: Rectangle {
-        x: -4px;
-        y: -4px;
-        width: root.width + 8px;
-        height: root.height + 8px;
-        border-radius: Theme.radius + 4px;
-        border-width: 2px;
-        border-color: Theme.focus;
+    if scope.has-focus: FocusRing {
+        radius: Theme.radius;
     }
     if root.tip != "": Rectangle {
         Tooltip {
             Tip {
                 text: root.tip;
+            }
+        }
+    }
+}
+
+/// The title of the page: the name of the channel. Pressed, it turns into a field where the
+/// channel is given a name, the way a pad is renamed; emptied, the name of the source is back. A
+/// name that does not fit is cut with "…"; a name that was given is told whole by its tooltip.
+component ChannelTitle inherits Rectangle {
+    property <int> channel: ChannelsPage.selected;
+    property <bool> renaming: false;
+    property <int> editing: 0;
+    property <string> before-edit: "";
+    property <bool> edit-focused: name-edit.focused;
+    property <length> size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+    property <string> shown: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
+    property <string> given: ChannelsPage.title-given ? ChannelsPage.title : "";
+    property <length> room: root.width - (ChannelsPage.can-rename ? 40px : 0px) - 4px;
+    property <length> fit: min(probe.preferred-width + 4px, max(0px, root.room));
+    property <length> field: min(max(160px, root.room), 380px);
+    horizontal-stretch: 1;
+    min-width: 0px;
+    changed channel => {
+        if root.renaming {
+            root.finish(name-edit.text);
+        }
+    }
+    changed edit-focused => {
+        if !root.edit-focused && root.renaming {
+            root.finish(name-edit.text);
+        }
+    }
+
+    function begin() {
+        if ChannelsPage.can-rename {
+            root.editing = root.channel;
+            root.before-edit = root.given;
+            name-edit.text = root.given;
+            root.renaming = true;
+            name-edit.focus();
+        }
+    }
+
+    function finish(text: string) {
+        root.renaming = false;
+        if text != root.before-edit {
+            ChannelsPage.rename(root.editing, text);
+        }
+    }
+
+    probe := Text {
+        visible: false;
+        text: root.shown;
+        font-size: root.size;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+
+    if !root.renaming: Touchable {
+        x: 0px;
+        y: 0px;
+        width: root.fit;
+        height: parent.height;
+        label: @tr("Rename channel");
+        cut-text: ChannelsPage.title-given ? root.shown : "";
+        enabled: ChannelsPage.can-rename;
+        clicked => {
+            root.begin();
+        }
+        Text {
+            width: 100%;
+            text: root.shown;
+            color: Theme.legend;
+            font-size: root.size;
+            font-weight: Theme.heavy;
+            letter-spacing: Theme.tracking-title * self.font-size;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    FocusScope {
+        x: 0px;
+        y: 0px;
+        width: root.renaming ? root.field : 0px;
+        height: parent.height;
+        visible: root.renaming;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.renaming = false;
+                return accept;
+            }
+            reject
+        }
+        VerticalLayout {
+            alignment: center;
+            name-edit := TextField {
+                label: @tr("Channel name");
+                placeholder: ChannelsPage.source-name;
+                accepted(text) => {
+                    root.finish(text);
+                }
+            }
+        }
+    }
+    if ChannelsPage.can-rename && !root.renaming: VerticalLayout {
+        x: root.fit + 4px;
+        y: 0px;
+        width: 32px;
+        height: parent.height;
+        alignment: center;
+        IconButton {
+            icon: Icons.edit;
+            label: @tr("Rename channel");
+            small: true;
+            clicked => {
+                root.begin();
             }
         }
     }
@@ -127,16 +241,7 @@ export component ChannelHeader inherits HorizontalLayout {
         width: Ui.compact ? Theme.s2 : Theme.s3;
     }
 
-    Text {
-        text: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
-        color: Theme.legend;
-        font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
-        font-weight: Theme.heavy;
-        letter-spacing: Theme.tracking-title * self.font-size;
-        vertical-alignment: center;
-        overflow: elide;
-        horizontal-stretch: 1;
-    }
+    ChannelTitle { }
 
     if ChannelsPage.has-processing: VerticalLayout {
         alignment: center;
@@ -151,6 +256,26 @@ export component ChannelHeader inherits HorizontalLayout {
     }
     Rectangle {
         width: Theme.s2;
+    }
+
+    VerticalLayout {
+        alignment: center;
+        if Ui.compact: IconButton {
+            icon: Icons.swap;
+            label: @tr("Arrange the channels");
+            clicked => {
+                ArrangePage.requested();
+            }
+        }
+        if !Ui.compact: Button {
+            icon: Icons.swap;
+            text: @tr("Arrange");
+            tip: @tr("Arrange the channels");
+            label: @tr("Arrange the channels");
+            clicked => {
+                ArrangePage.requested();
+            }
+        }
     }
 
     VerticalLayout {

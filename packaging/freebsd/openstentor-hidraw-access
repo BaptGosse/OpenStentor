@@ -1,0 +1,31 @@
+#!/bin/sh
+# Gives the group openstentor the HID nodes of RODE consoles: the nodes named, or every one there is.
+set -eu
+
+give() {
+    node=$1
+    case $node in
+        /dev/hidraw[0-9]*) ;;
+        *) return 0 ;;
+    esac
+    unit=${node#/dev/hidraw}
+    case $unit in
+        *[!0-9]*) return 0 ;;
+    esac
+    info=$(/sbin/sysctl -n "dev.hidraw.$unit.%pnpinfo" 2>/dev/null) || return 0
+    case " $info " in
+        *" vendor=0x19f7 "*)
+            /usr/bin/chgrp openstentor "$node"
+            /bin/chmod 0660 "$node"
+            ;;
+    esac
+}
+
+if [ $# -eq 0 ]; then
+    set -- /dev/hidraw*
+fi
+for node in "$@"; do
+    if [ -e "$node" ]; then
+        give "$node"
+    fi
+done

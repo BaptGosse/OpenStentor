@@ -25,6 +25,7 @@ knob, their letters follow the pads.
 | app | the application comes out of the display, simple, then advanced |
 | setup | faders drop and lamps go out, then everything comes back |
 | apps | the names of the applications appear over their faders, the game goes down |
+| everywhere | the camera steps back until the whole console stands on the table; the ring lies down around it, grows, and its circles leave it one after the other, out past the bars, as the sound goes out. Under the words, one small line names what it works with, the notice of the NDI mark and the link to the guides |
 | download | an empty ground, the knob alone comes up, turns, and each bar of the mark arrives as the pointer passes it, louder and louder; the mark takes its place, the words and the button arrive, the console rises and its keys light up in the colours of the bars; everything holds still for a screen, then the console goes down and the ground turns to paper |
 
 ```
@@ -40,6 +41,9 @@ knob, their letters follow the pads.
 - `src/lib/studio`: `model.ts` builds the console from measurements, `stage.ts` lights and draws it,
   `ring.ts` is the ring of sound, `journey.ts` holds the key positions of each scene, `sound.ts`
   the level line of the voice.
+- The console is a wedge: 22 mm thick in front, 61 mm at the rear, its joint parallel to the table. Its face leans by 8.6 degrees
+  towards the person, and the display by 13.3 more. In the scene the face lies flat at y = 0, so that the controls keep the
+  coordinates of the drawing: it is the underside and the table that go down. Elevations are measured from the face.
 - The ring that faces the visitor is always behind the console: whole, or hidden by the body, never
   over the display nor cut by the bar. The words of the opening are under the canvas for the same reason.
 - The mark of the last scene is not drawn in 3D: `Mark.svelte` reads the bars, the cap and the pointer from
@@ -59,7 +63,7 @@ The same film, the same camera, words and lengths. Only the light changes, at on
   its sides draw its edges; the sun is weak, so that its top stays black; the caps stay white. The lamps light more of the console, and
   a little of the table close to it (`table.ts`): light on a surface, never a halo behind the object. The ground is `--stage`, #26262b, not black. The ring
   is made of light.
-- An edge thinner than a pixel is not lit: it would be dotted.
+- An edge thinner than a pixel is not lit: it would be dotted. On the body and the display, the line spreads and pales before that.
 - Everything in the page takes its colours from `app.css`: `light-dark()` for a colour, `var(--day, …) var(--night, …)` for anything else.
 - The pictures without film have a dark set, `*-dark.webp`, made for that ground and no heavier than the light one. The social pictures have one look.
 
@@ -83,6 +87,11 @@ brought close to them but never behind:
   room under its words.
 - The wide film, from 1.3:1.
 
+- In the scene of OBS the pads are a video switcher. `SWITCHER` and `CUTS` in `scenes.ts` say which pad holds which scene
+  and when it goes on air; the 3D pads (`play`) and the pictures of the page (`Multiview.svelte`) both read them, so they
+  change together. Red frame: on air. Green frame: next. In a wide window the pictures stand beside the pads, two by two like
+  them. The words of a scene must leave 28 % of the height free in a narrow window, or the film gives way to the pictures:
+  check the longest language at 360x640 and 667x375 after a change of text.
 - Under a finger: shorter scenes whose words stay in place, a lighter drawing, keys that answer when
   the finger leaves them without having moved. What moves by itself falls asleep after a few seconds.
   With a mouse the scenes keep their length and the film follows the wheel softly.
@@ -94,14 +103,14 @@ brought close to them but never behind:
   come easily for a while (`pace.ts`). Under 24 a second at the lowest one for several seconds, the film
   gives way to the pictures, at the same scene.
 - Pictures without the film: reduced motion, Save-Data, no WebGL 2, lost context, no JavaScript, too
-  slow, no room. `bun run stills` draws them, and the social images, from the same model. Each one ends
+  slow, no room. `bun run stills` draws them, and the social images, from the same model; `STILLS_SCENE=<scene>` draws one scene alone. Each one ends
   by itself: the console whole, or cut by the sides of the window, never by its top or its foot.
 
 ## What must stay true
 
 - The name of the project is in `src/lib/brand.ts` and nowhere else.
 - The console is the design of its maker, shown to say what the software works with: no mark on it,
-  theirs or ours, and the sentence under the opening says whose it is.
+  theirs or ours, and the caption of the opening and the foot of every page say whose it is.
 - Its display shows our own picture, never the home screen of the console. Pictures of settings are
   screenshots of the application, in the language of the page. `bun campaign/screens.ts BINARY` takes
   them all in `screenshots/<language>/`; `bun run pictures`, which the build starts, makes the WebP
@@ -121,15 +130,34 @@ Save-Data and no JavaScript: the drawing, still.
 
 ## Other pages
 
-Same type, grounds and bar, no other animation. Features opens with five pages of the application,
+Same type, grounds and bar, no other animation, except on the page of the logo. Features opens with five pages of the application,
 large, one idea for each, then goes point by point. The tests page is a log: one lamp for each check, by epic
 and kind, then the list. Light and dark, like the home page.
 
 The legal notice, linked from the foot of every page, puts what the law asks for first. Who publishes
 the site, and what is shown of them, is decided in `src/lib/legal/publisher.ts` alone; each language folder
-(`src/lib/lang/<code>/legal.ts`) holds the words. `/licences.txt` gathers the notices of the libraries and the typeface the pages
-carry: add a line to `src/lib/server/licences.ts` with any new one. A new request, cookie or stored
-value changes the text of the notice too.
+(`src/lib/lang/<code>/legal.ts`) holds the words. `/credits/` shows the works of others the pages carry, and `/licences.txt` gives
+their notices in one file: both are read from `src/lib/server/licences.ts`, so add a line there with any new one. A new request,
+cookie or stored value changes the text of the notice too. `/licence/` says in plain words what the MPL 2.0 gives and asks and what
+`TRADEMARKS.md` keeps; the answer of each case of reuse is in `src/lib/licence.ts`, never in a language. The foot of every page
+groups its links in four, the application, its documentation, the project and the legal pages, above the list of languages and
+the notice of independence.
+
+## The page of the logo
+
+`/brand/` tells how the mark was drawn and gives its files. Its idea is the gesture of the mark: **one turn of the knob, one drawing**.
+The place in the page turns the knob once, backwards, to the first sketch, then once for each drawing that followed. What the pointer
+has passed is the next drawing, what it has not is still the one before. At each stop the drawing is exactly its file. At the end the ring turns
+its opening down, unrolls and becomes the fifty bars of the Voice. With a mouse, the hand on the knob turns it and the page follows.
+
+- `src/lib/identity/turn.ts` reads every shape from the files: the sketches in `assets/logo/sketches`, the mark and the Voice. It cuts each ring in as
+  many pieces as the Voice has bars and moves the pieces. `Story.svelte` ties it to the page, `Turn.svelte` draws it.
+- The story says only what the guidelines, `docs/design.md` and the sheets of sketches say. A drawing that was set aside is shown without a reason when
+  none was written.
+- Reduced motion and no JavaScript: the mark, then each drawing beside its words.
+- `campaign/brand.ts` makes the files of the kit in `static/brand` before each build: the drawings, their PNG, the guidelines, and an archive whose bytes
+  depend on the sources alone. A drawing added to `assets/logo` goes in `kit.ts`: a test says so.
+- The colours are pads to press, the calm ones are grounds that touch. What each is for follows the contrast table of the guidelines.
 
 ## Theme
 
@@ -200,3 +228,16 @@ layout; it is never published. How to translate: `docs/translating.md`.
   link are the same words, starting with what the reader wants to do. `/tests/` and `/docs/overview/` are `noindex` and
   out of the sitemap. `lastmod` is the day of the last check written in each guide. Structured data names the author as
   the person of the legal notice, has one `WebSite` block on the English home page, no FAQ and no rating.
+
+## The tour
+
+`/tour/` shows the pages of the application page by page, with the pictures that the Integration workflow takes in demo mode.
+`bun scripts/screens.ts FOLDER` turns the `pictures` folder of its artifact into WebP files at two widths and a manifest in
+`static/screens/`; the Pages workflow runs it before the build. A picture that is missing is left out and the page still builds.
+
+- Each page of the tour has its picture in simple mode and, for some, in advanced mode, named `<theme>-<page>-1280` and
+  `<theme>-<page>-1280-adv` after the loop of the workflow (`src/lib/screens.ts`).
+- Some pages have more pictures, listed in `EXTRAS` with the name the workflow gives them after the theme: the Local network
+  tab with a line on (`broadcast-network-on`) and the mixing desk of Broadcast (`broadcast-desk-1280`, `broadcast-desk-1280-adv`).
+- The words of each page and of each extra picture are in `lang/<code>/tour.ts`: they say what the page shows, with the labels
+  the application has in that language, and nothing that the picture does not show.

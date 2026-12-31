@@ -37,7 +37,7 @@ fn voice(pitch: f64, turn: usize, seed: u32) -> Vec<i16> {
     let mut at = 0usize;
     while at < frames {
         let t = at as f64 / f64::from(RATE);
-        let speaker = ((t / 11.0) as usize + turn) % 2 == 0;
+        let speaker = ((t / 11.0) as usize + turn).is_multiple_of(2);
         let long = (0.12 + 0.14 * (noise(&mut state) + 0.5)) * f64::from(RATE);
         let length = (long as usize).max(1).min(frames - at);
         let pause = noise(&mut state) > 0.38;
@@ -155,7 +155,12 @@ pub fn apply(ui: &AppWindow) {
                         let mut st = shared.borrow_mut();
                         st.export_busy = true;
                         st.detail.progress = 0.45;
-                        st.detail.stage = openstentor_i18n::tr!("Exporting {n} of {count}: {name}", n = 1, count = 2, name = "Episode 12, rough cut");
+                        st.detail.stage = openstentor_i18n::tr!(
+                            "Exporting {n} of {count}: {name}",
+                            n = 1,
+                            count = 2,
+                            name = "Episode 12, rough cut"
+                        );
                         push_local(&ui, &st);
                     });
                 }

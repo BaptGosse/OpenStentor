@@ -41,6 +41,24 @@ describe('result of a line', () => {
 		expect(evaluate(line('unit', '`refs::one`'), runs).state).toBe('not-run');
 	});
 
+	test('the name of a test alone', () => {
+		const alone = [unit('a', 'session::tests::a_lost_console_comes_back'), unit('a::ui', 'it_opens_at_once')];
+		expect(evaluate(line('unit', '`a_lost_console_comes_back`, `it_opens_at_once`'), alone).state).toBe('passed');
+		expect(evaluate(line('unit', '`lost_console_comes_back`'), alone).state).toBe('not-run');
+		expect(evaluate(line('unit', '`a_lost_console_comes_back`, `it_is_gone_now`'), alone).state).toBe('not-run');
+		expect(isLinkable(line('unit', '`a_lost_console_comes_back`'))).toBe(true);
+		expect(isLinkable(line('unit', 'the property `mix_level`'))).toBe(false);
+	});
+
+	test('the files of the site and of the Companion module', () => {
+		const files = [unit('tests/version.test.ts', 'a'), unit('test/state.test.ts', 'b'), unit('test/client.test.ts', 'c', 'failed')];
+		expect(evaluate(line('unit', '`bun test tests/version.test.ts` in `site/`'), files).state).toBe('passed');
+		expect(evaluate(line('unit', 'The state: `state.get` (`test/state.test.ts`)'), files).state).toBe('passed');
+		expect(evaluate(line('unit', 'Both (`test/state.test.ts`, `test/client.test.ts`)'), files).state).toBe('failed');
+		expect(evaluate(line('unit', 'Both (`test/state.test.ts`, `test/meter.test.ts`)'), files).state).toBe('not-run');
+		expect(isLinkable(line('unit', 'The state (`test/state.test.ts`)'))).toBe(true);
+	});
+
 	test('a function named next to a command is not a test', () => {
 		expect(evaluate(line('unit', '`cargo test -p a prefs` covers `Controller::reset`'), runs).state).toBe('passed');
 	});

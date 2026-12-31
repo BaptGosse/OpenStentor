@@ -32,19 +32,27 @@ pub enum Capability {
     BoardImport,
     /// Deleting the sounds of the console that no pad of the current show plays.
     UnusedFiles,
-    /// Asking for the whole state again on an open connection, after a lost message. Off until the
-    /// check `E09-30` of the test book passed: the message was never sent to a console that had
-    /// already answered it.
+    /// Asking for the whole state again on an open connection, after a lost message. The question
+    /// itself passed the check `E09-30` of the test book on a RØDECaster Pro II; repairing a lost
+    /// message with it stays off until `E09-80` and `E09-41` passed too.
     StateRequest,
+    /// Choosing the reverb size and the robot voice of an effect pad. Their values were seen in
+    /// captures of other software but never written by OpenStentor to a console.
+    VoiceEffects,
+    /// Choosing the 24 hour clock and showing the clock on the home screen. Both properties were
+    /// seen written by other software, never by OpenStentor.
+    ClockDisplay,
 }
 
 impl Capability {
-    pub const ALL: [Capability; 5] = [
+    pub const ALL: [Capability; 7] = [
         Capability::PhysicalLevel,
         Capability::Restore,
         Capability::BoardImport,
         Capability::UnusedFiles,
         Capability::StateRequest,
+        Capability::VoiceEffects,
+        Capability::ClockDisplay,
     ];
 
     /// Stable name, as typed in `OPENSTENTOR_CAPABILITIES`.
@@ -55,6 +63,8 @@ impl Capability {
             Capability::BoardImport => "board-import",
             Capability::UnusedFiles => "unused-files",
             Capability::StateRequest => "state-request",
+            Capability::VoiceEffects => "voice-effects",
+            Capability::ClockDisplay => "clock-display",
         }
     }
 
@@ -65,6 +75,10 @@ impl Capability {
             Capability::BoardImport => tr!("Import a board of pads from a file"),
             Capability::UnusedFiles => tr!("Delete the sounds no pad plays from the console"),
             Capability::StateRequest => tr!("Ask the console for its whole state again after a lost message"),
+            Capability::VoiceEffects => tr!("Choose the reverb size and the robot voice of an effect pad"),
+            Capability::ClockDisplay => {
+                tr!("Choose the 24 hour clock and show the clock on the console's home screen")
+            }
         }
     }
 }
@@ -77,6 +91,8 @@ pub struct Capabilities {
     board_import: bool,
     unused_files: bool,
     state_request: bool,
+    voice_effects: bool,
+    clock_display: bool,
 }
 
 impl Capabilities {
@@ -96,6 +112,8 @@ impl Capabilities {
             Capability::BoardImport => self.board_import = on,
             Capability::UnusedFiles => self.unused_files = on,
             Capability::StateRequest => self.state_request = on,
+            Capability::VoiceEffects => self.voice_effects = on,
+            Capability::ClockDisplay => self.clock_display = on,
         }
     }
 
@@ -106,6 +124,8 @@ impl Capabilities {
             Capability::BoardImport => self.board_import,
             Capability::UnusedFiles => self.unused_files,
             Capability::StateRequest => self.state_request,
+            Capability::VoiceEffects => self.voice_effects,
+            Capability::ClockDisplay => self.clock_display,
         }
     }
 
@@ -528,6 +548,7 @@ mod tests {
         );
         assert!(Capabilities::parse("physical-level").has(Capability::PhysicalLevel));
         assert!(!Capabilities::parse("nothing, else").has(Capability::PhysicalLevel));
+        assert_eq!(Capabilities::parse("player-seek, delete-recordings"), Capabilities::none());
         assert!(
             Capabilities::none().with(Capability::PhysicalLevel).require(Capability::PhysicalLevel).is_ok()
         );

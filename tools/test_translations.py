@@ -83,5 +83,16 @@ class Checking(unittest.TestCase):
         self.assertGreater(len(shown), len(text) * 1.3)
 
 
+class PlainLiterals(unittest.TestCase):
+    def test_a_word_given_to_a_label_function_without_tr_is_reported(self):
+        text = 'rows.push(heading("Reverb"));\nrows.push(choice("midi.send", &tr!("Sends"), vec!["Both", tr!("Note")], 0).tip("Hold on."));'
+        found = [(name, literal) for _, name, literal in translations.plain_literals(None, text)]
+        self.assertEqual(found, [("heading", "Reverb"), ("choice", "Both"), ("tip", "Hold on.")])
+
+    def test_translated_texts_keys_and_units_are_left_alone(self):
+        text = 'let a = choice("mixer.action", &tr!("Action"), actions, 0);\nswitch(key, &tr_noop!("On"), true).tip(&tr!("Off: {x}", x = "Y"));\nlabel("USB");'
+        self.assertEqual(translations.plain_literals(None, text), [])
+
+
 if __name__ == "__main__":
     unittest.main()

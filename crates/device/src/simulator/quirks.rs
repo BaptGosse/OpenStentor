@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 use openstentor_protocol::{Change, Node, Value, apply, encode};
 
 use super::SimulatedConsole;
-use crate::controls::parse_mix;
+use crate::controls::{self, parse_mix};
+use crate::level::Anchored;
 use crate::pads;
 use crate::restore::classify::{gain_of_type, type_sets_phantom};
 
@@ -24,6 +25,9 @@ pub struct Quirks {
     /// `mixLinkRequest` and `mixUnlinkRequest` link and free the cells of the mix matrix, and a
     /// level written with an outdated anchor lands elsewhere.
     pub follows_mix_requests: bool,
+    /// The outputs of a source that arrives on a channel take the place of its fader at once. Likely:
+    /// no document says when a real console does it.
+    pub places_sources: bool,
     /// What the console does by itself is told to the computer this much later.
     pub lag: Duration,
     /// Every write is ignored.
@@ -80,6 +84,28 @@ impl SimulatedConsole {
             }
             _ => None,
         }
+    }
+
+    /// The outputs of the source that the channel at `path` plays now, at the place of its fader.
+    fn arrived(&self, tree: &Node, path: &[usize]) -> Vec<(Vec<usize>, Anchored)> {
+        let strips = controls::strips(tree);
+        let Some(strip) = strips.iter().find(|s| s.channel.as_deref() == Some(path)) else {
+            return Vec::new();
+        };
+        let place = self.position(strip);
+        let cell = |path: &Vec<usize>| {
+            let node = tree.at(path)?;
+            let at = Anchored::from_node(node)?;
+            let linked = node.prop("mixLink").and_then(Value::as_bool) != Some(false);
+            let never_placed = at == Anchored::new(-1.0, 0.0);
+            let level = match linked {
+                true if never_placed => place,
+                true => place + at.offset(),
+                false => at.level,
+            };
+            Some((path.clone(), Anchored::new(level, place)))
+        };
+        strip.mixes.iter().filter_map(cell).collect()
     }
 
     /// A change the console makes by itself, told to the computer after the lag.
@@ -141,6 +167,11 @@ impl SimulatedConsole {
                         own.push(set(path, "inputPower", Value::Int(i32::from(condenser))));
                     }
                 }
+                ("CHANNEL", "channelInputSource") if self.quirks.places_sources => {
+                    for (cell, at) in self.arrived(tree, path) {
+                        own.push(set(&cell, "mixLevelWithAnchor", at.value()));
+                    }
+                }
                 ("CHANNEL", "channelCurrentFxPreset" | "channelOutputMute" | "channelInputSource") => {}
                 ("CHANNEL", _) if self.quirks.edits_clear_preset => {
                     own.push(set(path, "channelCurrentFxPreset", Value::Int(-1)));
@@ -185,6 +216,7 @@ impl SimulatedConsole {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::inputs;
     use crate::session::Session;
 
     fn session(quirks: Quirks) -> Session<SimulatedConsole> {
@@ -222,6 +254,23 @@ mod tests {
         s.set_property(path, "screenBrightness", Value::Int(90)).expect("send");
         assert_eq!(s.transport_mut().tree, before);
         assert_ne!(s.tree(), before.as_ref(), "the mirror believes the write");
+    }
+
+    #[test]
+    fn a_source_that_arrives_takes_the_place_of_its_fader() {
+        let mut s = session(Quirks { places_sources: true, ..Quirks::default() });
+        let place = |s: &Session<SimulatedConsole>, strip: usize| {
+            let tree = s.tree().expect("tree");
+            controls::mix_level(tree, &controls::strips(tree)[strip]).expect("mix").1
+        };
+        let (first, second) = (place(&s, 0), place(&s, 1));
+        assert!(first != second);
+        for (channel, source) in [(0, None), (1, Some(0)), (0, Some(1))] {
+            let write = inputs::channel_source_write(s.tree().expect("tree"), channel, source);
+            s.send_change(write.expect("write")).expect("send");
+            s.drain(Duration::from_millis(5)).expect("drain");
+        }
+        assert_eq!((place(&s, 0), place(&s, 1)), (first, second));
     }
 
     #[test]

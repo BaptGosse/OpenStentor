@@ -19,6 +19,8 @@ const HEAD_HASH = `sha256-${createHash('sha256').update(readFileSync('src/lib/la
 
 export default defineConfig({
 	define: { 'process.env.PSEUDO': JSON.stringify(process.env['PSEUDO'] ?? '') },
+	/* The drawings of the brand page are files of the repository, next to the site. */
+	server: { fs: { allow: ['../assets'] } },
 	plugins: [
 		sveltekit({
 			adapter: adapter(),

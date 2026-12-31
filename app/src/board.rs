@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 use openstentor_device::audio_cache;
 use openstentor_device::pads::ops::{self, FileSource, PadContent, PadOperation, Placement, Plan};
 use openstentor_device::pads::{self, BANKS, Grid, PadType};
+use openstentor_device::restore::ranges;
 use openstentor_device::transfer;
 use openstentor_protocol::{Node, Value};
 use serde::{Deserialize, Serialize};
@@ -363,14 +364,14 @@ pub fn read(path: &Path) -> Result<Board, BoardError> {
         .map_err(|_| BoardError::Format(tr!("{file} is not a board file", file = path.display())))?;
     let mut text = String::new();
     zip.by_name(MANIFEST)
-        .map_err(|_| BoardError::Format(tr!("the file has no manifest: it is not a board file").into()))?
+        .map_err(|_| BoardError::Format(tr!("the file has no manifest: it is not a board file")))?
         .take(MAX_MANIFEST)
         .read_to_string(&mut text)
         .map_err(|e| BoardError::Format(tr!("the manifest cannot be read: {error}", error = e)))?;
     let manifest: Manifest = serde_json::from_str(&text)
         .map_err(|e| BoardError::Format(tr!("the manifest is not valid: {error}", error = e)))?;
     if ![FORMAT, FORMER_FORMAT].contains(&manifest.format.as_str()) {
-        return Err(BoardError::Format(tr!("the file is not an OpenStentor board").into()));
+        return Err(BoardError::Format(tr!("the file is not an OpenStentor board")));
     }
     if manifest.version > VERSION {
         return Err(BoardError::TooNew { found: manifest.version });
@@ -418,6 +419,15 @@ fn check(m: &Manifest) -> Result<(), BoardError> {
     Ok(())
 }
 
+/// Whether a value of an effect pad lies in what the console accepts. `robotLevel` has no line in
+/// the table of a restore, which never writes it: its range is the unit interval.
+fn effect_in_range(name: &str, value: &Value) -> bool {
+    match name {
+        "robotLevel" => matches!(value, Value::Double(v) if (0.0..=1.0).contains(v)),
+        _ => ranges::check("EFFECTS_PARAMETERS", name, value).is_ok(),
+    }
+}
+
 fn content_of(pad: &PadEntry, board_files: &BTreeMap<&str, PathBuf>) -> (PadContent, Vec<String>) {
     let mut ignored = Vec::new();
     let known = pads::new_pad_properties(pad.index);
@@ -441,18 +451,19 @@ fn content_of(pad: &PadEntry, board_files: &BTreeMap<&str, PathBuf>) -> (PadCont
         }
     }
     ignored.extend(pad.properties.keys().filter(|k| !known.iter().any(|(n, _)| n == k)).cloned());
-    let effects = if pad.effects.is_empty() {
-        Vec::new()
-    } else {
-        pads::new_effects_properties(pad.index)
-            .into_iter()
-            .filter(|(k, _)| *k != "effectsIdx")
-            .map(|(k, default)| {
-                let value = pad.effects.get(k).and_then(|j| from_json(&default, j)).unwrap_or(default);
-                (k.to_string(), value)
-            })
-            .collect()
-    };
+    let mut effects = Vec::new();
+    if !pad.effects.is_empty() {
+        for (name, default) in
+            pads::new_effects_properties(pad.index).into_iter().filter(|(k, _)| *k != "effectsIdx")
+        {
+            let given = pad.effects.get(name);
+            let value = given.and_then(|j| from_json(&default, j)).filter(|v| effect_in_range(name, v));
+            if given.is_some() && value.is_none() {
+                ignored.push(name.to_string());
+            }
+            effects.push((name.to_string(), value.unwrap_or(default)));
+        }
+    }
     let files = ops::FILE_PROPERTIES
         .iter()
         .filter_map(|property| {
@@ -588,10 +599,10 @@ impl Board {
     fn target_bank(&self, options: &ImportOptions) -> Result<Option<usize>, BoardError> {
         match (self.manifest.scope, options.target_bank) {
             (Scope::All, Some(_)) => {
-                Err(BoardError::Operation(tr!("a board of all banks cannot be sent to a single bank").into()))
+                Err(BoardError::Operation(tr!("a board of all banks cannot be sent to a single bank")))
             }
             (Scope::Bank { .. }, Some(target)) if target < BANKS => Ok(Some(target)),
-            (_, Some(_)) => Err(BoardError::Operation(tr!("there is no such bank").into())),
+            (_, Some(_)) => Err(BoardError::Operation(tr!("there is no such bank"))),
             (_, None) => Ok(None),
         }
     }
@@ -687,12 +698,13 @@ impl Board {
     }
 
     fn extract(&self, member: &str, staging: &Path) -> Result<PathBuf, BoardError> {
-        let entry = self.manifest.files.iter().find(|f| f.member == member).ok_or_else(|| {
-            BoardError::Format(tr!("a pad refers to a sound that the board does not list").into())
-        })?;
+        let entry =
+            self.manifest.files.iter().find(|f| f.member == member).ok_or_else(|| {
+                BoardError::Format(tr!("a pad refers to a sound that the board does not list"))
+            })?;
         let file = File::open(&self.path).map_err(|e| io_error(Doing::Open, &self.path, &e))?;
         let mut zip = zip::ZipArchive::new(io::BufReader::new(file))
-            .map_err(|_| BoardError::Format(tr!("the board file cannot be read").into()))?;
+            .map_err(|_| BoardError::Format(tr!("the board file cannot be read")))?;
         let mut source = zip.by_name(member).map_err(|_| {
             BoardError::Format(tr!("the board file lacks the sound {name}", name = entry.name))
         })?;
@@ -779,4 +791,51 @@ pub enum BoardUpdate {
         id: u64,
         result: Result<crate::pad_save::Saved, String>,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn effect_pad(effects: Json) -> PadEntry {
+        let Json::Object(effects) = effects else { panic!("an object") };
+        PadEntry { index: 3, properties: Map::new(), effects, files: Map::new() }
+    }
+
+    fn effect<'a>(content: &'a PadContent, name: &str) -> Option<&'a Value> {
+        content.effects.iter().find(|(k, _)| k == name).map(|(_, v)| v)
+    }
+
+    #[test]
+    fn an_effect_value_outside_its_range_is_replaced_by_the_default_and_reported() {
+        let pad = effect_pad(json!({
+            "reverbModel": 40.0,
+            "robotMix": 0.667,
+            "robotLevel": 3.0,
+            "pitchShiftSemitones": -30.0,
+            "echoMix": 0.25,
+            "robotOn": 1,
+        }));
+        let (content, ignored) = content_of(&pad, &BTreeMap::new());
+        let default = |name: &str| {
+            pads::new_effects_properties(3).into_iter().find(|(k, _)| *k == name).map(|(_, v)| v)
+        };
+        assert_eq!(effect(&content, "reverbModel"), default("reverbModel").as_ref());
+        assert_eq!(effect(&content, "robotLevel"), default("robotLevel").as_ref());
+        assert_eq!(effect(&content, "pitchShiftSemitones"), default("pitchShiftSemitones").as_ref());
+        assert_eq!(effect(&content, "robotOn"), default("robotOn").as_ref());
+        assert_eq!(effect(&content, "robotMix"), Some(&Value::Double(0.667)));
+        assert_eq!(effect(&content, "echoMix"), Some(&Value::Double(0.25)));
+        for name in ["reverbModel", "robotLevel", "pitchShiftSemitones", "robotOn"] {
+            assert!(ignored.iter().any(|i| i == name), "{name} in {ignored:?}");
+        }
+        assert!(!ignored.iter().any(|i| i == "robotMix" || i == "echoMix"));
+    }
+
+    #[test]
+    fn a_pad_without_effects_gets_none() {
+        let (content, ignored) = content_of(&effect_pad(json!({})), &BTreeMap::new());
+        assert!(content.effects.is_empty() && ignored.iter().all(|i| !i.starts_with("reverb")));
+    }
 }

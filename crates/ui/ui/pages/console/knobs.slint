@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Pages, Control, FocusRing, Tip, Arc } from "../../components.slint";
+import { Hardware, Theme, Ui, Pages, Control, FocusRing, Touchable, Arc } from "../../components.slint";
 import { Disc, Plate } from "../../components.slint";
 import { RecordingsPage } from "../recordings.slint";
 
@@ -25,7 +25,7 @@ export component RecordKey inherits Rectangle {
     accessible-action-default => {
         root.pressed();
     }
-    ContextMenuArea {
+    menu := ContextMenuArea {
         Menu {
             MenuItem {
                 title: !root.recording ? @tr("Start recording") : root.paused ? @tr("Resume") : @tr("Pause");
@@ -64,6 +64,10 @@ export component RecordKey inherits Rectangle {
             property <bool> held;
             focus-on-click: false;
             key-pressed(event) => {
+                if (event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift)) && !event.repeat {
+                    menu.show({ x: root.width / 2, y: root.height / 2 });
+                    return accept;
+                }
                 if event.text == " " || event.text == Key.Return {
                     if !self.held {
                         self.held = true;
@@ -101,7 +105,7 @@ export component RecordKey inherits Rectangle {
             cy: 56 * root.u;
             radius: (root.down ? 49 : 50) * root.u;
             opacity: root.beat;
-            background: @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
+            background: Ui.software ? root.lamp.brighter(0.08) : @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
         }
 
         Disc {
@@ -151,7 +155,7 @@ component Marks inherits Rectangle {
 
 /// A headphone knob. It follows the real one, which only a hand can turn; pressing it opens the
 /// settings of that output.
-export component HeadphoneKnob inherits Rectangle {
+export component HeadphoneKnob inherits Touchable {
     in property <length> u;
     in property <int> index;
     in property <color> ring;
@@ -159,24 +163,15 @@ export component HeadphoneKnob inherits Rectangle {
     /// Length of the printed marks around the ring: the Duo's are longer.
     in property <float> reach-from: 57;
     in property <float> reach-to: 65;
-    callback clicked();
     property <bool> known: root.position >= 0;
     property <angle> a: root.known ? 135deg + root.position * 270deg : 270deg;
     width: 140 * root.u;
     height: 140 * root.u;
-    accessible-role: button;
-    accessible-label: @tr("Headphones {}", root.index + 1);
+    ring-radius: 70 * root.u;
+    label: @tr("Headphones {}", root.index + 1);
     accessible-value: root.known ? @tr("{} %", round(root.position * 100)) : "";
+    tip: root.known ? @tr("Headphones {}: {} %, turned on the console only", root.index + 1, round(root.position * 100)) : @tr("Headphones {}: turned on the console only", root.index + 1);
     accessible-description: @tr("Turned on the console only. Press to open its settings.");
-    accessible-action-default => {
-        root.clicked();
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
 
     Marks {
         u: root.u;
@@ -188,7 +183,7 @@ export component HeadphoneKnob inherits Rectangle {
         cx: 70 * root.u;
         cy: 70 * root.u;
         radius: 49 * root.u;
-        background: @radial-gradient(circle, root.ring.darker(0.25) 80%, root.ring.brighter(0.08) 90%, root.ring.darker(0.12) 100%);
+        background: Ui.software ? root.ring : @radial-gradient(circle, root.ring.darker(0.25) 80%, root.ring.brighter(0.08) 90%, root.ring.darker(0.12) 100%);
     }
 
     Disc {
@@ -226,16 +221,11 @@ export component HeadphoneKnob inherits Rectangle {
         cx: 70 * root.u;
         cy: 70 * root.u;
         radius: 62 * root.u;
-        border-width: touch.pressed ? max(2px, 5 * root.u) : touch.has-hover ? max(1.5px, 3 * root.u) : 0px;
+        border-width: root.pressed ? max(2px, 5 * root.u) : root.hovered ? max(1.5px, 3 * root.u) : 0px;
         border-color: Hardware.print;
-        background: touch.pressed ? Hardware.print.with-alpha(0.18) : transparent;
+        background: root.pressed ? Hardware.print.with-alpha(0.18) : transparent;
     }
 
-    Tooltip {
-        Tip {
-            text: root.known ? @tr("Headphones {}: {} %, turned on the console only", root.index + 1, round(root.position * 100)) : @tr("Headphones {}: turned on the console only", root.index + 1);
-        }
-    }
 }
 
 /// The rotary encoder. It moves the virtual fader touched last, with the wheel or by dragging.

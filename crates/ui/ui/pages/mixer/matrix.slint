@@ -1,0 +1,56 @@
+import { Theme, Ui, Checkbox } from "../../components.slint";
+import { MixerPage } from "state.slint";
+
+/// Inputs down the side, outputs across the top, a box for each pair.
+export component RouteMatrix inherits VerticalLayout {
+    property <length> name-width: Ui.compact ? 110px : 150px;
+    property <length> column: Ui.compact ? 92px : 110px;
+    spacing: Theme.s2;
+    HorizontalLayout {
+        alignment: start;
+        Text {
+            width: root.name-width;
+            text: @tr("From, to");
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            vertical-alignment: bottom;
+        }
+
+        for output in MixerPage.outputs: Text {
+            width: root.column;
+            text: output;
+            color: Theme.legend;
+            font-size: Theme.text-small;
+            font-weight: Theme.bold;
+            horizontal-alignment: center;
+            vertical-alignment: bottom;
+            wrap: word-wrap;
+        }
+    }
+
+    for input[i] in MixerPage.inputs: HorizontalLayout {
+        alignment: start;
+        Text {
+            width: root.name-width;
+            text: input;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+
+        for output[o] in MixerPage.outputs: Rectangle {
+            width: root.column;
+            height: Theme.control;
+            Checkbox {
+                x: (parent.width - self.width) / 2;
+                width: 34px;
+                label: MixerPage.cells[i * MixerPage.outputs.length + o].label;
+                checked: MixerPage.cells[i * MixerPage.outputs.length + o].on;
+                enabled: MixerPage.cells[i * MixerPage.outputs.length + o].possible;
+                toggled(on) => {
+                    MixerPage.route-toggled(i, o, on);
+                }
+            }
+        }
+    }
+}

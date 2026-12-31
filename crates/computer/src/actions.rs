@@ -44,7 +44,7 @@ impl Controller {
     }
 
     /// Node of a console playback channel.
-    pub fn playback_node<'g>(graph: &'g Graph, channel: PlaybackChannel) -> Result<&'g Node, Error> {
+    pub fn playback_node(graph: &Graph, channel: PlaybackChannel) -> Result<&Node, Error> {
         let console = Console::detect(graph).ok_or_else(|| Error::ChannelUnavailable {
             channel: channel.display_name().to_owned(),
             hint: tr!("PipeWire does not see the console."),
@@ -61,7 +61,7 @@ impl Controller {
     }
 
     /// Node of a console capture channel.
-    pub fn capture_node<'g>(graph: &'g Graph, channel: CaptureChannel) -> Result<&'g Node, Error> {
+    pub fn capture_node(graph: &Graph, channel: CaptureChannel) -> Result<&Node, Error> {
         let console = Console::detect(graph).ok_or_else(|| Error::ChannelUnavailable {
             channel: channel.display_name(),
             hint: tr!("PipeWire does not see the console."),

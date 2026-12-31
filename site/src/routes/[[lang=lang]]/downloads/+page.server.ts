@@ -5,7 +5,7 @@ import { alternates, messagesOf, offers } from '#lib/server/messages.ts';
 import { latestRelease, type Asset } from '#lib/server/releases.ts';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
-type Group = 'rpm' | 'deb' | 'any' | 'windows' | 'macos' | 'source';
+type Group = 'rpm' | 'deb' | 'any' | 'windows' | 'macos' | 'bsd' | 'source';
 
 const FAMILIES: [Group, RegExp][] = [
 	['rpm', /\.rpm$/],
@@ -13,6 +13,7 @@ const FAMILIES: [Group, RegExp][] = [
 	['any', /\.(AppImage|flatpak)$/],
 	['windows', /\.(msi|exe)$/],
 	['macos', /\.dmg$/],
+	['bsd', /-(freebsd|openbsd|netbsd|dragonfly)[^/]*\.(pkg|tar\.gz)$/],
 	['source', /\.(tar\.\w+|zip)$/]
 ];
 

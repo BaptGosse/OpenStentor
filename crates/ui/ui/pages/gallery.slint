@@ -76,9 +76,9 @@ export component GalleryPage inherits Rectangle {
                     Checkbox { text: "Kept"; checked: true; enabled: false; }
                 }
                 Row {
-                    Segmented { options: ["One shot", "Toggle", "Hold"]; current: root.choice; selected(i) => { root.choice = i; } }
-                    Segmented { options: ["Pre", "Post"]; current: 0; small: true; }
-                    Segmented { options: ["On", "Off"]; current: 0; enabled: false; }
+                    Segmented { label: "Pad mode"; options: ["One shot", "Toggle", "Hold"]; current: root.choice; selected(i) => { root.choice = i; } }
+                    Segmented { label: "Position"; options: ["Pre", "Post"]; current: 0; small: true; }
+                    Segmented { label: "State"; options: ["On", "Off"]; current: 0; enabled: false; }
                 }
                 Tabs { options: ["Equaliser", "Compressor", "Noise gate"]; current: root.tab; selected(i) => { root.tab = i; } }
             }
@@ -127,7 +127,7 @@ export component GalleryPage inherits Rectangle {
                     TextField { label: "Off"; text: "Read only"; enabled: false; width: 160px; }
                 }
                 Row {
-                    SearchField { width: 220px; text: "intro"; }
+                    SearchField { label: "Search"; width: 220px; text: "intro"; }
                     Select { width: 220px; options: ["None", "Combo 1", "Combo 2", "Bluetooth"]; current: root.choice; label: "Source"; selected(i) => { root.choice = i; } }
                     Select { width: 160px; options: ["None"]; label: "Source"; enabled: false; }
                 }

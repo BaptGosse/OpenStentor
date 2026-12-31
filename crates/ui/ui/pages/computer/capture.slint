@@ -1,11 +1,15 @@
-import { Theme, Hardware, Ui, Icons, Icon, Button, ButtonKind, Switch, Touchable, KeyFace, ChannelKey, Legend, EmptyState } from "../../components.slint";
+import { Theme, Hardware, Ui, Icons, Button, ButtonKind, Switch, Touchable, KeyFace, ChannelKey, CutText, Legend, Note } from "../../components.slint";
 import { ComputerPage, ListenItem, SourceRow } from "data.slint";
 import { AppIcon, SourcePicker } from "parts.slint";
+import { VirtualChannels } from "virtual-state.slint";
 
 /// A jack of the patch. `fill` is the colour of the cable that ends in it, black when none does.
 component Jack inherits Rectangle {
     in property <color> fill: Hardware.jack-hole;
     in property <bool> plugged;
+    /// Nothing can be plugged into it now.
+    in property <bool> idle;
+    opacity: root.idle ? 0.35 : 1;
     width: 28px;
     height: 28px;
     border-radius: 14px;
@@ -70,44 +74,52 @@ component SourceLine inherits Rectangle {
     in property <length> jack-x;
     in property <length> jack-dy;
     in property <length> text-width;
-    property <bool> combined: root.source.kind == 1;
-    property <bool> waits: root.source.status == 1 || root.source.status == 3;
+    /// 1 and 3 wait for PipeWire to restart, 5 does not carry what its name says.
+    property <bool> warns: root.source.status == 1 || root.source.status == 3 || root.source.status == 5;
+    /// What the source is good for.
+    property <string> tag: root.source.kind == 2 ? @tr("For calls") : root.source.kind == 3 ? @tr("For streams and recordings") : root.source.recommended ? @tr("Recommended") : root.source.kind == 6 ? @tr("Virtual channel") : "";
+    property <string> note: root.warns ? root.source.status-text : root.tag;
     property <bool> removable: root.source.slug != "" && root.source.status != 3 && root.source.status != 4;
     property <length> name-height: Ui.compact ? 24px : 28px;
-    Text {
+    property <length> line-height: Ui.compact ? 19px : 22px;
+    CutText {
         x: 0px;
         y: 4px;
         width: root.text-width - (root.removable ? 100px : 0px);
         height: root.name-height;
         text: root.source.name;
-        color: Theme.legend;
-        font-size: root.combined && !Ui.compact ? Theme.text-section-advanced : Ui.compact ? Theme.text-body : Theme.text-strong;
-        font-weight: Theme.heavy;
-        vertical-alignment: center;
-        overflow: elide;
+        size: Ui.compact ? Theme.text-body : Theme.text-strong;
+        weight: Theme.heavy;
     }
 
-    Text {
+    if root.note != "": CutText {
+        x: 0px;
+        y: root.name-height + 4px;
+        width: root.text-width;
+        height: root.line-height;
+        text: root.note;
+        tint: root.warns ? Theme.orange-text : Theme.legend;
+        size: Theme.text-small;
+        weight: Theme.bold;
+    }
+    if root.note != "": CutText {
+        x: 0px;
+        y: root.name-height + 4px + root.line-height;
+        width: root.text-width;
+        height: root.line-height;
+        text: root.source.detail;
+        tint: Theme.legend-soft;
+        size: Ui.compact ? Theme.text-small : Theme.text-body;
+    }
+    if root.note == "": Text {
         x: 0px;
         y: root.name-height + 6px;
         width: root.text-width;
-        height: root.waits ? 20px : parent.height - root.name-height - 10px;
+        height: parent.height - root.name-height - 10px;
         text: root.source.detail;
         color: Theme.legend-soft;
         font-size: Ui.compact ? Theme.text-small : Theme.text-body;
         wrap: word-wrap;
-        overflow: elide;
-    }
-
-    if root.waits: Text {
-        x: 0px;
-        y: root.name-height + 28px;
-        width: root.text-width;
-        height: 20px;
-        text: root.source.status-text;
-        color: Theme.orange-text;
-        font-size: Theme.text-small;
-        font-weight: Theme.bold;
         overflow: elide;
     }
     if root.removable: Button {
@@ -126,6 +138,7 @@ component SourceLine inherits Rectangle {
     Jack {
         x: root.jack-x - 14px;
         y: root.jack-dy - 14px;
+        idle: ComputerPage.listeners.length == 0;
         accessible-role: AccessibleRole.text;
         accessible-label: root.source.name;
     }
@@ -136,20 +149,34 @@ component KeyLine inherits Rectangle {
     in property <length> key;
     in property <length> pitch;
     in property <int> per-line;
+    /// Room for the line that says what the keys are, above them.
+    in property <length> explained;
     Text {
         x: 0px;
         y: 4px;
         height: Ui.compact ? 24px : 28px;
-        text: @tr("One fader alone");
+        text: @tr("Just one channel");
         color: Theme.legend;
         font-size: Ui.compact ? Theme.text-body : Theme.text-strong;
         font-weight: Theme.heavy;
         vertical-alignment: center;
     }
 
+    Text {
+        x: 0px;
+        y: Ui.compact ? 28px : 32px;
+        width: parent.width;
+        height: root.explained;
+        text: @tr("The program hears only the key its cable ends on, for example only your microphone.");
+        color: Theme.legend-soft;
+        font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+
     for item[i] in ComputerPage.source-keys: ChannelKey {
         x: mod(i, root.per-line) * root.pitch;
-        y: 44px + floor(i / root.per-line) * root.pitch;
+        y: 44px + root.explained + floor(i / root.per-line) * root.pitch;
         width: root.key;
         height: root.key;
         enabled: false;
@@ -401,7 +428,8 @@ export component CaptureTab inherits Rectangle {
     property <length> left-width: root.jack-x - 38px;
     property <int> per-line: max(1, floor(root.left-width / root.pitch));
     property <int> lines: ceil(ComputerPage.source-keys.length / root.per-line);
-    property <length> group-height: max(root.row-height, 44px + root.lines * root.pitch + 8px);
+    property <length> explained: Ui.compact ? 34px : 40px;
+    property <length> group-height: max(root.row-height, 44px + root.explained + root.lines * root.pitch + 8px);
     property <length> extra: ComputerPage.group-row >= 0 ? root.group-height - root.row-height : 0px;
     property <length> left-height: ComputerPage.source-rows.length * root.row-height + root.extra;
     pure function row-top(r: int) -> length {
@@ -411,7 +439,7 @@ export component CaptureTab inherits Rectangle {
         return mod(slot, root.per-line) * root.pitch + root.key / 2;
     }
     pure function key-y(line: int, slot: int) -> length {
-        return root.row-top(line) + 44px + floor(slot / root.per-line) * root.pitch + root.key / 2;
+        return root.row-top(line) + 44px + root.explained + floor(slot / root.per-line) * root.pitch + root.key / 2;
     }
     /// Position in the list of sources of what lies at a point of the window, or -1.
     pure function source-at(x: length, y: length) -> int {
@@ -422,7 +450,7 @@ export component CaptureTab inherits Rectangle {
         }
         let g = ComputerPage.group-row;
         if g >= 0 && py >= root.row-top(g) && py < root.row-top(g) + root.group-height {
-            let line = floor((py - root.row-top(g) - 44px) / root.pitch);
+            let line = floor((py - root.row-top(g) - 44px - root.explained) / root.pitch);
             let column = floor(px / root.pitch);
             let slot = line * root.per-line + column;
             if line < 0 || column >= root.per-line || slot >= ComputerPage.source-keys.length {
@@ -436,7 +464,7 @@ export component CaptureTab inherits Rectangle {
         }
         return ComputerPage.source-rows[r].index;
     }
-    height: max(root.left-height + 96px, apps.preferred-height + 32px);
+    height: max(root.left-height + 150px, apps.preferred-height + 32px);
 
     board := Rectangle {
         x: 0px;
@@ -458,16 +486,27 @@ export component CaptureTab inherits Rectangle {
                 key: root.key;
                 pitch: root.pitch;
                 per-line: root.per-line;
+                explained: root.explained;
             }
         }
 
-        if ComputerPage.listeners.length == 0: EmptyState {
+        if ComputerPage.listeners.length == 0: VerticalLayout {
             x: root.apps-x;
             y: 0px;
             width: parent.width - root.apps-x;
-            height: 200px;
-            title: @tr("No application is listening");
-            message: @tr("Calls, streaming and recording software appear here while they run, with the source each one hears.");
+            alignment: start;
+            spacing: Theme.s2;
+            Text {
+                text: @tr("No program is using a microphone now");
+                color: Theme.legend;
+                font-size: Ui.compact ? Theme.text-strong : Theme.text-section-advanced;
+                font-weight: Theme.heavy;
+                wrap: word-wrap;
+            }
+
+            Note {
+                text: @tr("Open your call or streaming program (Discord, Zoom, OBS) and start a test call or a recording: it appears here, with a cable to the source it hears.");
+            }
         }
         apps := VerticalLayout {
             x: root.apps-x;
@@ -488,14 +527,26 @@ export component CaptureTab inherits Rectangle {
             }
         }
 
-        Button {
+        VerticalLayout {
             x: 0px;
             y: root.left-height + 24px;
-            text: @tr("New combined source");
-            icon: Icons.plus;
-            tip: @tr("A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music.");
-            clicked => {
-                ComputerPage.open-form();
+            width: root.jack-x;
+            alignment: start;
+            spacing: Theme.s2;
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: @tr("Make a virtual channel");
+                    icon: Icons.plus;
+                    clicked => {
+                        VirtualChannels.starting = true;
+                        ComputerPage.tab = 3;
+                    }
+                }
+            }
+
+            Note {
+                text: @tr("Several channels as one microphone, cleaned of background noise if you like, with or without your pads.");
             }
         }
     }

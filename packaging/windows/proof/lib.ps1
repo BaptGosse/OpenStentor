@@ -155,6 +155,25 @@ function Run-Demo([string] $Program, [string] $Name) {
     if (-not $alive -or -not $found) { throw "the program of $Name did not show a window" }
 }
 
+# The first page shows "Please wait" until Windows Installer has read the package: on a slow machine that lasts.
+function Wait-Ready([string] $Title, [int] $Seconds = 120) {
+    $end = (Get-Date).AddSeconds($Seconds)
+    do {
+        $window = Find-Window $Title 5
+        if ($window -ne [IntPtr]::Zero) {
+            $ready = @(Controls $window | Where-Object { $_.Class -match 'Button' -and $_.Visible -and $_.Enabled -and (($_.Style -band 0xF) -in 0, 1) })
+            if ($ready.Count -ge 2) { return $window }
+        }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $end)
+    throw 'the first page never became ready'
+}
+
+function Close-Wizards() {
+    Get-Process msiexec -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Stop-Process -Force
+    Start-Sleep -Seconds 3
+}
+
 function Click-Next($Window, [int] $Seconds = 20) {
     $end = (Get-Date).AddSeconds($Seconds)
     do {

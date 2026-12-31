@@ -919,27 +919,6 @@ pub fn unpair_channels_writes(tree: &Node, channel: usize) -> Option<Vec<Change>
     Some(changes)
 }
 
-/// A paired wireless transmitter, from `RADIO/RADIOTX`. Serial numbers are never read.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Transmitter {
-    pub index: usize,
-    pub model: TransmitterModel,
-    pub gain_assist: Option<GainAssist>,
-}
-
-pub fn transmitters(tree: &Node) -> Vec<Transmitter> {
-    let Some((_, radio)) = tree.find("RADIO") else { return Vec::new() };
-    radio
-        .children_named("RADIOTX")
-        .enumerate()
-        .map(|(index, (_, node))| Transmitter {
-            index,
-            model: TransmitterModel::read(node, "txDeviceType").unwrap_or(TransmitterModel::None),
-            gain_assist: GainAssist::read(node, "txGainAssist"),
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1177,26 +1156,6 @@ mod tests {
         let input = Input::from_node(vec![0], &node).expect("input");
         assert_eq!(input.wireless_serial.as_deref(), Some("SERIAL123"));
         assert!(!format!("{input:?}").contains("SERIAL123"));
-    }
-
-    #[test]
-    fn transmitters_are_read_without_their_serial() {
-        let mut root = Node::new("Rodecaster");
-        let mut radio = Node::new("RADIO");
-        let mut tx = Node::new("RADIOTX");
-        tx.set("txDeviceType", Value::Int(1));
-        tx.set("txGainAssist", Value::Int(2));
-        tx.set("txDeviceSN", Value::String("SERIAL123".into()));
-        radio.children.push(tx);
-        let mut empty = Node::new("RADIOTX");
-        empty.set("txDeviceType", Value::Int(-1));
-        radio.children.push(empty);
-        root.children.push(radio);
-        let found = transmitters(&root);
-        assert_eq!(found[0].model, TransmitterModel::WirelessPro);
-        assert_eq!(found[0].gain_assist, Some(GainAssist::Off));
-        assert_eq!(found[1].model, TransmitterModel::None);
-        assert!(!format!("{found:?}").contains("SERIAL123"));
     }
 }
 

@@ -1,0 +1,51 @@
+/// What the pages of a mixer that is described by rows hold: lines of settings and a routing table.
+/// Whoever drives the mixer writes them and answers what is done on a line, told by its `key`.
+
+/// A line of a tab: 0 a heading, 1 a slider, 2 a list, 3 a switch, 4 a choice of a few, 5 a sample key,
+/// 6 a list with a key that loads the choice, 7 a key, 8 a name with a key that saves under it.
+export struct SettingRow {
+    key: string,
+    kind: int,
+    label: string,
+    value: float,
+    minimum: float,
+    maximum: float,
+    step: float,
+    unit: string,
+    choices: [string],
+    current: int,
+    checked: bool,
+    /// The samples of a key, or the profile in use.
+    note: string,
+    /// Shown in the advanced interface only.
+    advanced: bool,
+}
+
+/// An input sent, or not, to an output.
+export struct RouteCell {
+    label: string,
+    on: bool,
+    possible: bool,
+}
+
+/// The settings of the mixer of this window.
+export global MixerPage {
+    in-out property <int> tab;
+    in property <[SettingRow]> channels;
+    in property <[SettingRow]> monitor;
+    in property <[SettingRow]> microphone;
+    in property <[SettingRow]> effects;
+    in property <[SettingRow]> sampler;
+    in property <[SettingRow]> profiles;
+    in property <[string]> inputs;
+    in property <[string]> outputs;
+    /// Line by line: the outputs of the first input, then those of the next.
+    in property <[RouteCell]> cells;
+
+    callback line-moved(string, float);
+    callback line-chosen(string, int);
+    callback line-switched(string, bool);
+    callback line-pressed(string, int);
+    callback line-named(string, string);
+    callback route-toggled(int, int, bool);
+}

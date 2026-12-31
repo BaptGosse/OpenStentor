@@ -19,6 +19,14 @@ export component Button inherits Key {
     tone: root.on ? root.lamp : root.kind == ButtonKind.danger ? Hardware.red-key : Theme.key;
 }
 
+/// A key that stays down: lit while `checked`, and announced as checked or not.
+export component ToggleButton inherits Button {
+    in property <bool> checked;
+    on: root.checked;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+}
+
 /// A square key with an icon. `label` is required: it is read aloud and shown as the tooltip.
 export component IconButton inherits Key {
     in property <ButtonKind> kind: ButtonKind.quiet;

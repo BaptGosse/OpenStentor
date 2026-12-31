@@ -13,21 +13,21 @@ function list(v: unknown): Json[] {
 	return items.map((item) => (isObject(item) ? item : { '#text': text(item) }));
 }
 
-/** Reads the JUnit report of cargo-nextest. */
+/** Reads the JUnit report of cargo-nextest, Bun or Vitest. Bun puts a suite in a suite: the outer one names the file. */
 export function parseJunit(xml: string, platform?: string): Run[] {
 	const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', parseAttributeValue: false, parseTagValue: false });
 	const root: unknown = parser.parse(xml);
 	const suites = isObject(root) ? root['testsuites'] : undefined;
 	if (!isObject(suites)) throw new Error('this is not a JUnit report: no <testsuites> element');
-	return list(suites['testsuite']).flatMap((suite) =>
-		list(suite['testcase']).map((test): Run => {
+	const read = (suite: Json, name: string): Run[] => [
+		...list(suite['testcase']).map((test): Run => {
 			const problem = list(test['failure'] ?? test['error'])[0];
 			const skipped = test['skipped'] !== undefined;
 			const outcome: Outcome = problem ? 'failed' : skipped ? 'skipped' : 'passed';
 			const seconds = Number(text(test['@time']));
 			const run: Run = {
 				kind: 'unit',
-				suite: text(suite['@name']),
+				suite: name,
 				name: text(test['@name']),
 				outcome,
 				ms: Number.isFinite(seconds) ? Math.round(seconds * 1000) : null
@@ -37,8 +37,21 @@ export function parseJunit(xml: string, platform?: string): Run[] {
 			}
 			if (platform) run.platform = platform;
 			return run;
-		})
-	);
+		}),
+		...list(suite['testsuite']).flatMap((inner) => read(inner, name))
+	];
+	return list(suites['testsuite']).flatMap((suite) => read(suite, text(suite['@name'])));
+}
+
+/** Every system that sends a report tests the same packages: one that is missing is a report that got lost. */
+export function lostReports(runs: Run[]): string[] {
+	const packages = (of: Run[]) => new Set(of.map((r) => r.suite.split('::')[0] ?? ''));
+	const unit = runs.filter((r) => r.kind === 'unit' && r.platform);
+	const all = packages(unit);
+	return [...new Set(unit.map((r) => r.platform ?? ''))].flatMap((platform) => {
+		const own = packages(unit.filter((r) => r.platform === platform));
+		return [...all].filter((name) => !own.has(name)).map((name) => `${platform}: no result of ${name}`);
+	});
 }
 
 const OUTCOMES: readonly string[] = ['passed', 'failed', 'skipped'];

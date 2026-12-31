@@ -113,6 +113,7 @@ component AssistText inherits VerticalLayout {
         color: Theme.legend;
         font-size: Theme.text-body;
         wrap: word-wrap;
+        accessible-live-region: AccessibleLiveness.polite;
     }
 
     if ChannelsPage.assist-state == 1: ProgressBar {
@@ -180,10 +181,7 @@ export component GainSentenceStacked inherits VerticalLayout {
         with-aim: false;
     }
     if ChannelsPage.assist-state == 0: HorizontalLayout {
-        SetTheGain {
-            kind: ButtonKind.quiet;
-            small: true;
-        }
+        SetTheGain { }
         Rectangle {
             horizontal-stretch: 1;
         }

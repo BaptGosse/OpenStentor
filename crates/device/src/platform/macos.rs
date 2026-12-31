@@ -133,6 +133,21 @@ impl VolumeSystem for Diskutil {
     fn release(&self, volume: &Found) -> Result<(), Error> {
         diskutil(&["unmount", &volume.device]).map(|_| ())
     }
+
+    fn eject(&self, volume: &Found) -> Result<(), Error> {
+        let disk = crate::cardcare::whole_disk(&volume.device)
+            .ok_or_else(|| failed("diskutil", &format!("cannot tell which disk holds {}", volume.device)))?;
+        diskutil(&["eject", &disk]).map(|_| ()).map_err(|e| {
+            let holder = match &e {
+                Error::Command(why) => crate::cardcare::diskutil_dissent(why),
+                _ => None,
+            };
+            match holder {
+                Some(program) => Error::Refused(crate::cardcare::busy_text(&[program])),
+                None => e,
+            }
+        })
+    }
 }
 
 pub fn storage(owner: &Owner, kind: VolumeKind, read_only: bool) -> Box<dyn Storage> {

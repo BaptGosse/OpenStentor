@@ -1,0 +1,19 @@
+[package]
+name = "openstentor-goxlr"
+description = "Client of the GoXLR Utility daemon, with a fake daemon for tests and demo mode"
+version.workspace = true
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+base64.workspace = true
+getrandom = "0.4"
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

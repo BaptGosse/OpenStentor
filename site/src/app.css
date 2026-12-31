@@ -267,6 +267,7 @@ th {
 /* Language: the browser cuts long words where the language allows, and Chinese keeps its punctuation off the start of a line. */
 html[data-hyphens='true'] :is(h1, h2, h3, p, li, dt, dd, td, th, summary) {
 	hyphens: auto;
+	hyphenate-limit-chars: 12 4 4;
 }
 
 html[data-script='han'] {

@@ -224,14 +224,14 @@ impl fmt::Display for Interruption {
                 f.write_str(&tr!("The restore was cancelled. What was already sent stays on the console."))
             }
             Interruption::ConnectionLost { detail, .. } => f.write_str(&tr!("The connection to the console was lost ({detail}). What was sent before that is not checked.", detail = detail)),
-            Interruption::NotVerified(Some(stage)) => f.write_str(&tr!("The console did not send its state after the {stage} stage, so the restore stopped there.", stage = stage.label().to_lowercase())),
+            Interruption::NotVerified(Some(stage)) => f.write_str(&tr!("The console did not send its state after the {stage} stage, so the restore stopped there.", stage = super::labels::lowered(&stage.shown()))),
             Interruption::NotVerified(None) => {
                 f.write_str(&tr!("The console did not send its state, so the result could not be checked."))
             }
-            Interruption::StructureNotApplied => f.write_str(
-                "The console did not apply the structure changes, so the other stages were not attempted.",
-            ),
-            Interruption::Unsettled(stage) => f.write_str(&tr!("The console kept being changed during the {stage} stage, so the restore stopped there.", stage = stage.label().to_lowercase())),
+            Interruption::StructureNotApplied => f.write_str(&tr!(
+                "The console did not apply the structure changes, so the other stages were not attempted."
+            )),
+            Interruption::Unsettled(stage) => f.write_str(&tr!("The console kept being changed during the {stage} stage, so the restore stopped there.", stage = super::labels::lowered(&stage.shown()))),
             Interruption::Busy(why) => f.write_str(&tr!("The restore stopped: {why}.", why = why)),
             Interruption::JournalFailed(why) => {
                 f.write_str(&tr!("The restore stopped because its undo could not be saved ({why}).", why = why))

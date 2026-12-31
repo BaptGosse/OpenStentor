@@ -1,0 +1,133 @@
+//! Commands for a mixer. Names and fields are those of `GoXLRCommand` in the daemon, so that they
+//! serialise to the same JSON.
+
+use serde::{Deserialize, Serialize};
+
+use crate::types::*;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Command {
+    SetFader(FaderName, ChannelName),
+    SetFaderMuteFunction(FaderName, MuteFunction),
+    SetVolume(ChannelName, u8),
+    SetMicrophoneType(MicrophoneType),
+    /// Also selects this type of microphone.
+    SetMicrophoneGain(MicrophoneType, u16),
+    SetRouter(InputDevice, OutputDevice, bool),
+    SetCoughMuteFunction(MuteFunction),
+    SetCoughIsHold(bool),
+    SetSwearButtonVolume(i8),
+    SetEqMiniGain(MiniEqFrequencies, i8),
+    SetEqMiniFreq(MiniEqFrequencies, f32),
+    SetEqGain(EqFrequencies, i8),
+    SetEqFreq(EqFrequencies, f32),
+    SetGateThreshold(i8),
+    SetGateAttenuation(u8),
+    SetGateAttack(GateTimes),
+    SetGateRelease(GateTimes),
+    SetGateActive(bool),
+    SetCompressorThreshold(i8),
+    SetCompressorRatio(CompressorRatio),
+    SetCompressorAttack(CompressorAttackTime),
+    SetCompressorReleaseTime(CompressorReleaseTime),
+    SetCompressorMakeupGain(i8),
+    SetDeeser(u8),
+    SetReverbAmount(u8),
+    SetEchoAmount(u8),
+    SetPitchAmount(i8),
+    SetGenderAmount(i8),
+    SetActiveEffectPreset(EffectBankPresets),
+    SetFXEnabled(bool),
+    SetMegaphoneEnabled(bool),
+    SetRobotEnabled(bool),
+    SetHardTuneEnabled(bool),
+    SetActiveSamplerBank(SampleBank),
+    PlayNextSample(SampleBank, SampleButtons),
+    StopSamplePlayback(SampleBank, SampleButtons),
+    SetFaderMuteState(FaderName, MuteState),
+    /// Refused while the cough button works by holding it.
+    SetCoughMuteState(MuteState),
+    SetSubMixEnabled(bool),
+    SetSubMixVolume(ChannelName, u8),
+    SetSubMixLinked(ChannelName, bool),
+    SetSubMixOutputMix(OutputDevice, Mix),
+    SetMonitorMix(OutputDevice),
+    SetScribbleText(FaderName, String),
+    /// The name, and whether the daemon keeps it for its next start.
+    LoadProfile(String, bool),
+    SaveProfile(),
+    SaveProfileAs(String),
+    /// The name, and whether the daemon keeps it for its next start.
+    LoadMicProfile(String, bool),
+    SaveMicProfile(),
+    SaveMicProfileAs(String),
+    SetLockFaders(bool),
+    /// In milliseconds.
+    SetMuteHoldDuration(u16),
+    SetVCMuteAlsoMuteCM(bool),
+    SetMonitorWithFx(bool),
+}
+
+/// One value of every command, for the check against the types of the daemon.
+#[doc(hidden)]
+pub fn all_examples() -> Vec<Command> {
+    use Command as C;
+    let (fader, channel) = (FaderName::B, ChannelName::Music);
+    let (bank, button) = (SampleBank::A, SampleButtons::TopLeft);
+    vec![
+        C::SetFader(fader, channel),
+        C::SetFaderMuteFunction(fader, MuteFunction::ToStream),
+        C::SetVolume(channel, 200),
+        C::SetMicrophoneType(MicrophoneType::Condenser),
+        C::SetMicrophoneGain(MicrophoneType::Dynamic, 40),
+        C::SetRouter(InputDevice::Music, OutputDevice::ChatMic, true),
+        C::SetCoughMuteFunction(MuteFunction::ToVoiceChat),
+        C::SetCoughIsHold(true),
+        C::SetSwearButtonVolume(-12),
+        C::SetEqMiniGain(MiniEqFrequencies::Equalizer1KHz, -3),
+        C::SetEqMiniFreq(MiniEqFrequencies::Equalizer1KHz, 1000.0),
+        C::SetEqGain(EqFrequencies::Equalizer31Hz, 3),
+        C::SetEqFreq(EqFrequencies::Equalizer31Hz, 31.5),
+        C::SetGateThreshold(-30),
+        C::SetGateAttenuation(80),
+        C::SetGateAttack(GateTimes::Gate20ms),
+        C::SetGateRelease(GateTimes::Gate200ms),
+        C::SetGateActive(true),
+        C::SetCompressorThreshold(-20),
+        C::SetCompressorRatio(CompressorRatio::Ratio3_2),
+        C::SetCompressorAttack(CompressorAttackTime::Comp4ms),
+        C::SetCompressorReleaseTime(CompressorReleaseTime::Comp100ms),
+        C::SetCompressorMakeupGain(4),
+        C::SetDeeser(30),
+        C::SetReverbAmount(25),
+        C::SetEchoAmount(35),
+        C::SetPitchAmount(1),
+        C::SetGenderAmount(-5),
+        C::SetActiveEffectPreset(EffectBankPresets::Preset2),
+        C::SetFXEnabled(true),
+        C::SetMegaphoneEnabled(true),
+        C::SetRobotEnabled(true),
+        C::SetHardTuneEnabled(true),
+        C::SetActiveSamplerBank(SampleBank::B),
+        C::PlayNextSample(bank, button),
+        C::StopSamplePlayback(bank, button),
+        C::SetFaderMuteState(fader, MuteState::MutedToAll),
+        C::SetCoughMuteState(MuteState::MutedToX),
+        C::SetSubMixEnabled(true),
+        C::SetSubMixVolume(channel, 120),
+        C::SetSubMixLinked(channel, false),
+        C::SetSubMixOutputMix(OutputDevice::Headphones, Mix::B),
+        C::SetMonitorMix(OutputDevice::BroadcastMix),
+        C::SetScribbleText(fader, "Music".into()),
+        C::LoadProfile("Default".into(), true),
+        C::SaveProfile(),
+        C::SaveProfileAs("Podcast".into()),
+        C::LoadMicProfile("Default".into(), true),
+        C::SaveMicProfile(),
+        C::SaveMicProfileAs("Studio".into()),
+        C::SetLockFaders(true),
+        C::SetMuteHoldDuration(500),
+        C::SetVCMuteAlsoMuteCM(true),
+        C::SetMonitorWithFx(true),
+    ]
+}

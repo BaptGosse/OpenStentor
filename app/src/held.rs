@@ -14,6 +14,8 @@ use openstentor_device::guard::{Danger, Permit};
 use openstentor_device::level::Anchored;
 use openstentor_protocol::{Change, Node, Value};
 
+use crate::pages::Gesture;
+
 const LEVEL: &str = "mixLevelWithAnchor";
 const REQUESTS: [&str; 2] = ["mixLinkRequest", "mixUnlinkRequest"];
 /// Time after which an edit whose cell was not freed is given up.
@@ -30,6 +32,7 @@ pub(crate) struct Held {
     /// Cells asked to follow or leave their fader, not freed since.
     asked: Vec<Vec<usize>>,
     since: Instant,
+    gesture: Option<Gesture>,
 }
 
 /// What to do now with an edit.
@@ -50,7 +53,17 @@ impl Held {
             dangers: dangers.into_iter().filter(|d| *d != Danger::CellLevel).collect(),
             asked: Vec::new(),
             since: Instant::now(),
+            gesture: None,
         }
+    }
+
+    pub(crate) fn step_of(mut self, gesture: Option<Gesture>) -> Held {
+        self.gesture = gesture;
+        self
+    }
+
+    pub(crate) fn gesture(&self) -> Option<Gesture> {
+        self.gesture
     }
 
     pub(crate) fn permits(&self) -> Vec<Permit> {

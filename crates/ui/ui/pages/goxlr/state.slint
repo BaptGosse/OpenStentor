@@ -1,0 +1,48 @@
+import { GoxlrMute, GoxlrState } from "../console/goxlr.slint";
+
+/// GoXLR Utility and what it sees, the same in every window (`app/src/goxlr`).
+export global GoxlrUtility {
+    in property <bool> enabled: true;
+    /// A GoXLR is there: the navigation shows it.
+    in property <bool> present;
+    /// 0 a GoXLR to show, 1 the daemon does not answer, 2 the connection was lost, 3 no GoXLR,
+    /// 4 a GoXLR that cannot be read, 5 turned off, 6 looking.
+    in property <int> phase: 6;
+    /// The name given to the mixer, else its model.
+    in property <string> title: "GoXLR";
+    /// What went wrong, in technical words.
+    in property <string> detail;
+    in property <[string]> devices;
+    in property <int> device;
+    in property <string> name;
+    in property <string> address;
+    in property <string> usual-address;
+
+    callback chosen(int);
+    callback retry();
+    callback open-website();
+    callback switched(bool);
+    callback address-edited(string);
+    callback named(string);
+}
+
+/// The drawing of the GoXLR and what is done on it.
+export global GoxlrDrawing {
+    in property <bool> mini;
+    in property <GoxlrState> surface;
+
+    callback fader-moved(int, float);
+    callback mute-pressed(int);
+    callback mute-set(int, GoxlrMute);
+    callback cough-pressed();
+    callback cough-held(bool);
+    callback cough-set(GoxlrMute);
+    callback bleep-pressed();
+    callback preset-pressed(int);
+    callback effect-toggled(int);
+    callback encoder-changed(int, float);
+    callback bank-pressed(int);
+    callback sample-pressed(int);
+    callback sample-held(int, bool);
+    callback clear-pressed();
+}

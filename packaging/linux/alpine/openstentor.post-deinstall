@@ -1,0 +1,6 @@
+#!/bin/sh
+# A guard that runs ends when its console is unplugged: it is not stopped here.
+if [ -e /run/udev/control ] && command -v udevadm >/dev/null 2>&1; then
+	udevadm control --reload >/dev/null 2>&1 || :
+fi
+exit 0

@@ -10,6 +10,7 @@ use openstentor_device::inputs::{
 use openstentor_device::layout::Layout;
 use openstentor_device::level;
 use openstentor_device::processing::{self, Kind, Param, ParamValue, Scope, Section};
+use openstentor_device::wireless::{self, Presence};
 use openstentor_protocol::{Node, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -150,7 +151,7 @@ pub fn source_name(tree: &Node, id: i64) -> String {
     Source::from_id(id).shown_on(&Layout::of(tree))
 }
 
-fn kind_index(kind: SourceKind) -> i32 {
+pub fn kind_index(kind: SourceKind) -> i32 {
     match kind {
         SourceKind::None => 0,
         SourceKind::Microphone => 1,
@@ -180,6 +181,7 @@ pub fn render(ui: &AppWindow, tree: &Node) {
     let physical = layout.physical_faders;
     let channels: Vec<&Node> = tree.children_named("CHANNEL").map(|(_, n)| n).collect();
     let all = sorted_inputs(tree);
+    let names = crate::channel_names::of(ui).get();
 
     let tabs: Vec<ChannelTab> = channels
         .iter()
@@ -190,7 +192,7 @@ pub fn render(ui: &AppWindow, tree: &Node) {
             let input = source.and_then(|id| all.iter().find(|x| x.id == id));
             let name = match source {
                 None => tr!("No source"),
-                Some(id) => Source::from_id(id).shown_on(&layout),
+                Some(_) => names.shown(tree, &layout, i),
             };
             let argb = input.and_then(|x| x.colour);
             ChannelTab {
@@ -214,11 +216,19 @@ pub fn render(ui: &AppWindow, tree: &Node) {
     let source = inputs::channel_source(tree, selected).filter(|_| node.is_some());
     let input = source.and_then(|id| all.iter().find(|i| i.id == id));
     let title = match source {
-        Some(id) => source_name(tree, id),
+        Some(_) => names.shown(tree, &layout, selected),
         None if node.is_some() => tr!("Channel {label}", label = channel_label_for(selected, physical)),
         None => String::new(),
     };
     put!(page, get_title, set_title, text(title));
+    put!(page, get_title_given, set_title_given, source.is_some() && names.name(tree, selected).is_some());
+    put!(page, get_can_rename, set_can_rename, source.is_some());
+    put!(
+        page,
+        get_source_name,
+        set_source_name,
+        text(source.map(|id| Source::from_id(id).shown_on(&layout)).unwrap_or_default())
+    );
     put!(
         page,
         get_source_kind,
@@ -413,6 +423,37 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
     };
     put!(page, get_digital_gain, set_digital_gain, raw(digital));
     put!(page, get_instrument_gain, set_instrument_gain, raw(instrument));
+    render_wireless(page, tree, channel, input);
+}
+
+/// The transmitter a wireless channel plays: whether it is there, and what it says about itself.
+fn render_wireless(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Option<&Input>) {
+    let transmitter = input.and_then(|i| wireless::for_source(tree, i.source()));
+    put!(page, get_wireless_known, set_wireless_known, transmitter.is_some());
+    let Some(t) = transmitter else {
+        put!(page, get_wireless_status, set_wireless_status, text(""));
+        put!(page, get_wireless_detail, set_wireless_detail, text(""));
+        put!(page, get_wireless_advice, set_wireless_advice, text(""));
+        put!(page, get_wireless_raw, set_wireless_raw, text(""));
+        return;
+    };
+    let presence = t.presence();
+    put!(
+        page,
+        get_wireless_state,
+        set_wireless_state,
+        match presence {
+            Presence::Empty => 0,
+            Presence::Away => 1,
+            Presence::Connected => 2,
+        }
+    );
+    put!(page, get_wireless_status, set_wireless_status, text(presence.shown()));
+    let mute = wireless::channel_mute(tree, channel);
+    put!(page, get_wireless_detail, set_wireless_detail, text(t.detail(mute)));
+    put!(page, get_wireless_low, set_wireless_low, t.battery_low());
+    put!(page, get_wireless_advice, set_wireless_advice, text(presence.advice_shown()));
+    put!(page, get_wireless_raw, set_wireless_raw, text(t.raw()));
 }
 
 /// Display name of a processor.
@@ -572,7 +613,7 @@ pub fn param_row(section: Section, param: &Param, node: Option<&Node>) -> Channe
     }
 }
 
-fn section_node<'a>(tree: &'a Node, section: Section, channel: usize) -> Option<&'a Node> {
+fn section_node(tree: &Node, section: Section, channel: usize) -> Option<&Node> {
     let path = processing::scope_path(tree, section.scope(), channel)?;
     tree.at(&path)
 }
@@ -863,6 +904,11 @@ pub fn render_findings(ui: &AppWindow, page: &ChannelsPage<'_>, tree: &Node, cha
             },
         })
         .collect();
+    let mut rows = rows;
+    let names = crate::channel_names::of(ui).get();
+    if let Some(note) = names.waiting_sentence(tree, &Layout::of(tree), channel) {
+        rows.push(ChannelFinding { severity: 2, text: note.into(), action: SharedString::default() });
+    }
     super::with_mut(ui, |s| s.findings = found);
     put_rows!(page, get_findings, set_findings, rows);
 }

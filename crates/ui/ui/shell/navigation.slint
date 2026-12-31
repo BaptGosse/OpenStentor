@@ -1,18 +1,23 @@
 import { Theme, Ui, Pages, Status, Icon, Icons, Glyph, Touchable, IconButton, ButtonKind, Segmented, Lamp, Legend } from "../components.slint";
 import { Logo } from "../components/logo.slint";
-import { Consoles } from "../state.slint";
+import { Consoles, Mixer } from "../state.slint";
 import { ConsoleSwitcher } from "switcher.slint";
+import { BroadcastPage } from "../pages/broadcast/state.slint";
+import { GoxlrUtility } from "../pages/goxlr/state.slint";
 
 component NavItem inherits Touchable {
     in property <string> text;
     in property <Glyph> icon;
     in property <int> page;
+    /// Something of this page is heard outside now: a lamp says so from every other page.
+    in property <bool> on-air;
     property <bool> here: Ui.page == root.page;
     label: root.text;
-    tip: Ui.compact ? root.text : "";
+    tip: root.on-air ? (Ui.compact ? root.text + ", " + @tr("On air") : @tr("On air")) : Ui.compact ? root.text : "";
+    accessible-description: root.on-air ? @tr("On air") : "";
     accessible-item-selectable: true;
     accessible-item-selected: root.here;
-    height: 36px;
+    height: Ui.low ? 32px : 36px;
     border-radius: Theme.console-radius;
     background: root.here ? Theme.nav-plate : transparent;
     clicked => {
@@ -27,7 +32,7 @@ component NavItem inherits Touchable {
 
     if !Ui.compact: Text {
         x: 39px;
-        width: parent.width - 44px;
+        width: parent.width - 44px - (root.on-air ? 18px : 0px);
         height: 100%;
         text: root.text;
         color: root.here || root.hovered ? Theme.legend : Theme.legend-soft;
@@ -36,6 +41,15 @@ component NavItem inherits Touchable {
         font-weight: root.here ? Theme.bold : Theme.regular;
         vertical-alignment: center;
         overflow: elide;
+    }
+
+    if root.on-air: Rectangle {
+        x: Ui.compact ? parent.width / 2 + 8px : parent.width - 19px;
+        y: Ui.compact ? 5px : (parent.height - self.height) / 2;
+        width: 9px;
+        height: 9px;
+        border-radius: 5px;
+        background: Theme.red;
     }
 }
 
@@ -57,6 +71,9 @@ export component Navigation inherits Rectangle {
         : Ui.status == Status.no-access ? @tr("Access refused")
         : Ui.status == Status.busy ? @tr("In use elsewhere")
         : @tr("No console");
+    property <string> shown-state: root.goxlr-alone ? GoxlrUtility.title : root.state;
+    /// Only a GoXLR is there: the pages of a RØDE console are not offered.
+    property <bool> goxlr-alone: Ui.status == Status.searching && GoxlrUtility.present;
     width: Ui.compact ? 72px : 184px;
     background: Theme.cheek;
     Rectangle {
@@ -87,48 +104,67 @@ export component Navigation inherits Rectangle {
             }
         }
 
-        NavItem {
+        if !root.goxlr-alone: NavItem {
             text: @tr("Console");
             icon: Icons.console;
             page: Pages.console;
         }
 
-        NavItem {
+        if !root.goxlr-alone: NavItem {
             text: @tr("Channels");
             icon: Icons.channels;
             page: Pages.channels;
         }
 
-        NavItem {
+        if !root.goxlr-alone: NavItem {
             text: @tr("Pads");
             icon: Icons.pads;
             page: Pages.pads;
         }
 
-        NavItem {
+        if !root.goxlr-alone: NavItem {
             text: @tr("Mixes");
             icon: Icons.mixes;
             page: Pages.mixes;
         }
 
-        Gap { }
+        if !root.goxlr-alone: Gap { }
 
-        NavItem {
+        if !root.goxlr-alone && Mixer.has(Pages.recordings): NavItem {
             text: @tr("Recordings");
             icon: Icons.recordings;
             page: Pages.recordings;
         }
 
-        NavItem {
+        if !root.goxlr-alone: NavItem {
             text: @tr("Shows");
             icon: Icons.shows;
             page: Pages.shows;
         }
 
-        NavItem {
+        if GoxlrUtility.present || Ui.page == Pages.goxlr: NavItem {
+            text: GoxlrUtility.title;
+            icon: Icons.knob;
+            page: Pages.goxlr;
+        }
+
+        if Mixer.has(Pages.computer): NavItem {
             text: @tr("Computer");
             icon: Icons.computer;
             page: Pages.computer;
+        }
+
+        NavItem {
+            text: @tr("Sidebar page" => "Broadcast");
+            icon: Icons.broadcast;
+            page: Pages.broadcast;
+            on-air: BroadcastPage.on-air-now;
+        }
+
+        NavItem {
+            text: @tr("OBS");
+            icon: Icons.video;
+            page: Pages.obs;
         }
 
         Gap { }
@@ -185,7 +221,7 @@ export component Navigation inherits Rectangle {
                 y: 25px;
                 width: parent.width;
                 horizontal-alignment: center;
-                text: Ui.advanced ? @tr("Advanced") : @tr("Simple");
+                text: @tr("Advanced");
                 color: Ui.advanced ? Theme.on-main : Theme.legend;
                 font-size: Theme.nav-small;
             }
@@ -194,20 +230,20 @@ export component Navigation inherits Rectangle {
 
         if Consoles.list.length <= 1: Touchable {
             height: 44px;
-            label: root.state;
-            tip: root.state;
+            label: root.shown-state;
+            tip: root.shown-state;
             clicked => {
-                Ui.page = Pages.console;
+                Ui.page = root.goxlr-alone ? Pages.goxlr : Pages.console;
             }
             Lamp {
                 x: Ui.compact ? (parent.width - 9px) / 2 : 10px;
                 y: 8px;
                 width: Ui.compact ? 9px : parent.width - 14px;
                 height: 18px;
-                text: Ui.compact ? "" : root.state;
+                text: Ui.compact ? "" : root.shown-state;
                 text-size: Theme.nav-text;
-                lit: Ui.status != Status.searching && Ui.status != Status.unsupported;
-                lamp: Ui.status == Status.connected ? Theme.green
+                lit: root.goxlr-alone || (Ui.status != Status.searching && Ui.status != Status.unsupported);
+                lamp: root.goxlr-alone || Ui.status == Status.connected ? Theme.green
                     : Ui.status == Status.connecting || Ui.status == Status.resyncing ? Theme.orange
                     : Ui.status == Status.demo ? Theme.legend-soft
                     : Theme.red;

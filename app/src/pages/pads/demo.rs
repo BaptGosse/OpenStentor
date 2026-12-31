@@ -1,6 +1,7 @@
 //! States of the page that a screenshot cannot reach on its own, chosen with the environment
 //! variable `OPENSTENTOR_PADS_STATE` (words separated by commas) in demo mode: `record`, `recording`
-//! and `recorded` open the panel that records a sound, start a take, and stop it.
+//! and `recorded` open the panel that records a sound, start a take, and stop it; `selected` keeps
+//! the pad of `OPENSTENTOR_SELECT_PAD` after the console has told which bank it shows.
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -27,11 +28,18 @@ fn item(name: &str, target: &str, state: i32, progress: f32, message: &str, reme
     }
 }
 
+type Step = (u64, fn(&AppWindow));
+
 /// How long a picture has to wait for the states named in the variable to be reached.
 pub fn settle() -> Duration {
     let states = std::env::var("OPENSTENTOR_PADS_STATE").unwrap_or_default();
     if states.split(',').any(|s| s.trim() == "recorded") {
         Duration::from_millis(3000)
+    } else if states.split(',').any(|s| {
+        let s = s.trim();
+        s.starts_with("soundboard") || s == "selected"
+    }) {
+        Duration::from_millis(900)
     } else {
         Duration::ZERO
     }
@@ -51,6 +59,17 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
     for state in states.split(',').map(str::trim) {
         match state {
             "library" => page.set_library_open(true),
+            "soundboard" | "soundboard-edit" | "soundboard-library" | "soundboard-empty" => {
+                super::pc_board::demo(ui, state);
+            }
+            "selected" => {
+                let weak = ui.as_weak();
+                slint::Timer::single_shot(Duration::from_millis(400), move || {
+                    if let Some(ui) = weak.upgrade() {
+                        super::preselect(&ui, &ui.global::<PadsPage>());
+                    }
+                });
+            }
             "tray" => {
                 let dir = std::env::var("OPENSTENTOR_PADS_SOUNDS").unwrap_or_default();
                 let files: Vec<PathBuf> =
@@ -149,7 +168,7 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
                 page.set_confirm(PadConfirm::ChangeType);
             }
             "record" | "recording" | "recorded" => {
-                let steps: &[(u64, fn(&AppWindow))] = match state {
+                let steps: &[Step] = match state {
                     "record" => &[(500, record::open)],
                     "recording" => &[(500, record::open), (900, record::begin)],
                     _ => &[(500, record::open), (900, record::begin), (3600, record::stop)],

@@ -1,0 +1,1199 @@
+import { Hardware, Theme, Ui, SoundColours, Icon, Icons, Glyph, Touchable, Control, FocusRing } from "../../components.slint";
+import { Print, Disc, LitKey, Cap, Plate, KnobCap } from "../../components.slint";
+
+/// Where everything stands on the GoXLR and on the GoXLR Mini, seen from above, in the proportions of
+/// the real bodies (`docs/design.md`): four units to the millimetre, the origin at the top left. The
+/// GoXLR is 285 by 174 mm (1140 by 697 units, its rear block included), the Mini 132 by 168 mm
+/// (528 by 672). Both have the same fader module: 60 mm of travel, fifteen lamps on each side, a
+/// column every 25 mm. Outlines are paths in these units; the keys drawn as paths carry a margin of 4.
+export global GoxlrPlan {
+    out property <float> width: 1140;
+    out property <float> height: 697;
+    out property <float> mini-width: 528;
+    out property <float> mini-height: 672;
+    out property <string> outline: "M71.3 18.7 Q77 13 85 13 L1055 13 Q1063 13 1068.7 18.7 L1134.3 84.3 Q1140 90 1140 98 L1140 610 Q1140 618 1134.3 623.6 L1065.7 691.4 Q1060 697 1052 697 L88 697 Q80 697 74.3 691.4 L5.7 623.6 Q0 618 0 610 L0 98 Q0 90 5.7 84.3 Z";
+    out property <string> plate: "M79.8 34.2 Q84 30 90 30 L1050 30 Q1056 30 1060.2 34.2 L1119.8 93.8 Q1124 98 1124 104 L1124 606 Q1124 612 1119.8 616.2 L1065.2 670.8 Q1061 675 1055 675 L85 675 Q79 675 74.8 670.8 L20.2 616.2 Q16 612 16 606 L16 104 Q16 98 20.2 93.8 Z";
+    out property <string> mini-outline: "M19.8 4.2 Q24 0 30 0 L498 0 Q504 0 508.2 4.2 L523.8 19.8 Q528 24 528 30 L528 626 Q528 632 523.8 636.2 L492.2 667.8 Q488 672 482 672 L46 672 Q40 672 35.8 667.8 L4.2 636.2 Q0 632 0 626 L0 30 Q0 24 4.2 19.8 Z";
+    out property <string> mini-plate: "M38.5 21.5 Q42 18 47 18 L481 18 Q486 18 489.5 21.5 L505.5 37.5 Q509 41 509 46 L509 617 Q509 622 505.5 625.5 L484.5 646.5 Q481 650 476 650 L52 650 Q47 650 43.5 646.5 L22.5 625.5 Q19 622 19 617 L19 46 Q19 41 22.5 37.5 Z";
+    /// The printed frames of the mixer, the effects and the sampler.
+    out property <string> lines: "M488.3 88 V383 L505.3 400 H910.6 L929.2 418.6 V641 L947.8 659.6 H1030.3 M505.3 400 L488.3 417 V641 L469.7 659.6 H109 M488.3 641 L506.9 659.6 H910.6 L929.2 641 M929.2 418.6 L947.8 400 H1064";
+    out property <[float]> rear: [107, 0, 73, 18];
+    out property <[float]> labels-x: [267.4, 767.2, 766.5];
+    out property <[float]> labels-bottom: [657, 398, 657];
+
+    /// Centres of the four faders, and the width given to each.
+    out property <[float]> columns: [113.6, 214.9, 316.2, 417.5];
+    out property <[float]> mini-columns: [112.4, 213.2, 314, 414.8];
+    out property <float> column: 101;
+    /// The strip above each fader of the GoXLR (its glass is 72 wide on the body, 80 here so that names fit),
+    /// and the printed name of the Mini.
+    out property <float> scribble-y: 98.2;
+    out property <float> scribble-w: 80;
+    out property <float> scribble-h: 43;
+    out property <float> label-y: 123;
+    out property <float> slot-top: 235;
+    out property <float> slot-bottom: 515;
+    out property <float> slot-w: 9;
+    out property <float> mini-slot-top: 165;
+    out property <float> mini-slot-bottom: 435;
+    out property <float> mini-slot-w: 12;
+    /// Centre of a cap at full level, and its run down to nothing; the top and bottom lamps stand there.
+    out property <float> travel-top: 256;
+    out property <float> travel: 239.5;
+    out property <float> mini-travel-top: 181.4;
+    out property <float> mini-travel: 238.4;
+    out property <float> lamp-x: 33;
+    out property <float> lamp-w: 12.4;
+    out property <float> lamp-h: 6.5;
+    /// Caps of the console at this fraction of their size: 45 by 94 units.
+    out property <float> cap: 0.78;
+    /// Mute keys, and the bleep and cough keys of the Mini, which are the same keys.
+    out property <float> mute-y: 585.5;
+    out property <float> mini-mute-y: 510.9;
+    out property <float> key-w: 88;
+    out property <float> key-h: 51.5;
+    out property <[float]> mini-bleep: [118.3, 575.4];
+    out property <[float]> mini-cough: [321.1, 575.4];
+
+    out property <float> presets-x: 515.5;
+    out property <float> presets-y: 85.3;
+    out property <float> preset-pitch: 47.95;
+    out property <float> preset-w: 67.4;
+    out property <float> preset-h: 37.3;
+    out property <[float]> banks-y: [437.4, 501.6, 565.8];
+    out property <float> bank-h: 50.9;
+    /// Encoders: pitch, gender, reverb, echo. A disc of 50, its name 67 below the centre.
+    out property <[float]> dials-x: [856.8, 856.8, 679, 679];
+    out property <[float]> dials-y: [153.4, 304, 153.4, 304];
+    out property <float> dial-label: 67;
+    /// FX, megaphone, robot, hard tune.
+    out property <float> effects-x: 949.3;
+    out property <float> effects-w: 119.7;
+    out property <[float]> effects-y: [279.3, 84.6, 149.5, 214.4];
+    out property <[float]> effects-h: [81.3, 52, 52, 52];
+    out property <[float]> bleep: [949.3, 416.6, 119.7, 74.5];
+    out property <[float]> cough: [949.3, 506.2, 119.7, 130.5];
+    out property <string> cough-outline: "M4 10 Q4 4 10 4 L117.7 4 Q123.7 4 123.7 10 L123.7 84.5 Q123.7 90.5 119.5 94.7 L83.9 130.3 Q79.7 134.5 73.7 134.5 L10 134.5 Q4 134.5 4 128.5 Z";
+    out property <string> cough-band: "M4 94.5 L119.7 94.5 L83.9 130.3 Q79.7 134.5 73.7 134.5 L10 134.5 Q4 134.5 4 128.5 Z";
+    out property <float> cough-band-h: 40;
+    /// The four sample keys around the clear key: top left, top right, bottom left, bottom right.
+    out property <float> sample-w: 128.3;
+    out property <float> sample-h: 96.4;
+    out property <[float]> samples-x: [629.3, 776.4, 629.3, 776.4];
+    out property <[float]> samples-y: [421.5, 421.5, 536.7, 536.7];
+    /// Top of the wide part of each key, where its name is written; that part is 55.3 high.
+    out property <[float]> samples-wide: [0, 0, 41.1, 41.1];
+    out property <float> sample-wide-h: 55.3;
+    out property <[string]> sample-outlines: [
+        "M4 9 Q4 4 9 4 L127.3 4 Q132.3 4 132.3 9 L132.3 54.3 Q132.3 59.3 127.3 59.3 L80.7 59.3 Q75.7 59.3 75.7 64.3 L75.7 95.4 Q75.7 100.4 70.7 100.4 L9 100.4 Q4 100.4 4 95.4 Z",
+        "M4 9 Q4 4 9 4 L127.3 4 Q132.3 4 132.3 9 L132.3 95.4 Q132.3 100.4 127.3 100.4 L65.6 100.4 Q60.6 100.4 60.6 95.4 L60.6 64.3 Q60.6 59.3 55.6 59.3 L9 59.3 Q4 59.3 4 54.3 Z",
+        "M4 9 Q4 4 9 4 L70.7 4 Q75.7 4 75.7 9 L75.7 40.1 Q75.7 45.1 80.7 45.1 L127.3 45.1 Q132.3 45.1 132.3 50.1 L132.3 95.4 Q132.3 100.4 127.3 100.4 L9 100.4 Q4 100.4 4 95.4 Z",
+        "M60.6 9 Q60.6 4 65.6 4 L127.3 4 Q132.3 4 132.3 9 L132.3 95.4 Q132.3 100.4 127.3 100.4 L9 100.4 Q4 100.4 4 95.4 L4 50.1 Q4 45.1 9 45.1 L55.6 45.1 Q60.6 45.1 60.6 40.1 Z"
+    ];
+    out property <[float]> clear: [717.1, 492.8, 99.8, 69];
+}
+
+/// What a mute key cuts: nothing, the output its function names (`target`), or everything.
+export enum GoxlrMute { unmuted, muted-to-x, muted-to-all }
+
+/// A key and its light. `colour` is the colour the lighting of the device gives it.
+export struct GoxlrKey {
+    name: string,
+    on: bool,
+    colour: color,
+    has-colour: bool,
+}
+
+/// One of the faders A to D.
+export struct GoxlrFader {
+    /// The channel on the fader, as its strip shows it: "Mic", "Music", "Chat".
+    name: string,
+    /// What the person wrote on the strip of the device; empty for none.
+    note: string,
+    /// Volume of the channel, 0 to 1 (0 to 255 on the device).
+    level: float,
+    /// The level in words, shown beside the cap and read aloud.
+    reading: string,
+    mute: GoxlrMute,
+    /// What a press of the mute key cuts, as the key shows it ("Stream", "Voice chat", "Phones",
+    /// "Line out"); empty when it cuts everything.
+    target: string,
+    colour: color,
+    has-colour: bool,
+    /// The mute key; the colour of the fader when it has none.
+    mute-colour: color,
+    has-mute-colour: bool,
+}
+
+/// An encoder of the effects, 0 to 1, with its reading in words.
+export struct GoxlrDial {
+    value: float,
+    reading: string,
+    colour: color,
+    has-colour: bool,
+}
+
+/// A sample key.
+export struct GoxlrSample {
+    /// The first sample of the key; empty for an empty key.
+    name: string,
+    playing: bool,
+    recording: bool,
+    /// Plays while it is held: stop or fade on release.
+    hold: bool,
+    colour: color,
+    has-colour: bool,
+}
+
+/// What the drawn GoXLR shows. Arrays follow the order of the daemon; a missing entry is drawn unlit.
+export struct GoxlrState {
+    /// A, B, C, D.
+    faders: [GoxlrFader],
+    cough: GoxlrMute,
+    /// The cough key mutes while it is held; otherwise a press mutes and the next one unmutes.
+    cough-hold: bool,
+    cough-target: string,
+    cough-colour: color,
+    has-cough-colour: bool,
+    /// Lit while the bleep key is held on the device.
+    bleep: GoxlrKey,
+    /// Presets 1 to 6, `on` for the active one, `name` the name of the preset.
+    presets: [GoxlrKey],
+    /// FX, megaphone, robot, hard tune.
+    effects: [GoxlrKey],
+    /// Pitch, gender, reverb, echo.
+    dials: [GoxlrDial],
+    /// Banks A, B, C, `on` for the active one.
+    banks: [GoxlrKey],
+    /// Top left, top right, bottom left, bottom right.
+    samples: [GoxlrSample],
+    /// The clear key is held: the next sample key pressed is emptied.
+    clearing: bool,
+}
+
+global GoxlrGlyphs {
+    out property <Glyph> cough: {
+        line: "M9 5.5 A3 3 0 0 1 15 5.5 V11 A3 3 0 0 1 9 11 Z M5.5 11 A6.5 6.5 0 0 0 18.5 11 M12 17.5 V21 M8.5 21 H15.5 M4 3.5 L20 20.5",
+        solid: ""
+    };
+}
+
+/// The pointer of a key that can be held: a short press is a tap, a press of 600 ms a long press. In
+/// `hold-mode` the press and the release are sent instead.
+component HoldTouch inherits TouchArea {
+    in property <bool> hold-mode;
+    callback tapped();
+    callback long-pressed();
+    callback held(bool);
+    property <bool> holding;
+    property <bool> long;
+    mouse-cursor: pointer;
+    timer := Timer {
+        interval: 600ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.long = true;
+            root.long-pressed();
+        }
+    }
+
+    pointer-event(event) => {
+        if event.button != PointerEventButton.left {
+            return;
+        }
+        if event.kind == PointerEventKind.down {
+            root.long = false;
+            if root.hold-mode {
+                root.holding = true;
+                root.held(true);
+            } else {
+                timer.running = true;
+            }
+        }
+        if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+            let inside = self.mouse-x >= 0px && self.mouse-x <= self.width && self.mouse-y >= 0px && self.mouse-y <= self.height;
+            timer.running = false;
+            if root.holding {
+                root.holding = false;
+                root.held(false);
+            } else if event.kind == PointerEventKind.up && inside && !root.long {
+                root.tapped();
+            }
+        }
+    }
+}
+
+/// A key of the GoXLR: black in its gap with a ring of its colour, lit when it is on. `band` lights the
+/// bottom of the face with words: a mute that cuts one output only.
+component GoKey inherits LitKey {
+    in property <string> text;
+    in property <Glyph> icon;
+    in property <bool> on;
+    in property <color> lamp: Hardware.white-key;
+    in property <color> ring: Hardware.goxlr-ring;
+    in property <float> ring-width: 2.6;
+    in property <string> band;
+    in property <color> band-lamp: Hardware.mute;
+    in property <color> drawing: root.on ? Theme.ink-on(root.lamp) : Hardware.print;
+    in property <length> text-size: max(13px, 15 * root.u);
+    property <length> edge: 3.6 * root.u;
+    property <length> band-height: root.band == "" ? 0px : min((root.height - 2 * root.edge) * 0.55, max(15px, 17 * root.u));
+    property <length> area: root.height - 2 * root.edge - root.band-height;
+    on-black: true;
+    corner: 6 * root.u;
+    inset: root.edge;
+    bevel: max(1px, 1.5 * root.u);
+    face: root.on ? root.lamp : root.hovered || root.over ? Hardware.goxlr-key-hover : Hardware.goxlr-key;
+    heart: root.on ? 0.14 : 0;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+
+    if !root.on: Rectangle {
+        x: root.edge;
+        y: root.edge;
+        width: root.width - 2 * root.edge;
+        height: root.height - 2 * root.edge;
+        border-radius: 5 * root.u;
+        border-width: max(1.5px, root.ring-width * root.u);
+        border-color: root.ring;
+    }
+
+    if root.band != "": Rectangle {
+        x: root.edge;
+        y: root.height - root.edge - root.band-height;
+        width: root.width - 2 * root.edge;
+        height: root.band-height;
+        border-bottom-left-radius: 5 * root.u;
+        border-bottom-right-radius: 5 * root.u;
+        background: root.band-lamp;
+        Text {
+            x: 3px;
+            y: 0px;
+            width: parent.width - 6px;
+            height: parent.height;
+            accessible-role: none;
+            text: root.band;
+            color: Theme.ink-on(root.band-lamp);
+            font-size: max(13px, 14 * root.u);
+            font-weight: Theme.heavy;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    if root.icon.line != "" || root.icon.solid != "": Icon {
+        x: (root.width - self.width) / 2;
+        y: root.edge + (root.area - self.height) / 2;
+        size: min(min(root.area * 0.62, root.width * 0.42), 28 * root.u);
+        weight: 2.2;
+        glyph: root.icon;
+        tint: root.drawing;
+    }
+
+    if root.text != "": Text {
+        x: root.edge + 3px;
+        y: root.edge;
+        width: root.width - 2 * root.edge - 6px;
+        height: root.area;
+        accessible-role: none;
+        text: root.text;
+        color: root.drawing;
+        font-size: root.text-size;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+/// A key of another shape than a rectangle, `w` by `h` units, drawn from `outline` (in units, with a
+/// margin of 4): the sample keys and the cough key of the GoXLR.
+component ShapeKey inherits Touchable {
+    in property <length> u;
+    in property <float> w;
+    in property <float> h;
+    in property <string> outline;
+    in property <string> text;
+    in property <Glyph> icon;
+    in property <bool> on;
+    in property <color> lamp: Hardware.white-key;
+    in property <color> ring: Hardware.goxlr-ring;
+    in property <float> ring-width: 2.6;
+    in property <string> band;
+    in property <string> band-outline;
+    in property <float> band-h;
+    in property <color> band-lamp: Hardware.mute;
+    in property <color> drawing: root.on ? Theme.ink-on(root.lamp) : Hardware.print;
+    in property <bool> over;
+    in property <bool> down;
+    property <color> rest: root.on ? root.lamp : Hardware.goxlr-key;
+    property <color> shade: root.pressed || root.down ? root.rest.darker(0.18) : root.hovered || root.over ? (root.on ? root.rest.brighter(0.07) : Hardware.goxlr-key-hover) : root.rest;
+    property <float> area: root.h - (root.band == "" ? 0 : root.band-h);
+    width: root.w * root.u;
+    height: root.h * root.u;
+    ring-radius: 6 * root.u;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+
+    Path {
+        x: -4 * root.u;
+        y: -4 * root.u;
+        width: (root.w + 8) * root.u;
+        height: (root.h + 8) * root.u;
+        viewbox-width: root.w + 8;
+        viewbox-height: root.h + 8;
+        fill: Hardware.gap;
+        stroke: Hardware.gap;
+        stroke-width: 7.2 * root.u;
+        stroke-line-join: round;
+        commands: root.outline;
+    }
+
+    Path {
+        x: -4 * root.u;
+        y: -4 * root.u;
+        width: (root.w + 8) * root.u;
+        height: (root.h + 8) * root.u;
+        viewbox-width: root.w + 8;
+        viewbox-height: root.h + 8;
+        fill: root.shade;
+        stroke: root.on ? transparent : root.ring;
+        stroke-width: root.on ? 0px : max(1.5px, root.ring-width * root.u);
+        commands: root.outline;
+    }
+
+    if root.band != "": Path {
+        x: -4 * root.u;
+        y: -4 * root.u;
+        width: (root.w + 8) * root.u;
+        height: (root.h + 8) * root.u;
+        viewbox-width: root.w + 8;
+        viewbox-height: root.h + 8;
+        fill: root.band-lamp;
+        commands: root.band-outline;
+    }
+
+    if root.band != "": Text {
+        x: 4 * root.u;
+        y: root.area * root.u;
+        width: (root.w * 0.75) * root.u;
+        height: root.band-h * root.u * 0.7;
+        accessible-role: none;
+        text: root.band;
+        color: Theme.ink-on(root.band-lamp);
+        font-size: max(13px, 15 * root.u);
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if root.icon.line != "" || root.icon.solid != "": Icon {
+        x: (root.width - self.width) / 2;
+        y: (root.area * root.u - self.height) / 2;
+        size: min(root.area * 0.4, root.w * 0.3) * root.u;
+        weight: 2.2;
+        glyph: root.icon;
+        tint: root.drawing;
+    }
+
+    if root.text != "": Text {
+        x: 6 * root.u;
+        y: 0px;
+        width: (root.w - 12) * root.u;
+        height: root.area * root.u;
+        accessible-role: none;
+        text: root.text;
+        color: root.drawing;
+        font-size: max(13px, 15 * root.u);
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+/// A mute key, or the cough key. Cut everywhere, it is lit red; cut to one output, its ring is red and a
+/// red band names that output; not cut, it keeps the ring of its colour. A long press mutes everywhere,
+/// as on the device; the menu offers both.
+component MuteKey inherits Rectangle {
+    in property <length> u;
+    in property <float> w;
+    in property <float> h;
+    in property <string> label;
+    in property <GoxlrMute> mute;
+    in property <string> target;
+    in property <color> ring: Hardware.goxlr-ring;
+    in property <Glyph> icon: Icons.muted;
+    /// Mutes while held: the press and the release are sent.
+    in property <bool> hold;
+    /// The chamfered cough key of the GoXLR, drawn from `outline` and `band-outline`.
+    in property <bool> shaped;
+    in property <string> outline;
+    in property <string> band-outline;
+    in property <float> band-h;
+    callback pressed();
+    callback held(bool);
+    callback chosen(GoxlrMute);
+    property <bool> cut-all: root.mute == GoxlrMute.muted-to-all;
+    property <bool> cut-one: root.mute == GoxlrMute.muted-to-x;
+    property <string> words: root.cut-one ? (root.target != "" ? root.target : @tr("Muted")) : "";
+    property <color> rim: root.cut-one ? Hardware.mute : root.ring;
+    property <float> rim-width: root.cut-one ? 4 : 2.6;
+    property <color> ink: root.cut-all ? Theme.ink-on(Hardware.mute) : root.cut-one ? Hardware.glass-red : Hardware.print;
+    property <string> spoken: root.cut-all ? @tr("Muted everywhere") : root.cut-one ? @tr("Muted to {}", root.words) : @tr("Not muted");
+    property <string> hint: root.hold ? @tr("Mutes while it is held") : root.mute != GoxlrMute.unmuted ? @tr("Press to unmute") : root.target != "" ? @tr("Press to mute to {}, hold to mute everywhere", root.target) : @tr("Press to mute");
+    width: root.w * root.u;
+    height: root.h * root.u;
+
+    menu := ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: root.mute != GoxlrMute.unmuted ? @tr("Unmute") : root.target != "" ? @tr("Mute to {}", root.target) : @tr("Mute");
+                activated => {
+                    root.chosen(root.mute != GoxlrMute.unmuted ? GoxlrMute.unmuted : root.target != "" ? GoxlrMute.muted-to-x : GoxlrMute.muted-to-all);
+                }
+            }
+
+            MenuItem {
+                title: @tr("Mute everywhere");
+                enabled: root.mute != GoxlrMute.muted-to-all;
+                activated => {
+                    root.chosen(GoxlrMute.muted-to-all);
+                }
+            }
+        }
+
+        if !root.shaped: GoKey {
+            u: root.u;
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
+            icon: root.icon;
+            on: root.cut-all;
+            lamp: Hardware.mute;
+            ring: root.rim;
+            ring-width: root.rim-width;
+            band: root.words;
+            drawing: root.ink;
+            over: touch-flat.has-hover;
+            down: touch-flat.pressed;
+            label: root.label;
+            tip: root.hint;
+            accessible-description: root.spoken;
+            accessible-checked: root.mute != GoxlrMute.unmuted;
+            clicked => {
+                root.pressed();
+            }
+            secondary-clicked(x, y) => {
+                menu.show({ x: self.absolute-position.x - menu.absolute-position.x + x, y: self.absolute-position.y - menu.absolute-position.y + y });
+            }
+            touch-flat := HoldTouch {
+                hold-mode: root.hold;
+                tapped => {
+                    root.pressed();
+                }
+                long-pressed => {
+                    root.chosen(GoxlrMute.muted-to-all);
+                }
+                held(down) => {
+                    root.held(down);
+                }
+            }
+        }
+
+        if root.shaped: ShapeKey {
+            u: root.u;
+            x: 0px;
+            y: 0px;
+            w: root.w;
+            h: root.h;
+            outline: root.outline;
+            band-outline: root.band-outline;
+            band-h: root.band-h;
+            icon: root.icon;
+            on: root.cut-all;
+            lamp: Hardware.mute;
+            ring: root.rim;
+            ring-width: root.rim-width;
+            band: root.words;
+            drawing: root.ink;
+            over: touch-shaped.has-hover;
+            down: touch-shaped.pressed;
+            label: root.label;
+            tip: root.hint;
+            accessible-description: root.spoken;
+            accessible-checked: root.mute != GoxlrMute.unmuted;
+            clicked => {
+                root.pressed();
+            }
+            secondary-clicked(x, y) => {
+                menu.show({ x: self.absolute-position.x - menu.absolute-position.x + x, y: self.absolute-position.y - menu.absolute-position.y + y });
+            }
+            touch-shaped := HoldTouch {
+                hold-mode: root.hold;
+                tapped => {
+                    root.pressed();
+                }
+                long-pressed => {
+                    root.chosen(GoxlrMute.muted-to-all);
+                }
+                held(down) => {
+                    root.held(down);
+                }
+            }
+        }
+    }
+}
+
+/// A fader with its strip (or its printed name on the Mini), its two columns of lamps, its cap and its
+/// mute key. It stands over the whole height of the body; positions are those of `GoxlrPlan`.
+component GoColumn inherits Rectangle {
+    in property <length> u;
+    in property <bool> mini;
+    in property <int> index;
+    in property <GoxlrFader> fader;
+    callback moved(float);
+    callback mute-pressed();
+    callback mute-chosen(GoxlrMute);
+    property <float> slot-top: root.mini ? GoxlrPlan.mini-slot-top : GoxlrPlan.slot-top;
+    property <float> slot-bottom: root.mini ? GoxlrPlan.mini-slot-bottom : GoxlrPlan.slot-bottom;
+    property <float> top: root.mini ? GoxlrPlan.mini-travel-top : GoxlrPlan.travel-top;
+    property <float> run: root.mini ? GoxlrPlan.mini-travel : GoxlrPlan.travel;
+    property <length> cx: root.width / 2;
+    property <color> tint: root.fader.has-colour ? root.fader.colour : SoundColours.colourless;
+    property <string> letter: root.index == 0 ? "A" : root.index == 1 ? "B" : root.index == 2 ? "C" : "D";
+    width: GoxlrPlan.column * root.u;
+
+    if !root.mini: Text {
+        x: root.cx - (GoxlrPlan.scribble-w / 2 - 4) * root.u;
+        y: (GoxlrPlan.scribble-y + 2) * root.u;
+        width: (GoxlrPlan.scribble-w - 8) * root.u;
+        height: (GoxlrPlan.scribble-h - 8) * root.u;
+        text: root.fader.name;
+        color: Hardware.screen-text;
+        font-size: max(13px, 16 * root.u);
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        overflow: elide;
+        accessible-role: none;
+    }
+
+    if !root.mini && root.fader.has-colour: Rectangle {
+        x: root.cx - 34 * root.u;
+        y: (GoxlrPlan.scribble-y + GoxlrPlan.scribble-h - 7) * root.u;
+        width: 68 * root.u;
+        height: max(2px, 3 * root.u);
+        border-radius: 1.5 * root.u;
+        background: root.tint;
+    }
+
+    if root.mini: Print {
+        u: root.u;
+        x: 0px;
+        y: GoxlrPlan.label-y * root.u - self.height / 2;
+        width: root.width;
+        height: max(18px, 26 * root.u);
+        font-size: max(13px, 16 * root.u);
+        font-weight: Theme.bold;
+        text: root.fader.name;
+        overflow: elide;
+    }
+
+    for k in 30: Rectangle {
+        property <float> step: floor(k / 2);
+        property <bool> lit: rail.shown >= (self.step + 0.5) / 15;
+        x: root.cx + (mod(k, 2) == 0 ? -1 : 1) * GoxlrPlan.lamp-x * root.u - self.width / 2;
+        y: (root.top + root.run * (1 - self.step / 14)) * root.u - self.height / 2;
+        width: GoxlrPlan.lamp-w * root.u;
+        height: GoxlrPlan.lamp-h * root.u;
+        border-radius: 2 * root.u;
+        background: self.lit ? root.tint : Hardware.goxlr-led;
+    }
+
+    rail := Control {
+        x: root.cx - 40 * root.u;
+        y: (root.slot-top - 12) * root.u;
+        width: 80 * root.u;
+        height: (root.slot-bottom - root.slot-top + 24) * root.u;
+        vertical: true;
+        wheel: true;
+        key-step: 0.02;
+        travel: max(1px, root.run * root.u);
+        value: root.fader.level;
+        display: root.fader.reading;
+        label: root.fader.name;
+        accessible-description: @tr("Fader {}", root.letter);
+        moved(v) => {
+            root.moved(v);
+        }
+        cap := Cap {
+            u: root.u * GoxlrPlan.cap;
+            on-black: true;
+            x: (rail.width - self.width) / 2;
+            y: (root.top - root.slot-top + 12 + root.run * (1 - rail.shown)) * root.u - self.height / 2;
+            animate y {
+                duration: rail.dragging ? 0ms : Theme.normal;
+                easing: ease-out;
+            }
+        }
+
+        if rail.focused: FocusRing {
+            x: cap.x;
+            y: cap.y;
+            width: cap.width;
+            height: cap.height;
+            radius: 6 * root.u;
+        }
+    }
+
+    if Ui.advanced: Print {
+        u: root.u;
+        x: 0px;
+        y: (root.slot-bottom + 8) * root.u;
+        width: root.width;
+        height: max(18px, 24 * root.u);
+        font-size: max(13px, 15 * root.u);
+        text: root.fader.reading;
+    }
+
+    MuteKey {
+        u: root.u;
+        x: root.cx - GoxlrPlan.key-w / 2 * root.u;
+        y: (root.mini ? GoxlrPlan.mini-mute-y : GoxlrPlan.mute-y) * root.u;
+        w: GoxlrPlan.key-w;
+        h: GoxlrPlan.key-h;
+        label: @tr("Mute {}", root.fader.name);
+        mute: root.fader.mute;
+        target: root.fader.target;
+        ring: root.fader.has-mute-colour ? root.fader.mute-colour : root.fader.has-colour ? root.fader.colour : Hardware.goxlr-ring;
+        pressed => {
+            root.mute-pressed();
+        }
+        chosen(m) => {
+            root.mute-chosen(m);
+        }
+    }
+
+    if rail.hovered || rail.dragging || rail.focused: Plate {
+        x: root.index < 3 ? root.cx + 30 * root.u : root.cx - 30 * root.u - self.width;
+        y: (root.top + root.run * (1 - rail.shown)) * root.u - self.height / 2;
+        text: root.fader.reading != "" ? root.fader.reading : root.fader.name;
+    }
+}
+
+/// An encoder of the effects: its dark disc, thirteen lamps over 270 degrees, lit from the start or,
+/// for pitch and gender (`centred`), from the middle, and the knob. Drag up or down, the wheel, the
+/// arrows (Shift finer); a double click gives the middle back to a centred one.
+component GoDial inherits Rectangle {
+    in property <length> u;
+    in property <string> label;
+    in property <GoxlrDial> dial;
+    in property <bool> centred;
+    callback turned(float);
+    property <color> tint: root.dial.has-colour ? root.dial.colour : SoundColours.colourless;
+    width: 100 * root.u;
+    height: 100 * root.u;
+
+    control := Control {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        vertical: true;
+        wheel: true;
+        travel: 220 * root.u;
+        key-step: 0.02;
+        value: root.dial.value;
+        display: root.dial.reading;
+        label: root.label;
+        has-default: root.centred;
+        default-value: 0.5;
+        moved(v) => {
+            root.turned(v);
+        }
+
+        Disc {
+            cx: 50 * root.u;
+            cy: 50 * root.u;
+            radius: 50 * root.u;
+            background: Hardware.goxlr-dial;
+        }
+
+        for k in 13: Path {
+            property <angle> a: 135deg + 22.5deg * k;
+            property <float> spot: k / 12;
+            property <float> now: control.fraction;
+            property <bool> lit: root.centred ? (abs(self.spot - 0.5) < 0.01 || (self.spot >= min(0.5, self.now) - 0.01 && self.spot <= max(0.5, self.now) + 0.01)) : (self.now > 0.004 && self.spot <= self.now + 0.01);
+            width: 100%;
+            height: 100%;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            stroke: self.lit ? root.tint : Hardware.goxlr-tick;
+            stroke-width: max(1.5px, 4.2 * root.u);
+            stroke-line-cap: round;
+            MoveTo {
+                x: 50 + 35 * cos(a);
+                y: 50 + 35 * sin(a);
+            }
+
+            LineTo {
+                x: 50 + 45 * cos(a);
+                y: 50 + 45 * sin(a);
+            }
+        }
+
+        KnobCap {
+            x: 23 * root.u;
+            y: 23 * root.u;
+            radius: 27 * root.u;
+        }
+
+        Path {
+            property <angle> turn: 135deg + 270deg * control.fraction;
+            width: 100%;
+            height: 100%;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            stroke: Hardware.print;
+            stroke-width: max(1.5px, 3.5 * root.u);
+            stroke-line-cap: round;
+            MoveTo {
+                x: 50 + 8 * cos(turn);
+                y: 50 + 8 * sin(turn);
+            }
+
+            LineTo {
+                x: 50 + 20 * cos(turn);
+                y: 50 + 20 * sin(turn);
+            }
+        }
+
+        if control.hovered || control.dragging: Disc {
+            cx: 50 * root.u;
+            cy: 50 * root.u;
+            radius: 50 * root.u;
+            border-width: max(1.5px, 2.5 * root.u);
+            border-color: Hardware.print;
+        }
+
+        if control.focused: FocusRing {
+            radius: 50 * root.u;
+        }
+    }
+
+    if control.hovered || control.dragging || control.focused: Plate {
+        x: (root.width - self.width) / 2;
+        y: -self.height - 6px;
+        text: root.dial.reading != "" ? root.dial.reading : root.label;
+    }
+}
+
+/// A sample key of the GoXLR. Its name is written in its wide part; playing, it is lit with the play
+/// sign, recording, lit red with the record sign; empty, its ring is dark.
+component SampleKey inherits Rectangle {
+    in property <length> u;
+    in property <string> outline;
+    /// Top of the wide part, in units.
+    in property <float> wide;
+    in property <GoxlrSample> sample;
+    in property <string> label;
+    callback pressed();
+    callback held(bool);
+    property <bool> loaded: root.sample.name != "";
+    property <bool> lit: root.sample.playing || root.sample.recording;
+    width: GoxlrPlan.sample-w * root.u;
+    height: GoxlrPlan.sample-h * root.u;
+
+    key := ShapeKey {
+        u: root.u;
+        x: 0px;
+        y: 0px;
+        w: GoxlrPlan.sample-w;
+        h: GoxlrPlan.sample-h;
+        outline: root.outline;
+        on: root.lit;
+        lamp: root.sample.recording ? Hardware.rec : root.sample.has-colour ? root.sample.colour : Hardware.white-key;
+        ring: !root.loaded ? Hardware.goxlr-led : root.sample.has-colour ? root.sample.colour : Hardware.goxlr-ring;
+        over: touch.has-hover;
+        down: touch.pressed;
+        label: root.label;
+        accessible-description: root.sample.recording ? @tr("Recording") : !root.loaded ? @tr("Empty") : root.sample.playing ? @tr("{}, playing", root.sample.name) : root.sample.name;
+        tip: !root.loaded ? @tr("Empty sample key") : root.sample.hold ? @tr("{}: plays while it is held", root.sample.name) : root.sample.name;
+        clicked => {
+            root.pressed();
+        }
+
+        if root.lit: Icon {
+            x: 9 * root.u;
+            y: (root.wide + 7) * root.u;
+            size: max(14px, 18 * root.u);
+            glyph: root.sample.recording ? Icons.record : Icons.play;
+            tint: key.drawing;
+        }
+
+        if root.loaded: Text {
+            x: 9 * root.u;
+            y: (root.wide + 6) * root.u;
+            width: (GoxlrPlan.sample-w - 18) * root.u;
+            height: (GoxlrPlan.sample-wide-h - 12) * root.u;
+            accessible-role: none;
+            text: root.sample.name;
+            color: key.drawing;
+            font-size: max(13px, 15 * root.u);
+            font-weight: Theme.heavy;
+            vertical-alignment: bottom;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+
+        touch := HoldTouch {
+            hold-mode: root.sample.hold && root.loaded;
+            tapped => {
+                root.pressed();
+            }
+            long-pressed => {
+                root.pressed();
+            }
+            held(down) => {
+                root.held(down);
+            }
+        }
+    }
+}
+
+/// The body of a GoXLR or of a GoXLR Mini and its fixed parts, back to front, kept as one cached layer:
+/// rim, top plate, printed frames and words, the glass of the strips and the slots of the faders. No
+/// name and no logo is printed on it.
+export component GoxlrChassis inherits Rectangle {
+    in property <length> u;
+    in property <bool> mini;
+    cache-rendering-hint: true;
+
+    if !root.mini: Rectangle {
+        x: GoxlrPlan.rear[0] * root.u;
+        y: GoxlrPlan.rear[1] * root.u;
+        width: GoxlrPlan.rear[2] * root.u;
+        height: GoxlrPlan.rear[3] * root.u;
+        border-radius: 5 * root.u;
+        background: Hardware.socket;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.mini ? GoxlrPlan.mini-width : GoxlrPlan.width;
+        viewbox-height: root.mini ? GoxlrPlan.mini-height : GoxlrPlan.height;
+        fill: root.mini ? Hardware.goxlr-mini-rim : Hardware.goxlr-rim;
+        stroke: Hardware.goxlr-rim-edge;
+        stroke-width: max(1px, 1.5 * root.u);
+        commands: root.mini ? GoxlrPlan.mini-outline : GoxlrPlan.outline;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.mini ? GoxlrPlan.mini-width : GoxlrPlan.width;
+        viewbox-height: root.mini ? GoxlrPlan.mini-height : GoxlrPlan.height;
+        fill: Hardware.goxlr-plate;
+        stroke: root.mini ? Hardware.goxlr-mini-bevel : Hardware.goxlr-bevel;
+        stroke-width: max(1px, 2 * root.u);
+        commands: root.mini ? GoxlrPlan.mini-plate : GoxlrPlan.plate;
+    }
+
+    if !root.mini: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: GoxlrPlan.width;
+        viewbox-height: GoxlrPlan.height;
+        stroke: Hardware.goxlr-line;
+        stroke-width: max(1px, 2.2 * root.u);
+        commands: GoxlrPlan.lines;
+    }
+
+    if !root.mini: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+
+        for word[i] in [@tr("Mixer"), @tr("Effects"), @tr("Sampler")]: Print {
+            u: root.u;
+            x: (GoxlrPlan.labels-x[i] - 70) * root.u;
+            y: GoxlrPlan.labels-bottom[i] * root.u - self.height;
+            width: 140 * root.u;
+            height: max(18px, 22 * root.u);
+            font-size: max(13px, 14 * root.u);
+            vertical-alignment: bottom;
+            color: Hardware.print-soft;
+            text: word;
+        }
+
+        for word[i] in [@tr("Pitch"), @tr("Gender"), @tr("Reverb"), @tr("Echo")]: Print {
+            u: root.u;
+            x: (GoxlrPlan.dials-x[i] - 60) * root.u;
+            y: (GoxlrPlan.dials-y[i] + GoxlrPlan.dial-label) * root.u - self.height / 2;
+            width: 120 * root.u;
+            height: max(18px, 24 * root.u);
+            font-size: max(13px, 15 * root.u);
+            color: Hardware.print-soft;
+            text: word;
+        }
+
+        for x in GoxlrPlan.columns: Rectangle {
+            x: (x - GoxlrPlan.scribble-w / 2) * root.u;
+            y: GoxlrPlan.scribble-y * root.u;
+            width: GoxlrPlan.scribble-w * root.u;
+            height: GoxlrPlan.scribble-h * root.u;
+            border-radius: 4 * root.u;
+            background: Hardware.screen;
+            border-width: max(1px, 1.5 * root.u);
+            border-color: Hardware.bezel-edge;
+        }
+    }
+
+    for x in root.mini ? GoxlrPlan.mini-columns : GoxlrPlan.columns: Rectangle {
+        property <float> wide: root.mini ? GoxlrPlan.mini-slot-w : GoxlrPlan.slot-w;
+        x: (x - self.wide / 2) * root.u;
+        y: (root.mini ? GoxlrPlan.mini-slot-top : GoxlrPlan.slot-top) * root.u;
+        width: self.wide * root.u;
+        height: ((root.mini ? GoxlrPlan.mini-slot-bottom : GoxlrPlan.slot-bottom) - (root.mini ? GoxlrPlan.mini-slot-top : GoxlrPlan.slot-top)) * root.u;
+        border-radius: self.wide / 2 * root.u;
+        background: Hardware.slot-standing;
+    }
+}
+
+/// The GoXLR (or, `mini`, the GoXLR Mini) seen from above, live and operable: 1140 by 697 units, 528 by
+/// 672 for the Mini. The faders are motorised, so the caps can be dragged. The strips show the name of
+/// the channel on each fader, not the screens of the device. Callbacks give the index in the order of
+/// `GoxlrState`; presets are counted from 1.
+export component GoxlrSurface inherits Rectangle {
+    in property <length> u;
+    in property <bool> mini;
+    in property <GoxlrState> state;
+    /// Fader 0 to 3, new level 0 to 1.
+    callback fader-moved(int, float);
+    /// A press on a mute key: mutes as its function says, or unmutes.
+    callback mute-pressed(int);
+    /// A long press (everywhere) or a choice of its menu.
+    callback mute-set(int, GoxlrMute);
+    callback cough-pressed();
+    /// The cough key in hold mode: pressed, then released.
+    callback cough-held(bool);
+    callback cough-set(GoxlrMute);
+    callback bleep-pressed();
+    /// Preset 1 to 6.
+    callback preset-pressed(int);
+    /// 0 FX, 1 megaphone, 2 robot, 3 hard tune.
+    callback effect-toggled(int);
+    /// 0 pitch, 1 gender, 2 reverb, 3 echo; new value 0 to 1.
+    callback encoder-changed(int, float);
+    /// 0 A, 1 B, 2 C.
+    callback bank-pressed(int);
+    /// 0 top left, 1 top right, 2 bottom left, 3 bottom right.
+    callback sample-pressed(int);
+    /// A key whose sample plays while it is held: pressed, then released.
+    callback sample-held(int, bool);
+    callback clear-pressed();
+    property <[string]> effect-names: [@tr("FX"), @tr("Megaphone"), @tr("Robot"), @tr("Hardtune")];
+    property <[string]> dial-names: [@tr("Pitch"), @tr("Gender"), @tr("Reverb"), @tr("Echo")];
+    property <[string]> bank-names: ["A", "B", "C"];
+    property <[string]> sample-names: [@tr("Sample key top left"), @tr("Sample key top right"), @tr("Sample key bottom left"), @tr("Sample key bottom right")];
+    width: (root.mini ? GoxlrPlan.mini-width : GoxlrPlan.width) * root.u;
+    height: (root.mini ? GoxlrPlan.mini-height : GoxlrPlan.height) * root.u;
+
+    if Theme.light: Rectangle {
+        x: (root.mini ? 8 : 14) * root.u;
+        y: 40 * root.u;
+        width: parent.width - 2 * self.x;
+        height: parent.height - self.y - self.x;
+        border-radius: (root.mini ? 50 : 95) * root.u;
+        background: Hardware.slit;
+        drop-shadow-color: Theme.body-shadow;
+        drop-shadow-blur: 28 * root.u;
+        drop-shadow-offset-y: 16 * root.u;
+    }
+
+    GoxlrChassis {
+        u: root.u;
+        mini: root.mini;
+        width: 100%;
+        height: 100%;
+    }
+
+    for fader[i] in root.state.faders: GoColumn {
+        u: root.u;
+        mini: root.mini;
+        index: i;
+        fader: fader;
+        x: ((root.mini ? GoxlrPlan.mini-columns[i] : GoxlrPlan.columns[i]) - GoxlrPlan.column / 2) * root.u;
+        y: 0px;
+        height: root.height;
+        moved(v) => {
+            root.fader-moved(i, v);
+        }
+        mute-pressed => {
+            root.mute-pressed(i);
+        }
+        mute-chosen(m) => {
+            root.mute-set(i, m);
+        }
+    }
+
+    GoKey {
+        u: root.u;
+        x: (root.mini ? GoxlrPlan.mini-bleep[0] : GoxlrPlan.bleep[0]) * root.u;
+        y: (root.mini ? GoxlrPlan.mini-bleep[1] : GoxlrPlan.bleep[1]) * root.u;
+        width: (root.mini ? GoxlrPlan.key-w : GoxlrPlan.bleep[2]) * root.u;
+        height: (root.mini ? GoxlrPlan.key-h : GoxlrPlan.bleep[3]) * root.u;
+        text: "!@#$?*";
+        text-size: max(13px, 16 * root.u);
+        on: root.state.bleep.on;
+        lamp: root.state.bleep.has-colour ? root.state.bleep.colour : Hardware.white-key;
+        ring: root.state.bleep.has-colour ? root.state.bleep.colour : Hardware.goxlr-ring;
+        label: @tr("Bleep");
+        accessible-description: root.state.bleep.on ? @tr("Held") : "";
+        tip: @tr("Press it on the GoXLR: it bleeps while it is held");
+        clicked => {
+            root.bleep-pressed();
+        }
+    }
+
+    MuteKey {
+        u: root.u;
+        x: (root.mini ? GoxlrPlan.mini-cough[0] : GoxlrPlan.cough[0]) * root.u;
+        y: (root.mini ? GoxlrPlan.mini-cough[1] : GoxlrPlan.cough[1]) * root.u;
+        w: root.mini ? GoxlrPlan.key-w : GoxlrPlan.cough[2];
+        h: root.mini ? GoxlrPlan.key-h : GoxlrPlan.cough[3];
+        shaped: !root.mini;
+        outline: GoxlrPlan.cough-outline;
+        band-outline: GoxlrPlan.cough-band;
+        band-h: GoxlrPlan.cough-band-h;
+        icon: GoxlrGlyphs.cough;
+        label: @tr("Cough");
+        mute: root.state.cough;
+        target: root.state.cough-target;
+        hold: root.state.cough-hold;
+        ring: root.state.has-cough-colour ? root.state.cough-colour : Hardware.goxlr-ring;
+        pressed => {
+            root.cough-pressed();
+        }
+        held(down) => {
+            root.cough-held(down);
+        }
+        chosen(m) => {
+            root.cough-set(m);
+        }
+    }
+
+    if !root.mini: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+
+        for i in 6: GoKey {
+            property <GoxlrKey> item: root.state.presets[i];
+            u: root.u;
+            x: GoxlrPlan.presets-x * root.u;
+            y: (GoxlrPlan.presets-y + i * GoxlrPlan.preset-pitch) * root.u;
+            width: GoxlrPlan.preset-w * root.u;
+            height: GoxlrPlan.preset-h * root.u;
+            text: i + 1;
+            text-size: max(13px, 17 * root.u);
+            on: self.item.on;
+            lamp: self.item.has-colour ? self.item.colour : Hardware.white-key;
+            ring: self.item.has-colour ? self.item.colour : Hardware.goxlr-ring;
+            label: @tr("Preset {}", i + 1);
+            accessible-description: self.item.name;
+            tip: self.item.name;
+            clicked => {
+                root.preset-pressed(i + 1);
+            }
+        }
+
+        for i in 4: GoKey {
+            property <GoxlrKey> item: root.state.effects[i];
+            u: root.u;
+            x: GoxlrPlan.effects-x * root.u;
+            y: GoxlrPlan.effects-y[i] * root.u;
+            width: GoxlrPlan.effects-w * root.u;
+            height: GoxlrPlan.effects-h[i] * root.u;
+            text: root.effect-names[i];
+            on: self.item.on;
+            lamp: self.item.has-colour ? self.item.colour : Hardware.white-key;
+            ring: self.item.has-colour ? self.item.colour : Hardware.goxlr-ring;
+            label: root.effect-names[i];
+            accessible-description: self.item.on ? @tr("On") : @tr("Off");
+            clicked => {
+                root.effect-toggled(i);
+            }
+        }
+
+        for i in 4: GoDial {
+            u: root.u;
+            x: (GoxlrPlan.dials-x[i] - 50) * root.u;
+            y: (GoxlrPlan.dials-y[i] - 50) * root.u;
+            label: root.dial-names[i];
+            dial: root.state.dials[i];
+            centred: i < 2;
+            turned(v) => {
+                root.encoder-changed(i, v);
+            }
+        }
+
+        for i in 3: GoKey {
+            property <GoxlrKey> item: root.state.banks[i];
+            u: root.u;
+            x: GoxlrPlan.presets-x * root.u;
+            y: GoxlrPlan.banks-y[i] * root.u;
+            width: GoxlrPlan.preset-w * root.u;
+            height: GoxlrPlan.bank-h * root.u;
+            text: root.bank-names[i];
+            text-size: max(13px, 17 * root.u);
+            on: self.item.on;
+            lamp: self.item.has-colour ? self.item.colour : Hardware.white-key;
+            ring: self.item.has-colour ? self.item.colour : Hardware.goxlr-ring;
+            label: @tr("Bank {}", root.bank-names[i]);
+            clicked => {
+                root.bank-pressed(i);
+            }
+        }
+
+        for i in 4: SampleKey {
+            u: root.u;
+            x: GoxlrPlan.samples-x[i] * root.u;
+            y: GoxlrPlan.samples-y[i] * root.u;
+            outline: GoxlrPlan.sample-outlines[i];
+            wide: GoxlrPlan.samples-wide[i];
+            sample: root.state.samples[i];
+            label: root.sample-names[i];
+            pressed => {
+                root.sample-pressed(i);
+            }
+            held(down) => {
+                root.sample-held(i, down);
+            }
+        }
+
+        GoKey {
+            u: root.u;
+            x: GoxlrPlan.clear[0] * root.u;
+            y: GoxlrPlan.clear[1] * root.u;
+            width: GoxlrPlan.clear[2] * root.u;
+            height: GoxlrPlan.clear[3] * root.u;
+            text: @tr("Clear");
+            on: root.state.clearing;
+            label: @tr("Clear");
+            tip: @tr("Press it on the GoXLR: hold it and press a sample key to empty that key");
+            clicked => {
+                root.clear-pressed();
+            }
+        }
+    }
+}

@@ -9,15 +9,15 @@ export const DOCS: DocsCopy = {
 	using: 'Installieren und nutzen',
 	pages: {
 		install: {
-			description: `${NAME} unter Linux installieren: Paket für Fedora, Debian oder Arch, AppImage, Flatpak oder Nix, dann die Einstellung, die das Einfrieren des Geräts verhindert.`,
-			summary: 'Pakete, Paketquellen und Dateien für jedes System, Zugriff auf das Gerät und der Schutz vor dem Einfrieren.'
+			description: `${NAME} unter Linux installieren: Paket für Fedora, Debian oder Arch, AppImage, Flatpak oder Nix, dann die Einstellung gegen das Einfrieren der Konsole.`,
+			summary: 'Die Pakete und Repositories für jedes System, der Zugriff auf die Konsole und der Schutz vor dem Einfrieren.'
 		},
 		automation: {
-			description: `Den ${COMPATIBLE} mit ${NAME} per Skript steuern: Kommandozeile, lokaler Socket, WebSocket, OSC und MIDI, mit Beispielen für Shell, Python, OBS und Stream Deck.`,
+			description: `Den ${COMPATIBLE} mit ${NAME} per Skript steuern: Kommandozeile, Socket, WebSocket, OSC und MIDI. Beispiele für Shell, Python, OBS und Stream Deck.`,
 			summary: 'Kommandozeile, lokaler Socket, WebSocket, OSC und MIDI, mit Beispielen für Shell, Python, OBS und Stream Deck.'
 		},
 		platforms: {
-			description: `Für welche Systeme und Prozessoren ${NAME} gebaut wird, was unter Linux, Windows, macOS und BSD anders ist und was mit einem echten Gerät bisher erprobt wurde.`,
+			description: `Für welche Systeme und Prozessoren ${NAME} gebaut wird, was unter Linux, Windows, macOS und BSD anders ist und was an einer echten Konsole erprobt wurde.`,
 			summary: 'Die unterstützten Systeme und Prozessoren, was sie unterscheidet und was an einem echten Gerät erprobt wurde.'
 		}
 	},
@@ -25,7 +25,7 @@ export const DOCS: DocsCopy = {
 	navigation: 'Hilfe',
 	onThisPage: 'Auf dieser Seite',
 	table: 'Tabelle',
-	soon: `${NAME} ist noch nicht erschienen. Diese Seite ist für die erste Version geschrieben: Die Dateien, Befehle und Paketquellen, die sie nennt, funktionieren vorher nicht.`,
+	soon: `${NAME} ist noch nicht erschienen. Die Dateien, Befehle und Paketquellen, die auf dieser Seite stehen, funktionieren erst mit der ersten Version.`,
 	repository: '{file} im Repository',
 	results: {
 		title: 'Suche',

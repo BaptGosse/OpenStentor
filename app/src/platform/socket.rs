@@ -76,6 +76,9 @@ pub fn hang_up(stream: &Stream) {
     let _ = stream.shutdown(Shutdown::Both);
 }
 
+/// Nothing to say: the other side sees the end of the connection as soon as this one is dropped.
+pub fn take_leave(_stream: &Stream) {}
+
 /// Removes what [`bind`] left on the disk.
 pub fn remove(path: &Path) {
     let _ = fs::remove_file(path);

@@ -8,7 +8,9 @@ use std::process::{Command, Stdio};
 use super::PLAY_COMMAND;
 use crate::dialogs::{Request, Wanted};
 
-pub use super::native_audio::{METERS, meter_source, play};
+pub use super::native_audio::{
+    METERS, captures, computer_sources, console_hub, meter_source, open_player, output_names, play, play_on,
+};
 
 #[path = "midi.rs"]
 pub mod midi;
@@ -16,7 +18,7 @@ pub mod midi;
 pub mod tray;
 
 /// Whether the console's USB audio can be recorded to files on this computer.
-pub const RECORDS: bool = false;
+pub const RECORDS: bool = true;
 
 /// The family the system uses for Simplified Chinese.
 pub fn chinese_font() -> Option<String> {

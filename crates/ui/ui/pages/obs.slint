@@ -1,0 +1,88 @@
+import { Theme, Ui, Tabs, ScrollArea } from "../components.slint";
+import { SettingsPage } from "settings/state.slint";
+import { ObsSection, ObsPage } from "broadcast/obs.slint";
+import { CompositionsTab, CompositionsPage } from "broadcast/compositions.slint";
+
+export { CompositionsPage }
+
+/// The control of OBS from the console, and the compositions that run several actions at once. The sound that
+/// leaves the computer is on the Broadcast page.
+export component ObsView inherits Rectangle {
+    property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+    Timer {
+        interval: 3500ms;
+        running: SettingsPage.highlight != "";
+        triggered => {
+            SettingsPage.highlight = "";
+        }
+    }
+
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 14px : 22px;
+        padding-bottom: Ui.compact ? 12px : 24px;
+        spacing: Theme.s3;
+        HorizontalLayout {
+            height: Ui.compact ? 44px : 52px;
+            vertical-stretch: 0;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                padding-right: Theme.s3;
+                Rectangle {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: ObsPage.connected ? Theme.green : Theme.lamp-unlit;
+                    border-width: ObsPage.connected ? 0px : 1px;
+                    border-color: Theme.edge;
+                }
+            }
+
+            Text {
+                text: ObsPage.connected ? @tr("OBS is connected") : @tr("OBS is not connected");
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+                accessible-role: text;
+                accessible-label: self.text;
+            }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 0;
+            alignment: start;
+            Tabs {
+                options: [@tr("Scenes and pads"), @tr("Compositions")];
+                current: ObsPage.tab;
+                selected(i) => {
+                    ObsPage.tab = i;
+                }
+            }
+        }
+
+        Text {
+            text: ObsPage.tab == 0 ? @tr("Switch the scenes of OBS from the pads of the console, and see on the pads what OBS shows.") : @tr("Run several actions with one press: switch the scene, unmute a guest, start the recording.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+            vertical-stretch: 0;
+        }
+
+        if ObsPage.tab == 0: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            ObsSection { }
+        }
+        if ObsPage.tab == 1: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            CompositionsTab { }
+        }
+    }
+}

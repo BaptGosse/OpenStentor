@@ -34,8 +34,9 @@ mod tests {
 
     #[test]
     fn a_system_that_cannot_route_says_what_to_do_instead() {
-        assert!(!ROUTING.title.is_empty());
-        assert!(ROUTING.by_openstentor || !ROUTING.explanation.is_empty());
-        assert!(ROUTING.settings.is_none_or(|url| url.contains(':')));
+        let routing = std::hint::black_box(ROUTING);
+        assert!(!routing.title.is_empty());
+        assert!(routing.by_openstentor || !routing.explanation.is_empty());
+        assert!(routing.settings.is_none_or(|url| url.contains(':')));
     }
 }

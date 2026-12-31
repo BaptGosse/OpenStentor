@@ -1,4 +1,4 @@
-import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
+import { CutText, Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
 import { MixesPage, MixCellView } from "state.slint";
 import { Unreported } from "parts.slint";
 
@@ -167,6 +167,10 @@ component MatrixView inherits VerticalLayout {
         background: Theme.tray;
         border-radius: Theme.radius-glass;
         scope := FocusScope {
+            accessible-role: table;
+            accessible-label: @tr("Mixes: who hears what");
+            accessible-value: MixesPage.cursor.valid ? MixesPage.cursor.title : "";
+            accessible-description: MixesPage.cursor.valid ? MixesPage.cursor.sentence : @tr("Arrow keys move between cells, Space turns a cell on or off, Enter types a level.");
             key-pressed(event) => {
                 if MixesPage.editing-row >= 0 {
                     return reject;
@@ -195,12 +199,12 @@ component MatrixView inherits VerticalLayout {
                     root.select(max(0, MixesPage.cursor-row), MixesPage.columns.length - 1);
                     return accept;
                 }
-                if event.text == Key.Return && MixesPage.cursor.valid && MixesPage.cursor.custom {
+                if event.text == Key.Return && MixesPage.cursor.valid && MixesPage.cursor.custom && !event.repeat {
                     MixesPage.editing-row = MixesPage.cursor-row;
                     MixesPage.editing-col = MixesPage.cursor-col;
                     return accept;
                 }
-                if event.text == " " && MixesPage.cursor.valid {
+                if (event.text == " " || event.text == Key.Return) && MixesPage.cursor.valid && !event.repeat {
                     MixesPage.power(MixesPage.cursor.source, MixesPage.cursor.output, MixesPage.cursor.state == 2);
                     return accept;
                 }
@@ -253,11 +257,10 @@ component MatrixView inherits VerticalLayout {
                                 }
                             }
 
-                            Label {
+                            CutText {
                                 text: row.name;
-                                overflow: elide;
                                 horizontal-stretch: 1;
-                                font-weight: r == root.mark-row ? Theme.bold : Theme.regular;
+                                weight: r == root.mark-row ? Theme.bold : Theme.regular;
                             }
 
                             if Ui.advanced: Legend {
@@ -339,6 +342,7 @@ component MatrixView inherits VerticalLayout {
             }
 
             Reading {
+                label: @tr("Level of the cell");
                 width: 80px;
                 level: true;
                 value: MixesPage.cursor.level;

@@ -1,6 +1,6 @@
 import { Theme, Ui, Legend, Note } from "../../components.slint";
 import { ChannelsPage } from "state.slint";
-import { SourceSelect, MicrophoneRow, PhantomKey, PhaseKey, PhantomAdvice, NoSourceNote, InputFacts } from "input.slint";
+import { SourceSelect, MicrophoneRow, PhantomKey, PhaseKey, PhantomAdvice, NoSourceNote, InputFacts, WirelessCard } from "input.slint";
 import { GainSentenceStacked, LevelBlock } from "gain.slint";
 
 /// Advanced mode: everything about the input, in a narrow column under the knob.
@@ -14,6 +14,7 @@ export component InputColumn inherits VerticalLayout {
     }
     if ChannelsPage.has-input && ChannelsPage.gain-known: GainSentenceStacked { }
     SourceSelect { }
+    if ChannelsPage.has-input && ChannelsPage.wireless-known: WirelessCard { }
     if ChannelsPage.has-input && (ChannelsPage.model-known || ChannelsPage.phantom-available): MicrophoneRow {
         with-phantom: false;
     }

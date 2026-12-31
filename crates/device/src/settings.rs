@@ -168,6 +168,7 @@ pub struct Volume {
     pub name: Option<String>,
     pub capacity: u64,
     pub free: u64,
+    /// Something is in it: said inserted, or mounted, as the internal storage reads `0|1|1`.
     pub inserted: bool,
     pub mounted: bool,
     pub formatted: bool,
@@ -214,6 +215,75 @@ pub struct Network {
 impl Network {
     pub fn connected(&self) -> bool {
         self.wifi_connected || self.wired_connected || self.cellular_connected
+    }
+
+    /// What to do about the network, in order of what is most likely wrong. `None` when something
+    /// is connected.
+    pub fn help(&self) -> Option<NetworkHelp> {
+        if self.connected() {
+            None
+        } else if self.wifi_enabled && self.wifi_key_rejected {
+            Some(NetworkHelp::WifiPassword)
+        } else if self.wifi_enabled {
+            Some(NetworkHelp::WifiNotJoined)
+        } else {
+            Some(NetworkHelp::NothingConfigured)
+        }
+    }
+}
+
+/// What to tell someone whose console is on no network. The console is set up on its own screen:
+/// the password of a network is never read nor written here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NetworkHelp {
+    /// Wi-Fi is off and there is no cable.
+    NothingConfigured,
+    /// Wi-Fi is on and has no address.
+    WifiNotJoined,
+    /// The console says the password was refused.
+    WifiPassword,
+}
+
+impl NetworkHelp {
+    pub fn text(self) -> &'static str {
+        match self {
+            NetworkHelp::NothingConfigured => {
+                tr_noop!(
+                    "Plug an Ethernet cable into the console, or turn Wi-Fi on and join a network in the console's own settings."
+                )
+            }
+            NetworkHelp::WifiNotJoined => {
+                tr_noop!(
+                    "Wi-Fi is on but the console has no address. Join your network again in the console's own settings, and check that it is in range."
+                )
+            }
+            NetworkHelp::WifiPassword => {
+                tr_noop!(
+                    "The console says the Wi-Fi password was refused. Enter it again in the console's own settings."
+                )
+            }
+        }
+    }
+
+    pub fn shown(self) -> String {
+        openstentor_i18n::translate("", self.text())
+    }
+}
+
+impl Bluetooth {
+    /// What to do when no phone is connected; `None` when one is.
+    pub fn help(&self) -> Option<&'static str> {
+        if !self.present || self.connected {
+            None
+        } else if self.paired == 0 {
+            Some(tr_noop!(
+                "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone."
+            ))
+        } else {
+            Some(tr_noop!(
+                "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
+            ))
+        }
     }
 }
 
@@ -356,7 +426,9 @@ pub fn volumes(tree: &Node) -> Vec<Volume> {
                 name: text(v, "storageVolumeName"),
                 capacity,
                 free,
-                inserted: state.and_then(|s| s.inserted).unwrap_or(capacity > 0),
+                inserted: state
+                    .and_then(|s| s.inserted.map(|inserted| inserted || s.mounted == Some(true)))
+                    .unwrap_or(capacity > 0),
                 mounted: state.and_then(|s| s.mounted).unwrap_or(false),
                 formatted: state.and_then(|s| s.formatted).unwrap_or(false),
                 record_destination: flag(v, "storageVolumeRecDestination").unwrap_or(false),
@@ -461,8 +533,12 @@ pub struct Behaviour {
     pub presenter_software: Option<PresenterSoftware>,
     /// `usb1Connected`: the computer is connected on USB 1.
     pub usb1_connected: Option<bool>,
-    /// `systemDateTime24h`. Read only.
+    /// `systemDateTime24h`: 24 hours when true, 12 hours with am and pm otherwise.
     pub clock_24h: Option<bool>,
+    /// `systemDateTimeDaylightSavings`. Read only: the console stores a write and leaves its clock alone.
+    pub daylight_saving: Option<bool>,
+    /// `systemDateTimeOnHome`: the clock is drawn on the home screen.
+    pub clock_on_home: Option<bool>,
 }
 
 /// Firmware update progress, read only. Starting an update is not offered.
@@ -512,6 +588,8 @@ pub fn behaviour(tree: &Node) -> Behaviour {
         presenter_software: sys.and_then(|n| PresenterSoftware::read(n, "presenterSoftware")),
         usb1_connected: flag(sys, "usb1Connected"),
         clock_24h: flag(sys, "systemDateTime24h"),
+        daylight_saving: flag(sys, "systemDateTimeDaylightSavings"),
+        clock_on_home: flag(sys, "systemDateTimeOnHome"),
     }
 }
 
@@ -520,6 +598,10 @@ pub fn behaviour(tree: &Node) -> Behaviour {
 pub struct Revealed(String);
 
 impl Revealed {
+    pub(crate) fn new(text: String) -> Revealed {
+        Revealed(text)
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -590,14 +672,26 @@ pub fn parse_call_state(raw: &str) -> CallState {
     CallState::from_name(raw)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// One call slot. The figures are what the console sends while the slot is busy; their units are
+/// not established, so they are shown as they come and never turned into a verdict.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CallSlot {
     pub index: usize,
     pub state: CallState,
+    /// `sipSlotCallQuality`.
+    pub quality: Option<i64>,
+    /// `sipSlotCallJitter`.
+    pub jitter: Option<f64>,
+    /// `sipSlotCallBitrate`.
+    pub bitrate: Option<f64>,
+    /// `sipSlotCallPacketLoss`.
+    pub packet_loss: Option<f64>,
+    /// `sipSlotCallIsHost`: this console started the call (likely).
+    pub is_host: Option<bool>,
 }
 
 /// CallMe and SIP: states and the shape of the account, never its secrets.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Calls {
     pub present: bool,
     pub slots: Vec<CallSlot>,
@@ -642,6 +736,11 @@ pub fn calls(tree: &Node) -> Calls {
                     .prop("sipSlotCallState")
                     .and_then(Value::as_str)
                     .map_or(CallState::Idle, parse_call_state),
+                quality: int(Some(n), "sipSlotCallQuality"),
+                jitter: n.prop("sipSlotCallJitter").and_then(Value::as_f64),
+                bitrate: n.prop("sipSlotCallBitrate").and_then(Value::as_f64),
+                packet_loss: n.prop("sipSlotCallPacketLoss").and_then(Value::as_f64),
+                is_host: flag(Some(n), "sipSlotCallIsHost"),
             })
             .collect(),
         hosting: flag(calling, "sipCallHostingEnabled"),
@@ -784,6 +883,27 @@ fn coded_write<T: Coded>(tree: &Node, node_name: &str, key: &str, code: T) -> Op
         _ => code.value(),
     };
     Some(Change::PropertyChanged { path, name: key.into(), value })
+}
+
+fn bool_write(tree: &Node, node_name: &str, key: &str, on: bool) -> Option<Change> {
+    let (path, n) = tree.find(node_name)?;
+    let value = match n.prop(key)? {
+        Value::Int(_) => Value::Int(i32::from(on)),
+        _ => Value::Bool(on),
+    };
+    Some(Change::PropertyChanged { path, name: key.into(), value })
+}
+
+/// Chooses the 24 hour clock (`systemDateTime24h`). Never written to a real console by this
+/// application: the caller must hold [`crate::Capability::ClockDisplay`].
+pub fn clock_24h_write(tree: &Node, on: bool) -> Option<Change> {
+    bool_write(tree, "SYSTEM", "systemDateTime24h", on)
+}
+
+/// Shows or hides the clock on the home screen (`systemDateTimeOnHome`). Same condition as
+/// [`clock_24h_write`].
+pub fn clock_on_home_write(tree: &Node, on: bool) -> Option<Change> {
+    bool_write(tree, "SYSTEM", "systemDateTimeOnHome", on)
 }
 
 /// Selects a theme; identifiers outside `0..THEME_COUNT` are refused.
@@ -1021,6 +1141,77 @@ mod tests {
         assert_eq!(revealed_wifi_name(&t).expect("name").as_str(), "home");
         assert!(!format!("{:?}", revealed_wifi_name(&t)).contains("home"));
         assert_eq!(revealed_wifi_name(&Node::new("Rodecaster")), None);
+    }
+
+    #[test]
+    fn the_clock_is_read_and_its_two_switches_keep_the_kind_the_console_uses() {
+        let mut t = tree();
+        t.children[2].set("systemDateTime24h", Value::Bool(false));
+        t.children[2].set("systemDateTimeOnHome", Value::Int(1));
+        t.children[2].set("systemDateTimeDaylightSavings", Value::Bool(true));
+        t.children[2].set("systemDateTimezone", Value::Int(49));
+        let b = behaviour(&t);
+        assert_eq!(
+            (b.clock_24h, b.clock_on_home, b.daylight_saving, b.timezone),
+            (Some(false), Some(true), Some(true), Some(49))
+        );
+        assert!(matches!(
+            clock_24h_write(&t, true),
+            Some(Change::PropertyChanged { value: Value::Bool(true), .. })
+        ));
+        assert!(matches!(
+            clock_on_home_write(&t, false),
+            Some(Change::PropertyChanged { value: Value::Int(0), .. })
+        ));
+        assert_eq!(clock_24h_write(&Node::new("Rodecaster"), true), None);
+        assert_eq!(
+            clock_24h_write(&tree(), true),
+            None,
+            "a console that does not report it is not written to"
+        );
+    }
+
+    #[test]
+    fn a_console_on_no_network_is_told_what_to_do_and_one_that_is_online_is_not() {
+        let online = Network { present: true, wired_connected: true, ..Network::default() };
+        assert_eq!(online.help(), None);
+        let nothing = Network { present: true, ..Network::default() };
+        assert_eq!(nothing.help(), Some(NetworkHelp::NothingConfigured));
+        let away = Network { present: true, wifi_enabled: true, ..Network::default() };
+        assert_eq!(away.help(), Some(NetworkHelp::WifiNotJoined));
+        let refused = Network { wifi_key_rejected: true, ..away };
+        assert_eq!(refused.help(), Some(NetworkHelp::WifiPassword));
+        let paired = Bluetooth { present: true, paired: 1, ..Bluetooth::default() };
+        assert!(paired.help().is_some());
+        assert!(Bluetooth { present: true, connected: true, ..paired }.help().is_none());
+        assert!(Bluetooth::default().help().is_none());
+    }
+
+    #[test]
+    fn the_figures_of_a_call_slot_are_read_and_the_address_of_the_other_side_is_not() {
+        let mut t = tree();
+        t.children.push(with(
+            "SIPCALLSLOTS",
+            &[
+                ("sipSlotCallState", text_value(r#"{"state":"Connecting","reason":""}"#)),
+                ("sipSlotCallQuality", Value::Int(4)),
+                ("sipSlotCallJitter", Value::Double(12.5)),
+                ("sipSlotCallBitrate", Value::Double(64000.0)),
+                ("sipSlotCallPacketLoss", Value::Double(0.5)),
+                ("sipSlotCallIsHost", Value::Bool(true)),
+                ("sipSlotCallAddress", text_value("198.51.100.9")),
+                ("sipSlotCallUUID", text_value("11111111-2222")),
+            ],
+        ));
+        let slot = calls(&t).slots[0];
+        assert_eq!(slot.state, CallState::Connecting);
+        assert_eq!(
+            (slot.quality, slot.jitter, slot.bitrate, slot.packet_loss),
+            (Some(4), Some(12.5), Some(64000.0), Some(0.5))
+        );
+        assert_eq!(slot.is_host, Some(true));
+        let shown = format!("{:?}", calls(&t));
+        assert!(!shown.contains("198.51.100.9") && !shown.contains("11111111"));
     }
 
     #[test]

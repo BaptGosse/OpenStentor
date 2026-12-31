@@ -91,6 +91,10 @@ The sound card, its meters and its MIDI port are found by the same place.
 | Sound | `device.sysfs.path` in PipeWire | container of the audio endpoint | location or serial number in the Core Audio identifier |
 | MIDI | sound card in sysfs | not told: refused with two consoles | not told: refused with two consoles |
 
+On FreeBSD the console's place is its port in the device tree (`bus-hub.port`, from `sysctl dev.usbhid`). Its disk
+has none, because `geom disk list` and `mount -p` say nothing of the USB device: the disk is recognised by its
+description and its folder, and storage is refused as soon as two consoles are connected.
+
 On Windows and macOS only "same device" can be proven: neither the other half of a USB 3 port nor a hub
 that holds nothing else. A card reader with a place of its own is therefore accepted there when it is the
 only explanation ("appeared", "only console"), never by its place.
@@ -109,8 +113,17 @@ nothing moves, so nothing can be lost. It is the last console used by the previo
 (`last-console`), or the first one ever connected. The others use `consoles/<key>/` below the
 configuration, cache and state folders, and `backups/<key>/` below the shows folder.
 
-Saved shows stay common to all consoles: they can be restored to any of them of the same model after the
-usual comparison; a show of another model is refused whole. Backups and the undo of a restore are not. The restore log names its console and is refused
+A mixer that is not a RØDE console (a GoXLR) has its key from its serial number, never the same as the
+one of a RØDE console with that serial number. It is kept in `consoles.json` like the others, with its name
+and whether it has its own window, but it never becomes the home console, is never the last console used and
+does not count as a console when storage or pads must know whether one is alone. Its session has no worker:
+what a RØDE console is asked is dropped.
+
+Saved shows stay common to all consoles: they can be restored to any of them after the usual comparison.
+Between a Pro II and a Duo, `restore/across.rs` first makes the show into one of this model: inputs, processing
+(it follows the source, whatever channel plays it), master, ducker, screen and behaviour are carried; faders,
+mixes, outputs, headphones, pads and the preamp of the headset input stay as they are, and the comparison says
+so. A show of a model that is not known is refused whole. Backups and the undo of a restore are not shared. The restore log names its console and is refused
 for another one; a log written before has no name and is accepted only for the home console.
 
 ## Interface
@@ -143,11 +156,44 @@ consoles of a model: creating one is refused while another such console is conne
 property of the page itself starts again from its default value. `wire` is called again at each switch.
 What a thread or a timer does later goes through `ui.as_weak()`.
 
+## Kinds of mixers
+
+`app/src/mixer.rs` is the one place that says what a kind of mixer can do: its family and its features
+(pads of its own, recorder, work on the recordings, computer audio, device settings, setup guide, voice
+effects, pages filled from rows). Each window has a `Mixer` global, swapped at a switch like the other
+globals of a session, whose defaults are those of a Pro II.
+
+The navigation, the page router, the tab bars and the doors to the setup guide read the features, never
+the kind. A page, a tab or a button shows only when the mixer of the window has its function, and a window
+that lands on a page its mixer does not have goes to the Console page.
+
+In the desk, a mixer of another family is a session like a console, with a window of its own, a row of the
+switcher, a name and its own window remembered, but it takes nothing a RØDE console counts on:
+
+- It has no worker and no Computer page: the worker of a RØDE console that is the only RØDE one keeps the
+  sound card the system chose, whatever other mixers are there.
+- Shown in the main window, it leaves to the last RØDE console shown the commands that name no console, the
+  file of the last console used, the folder of the software mixes and the list of saved shows.
+- Its window answers on the pages of the application (Broadcast, OBS, Settings, the soundboard): the desk
+  connects them again at each switch, as for a console.
+- The vacant seat is offered in the switcher only while nothing else is. When a mixer comes and the main
+  window holds the vacant seat, the mixer takes its place; a RØDE console plugged later gets the vacant seat
+  as before and comes last in the switcher, without taking the screen.
+- A mixer whose support is turned off leaves the switcher: another session takes the main window, its own
+  window closes, and it comes back as it was when the support is turned on again.
+
+A mixer whose pages are filled from rows tells them through the `MixerPage` global: lines of settings
+(`SettingRow`, drawn by `SettingRows`) and a routing table (`RouteCell`, `RouteMatrix`), built with
+`app/src/mixer/rows.rs`. What is done on a line comes back with its key. For a GoXLR, `GoxlrDrawing` holds
+its drawing and `GoxlrUtility` what belongs to the application: GoXLR Utility and what it sees.
+
 ## Command line, API, OSC, MIDI
 
 - `--console NAME|KEY` and the `console` parameter choose a console. Without it, the console shown is
   used. With two or more, a command that cannot be taken back (recorder, named parameters, raw writes,
   realign) is refused with the list of consoles when none is named.
+- What reads a console before it writes (a toggle or mute-all of the command line, a desktop shortcut, the
+  tray) sends every write to the console it read, even when another one is shown meanwhile.
 - Events carry `console`. A subscription follows the console shown unless it names one, or `*`.
 - OSC: `/openstentor/console/<name>/…` for one console, the usual addresses for the one shown.
 - MIDI: a binding acts on the console its message came from, unless it names another.

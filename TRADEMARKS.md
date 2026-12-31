@@ -26,3 +26,6 @@ You may not, without written permission:
 
 RØDE and RØDECaster are trademarks of their owner. OpenStentor is an independent project, not
 affiliated with, endorsed by or supported by RØDE Microphones: see [RODE.md](RODE.md).
+
+GoXLR and TC-Helicon are trademarks of their owners. OpenStentor is not affiliated with them, and not endorsed or
+supported by them.

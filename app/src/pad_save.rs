@@ -124,7 +124,7 @@ impl Saved {
             }
         };
         match (saved.is_empty(), left.is_empty()) {
-            (true, true) => tr!("There was no sound to save.").into(),
+            (true, true) => tr!("There was no sound to save."),
             (true, false) => tr!("Nothing was saved. {left}", left = left),
             (false, true) => saved,
             (false, false) => tr!("{saved} Not saved: {left}", saved = saved, left = left),
@@ -176,13 +176,13 @@ pub fn plan(tree: &Node, request: &Request, cache: &Path) -> Result<Plan, String
     for index in indices {
         let Some(pad) = pads::find_pad(tree, index).filter(|p| p.kind == PadType::Sound) else {
             if single {
-                return Err(tr!("this pad has no sound to save").into());
+                return Err(tr!("this pad has no sound to save"));
             }
             continue;
         };
         if pad.file_path.is_empty() {
             if single {
-                return Err(tr!("this pad has no sound to save").into());
+                return Err(tr!("this pad has no sound to save"));
             }
             continue;
         }
@@ -210,7 +210,7 @@ pub fn plan(tree: &Node, request: &Request, cache: &Path) -> Result<Plan, String
         });
     }
     if single && sounds.is_empty() {
-        return Err(skipped.pop().map_or_else(|| tr!("this pad has no sound to save").into(), |s| s.why));
+        return Err(skipped.pop().map_or_else(|| tr!("this pad has no sound to save"), |s| s.why));
     }
     Ok(Plan { cut: request.cut, folder: request.folder.clone(), cache: cache.to_path_buf(), sounds, skipped })
 }
@@ -238,7 +238,7 @@ impl Plan {
                 sound.local.clone().or_else(|| audio_cache::find(&cache, sound.pad, &sound.file_path));
             let result = match source {
                 Some(source) => save_one(&source, &sound, cut, &folder),
-                None => Err(tr!("it was not read from the console").into()),
+                None => Err(tr!("it was not read from the console")),
             };
             match result {
                 Ok(path) => files.push(path),
@@ -254,7 +254,7 @@ fn save_one(source: &Path, sound: &Sound, cut: bool, folder: &Path) -> Result<Pa
     if cut {
         let (first, last) = audio::cut_range(source, sound.start, sound.stop).map_err(|e| e.to_string())?;
         if first == last {
-            return Err(tr!("its start and its stop are at the same place, so nothing would be left").into());
+            return Err(tr!("its start and its stop are at the same place, so nothing would be left"));
         }
     }
     let (file, path) = create_new(folder, &file_stem(&sound.name, cut)).map_err(|e| e.to_string())?;
@@ -342,11 +342,15 @@ fn user_dir(text: &str, key: &str, home: &Path) -> Option<PathBuf> {
     })
 }
 
-/// Where the sounds go when nobody chose: `OpenStentor/Pad sounds` in the music folder, or a folder
-/// of the application data in a demonstration, which never touches the files of the user.
+/// Where the sounds go when nobody chose: `OpenStentor/Pad sounds` in the music folder, a folder of
+/// the application data in a demonstration, which never touches the files of the user, or a folder
+/// of the portable folder.
 pub fn default_folder() -> PathBuf {
     if paths::is_demo() {
         return paths::data_dir().join(FOLDER);
+    }
+    if let Some(folder) = paths::portable_files(FOLDER) {
+        return folder;
     }
     music_dir().join("OpenStentor").join(FOLDER)
 }
@@ -446,13 +450,15 @@ mod tests {
 
     #[test]
     fn the_music_folder_is_read_from_the_user_directories() {
-        let home = Path::new("/home/me");
+        let (home, data) = if cfg!(windows) {
+            (Path::new(r"C:\home\me"), r"C:\data\music")
+        } else {
+            (Path::new("/home/me"), "/data/music")
+        };
         let text = "# comment\nXDG_DESKTOP_DIR=\"$HOME/Bureau\"\nXDG_MUSIC_DIR=\"$HOME/Musique\"\n";
-        assert_eq!(user_dir(text, "XDG_MUSIC_DIR", home), Some(PathBuf::from("/home/me/Musique")));
-        assert_eq!(
-            user_dir("XDG_MUSIC_DIR=\"/data/music\"", "XDG_MUSIC_DIR", home),
-            Some(PathBuf::from("/data/music"))
-        );
+        assert_eq!(user_dir(text, "XDG_MUSIC_DIR", home), Some(home.join("Musique")));
+        let absolute = format!("XDG_MUSIC_DIR=\"{}\"", data);
+        assert_eq!(user_dir(&absolute, "XDG_MUSIC_DIR", home), Some(PathBuf::from(data)));
         assert_eq!(user_dir("XDG_MUSIC_DIR=\"relative\"", "XDG_MUSIC_DIR", home), None);
         assert_eq!(user_dir(text, "XDG_VIDEOS_DIR", home), None);
     }

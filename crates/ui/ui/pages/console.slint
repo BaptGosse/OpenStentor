@@ -49,7 +49,15 @@ export component ConsolePage inherits Rectangle {
             vertical-stretch: 1;
             property <length> u: min((self.width - 2 * self.margin) / (root.duo ? 1434 : 1626), (self.height - 2 * self.margin) / (root.duo ? 1498 : 1443));
             property <length> margin: min(24px, 0.025 * min(self.width, self.height));
-            if root.drawn: ConsoleSurface {
+            if root.drawn: FocusScope {
+                focus-on-tab-navigation: false;
+                capture-key-pressed(event) => {
+                    if !Ui.live && event.text != Key.Tab && event.text != Key.Backtab && event.text != Key.Escape {
+                        return accept;
+                    }
+                    reject
+                }
+                ConsoleSurface {
                 u: stage.u;
                 duo: root.duo;
                 x: (parent.width - self.width) / 2;
@@ -110,6 +118,7 @@ export component ConsolePage inherits Rectangle {
                     }
                 }
             }
+                }
             if root.drawn && !Ui.live: Rectangle {
                 background: Theme.scrim;
                 TouchArea { }

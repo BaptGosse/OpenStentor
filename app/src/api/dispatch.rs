@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use openstentor_device::recordings::DELETE_PATIENCE;
 use openstentor_device::{ExportOptions, Show};
 use serde_json::{Value as Json, json};
 
@@ -15,9 +16,19 @@ use super::hub::{Feed, Filter, Whose};
 use super::midi::MidiOut;
 use super::roster::{Entry, Roster};
 use super::types::Command;
+use crate::deletion::{Ended, Series};
+use crate::fleet::SessionId;
 use crate::pad_save;
 use crate::shows;
 use crate::worker::Command as WorkerCommand;
+
+/// The answer when a recording stays on the console after it was asked to leave.
+pub fn not_deleted(uid: i64) -> ApiError {
+    ApiError::new(
+        ErrorCode::Failed,
+        format!("the recording {uid} is still on the console after a few seconds; nothing else was deleted"),
+    )
+}
 
 /// How long a request may wait for the worker to save a show.
 const SAVE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -135,7 +146,7 @@ impl Api {
             roster,
             shows_dir,
             show_window: Box::new(show_window),
-            midi: MidiOut::default(),
+            midi: MidiOut,
             pad_saves: AtomicU64::new(pad_save::API_ID_BASE),
         })
     }
@@ -218,9 +229,55 @@ impl Api {
         session: Option<&Session>,
         access: Access,
     ) -> Result<Json, ApiError> {
+        if let Some(answer) = super::tiles::answer(&command, access) {
+            return answer;
+        }
+        if let Some(answer) = super::broadcast::answer(&command, access) {
+            return answer;
+        }
+        if let Some(answer) = super::compositions::answer(&command, access) {
+            return answer;
+        }
         let every = console == Some(EVERY_CONSOLE) && matches!(command, Command::Subscribe(_));
         let console = console.filter(|_| !every);
         let entry = self.roster.target(&command, console)?;
+        let whose = match console {
+            _ if every => Whose::All,
+            Some(_) => Whose::One(entry.remote.id()),
+            None => Whose::Shown,
+        };
+        self.run_on(&entry, whose, command, session, access)
+    }
+
+    /// Runs a command on the console of the session `id`, which was chosen before: never on another one
+    /// shown meanwhile. What cannot be taken back is refused, as for a command that names no console,
+    /// while several consoles are connected.
+    pub fn execute_at(&self, id: SessionId, command: Command, access: Access) -> Result<Json, ApiError> {
+        if let Some(answer) = super::tiles::answer(&command, access) {
+            return answer;
+        }
+        if let Some(answer) = super::broadcast::answer(&command, access) {
+            return answer;
+        }
+        if let Some(answer) = super::compositions::answer(&command, access) {
+            return answer;
+        }
+        self.roster.refuse_unnamed(&command)?;
+        let entry = self
+            .roster
+            .entry(id)
+            .ok_or_else(|| ApiError::new(ErrorCode::NotConnected, "this console is no longer known"))?;
+        self.run_on(&entry, Whose::One(id), command, None, access)
+    }
+
+    fn run_on(
+        &self,
+        entry: &Arc<Entry>,
+        whose: Whose,
+        command: Command,
+        session: Option<&Session>,
+        access: Access,
+    ) -> Result<Json, ApiError> {
         let snap = entry.hub.snapshot();
         let ctx = Context { access, shows_dir: &self.shows_dir };
         match exec::run(&command, &snap, &ctx)? {
@@ -229,7 +286,7 @@ impl Api {
                 serde_json::to_value(self.roster.list(access == Access::Local)).map_err(internal)
             }
             Outcome::Edit { edit, result } => {
-                send(&entry, WorkerCommand::Edit(edit))?;
+                send(entry, WorkerCommand::Edit(edit))?;
                 Ok(result)
             }
             Outcome::SaveShow { include_credentials, output } => {
@@ -237,7 +294,7 @@ impl Api {
                     Some(dir) => save_snapshot(&snap, &dir, include_credentials)?,
                     None => {
                         let mark = entry.hub.saved_mark();
-                        send(&entry, WorkerCommand::SaveShow { include_sensitive: include_credentials })?;
+                        send(entry, WorkerCommand::SaveShow { include_sensitive: include_credentials })?;
                         entry.hub.wait_saved(mark, SAVE_TIMEOUT)?
                     }
                 };
@@ -247,9 +304,26 @@ impl Api {
                 let folder = output.unwrap_or_else(pad_save::default_folder);
                 let id = self.pad_saves.fetch_add(1, Ordering::Relaxed);
                 let request = pad_save::Request { id, target: pad_save::Target::Pad(index), cut, folder };
-                send(&entry, WorkerCommand::SavePadSounds(request))?;
+                send(entry, WorkerCommand::SavePadSounds(request))?;
                 let saved = entry.hub.wait_pads_saved(id, PAD_SAVE_TIMEOUT)?;
                 pads_saved_json(&saved, access)
+            }
+            Outcome::Delete { uids } => {
+                let waited = Instant::now();
+                let limit = DELETE_PATIENCE * u32::try_from(uids.len()).unwrap_or(u32::MAX) + DELETE_PATIENCE;
+                let series = Series::new(uids);
+                loop {
+                    send(entry, WorkerCommand::EditGuarded(series.step()))?;
+                    std::thread::sleep(Duration::from_millis(150));
+                    match series.take_ended() {
+                        Some(Ended::Done(n)) => return Ok(json!({ "ok": true, "deleted": n })),
+                        Some(Ended::Failed(uid)) => return Err(not_deleted(uid)),
+                        None if waited.elapsed() > limit => {
+                            return Err(ApiError::new(ErrorCode::Timeout, "the console did not answer"));
+                        }
+                        None => {}
+                    }
+                }
             }
             Outcome::AppShow => {
                 (self.show_window)();
@@ -262,11 +336,6 @@ impl Api {
             }
             Outcome::Subscribe(filter) => {
                 let session = session.ok_or_else(subscription_needs_connection)?;
-                let whose = match console {
-                    _ if every => Whose::All,
-                    Some(_) => Whose::One(entry.remote.id()),
-                    None => Whose::Shown,
-                };
                 session.feed.set_filter(session.id, Filter { whose, ..filter });
                 Ok(json!({ "subscribed": true }))
             }

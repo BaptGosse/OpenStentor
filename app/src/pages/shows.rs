@@ -15,6 +15,7 @@ use openstentor_device::restore::execute::{Controls, Pace, Progress};
 use openstentor_device::restore::{
     self, Category, Danger, ItemRef, NotRestorable, Options, Selection, Stage, Step, console, labels,
 };
+use openstentor_device::transfer::size_text;
 use openstentor_protocol::Node;
 use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -112,15 +113,8 @@ fn rgb(colour: u32) -> Color {
 
 // ---- The library
 
-fn size_text(bytes: u64) -> String {
-    match bytes {
-        0..1_000_000 => tr!("{size} kB", size = bytes.div_ceil(1000)),
-        _ => tr!("{size} MB", size = i18n::decimal(bytes as f64 / 1e6, 1)),
-    }
-}
-
 fn contents(show: &ShowInfo) -> String {
-    let Some(summary) = show.summary else { return tr!("Every setting of the console").into() };
+    let Some(summary) = show.summary else { return tr!("Every setting of the console") };
     let mut parts = vec![
         trn!("{n} channel", "{n} channels", summary.channels),
         trn!("{n} pad", "{n} pads", summary.pads),
@@ -147,10 +141,8 @@ fn title(show: &ShowInfo) -> String {
         ShowKind::ConnectionBackup => tr!("{name}, when connected", name = show.name),
         ShowKind::SafetyBackup => {
             let restored = show.notes.split('"').nth(1);
-            restored.map_or_else(
-                || tr!("Before a restore").into(),
-                |name| tr!("Before restoring {name}", name = name),
-            )
+            restored
+                .map_or_else(|| tr!("Before a restore"), |name| tr!("Before restoring {name}", name = name))
         }
     }
 }
@@ -316,15 +308,9 @@ fn subject_of(step: &Step) -> Subject {
     (step.category, step.subject().cloned().unwrap_or_else(|| ItemRef::Other(step.title.clone())))
 }
 
-const EFFECTS_OF_A_PAD: &str = " effects";
-
 /// A change as listed under its subject.
 fn line(step: &Step) -> String {
-    if step.category == Category::Pads && step.title.ends_with(EFFECTS_OF_A_PAD) {
-        labels::sentence("Effects", &step.change())
-    } else {
-        step.change()
-    }
+    if step.owner != step.title { labels::sentence(&tr!("Effects"), &step.change()) } else { step.change() }
 }
 
 /// A channel as a chip shows it: its number and its colour on the console now.
@@ -430,14 +416,11 @@ impl State {
             for (id, subject) in subjects.iter().enumerate().filter(|(_, s)| s.0 == *category) {
                 let own = |s: &&Step| subject_of(s) == *subject;
                 let named: Vec<&Step> = self.steps().filter(own).collect();
-                let title = named
-                    .iter()
-                    .map(|s| s.title.as_str())
-                    .min_by_key(|t| (t.ends_with(EFFECTS_OF_A_PAD), t.len()))
-                    .unwrap_or_default();
+                let title =
+                    named.iter().map(|s| s.owner.as_str()).min_by_key(|t| t.len()).unwrap_or_default();
                 items.push(RestoreItem {
                     id: id as i32,
-                    title: title.trim_end_matches(EFFECTS_OF_A_PAD).into(),
+                    title: title.into(),
                     lines: strings(plan.steps.iter().filter(own).map(line)),
                     held: plan.dangerous.iter().filter(own).count() as i32,
                     chosen: self.chosen.contains(subject),
@@ -504,10 +487,9 @@ impl State {
                     } else {
                         tr!("These two shows hold the same setup.")
                     }
-                    .into()
                 }
-                (true, 0) if held > 0 => tr!("Nothing is restored without your agreement.").into(),
-                (true, 0) => tr!("Nothing is chosen.").into(),
+                (true, 0) if held > 0 => tr!("Nothing is restored without your agreement."),
+                (true, 0) => tr!("Nothing is chosen."),
                 _ => changes,
             }
             .into(),
@@ -585,7 +567,7 @@ fn open_comparison(
             true => {
                 tr!("{label}: move to {target}, now at {now}", label = f.label, target = target, now = now)
             }
-            false => labels::sentence(&f.label, &labels::change("Level", &now, &target)),
+            false => labels::sentence(&f.label, &labels::change(&tr!("Level"), &now, &target)),
         }
     })));
     panel.set_not_restorable(known_lines(&plan.not_restorable));
@@ -764,6 +746,9 @@ pub fn show_outcome(ui: &AppWindow, outcome: &RestoreOutcome, shows_dir: &Path) 
     };
     let state = ui.global::<Ui>();
     ui.set_message(outcome.headline().into());
+    if ui.get_page() == crate::cli::Page::Shows.index() {
+        return;
+    }
     if outcome.can_undo && !outcome.undo {
         crate::pages::notify_action(
             ui,
@@ -1015,7 +1000,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     };
     page.on_rename(edited(|_, path, name| shows::rename(path, name).map_err(|e| e.to_string())));
     fn of(at: &impl At, path: &Path) -> Result<ShowInfo, String> {
-        with(at, |s| s.find(path).cloned()).ok_or_else(|| tr!("it is not there any more").into())
+        with(at, |s| s.find(path).cloned()).ok_or_else(|| tr!("it is not there any more"))
     }
     page.on_annotate(edited(|at, path, notes| {
         let tags = of(at, path)?.tags;
@@ -1123,7 +1108,7 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
         }
         let mut job = RestoreJob::new(PathBuf::from(path.as_str()));
         with(&ui, |state| {
-            job.options = Options { allow: state.allowed.clone() };
+            job.options = Options { allow: state.allowed.clone(), ..Options::default() };
             job.selection = state.selection();
         });
         if ui.global::<ShowRestore>().get_slow() {
@@ -1207,7 +1192,7 @@ mod tests {
 
     #[test]
     fn sizes_are_short() {
-        assert_eq!(size_text(1), "1 kB");
+        assert_eq!(size_text(1), "1 B");
         assert_eq!(size_text(2_560_000), "2.6 MB");
     }
 }

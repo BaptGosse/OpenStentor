@@ -1,0 +1,338 @@
+name: Release
+
+# Releases a new version by itself. A commit that reaches main with a version in Cargo.toml that has no release yet
+# (no tag, no published release) starts this workflow:
+#
+#   decide  ->  build (builds.yml: every system, proofs on, draft release)  ->  gate (essential files and the Windows proof)
+#           ->  trials (upgrade over the previous release, one container per system)  ->  publish  ->  site
+#   decide  ->  tests (the whole test suite on Linux, stable compiler and LLVM)  ->  publish
+#
+# Nothing is published unless every essential job and every trial passed. A secondary system that failed is left out
+# of the release and named in its notes, under "Not in this release". Started by hand (Actions, Release, Run
+# workflow) it does the same for the version of main. No secret is required. See docs/releasing.md.
+#
+# A release published with the token of a workflow does not start the workflows that listen to "release published"
+# (Pages, Shared repository, Repositories, AUR): this one starts Pages and the AUR itself.
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.toml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  decide:
+    name: Is there a new version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Cargo.toml
+            Cargo.lock
+            CHANGELOG.md
+            packaging/release-notes.md
+            packaging/linux/io.github.baptgosse.OpenStentor.metainfo.xml
+            packaging/linux/rpm/openstentor.spec
+          sparse-checkout-cone-mode: false
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          case "$version" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "no plain version in Cargo.toml: $version" >&2; exit 1 ;;
+          esac
+          case "$version" in
+            *[!0-9A-Za-z.+~-]*) echo "invalid version: $version" >&2; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/v$version" --jq "[.[] | select(.ref == \"refs/tags/v$version\")] | length")
+          if [ "$tags" != 0 ]; then
+            echo "The tag v$version exists: nothing to release." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if draft=$(gh release view "v$version" --json isDraft --jq .isDraft 2> /dev/null); then
+            if [ "$draft" != true ]; then
+              echo "The release v$version is published: nothing to release." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "A draft v$version is left from an earlier run: it is replaced." | tee -a "$GITHUB_STEP_SUMMARY"
+            gh release delete "v$version" --yes
+          fi
+
+          # Every file that carries the version must show it before the long builds start.
+          missing=
+          grep -qF "## [$version]" CHANGELOG.md || missing="$missing CHANGELOG.md"
+          grep -qF "<release version=\"$version\"" packaging/linux/io.github.baptgosse.OpenStentor.metainfo.xml || missing="$missing metainfo"
+          grep -qE "^Version:[[:space:]]+$version\$" packaging/linux/rpm/openstentor.spec || missing="$missing rpm-spec"
+          grep -qF "openstentor-$version-" packaging/release-notes.md || missing="$missing release-notes"
+          awk -v v="$version" '$0 == "name = \"openstentor\"" { getline; if ($0 == "version = \"" v "\"") found = 1 } END { exit !found }' Cargo.lock || missing="$missing Cargo.lock"
+          if [ -n "$missing" ]; then
+            echo "The version $version is not written in:$missing" >&2
+            exit 1
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version." >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Builds
+    needs: decide
+    if: needs.decide.outputs.build == 'true'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      actions: read
+    uses: ./.github/workflows/builds.yml
+    secrets: inherit
+    with:
+      version: ${{ needs.decide.outputs.version }}
+      systems: linux windows macos others
+      draft: true
+      proof: true
+
+  tests:
+    name: Tests on Linux, stable compiler
+    needs: decide
+    if: needs.decide.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+      NEXTEST_PROFILE: ci
+      RUSTFLAGS: -D warnings -C link-arg=-fuse-ld=mold
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tests-unit-linux-stable
+          save-if: false
+          cache-on-failure: true
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-nextest
+      - name: Install system libraries and the fast linker
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev mold
+      - name: Add swap, the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 30 ? 30 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
+      - id: ui
+        uses: ./.github/actions/interface-cache
+        with:
+          kind: build
+          dir: debug
+          variant: test-ids-llvm
+          flags: ${{ env.RUSTFLAGS }}
+      - name: Build every test program
+        env:
+          CARGO_BUILD_JOBS: "2"
+        run: |
+          # The memory goes to the log: a machine that has none left is lost without a word.
+          ( while sleep 20; do echo "ROOM $(date +%T) $(free -m | awk 'NR==2{printf "used %s of %s MB, ",$3,$2} NR==3{printf "swap %s of %s MB",$3,$2}')"; done ) &
+          cargo nextest archive --workspace --locked --archive-file tests.tar.zst
+      - uses: ./.github/actions/interface-cache-save
+        with:
+          key: ${{ steps.ui.outputs.key }}
+          dir: debug
+          hit: ${{ steps.ui.outputs.hit }}
+      - name: Run every test
+        run: cargo nextest run --archive-file tests.tar.zst --workspace-remap . --no-fail-fast -j 2
+
+  gate:
+    name: Essential files and proofs
+    needs: [decide, build]
+    if: ${{ !cancelled() && needs.decide.outputs.build == 'true' && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      left_out: ${{ steps.g.outputs.left_out }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.decide.outputs.version }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          release=$(gh release view "v$VERSION" --json isDraft,assets) || { echo "No release v$VERSION: Builds did not make the draft." >&2; exit 1; }
+          [ "$(jq -r .isDraft <<< "$release")" = true ] || { echo "The release v$VERSION is not a draft." >&2; exit 1; }
+          jq -r '.assets[].name' <<< "$release" | sort > files.txt
+          gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | [.name, .conclusion] | @tsv' > jobs.tsv
+          .github/scripts/release-files.sh "$VERSION" files.txt jobs.tsv
+
+  trial:
+    name: Upgrade trial
+    needs: [decide, gate]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/upgrade-trials.yml
+    with:
+      version: ${{ needs.decide.outputs.version }}
+
+  companion:
+    name: Package the Companion module
+    needs: [decide, gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build, test and attach the module to the draft
+        working-directory: integrations/companion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.decide.outputs.version }}
+        run: |
+          npm ci
+          npm test
+          npm run package
+          for file in ./*.tgz; do cp "$file" "$RUNNER_TEMP/openstentor-companion-module.tgz"; break; done
+          gh release upload "v$VERSION" "$RUNNER_TEMP/openstentor-companion-module.tgz" --clobber
+
+  publish:
+    name: Publish the release
+    needs: [decide, gate, trial, companion, tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      pages_run: ${{ steps.pages.outputs.run }}
+    steps:
+      - name: Add what is left out to the notes, then publish as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.decide.outputs.version }}
+          LEFT_OUT: ${{ needs.gate.outputs.left_out }}
+        run: |
+          tag="v$VERSION"
+          [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true ] || { echo "$tag is not a draft." >&2; exit 1; }
+          gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          if [ -n "$LEFT_OUT" ]; then
+            printf '\n**Not in this release:** %s. Their files were left out because their build or their trial did not pass; they come with the next release.\n' "$LEFT_OUT" >> "$RUNNER_TEMP/notes.md"
+          fi
+          gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md" --draft=false --prerelease=false --latest
+          gh release view "$tag" --json isDraft,isPrerelease,url --jq '"published: \(.url) (draft \(.isDraft), pre-release \(.isPrerelease))"' | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: pages
+        name: Start the deployment of the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run pages.yml --ref main
+          for _ in $(seq 1 24); do
+            sleep 5
+            run=$(gh run list --workflow pages.yml --event workflow_dispatch --branch main --json databaseId,createdAt \
+              --jq "[.[] | select(.createdAt >= \"$start\")] | sort_by(.createdAt) | .[0].databaseId // empty")
+            [ -z "$run" ] || break
+          done
+          [ -n "$run" ] || { echo "The run of Pages did not appear." >&2; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Pages: https://github.com/$GH_REPO/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+      - name: Start the AUR and tell the shared repository, when their secrets exist
+        env:
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.decide.outputs.version }}
+          AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          DISPATCH_TOKEN: ${{ secrets.PACKAGES_DISPATCH_TOKEN }}
+          WORKFLOW_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$AUR_KEY" ]; then
+            GH_TOKEN=$WORKFLOW_TOKEN gh workflow run aur.yml --ref main -f "tag=v$VERSION" \
+              || echo "::warning::The AUR could not be started."
+          fi
+          if [ -n "$DISPATCH_TOKEN" ]; then
+            GH_TOKEN=$DISPATCH_TOKEN gh workflow run publish.yml -R BaptGosse/linux-packages \
+              || echo "::warning::BaptGosse/linux-packages could not be started: it takes the release within the hour."
+          else
+            echo "No PACKAGES_DISPATCH_TOKEN: BaptGosse/linux-packages takes the release within the hour." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          {
+            echo "The former repository address is not started here: once linux-packages serves the release, run"
+            echo "\`gh workflow run repositories.yml -f tag=v$VERSION\`. Winget and Chocolatey are sent by hand."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  site:
+    name: The site says the new version
+    needs: [decide, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ needs.publish.outputs.pages_run }}
+          PUBLISH_SITE: ${{ vars.PUBLISH_SITE }}
+        run: |
+          if [ "$PUBLISH_SITE" != true ]; then
+            echo "The repository variable PUBLISH_SITE is not 'true': the site is built and never deployed. The release is published, the site is not." >&2
+            exit 1
+          fi
+          gh run watch "$RUN" --exit-status --interval 20 || { echo "The run of Pages failed: https://github.com/$GH_REPO/actions/runs/$RUN" >&2; exit 1; }
+      - name: version.json says the new version
+        env:
+          VERSION: ${{ needs.decide.outputs.version }}
+        run: |
+          for attempt in $(seq 1 40); do
+            said=$(curl -fsS --max-time 20 -H 'cache-control: no-cache' "https://openstentor.baptgosse.eu/version.json?check=$attempt" 2> /dev/null | jq -r '.version // empty' 2> /dev/null || true)
+            echo "attempt $attempt: the site says '${said}'"
+            if [ "$said" = "$VERSION" ]; then
+              echo "https://openstentor.baptgosse.eu/version.json says $VERSION." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "After 10 minutes the site still says '${said}', not $VERSION. The release is published; the site is not up to date: run Pages by hand." >&2
+          exit 1

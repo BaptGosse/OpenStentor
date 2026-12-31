@@ -57,4 +57,4 @@ or a password in it.
 
 The Tests workflow, started by hand, runs the first three on GitHub. It adds one file per campaign and
 its screenshots to the `test-results` branch, which keeps the history after the artifacts expire,
-then the site is published again.
+then the site is published again. A pull request runs the same jobs without keeping their results.

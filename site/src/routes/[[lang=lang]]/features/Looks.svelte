@@ -1,9 +1,10 @@
 <script lang="ts">
 	import Screen from '#lib/components/Screen.svelte';
+	import { typo } from '#lib/i18n.ts';
 	import type { FeaturesCopy, LookId } from '#lib/lang/types.ts';
 	import type { Picture } from '#lib/screenshots.ts';
 
-	let { views, text }: { views: Picture[]; text: FeaturesCopy } = $props();
+	let { views, text, lang }: { views: Picture[]; text: FeaturesCopy; lang: string } = $props();
 
 	interface Look {
 		name: LookId;
@@ -51,11 +52,11 @@
 	{@const { title, text: words, alt } = text.looks[name]}
 	<section style:--x={x} style:--y={y} style:--w={w} style:--h={h}>
 		<div>
-			<h2>{title}</h2>
-			<p>{words}</p>
+			<h2>{typo(title, lang)}</h2>
+			<p>{typo(words, lang)}</p>
 			{#if group}<p class="today"><a href={`#${group}`}>{text.today}</a></p>{/if}
 		</div>
-		<figure><Screen {name} {alt} sizes="(min-width: 60rem) max(1040px, 73vw), 160vw" /></figure>
+		<figure><Screen {name} alt={typo(alt, lang)} sizes="(min-width: 60rem) max(1040px, 73vw), 160vw" /></figure>
 	</section>
 {/each}
 

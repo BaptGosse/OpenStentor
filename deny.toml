@@ -3,6 +3,16 @@ all-features = true
 
 [advisories]
 yanked = "deny"
+# Unmaintained crates that only Slint and its accessibility bridge bring, with no maintained version to move to.
+# They are read again at each update of Slint.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono, through i-slint-core" },
+    { id = "RUSTSEC-2026-0441", reason = "pin-utils, through spin_on in slint-macros, at build time" },
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser, through ab_glyph in Slint's text rendering" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names, through AccessKit's AT-SPI bridge" },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant, through AccessKit's AT-SPI bridge" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, through AccessKit's AT-SPI bridge" },
+]
 
 [licenses]
 confidence-threshold = 0.9
@@ -21,6 +31,7 @@ allow = [
     "BSL-1.0",
     "LicenseRef-Slint-Royalty-free-2.0",
     "Unlicense",
+    "CDLA-Permissive-2.0",
 ]
 
 [bans]

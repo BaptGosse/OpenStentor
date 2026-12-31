@@ -1,0 +1,7 @@
+#!/bin/sh
+/usr/libexec/openstentor/openstentor-guard-reload >/dev/null 2>&1 || :
+if [ -z "$2" ]; then
+	echo "The udev rule gives the user at the screen access to the console. With OpenRC, keep the console from freezing:"
+	echo "  rc-update add openstentor-guard default && rc-service openstentor-guard start"
+fi
+exit 0

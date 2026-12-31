@@ -1,4 +1,4 @@
-import { Hardware, Theme, Icon, Glyph, Icons, Disc, FocusRing } from "../../components.slint";
+import { Hardware, Theme, Ui, Icon, Glyph, Icons, Disc, FocusRing } from "../../components.slint";
 import { RecordingsPage } from "state.slint";
 import { RingBars } from "ring_bars.slint";
 
@@ -70,7 +70,7 @@ export component DialFace inherits Rectangle {
         cx: 260 * root.u;
         cy: 260 * root.u;
         radius: 191 * root.u;
-        background: @radial-gradient(circle, root.lamp.brighter(0.16) 0%, root.lamp.brighter(0.12) 82%, root.lamp 92%, root.lamp.darker(0.2) 100%);
+        background: Ui.software ? root.lamp.brighter(0.1) : @radial-gradient(circle, root.lamp.brighter(0.16) 0%, root.lamp.brighter(0.12) 82%, root.lamp 92%, root.lamp.darker(0.2) 100%);
     }
 
     Disc {

@@ -98,17 +98,17 @@ impl<W: Write + Seek> ArchiveWriter<W> {
     /// Adds a file of at most `limit` bytes, deflated when `compress` is true.
     pub fn add(&mut self, name: &str, data: &[u8], compress: bool, limit: u64) -> Result<(), ArchiveError> {
         if !is_safe_name(name) {
-            return Err(ArchiveError::Invalid(tr!("unsafe entry name").into()));
+            return Err(ArchiveError::Invalid(tr!("unsafe entry name")));
         }
         if self.names.iter().any(|n| n == name) {
-            return Err(ArchiveError::Invalid(tr!("duplicate entry name").into()));
+            return Err(ArchiveError::Invalid(tr!("duplicate entry name")));
         }
         let size = data.len() as u64;
         if size > limit {
             return Err(ArchiveError::TooLarge(name.into()));
         }
         if self.names.len() >= MAX_ENTRIES || self.total.saturating_add(size) > MAX_TOTAL {
-            return Err(ArchiveError::TooLarge(tr!("the content").into()));
+            return Err(ArchiveError::TooLarge(tr!("the content")));
         }
         let method = if compress { CompressionMethod::Deflated } else { CompressionMethod::Stored };
         self.zip.start_file(name, SimpleFileOptions::default().compression_method(method))?;
@@ -146,7 +146,7 @@ fn check_end<R: Read + Seek>(input: &mut R) -> Result<(), ArchiveError> {
         return Err(invalid("too short"));
     }
     if length > MAX_FILE {
-        return Err(ArchiveError::TooLarge(tr!("the file").into()));
+        return Err(ArchiveError::TooLarge(tr!("the file")));
     }
     input.seek(SeekFrom::Start(length - END_SIZE))?;
     let mut end = [0u8; END_SIZE as usize];
@@ -157,7 +157,7 @@ fn check_end<R: Read + Seek>(input: &mut R) -> Result<(), ArchiveError> {
     let count = usize::from(u16::from_le_bytes([end[10], end[11]]));
     let directory = u32::from_le_bytes([end[12], end[13], end[14], end[15]]);
     if count > MAX_ENTRIES || directory > MAX_DIRECTORY {
-        return Err(ArchiveError::TooLarge(tr!("the list of files").into()));
+        return Err(ArchiveError::TooLarge(tr!("the list of files")));
     }
     if length >= END_SIZE + LOCATOR_SIZE {
         input.seek(SeekFrom::Start(length - END_SIZE - LOCATOR_SIZE))?;
@@ -176,10 +176,10 @@ impl<R: Read + Seek> ArchiveReader<R> {
         check_end(&mut input)?;
         let mut zip = ZipArchive::new(input)?;
         if zip.has_duplicate_names() {
-            return Err(ArchiveError::Invalid(tr!("duplicate entry name").into()));
+            return Err(ArchiveError::Invalid(tr!("duplicate entry name")));
         }
         if zip.len() > MAX_ENTRIES {
-            return Err(ArchiveError::TooLarge(tr!("the list of files").into()));
+            return Err(ArchiveError::TooLarge(tr!("the list of files")));
         }
         let mut entries = Vec::with_capacity(zip.len());
         let mut total = 0u64;
@@ -187,13 +187,13 @@ impl<R: Read + Seek> ArchiveReader<R> {
             let file = zip.by_index_raw(i)?;
             let name = file.name()?.into_owned();
             if !is_safe_name(&name) {
-                return Err(ArchiveError::Invalid(tr!("unsafe entry name").into()));
+                return Err(ArchiveError::Invalid(tr!("unsafe entry name")));
             }
             total = total.saturating_add(file.size());
             entries.push(EntryInfo { name, size: file.size() });
         }
         if total > MAX_TOTAL {
-            return Err(ArchiveError::TooLarge(tr!("the content").into()));
+            return Err(ArchiveError::TooLarge(tr!("the content")));
         }
         Ok(ArchiveReader { zip, entries, budget: MAX_TOTAL })
     }

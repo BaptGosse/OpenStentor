@@ -1,0 +1,27 @@
+name: Shared repository
+
+# Tells BaptGosse/linux-packages, the package repository that users add, that a release was published. It looks at the
+# releases every hour by itself: this only makes it look at once, and only when the secret LINUX_PACKAGES_TOKEN
+# exists (a fine-grained token limited to that repository, "Contents: read and write"). See docs/repositories.md.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  tell:
+    name: Tell the shared repository
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.LINUX_PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No token: BaptGosse/linux-packages takes the release within the hour." >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api repos/BaptGosse/linux-packages/dispatches -f event_type=release
+            echo "BaptGosse/linux-packages takes the release now." >> "$GITHUB_STEP_SUMMARY"
+          fi

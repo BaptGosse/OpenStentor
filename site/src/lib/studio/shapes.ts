@@ -1,4 +1,4 @@
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape, ShapeGeometry, Vector2 } from 'three';
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 
 /** One unit of the scene is a hundred pixels of the drawing; its origin is the middle of the drawing. */
 export const UNIT = 100;
@@ -8,6 +8,7 @@ const CY = VIEW.y + VIEW.h / 2;
 
 export const toX = (x: number) => (x - CX) / UNIT;
 export const toZ = (y: number) => (y - CY) / UNIT;
+export const fromZ = (z: number) => z * UNIT + CY;
 
 const point = (x: number, y: number) => new Vector2(toX(x), -toZ(y));
 const FLAT = new Matrix4().makeRotationX(-Math.PI / 2);
@@ -92,8 +93,9 @@ function arc(into: Path, x0: number, y0: number, x1: number, y1: number, r: numb
 	let to = Math.atan2(y1 - cy, x1 - cx);
 	if (clockwise && to < from) to += Math.PI * 2;
 	if (!clockwise && to > from) to -= Math.PI * 2;
-	for (let s = 1; s <= 10; s++) {
-		const a = from + ((to - from) * s) / 10;
+	const steps = Math.max(10, Math.round(r / 2));
+	for (let s = 1; s <= steps; s++) {
+		const a = from + ((to - from) * s) / steps;
 		const p = point(cx + r * Math.cos(a), cy + r * Math.sin(a));
 		into.lineTo(p.x, p.y);
 	}
@@ -136,6 +138,78 @@ export function project(geometry: BufferGeometry, x: number, y: number, w: numbe
 		uv[i * 2 + 1] = 1 - (position.getZ(i) - toZ(y)) / (h / UNIT);
 	}
 	geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+	return geometry;
+}
+
+/** A point of an outline, in the units of the drawing, and the direction that leaves it. */
+export interface Edge {
+	x: number;
+	y: number;
+	nx: number;
+	ny: number;
+}
+
+/** Points of a quarter of a corner: enough for a close-up at twice the pixels. */
+const CORNER = 32;
+
+/**
+ * A rectangle with round corners, always with the same number of points: two of them can be joined point by point.
+ * The upper corners can be longer in one direction than in the other: quarters of an ellipse.
+ */
+export function rounded(left: number, top: number, right: number, foot: number, radius: number, upper: [w: number, h: number] = [radius, radius]): Edge[] {
+	const corners: [number, number, number][] = [[left, top, 1], [right, top, 1.5], [right, foot, 0], [left, foot, 0.5]];
+	return corners.flatMap(([x, y, quarter]) => {
+		const [w, h] = y === top ? upper : [radius, radius];
+		return Array.from({ length: CORNER + 1 }, (_, i) => {
+			const turn = (quarter + i / CORNER / 2) * Math.PI;
+			const [across, along] = [Math.cos(turn), Math.sin(turn)];
+			const out = new Vector2(across / w, along / h).normalize();
+			return { x: x + w * ((x === left ? 1 : -1) + across), y: y + h * ((y === top ? 1 : -1) + along), nx: out.x, ny: out.y };
+		});
+	});
+}
+
+/** A bend of a profile: a place on the drawing, its height above the face, and how far from it the bend begins. */
+export type Bend = [x: number, y: number, lift: number, soft?: number];
+
+const BEND = 4;
+const ORIGIN = new Vector3();
+
+/**
+ * A skin through profiles that have the same bends, one for each point of an outline, from the foot to the top. Its normals
+ * come from the directions of its lines and not from the size of its triangles, which are long where the outline is straight.
+ */
+export function loft(profiles: Bend[][]): BufferGeometry {
+	const smooth = profiles.map((bends) =>
+		bends.flatMap(([x, y, lift, soft = 0], i): [number, number, number][] => {
+			const bend = new Vector3(x, y, lift);
+			const ends = [bends[i - 1], bends[i + 1]].map((next) => {
+				if (!next) return bend;
+				const away = new Vector3(next[0], next[1], next[2]).sub(bend);
+				return bend.clone().addScaledVector(away, Math.min(next[3] ? 0.5 : 0.9, soft / away.length()));
+			});
+			const [from = bend, to = bend] = ends;
+			return Array.from({ length: soft ? BEND + 1 : 1 }, (_, k) => {
+				const t = k / BEND;
+				const p = soft ? from.clone().multiplyScalar((1 - t) ** 2).addScaledVector(bend, 2 * t * (1 - t)).addScaledVector(to, t * t) : bend;
+				return [toX(p.x), p.z / UNIT, toZ(p.y)];
+			});
+		})
+	);
+	const rings = (smooth[0] ?? []).map((_, k) => smooth.map((profile) => new Vector3(...(profile[k] ?? [0, 0, 0]))));
+	const geometry = skin(rings.map((ring) => ring.map((p): [number, number, number] => [p.x, p.y, p.z])));
+	const normal = geometry.getAttribute('normal');
+	const along = (before: Vector3 | undefined, p: Vector3, after: Vector3 | undefined) =>
+		new Vector3().add(before ? p.clone().sub(before).normalize() : ORIGIN).add(after ? after.clone().sub(p).normalize() : ORIGIN);
+	rings.forEach((ring, k) =>
+		ring.forEach((p, i) => {
+			const round = along(ring.at(i - 1), p, ring[(i + 1) % ring.length]);
+			const found = round.cross(along(rings[k - 1]?.[i], p, rings[k + 1]?.[i])).normalize();
+			const at = k * ring.length + i;
+			const side = found.x * normal.getX(at) + found.y * normal.getY(at) + found.z * normal.getZ(at) < 0 ? -1 : 1;
+			normal.setXYZ(at, found.x * side, found.y * side, found.z * side);
+		})
+	);
 	return geometry;
 }
 

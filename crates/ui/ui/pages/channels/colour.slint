@@ -41,6 +41,9 @@ export component ColourKey inherits Rectangle {
             accessible-label: @tr("Colour of channel {}", root.tab.label);
             keys := FocusScope {
                 property <int> cursor: max(0, ChannelsPage.palette-current);
+                accessible-role: list;
+                accessible-label: @tr("Colour of channel {}", root.tab.label);
+                accessible-value: self.cursor < ChannelsPage.palette-names.length ? ChannelsPage.palette-names[self.cursor] : @tr("Colour {}", self.cursor + 1);
                 key-pressed(event) => {
                     let last = ChannelsPage.palette.length - 1;
                     if event.text == Key.RightArrow {
@@ -59,7 +62,7 @@ export component ColourKey inherits Rectangle {
                         self.cursor = max(0, self.cursor - 6);
                         return accept;
                     }
-                    if event.text == Key.Return {
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
                         ChannelsPage.palette-selected(root.channel, self.cursor);
                         popup.close();
                         return accept;
@@ -96,6 +99,7 @@ export component ColourKey inherits Rectangle {
                         background: colour;
                         border-width: Theme.light ? 1.5px : 0px;
                         border-color: Theme.gap(colour);
+                        tab-stop: false;
                         label: i < ChannelsPage.palette-names.length ? ChannelsPage.palette-names[i] : @tr("Colour {}", i + 1);
                         accessible-checkable: true;
                         accessible-checked: i == ChannelsPage.palette-current;

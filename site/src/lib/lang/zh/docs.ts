@@ -10,7 +10,7 @@ export const DOCS: DocsCopy = {
 	pages: {
 		install: {
 			description: `在 Linux 上安装 ${NAME}：Fedora、Debian 或 Arch 的软件包，AppImage、Flatpak 或 Nix，以及防止调音台卡死的设置。`,
-			summary: '各系统的软件包、软件源和文件，访问调音台的权限，以及卡死保护。'
+			summary: '各系统的软件包和软件源，访问调音台的权限，以及卡死保护。'
 		},
 		automation: {
 			description: `用脚本通过 ${NAME} 控制 ${COMPATIBLE}：命令行、本地套接字、WebSocket、OSC 和 MIDI，附 shell、Python、OBS 和 Stream Deck 示例。`,
@@ -25,7 +25,7 @@ export const DOCS: DocsCopy = {
 	navigation: '帮助',
 	onThisPage: '本页内容',
 	table: '表格',
-	soon: `${NAME} 尚未发布。本页为首个版本而写：页中提到的文件、命令和软件源在此之前都无法使用。`,
+	soon: `${NAME} 尚未发布。本页提到的文件、命令和软件源，要等首个版本发布后才能使用。`,
 	repository: '仓库中的 {file}',
 	results: {
 		title: '搜索',

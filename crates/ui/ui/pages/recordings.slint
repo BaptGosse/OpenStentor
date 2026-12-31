@@ -1,14 +1,18 @@
-import { Theme, Ui, Icon, Icons, Touchable, ScrollArea, EmptyState, Tabs, Dialog, TextField } from "../components.slint";
+import { Theme, Ui, Button, Icon, Icons, Touchable, ScrollArea, EmptyState, Tabs, Dialog, TextField } from "../components.slint";
 import { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow, Zone, MarkerRow, CutRow, LoudnessRow } from "recordings/state.slint";
 import { ConsoleSide } from "recordings/console.slint";
 import { CopySide } from "recordings/copy.slint";
 import { LocalSide } from "recordings/local.slint";
 import { Advanced } from "recordings/advanced.slint";
 import { Notice } from "recordings/parts.slint";
+import { PrefsPage } from "settings/state.slint";
+import { Mixer } from "../state.slint";
 
 export { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow, Zone, MarkerRow, CutRow, LoudnessRow }
 
 export component RecordingsView inherits Rectangle {
+    /// A mixer that lacks one of the two places shows the other one alone.
+    property <int> tab: !Mixer.recorder ? 1 : !Mixer.captures ? 0 : RecordingsPage.tab;
     property <bool> copying: RecordingsPage.copy-busy || RecordingsPage.copy-finished;
     property <bool> shelf-open;
     property <bool> asking-folder;
@@ -21,7 +25,7 @@ export component RecordingsView inherits Rectangle {
             : RecordingsPage.copy-outcome == 1 ? @tr("Copied {n} recording" | "Copied {n} recordings" % RecordingsPage.copy-rows.length)
             : RecordingsPage.copy-outcome == 2 ? @tr("Copy stopped")
             : @tr("Copy failed"))
-        : RecordingsPage.tab == 0 ? (RecordingsPage.has-data ? RecordingsPage.state-text : @tr("On the console"))
+        : root.tab == 0 ? (RecordingsPage.has-data ? RecordingsPage.state-text : @tr("On the console"))
         : RecordingsPage.local-selected >= 0 && RecordingsPage.local-selected < RecordingsPage.locals.length ? RecordingsPage.locals[RecordingsPage.local-selected].name
         : @tr("On this computer");
     VerticalLayout {
@@ -34,7 +38,7 @@ export component RecordingsView inherits Rectangle {
             height: Ui.compact ? 40px : 44px;
             vertical-stretch: 0;
             spacing: Theme.s6;
-            if RecordingsPage.tab == 1 && Ui.compact && !root.copying: Touchable {
+            if root.tab == 1 && Ui.compact && !root.copying: Touchable {
                 label: root.title;
                 tip: @tr("Choose another recording");
                 accessible-expandable: true;
@@ -67,7 +71,7 @@ export component RecordingsView inherits Rectangle {
                     }
                 }
             }
-            if !(RecordingsPage.tab == 1 && Ui.compact && !root.copying): Text {
+            if !(root.tab == 1 && Ui.compact && !root.copying): Text {
                 text: root.title;
                 color: Theme.legend;
                 font-size: root.title-size;
@@ -77,7 +81,7 @@ export component RecordingsView inherits Rectangle {
                 overflow: elide;
                 horizontal-stretch: 1;
             }
-            VerticalLayout {
+            if Mixer.recorder && Mixer.captures: VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
                 Tabs {
@@ -90,19 +94,37 @@ export component RecordingsView inherits Rectangle {
                 }
             }
         }
-        if !RecordingsPage.has-data && RecordingsPage.tab == 0: EmptyState {
+        if !RecordingsPage.has-data && root.tab == 0: EmptyState {
             title: @tr("Waiting for the console");
             message: @tr("Its recordings appear here once it is connected.");
         }
-        if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: VerticalLayout {
+        if RecordingsPage.has-data && root.tab == 0 && !root.copying: VerticalLayout {
             spacing: Theme.s2;
             vertical-stretch: 0;
+            if RecordingsPage.health-text != "": HorizontalLayout {
+                spacing: Theme.s3;
+                Notice {
+                    kind: RecordingsPage.health-kind;
+                    text: RecordingsPage.health-text;
+                    horizontal-stretch: 1;
+                }
+
+                if RecordingsPage.can-eject: Button {
+                    text: RecordingsPage.ejecting ? @tr("Ejecting…") : @tr("Eject the card");
+                    label: @tr("Eject the card safely");
+                    tip: @tr("Unmounts the card on this computer, switches it off, then gives it back to the console");
+                    enabled: !RecordingsPage.ejecting;
+                    clicked => {
+                        RecordingsPage.eject-card();
+                    }
+                }
+            }
             for warning in RecordingsPage.warnings: Notice {
                 kind: warning.kind;
                 text: warning.text;
             }
         }
-        if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: scroller := ScrollArea {
+        if RecordingsPage.has-data && root.tab == 0 && !root.copying: scroller := ScrollArea {
             preferred-height: 0px;
             space-right: 0px;
             space-below: 0px;
@@ -120,10 +142,10 @@ export component RecordingsView inherits Rectangle {
 
             if Ui.advanced: Advanced { }
         }
-        if RecordingsPage.has-data && RecordingsPage.tab == 0 && root.copying: CopySide {
+        if RecordingsPage.has-data && root.tab == 0 && root.copying: CopySide {
             vertical-stretch: 1;
         }
-        if RecordingsPage.tab == 1: LocalSide {
+        if root.tab == 1: LocalSide {
             vertical-stretch: 1;
             shelf-open <=> root.shelf-open;
             rename-asked => {
@@ -176,11 +198,28 @@ export component RecordingsView inherits Rectangle {
         }
     }
 
+    if RecordingsPage.delete-asking: Dialog {
+        width: 100%;
+        height: 100%;
+        title: RecordingsPage.delete-title;
+        message: RecordingsPage.delete-message;
+        confirm-text: @tr("Delete");
+        danger: true;
+        accepted => {
+            RecordingsPage.delete-asking = false;
+            RecordingsPage.delete-confirmed();
+        }
+        cancelled => {
+            RecordingsPage.delete-asking = false;
+            RecordingsPage.delete-cancelled();
+        }
+    }
+
     if root.trashing || RecordingsPage.ask-trash: Dialog {
         width: 100%;
         height: 100%;
         title: @tr("Move this recording to the trash?");
-        message: @tr("It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched.");
+        message: PrefsPage.portable ? @tr("It goes to the Trash folder of OpenStentor-data and can be put back from there. The recording on the console is not touched.") : @tr("It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched.");
         confirm-text: @tr("Move to the trash");
         danger: true;
         accepted => {

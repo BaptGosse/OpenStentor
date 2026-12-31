@@ -9,8 +9,8 @@ global Voice {
 
 /// The console of the Console page, seen from above and fed with what a show holds, so that a setup
 /// is recognised by its picture. It has no touch area. `marked` dims everything that `strip-marks`
-/// and `pad-marks` do not light, for the preview of a restore. Names only appear when the picture
-/// is wide enough to print them at 13 px.
+/// and `pad-marks` do not light, for the preview of a restore. Names and numbers only appear when the
+/// picture is wide enough to print them at 13 px; a thumbnail draws no text but the time.
 export component ShowConsole inherits Rectangle {
     in property <length> u: 0.337px;
     in property <[ShowPictureStrip]> strips;
@@ -155,7 +155,7 @@ export component ShowConsole inherits Rectangle {
             border-radius: 4 * root.u;
             property <color> face: !strip.used ? Hardware.unlit : strip.has-colour ? strip.colour : Hardware.colourless;
             background: self.face;
-            Text {
+            if root.u >= 0.28px: Text {
                 text: strip.label;
                 color: Theme.ink-on(parent.face);
                 font-size: max(13px, 34 * root.u);

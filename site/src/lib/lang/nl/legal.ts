@@ -85,7 +85,8 @@ const write: Write = (publisher, held, source) => {
 					{
 						p: `Wat je het project ${mail ? `per e-mail schrijft, blijft tussen jou en de uitgever, die het gebruikt om je te antwoorden en de app te verbeteren, uit zijn gerechtvaardigd belang om het project in leven te houden. Wil je het inzien, laten verbeteren of laten wissen, of bezwaar maken tegen dit gebruik, schrijf dan naar ${mailto(mail)}. Een account is niet nodig.` : 'schrijft, wordt gebruikt om je te antwoorden en de app te verbeteren, uit het gerechtvaardigd belang van de uitgever om het project in leven te houden.'}${source.issues ? ' Wat je op GitHub schrijft, is openbaar en staat onder de naam van je account; je kunt je berichten wijzigen of vragen een bericht te verwijderen.' : ''}`
 					},
-					{ p: 'De app werkt op je computer. Hij stuurt de uitgever geen gebruiksstatistieken en geen foutrapporten.' }
+					{ p: 'De app werkt op je computer. Hij stuurt de uitgever geen gebruiksstatistieken en geen foutrapporten.' },
+					{ p: 'De app neemt alleen contact op met de site als jij erom vraagt: de knop “Zoeken naar een nieuwe versie” doet het één keer, en de schakelaar “Eén keer per dag zoeken”, die uit staat tot je hem aanzet, doet het hooguit één keer per dag zolang de app draait. Een zoekopdracht is één gewoon verzoek naar openstentor.baptgosse.eu om het bestand `version.json`, dat de nieuwste versie noemt. Het draagt de naam OpenStentor en verder niets: geen versie, geen systeem, geen identificatie. Zoals elk bezoek aan de site laat het het hierboven beschreven spoor van de hoster achter, je IP-adres in de logboeken van GitHub. Er wordt niets gedownload of geïnstalleerd.' }
 				]
 			},
 			{

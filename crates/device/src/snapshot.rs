@@ -272,12 +272,12 @@ fn decode_state(bytes: &[u8]) -> Result<Node, String> {
 
 fn check_version(v: &Json) -> Result<u64, String> {
     if !matches!(v.get("format").and_then(Json::as_str), Some(FORMAT | FORMER_FORMAT)) {
-        return Err(tr!("not an OpenStentor show file").into());
+        return Err(tr!("not an OpenStentor show file"));
     }
     match v.get("version").and_then(Json::as_u64) {
         Some(n) if (MIN_VERSION..=VERSION).contains(&n) => Ok(n),
-        Some(n) if n > VERSION => Err(tr!("this show was saved by a newer version of OpenStentor").into()),
-        _ => Err(tr!("unsupported show file version").into()),
+        Some(n) if n > VERSION => Err(tr!("this show was saved by a newer version of OpenStentor")),
+        _ => Err(tr!("unsupported show file version")),
     }
 }
 
@@ -301,18 +301,18 @@ struct SoundEntry {
 fn sound_entries(manifest: &Json) -> Result<Vec<SoundEntry>, String> {
     let list = manifest.get("sounds").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default();
     if list.len() > MAX_SOUNDS {
-        return Err(tr!("the file names more sounds than the console has pads").into());
+        return Err(tr!("the file names more sounds than the console has pads"));
     }
     let mut out: Vec<SoundEntry> = Vec::with_capacity(list.len());
     for v in list {
         let field = |k: &str| v.get(k).and_then(Json::as_str).unwrap_or_default().to_string();
         let pad = v.get("pad").and_then(Json::as_i64).and_then(|p| i32::try_from(p).ok());
         let Some(pad) = pad.filter(|p| crate::pads::slot_of(*p).is_some()) else {
-            return Err(tr!("the file names a sound for a pad that does not exist").into());
+            return Err(tr!("the file names a sound for a pad that does not exist"));
         };
         let entry = field("entry");
         if out.iter().any(|s| s.pad == pad || s.entry == entry) {
-            return Err(tr!("the file names the same sound or the same pad twice").into());
+            return Err(tr!("the file names the same sound or the same pad twice"));
         }
         out.push(SoundEntry { pad, entry, file: field("file"), console: field("console") });
     }

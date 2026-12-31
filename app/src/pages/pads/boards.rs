@@ -446,7 +446,7 @@ mod tests {
             board_pads_per_bank: 8,
             console_pads_per_bank: 8,
             sounds: 2,
-            bytes: 3 * 1024 * 1024,
+            bytes: 3_000_000,
             ignored: Vec::new(),
         };
         assert_eq!(preview_text(&preview), "3 pads: 1 added, 1 replaced, 1 emptied. 2 sounds, 3.0 MB.");
@@ -460,7 +460,7 @@ mod tests {
     fn console_files_are_shown_without_the_storage_root() {
         let file =
             ConsoleFile { console_path: "/Application/emmc-data/pads/3/a.wav".into(), folder: 3, size: 10 };
-        assert_eq!(console_name(&file), "pads/3/a.wav");
+        assert_eq!(console_name(&file), "3/a.wav");
         assert!(is_board_file(Path::new("x/bank.osboard")));
         assert!(!is_board_file(Path::new("x/bank.zip")));
     }

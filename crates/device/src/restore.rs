@@ -7,7 +7,8 @@
 //! (phantom power, large gain increases, anything that suddenly gets louder, custom mix levels)
 //! are kept apart and off unless the user opts in. Nodes are matched by identity (`inputId`,
 //! `padIdx`, `effectsIdx`…), so a show made on another layout or firmware restores what it has in
-//! common with the console.
+//! common with the console. A show of the other model of console is first made into one of this
+//! model.
 //!
 //! A step never holds a path of the console tree, only the identity of its target
 //! ([`target::Target`]), looked up again right before each message.
@@ -25,9 +26,10 @@ pub mod labels;
 pub mod ranges;
 pub mod target;
 
+mod across;
 mod build;
 
-use openstentor_i18n::tr;
+use openstentor_i18n::{t, tr, tr_noop};
 use std::collections::{BTreeMap, BTreeSet};
 
 use openstentor_protocol::{Node, Value};
@@ -36,6 +38,7 @@ use self::build::Builder;
 pub use self::classify::{Danger, Denied, Verdict};
 pub use self::labels::pad_label;
 pub use self::target::{Target, Write};
+use crate::guard::{Capabilities, Capability};
 use crate::pads::{self, Pad};
 use crate::snapshot::Show;
 
@@ -88,15 +91,21 @@ impl Stage {
     pub const ALL: [Stage; 6] =
         [Stage::Structure, Stage::Inputs, Stage::Processing, Stage::Mixes, Stage::Pads, Stage::Settings];
 
+    /// The name of the stage, to translate with [`Stage::shown`].
     pub fn label(self) -> &'static str {
         match self {
-            Stage::Structure => "Structure",
-            Stage::Inputs => "Inputs",
-            Stage::Processing => "Processing",
-            Stage::Mixes => "Mixes",
-            Stage::Pads => "Pads",
-            Stage::Settings => "Settings",
+            Stage::Structure => tr_noop!("Structure"),
+            Stage::Inputs => tr_noop!("Inputs"),
+            Stage::Processing => tr_noop!("Processing"),
+            Stage::Mixes => tr_noop!("Mixes"),
+            Stage::Pads => tr_noop!("Pads"),
+            Stage::Settings => tr_noop!("Settings"),
         }
+    }
+
+    /// [`Stage::label`] in the language in force.
+    pub fn shown(self) -> String {
+        t(self.label())
     }
 }
 
@@ -241,15 +250,17 @@ impl Selection {
     }
 }
 
-/// Which dangerous kinds of change the user agreed to.
+/// Which dangerous kinds of change the user agreed to, and what is switched on under test.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub allow: BTreeSet<Danger>,
+    /// A setting whose capability is off is reported, never written (see [`classify::needs`]).
+    pub capabilities: Capabilities,
 }
 
 impl Options {
     pub fn allowing(danger: Danger) -> Options {
-        Options { allow: BTreeSet::from([danger]) }
+        Options::default().with(danger)
     }
 
     pub fn with(mut self, danger: Danger) -> Options {
@@ -257,9 +268,17 @@ impl Options {
         self
     }
 
-    /// Every dangerous kind of change allowed, to see every difference.
+    pub fn capable(mut self, capabilities: Capabilities) -> Options {
+        self.capabilities = capabilities;
+        self
+    }
+
+    /// Every dangerous kind of change allowed and everything under test on, to see every difference.
     pub fn everything() -> Options {
-        Options { allow: Danger::ALL.into_iter().collect() }
+        Options {
+            allow: Danger::ALL.into_iter().collect(),
+            capabilities: Capability::ALL.into_iter().fold(Capabilities::none(), Capabilities::with),
+        }
     }
 
     /// What an undo uses: everything, since it returns to a state the console was in a moment
@@ -286,6 +305,8 @@ pub struct Step {
     pub description: String,
     /// What the change belongs to: `Channel 2`.
     pub title: String,
+    /// What the title is about without a qualifier: `Pad 3` for the title `Pad 3 effects`.
+    pub owner: String,
     /// What changes: `Microphone gain`.
     pub label: String,
     pub from: String,
@@ -360,9 +381,20 @@ pub struct Plan {
     pub firmware: Option<FirmwareMismatch>,
     /// Credentials blanked when the show was saved.
     pub redacted: usize,
+    /// For a show of another model only: the channel of the show behind each channel of the console
+    /// that plays the same source, both counted from 0.
+    pub other_model: Option<BTreeMap<usize, usize>>,
 }
 
 impl Plan {
+    /// The channel of the show a change of channel `index` of the console comes from.
+    pub fn channel_in_show(&self, index: usize) -> Option<usize> {
+        match &self.other_model {
+            Some(channels) => channels.get(&index).copied(),
+            None => Some(index),
+        }
+    }
+
     /// Every write of the steps, in order.
     pub fn writes(&self) -> impl Iterator<Item = &Write> {
         self.steps.iter().flat_map(|s| &s.writes)
@@ -483,7 +515,13 @@ fn plan_from(
     selection: &Selection,
     references: &References,
 ) -> Plan {
-    Builder::new(live, show, options, selection, references).build(console_firmware)
+    let Some(across) = across::adapt(live, show) else {
+        return Builder::new(live, show, options, selection, references).build(console_firmware);
+    };
+    let mut plan = Builder::new(live, &across.show, options, selection, references).build(console_firmware);
+    plan.not_restorable.splice(0..0, across.skipped);
+    plan.other_model = Some(across.channels);
+    plan
 }
 
 /// Whether the console differs from the show in anything that matters: a restorable setting, a

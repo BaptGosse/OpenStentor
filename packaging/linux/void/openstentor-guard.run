@@ -1,0 +1,3 @@
+#!/bin/sh
+# runit service of the freeze guard: one guard for each console that is plugged in, see openstentor-guard-supervisor.
+exec /usr/libexec/openstentor/openstentor-guard-supervisor

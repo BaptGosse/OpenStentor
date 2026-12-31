@@ -10,20 +10,24 @@
 //! | `open`, `trash`, `Picker` | files: open with the usual program, trash, file dialog |
 //! | `create_private`, `random` | the secret of the network interface |
 //! | `METERS`, `meter_source` | levels measured on the USB audio of a console |
+//! | `captures`, `console_hub`, `open_player` | Windows and macOS: the console's sound devices, one shared stream to read, the intercom's output |
 //! | `RECORDS` | whether that audio can be recorded on this computer |
 //! | `player`, `player_arguments`, `play` | previews on this computer |
 //! | `recording_player`, `play_from` | recordings played from any position |
 //! | `midi` | the MIDI ports of the consoles |
 //! | `tray` | the icon in the notification area |
 //! | `notify` | notifications of the desktop |
-//! | `shortcuts` | global keyboard shortcuts, through the desktop's portal |
+//! | `shortcuts` | global keyboard shortcuts: the portal of the desktop, else the keys OpenStentor registers itself (Windows, macOS, X11) |
+//! | `keys` | a keyboard shortcut pressed for a pad: the portal of the desktop, else the system's own input (Windows, macOS, X11) |
 //! | `autostart_enabled`, `set_autostart` | start at login |
-//! | `reduced_motion`, `language` | preferences of the system |
+//! | `reduced_motion`, `increased_contrast`, `language` | preferences of the system |
 //! | `chinese_font` | the family that draws Simplified Chinese |
 //! | `report_failure` | an error that prevents the window from opening |
 
 use std::io;
 use std::path::PathBuf;
+
+use openstentor_i18n::tr;
 
 #[cfg_attr(target_os = "linux", path = "platform/linux.rs")]
 #[cfg_attr(target_os = "macos", path = "platform/macos.rs")]
@@ -37,6 +41,7 @@ mod system;
 #[cfg_attr(windows, path = "platform/pipe.rs")]
 #[cfg_attr(unix, path = "platform/socket.rs")]
 pub mod ipc;
+pub mod now_playing;
 
 #[cfg(all(unix, not(target_os = "macos")))]
 mod freedesktop;
@@ -73,11 +78,13 @@ pub struct Toast {
 }
 
 /// A global shortcut the desktop is told about: a name that comes back when it is pressed, and what
-/// it does, which the desktop shows when it asks for the keys.
+/// it does, which the desktop shows when it asks for the keys. `key` is the shortcut the person chose in
+/// OpenStentor ("Ctrl+Alt+R"); a desktop that chooses the keys itself ignores it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Shortcut {
     pub id: String,
     pub description: String,
+    pub key: Option<String>,
 }
 
 /// What the desktop says of the shortcuts.
@@ -94,9 +101,19 @@ pub enum ShortcutEvent {
     Restarted,
 }
 
+/// Whether OBS has no browser docks in this session: on Linux and the BSDs it has them on X11 only.
+pub fn obs_hides_its_docks() -> bool {
+    cfg!(all(unix, not(target_os = "macos")))
+        && wayland_session(std::env::var("XDG_SESSION_TYPE").ok().as_deref())
+}
+
+fn wayland_session(session_type: Option<&str>) -> bool {
+    session_type.is_some_and(|kind| kind.trim().eq_ignore_ascii_case("wayland"))
+}
+
 /// An error for something this system does not offer.
 pub fn unavailable(what: &str) -> io::Error {
-    io::Error::new(io::ErrorKind::Unsupported, format!("{what} is not available on this system"))
+    io::Error::new(io::ErrorKind::Unsupported, tr!("{what} is not available on this system", what = what))
 }
 
 /// Turns `fr_FR.UTF-8`, `fr-FR` or `fr` into a language tag; `None` for `C` and `POSIX`.
@@ -109,6 +126,16 @@ pub fn language_tag(locale: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_wayland_session_hides_the_docks_of_obs() {
+        for kind in ["wayland", "Wayland", " wayland "] {
+            assert!(wayland_session(Some(kind)), "{kind}");
+        }
+        for kind in [Some("x11"), Some("tty"), Some(""), None] {
+            assert!(!wayland_session(kind), "{kind:?}");
+        }
+    }
 
     #[test]
     fn locales_become_language_tags() {

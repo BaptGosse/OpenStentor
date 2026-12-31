@@ -35,7 +35,7 @@
 
 </div>
 
-<Looks views={data.views} {text} />
+<Looks views={data.views} {text} lang={data.lang} />
 
 <div class="page">
 	<h2 class="title" id="points">{text.point}</h2>

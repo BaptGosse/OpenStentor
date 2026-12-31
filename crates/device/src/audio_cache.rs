@@ -243,7 +243,7 @@ fn render_from(
 /// no step at all the original itself is used when it is already in the console format.
 pub fn render_settings(dir: &Path, pad_index: i32, settings: RenderSettings) -> Result<SpeedRender, Error> {
     let entry = lookup(dir, pad_index)
-        .ok_or_else(|| Error::Io(tr!("there is no copy of this pad's sound on this computer").into()))?;
+        .ok_or_else(|| Error::Io(tr!("there is no copy of this pad's sound on this computer")))?;
     let original = keep_original(dir, pad_index, &entry)?;
     render_from(dir, pad_index, original, &entry.audio, entry.source_name, settings)
 }

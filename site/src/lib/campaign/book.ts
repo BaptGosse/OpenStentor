@@ -75,6 +75,7 @@ export function parseEpic(file: string, source: string, problems: string[]): Epi
 		const row = cells(text);
 		if (!inTable) {
 			const header = row.map((c) => c.toLowerCase());
+			if (/^E\d+-\d+/.test(row[0] ?? '')) problems.push(`${at}: ${row[0]} is outside a table, remove the empty line above it`);
 			if (header[0] !== 'id') return;
 			if (HEADER.some((name, i) => header[i] !== name) || header.length !== HEADER.length) {
 				problems.push(`${at}: the columns must be Id, Kind, Check, Expected, Result`);

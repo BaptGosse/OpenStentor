@@ -3,22 +3,15 @@ name: AUR
 # Prepares the AUR packages openstentor (built from the source archive of the release) and
 # openstentor-bin (the Linux archive of the release) and pushes them to the AUR.
 #
-# Called by Repositories after every release, and startable alone: Actions, AUR, Run workflow, with the
-# tag of a published release (for example v0.1.0). The files come from the release, their checksums and
+# Runs at every published release, and by hand: Actions, AUR, Run workflow, with the tag of a published
+# release (for example v0.1.0). The files come from the release, their checksums and
 # provenance are checked first; the scripts come from the default branch, only the pacman hook of the
 # freeze guard from the tag. A push that the AUR refuses (no account yet, key not registered) makes this
 # workflow fail, and only this one: the release, the repositories and the site do not depend on it.
 # Secret: AUR_SSH_PRIVATE_KEY. See docs/repositories.md.
 on:
-  workflow_call:
-    inputs:
-      tag:
-        description: "Tag of the published release"
-        required: true
-        type: string
-    secrets:
-      AUR_SSH_PRIVATE_KEY:
-        required: false
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -37,13 +30,14 @@ concurrency:
 jobs:
   aur:
     name: AUR packages
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     container: docker.io/library/archlinux:base-devel
     steps:
       - id: tag
         env:
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           case "$TAG" in
             v[0-9]*) ;;

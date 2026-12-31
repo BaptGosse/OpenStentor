@@ -10,10 +10,10 @@ export const DOCS: DocsCopy = {
 	pages: {
 		install: {
 			description: `Установка ${NAME} в Linux: пакет для Fedora, Debian или Arch, AppImage, Flatpak или Nix, затем настройка, которая защищает консоль от зависания.`,
-			summary: 'Пакеты, репозитории и файлы для каждой системы, доступ к консоли и защита от зависания.'
+			summary: 'Пакеты и репозитории для каждой системы, доступ к консоли и защита от зависания.'
 		},
 		automation: {
-			description: `Управление ${COMPATIBLE} из скриптов через ${NAME}: командная строка, локальный сокет, WebSocket, OSC и MIDI, примеры для shell, Python, OBS и Stream Deck.`,
+			description: `Управление ${COMPATIBLE} из скриптов: командная строка, локальный сокет, WebSocket, OSC и MIDI, примеры для shell, Python, OBS и Stream Deck.`,
 			summary: 'Командная строка, локальный сокет, WebSocket, OSC и MIDI, с примерами для shell, Python, OBS и Stream Deck.'
 		},
 		platforms: {
@@ -25,7 +25,7 @@ export const DOCS: DocsCopy = {
 	navigation: 'Справка',
 	onThisPage: 'На этой странице',
 	table: 'Таблица',
-	soon: `${NAME} ещё не вышел. Эта страница написана для его первой версии: файлы, команды и репозитории, которые в ней названы, до этого не работают.`,
+	soon: `${NAME} ещё не вышел. Файлы, команды и репозитории, названные на этой странице, заработают только с первой версией.`,
 	repository: '{file} в репозитории',
 	results: {
 		title: 'Поиск',

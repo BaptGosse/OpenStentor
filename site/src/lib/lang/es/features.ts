@@ -3,43 +3,43 @@ import type { FeaturesCopy } from '../types.ts';
 
 export const FEATURES: FeaturesCopy = {
 	title: `Funciones de ${NAME} para la ${COMPATIBLE}`,
-	description: `Todas las funciones de la ${COMPATIBLE}, con lo que ${NAME} cubre hoy, lo que solo hace en pruebas y lo que se queda en la consola.`,
+	description: `Las funciones de la ${COMPATIBLE}: lo que ya funciona en ${NAME} con Linux, lo que sigue en pruebas y lo que solo se puede hacer en la consola.`,
 	heading: 'Funciones',
-	lead: `Lo que puede hacer la consola y en qué punto está ${NAME} en cada cosa. «Simulador» significa que la función va con la consola simulada integrada y que aún falta confirmarla en una real. «Solo en la consola» significa que desde el PC no hay nada que hacer.`,
+	lead: `Algunas páginas de la aplicación y, después, la lista de todo lo que hace la consola y cuánto cubre ${NAME}. «Simulador» significa que la función va con la consola simulada integrada y que aún falta confirmarla en una real. «Solo en la consola» significa que desde el PC no hay nada que hacer.`,
 	looks: {
 		pads: {
-			title: 'Dale forma a cada sonido.',
-			text: 'Corta el silencio, aplica fundidos de entrada y de salida y decide qué hace cada pulsación. Los pads están donde tus dedos los esperan, con los colores de la consola.',
+			title: 'Los sonidos de los pads',
+			text: 'Puedes recortar el silencio, añadir un fundido al principio o al final, cambiar la ganancia y elegir qué ocurre al pulsar. Los pads están dispuestos como en la consola, con sus colores.',
 			alt: 'La página Pads: los ocho pads de colores de un banco y el sonido «Applause», con sus tiradores de recorte y de fundido, su ganancia y lo que hace cada pulsación.'
 		},
 		mixes: {
-			title: 'Decide qué oye cada uno.',
-			text: 'Elige una salida y ajusta su mezcla. Un cursor dibujado solo con el contorno sigue a su fader. Uno blanco tiene un nivel propio, solo para esos oídos.',
+			title: 'Una mezcla por salida',
+			text: 'Elige unos auriculares, los altavoces o una llamada y sube o baja lo que se oye allí. Cuando el cursor es solo un contorno, la fuente sigue a su fader. Cuando es blanco, tiene un nivel aparte en esa mezcla.',
 			alt: 'La página Mezclas: los auriculares, los altavoces y las llamadas arriba, y un fader por cada fuente que se oye en los primeros auriculares.'
 		},
 		recordings: {
-			title: 'Comprueba que está grabando.',
-			text: 'El tiempo, en grande, dentro de un anillo que cuenta los segundos, y las horas que aún le caben a la tarjeta. Marca las grabaciones que quieras y cópialas.',
+			title: 'Grabación',
+			text: 'Mientras la consola graba, el tiempo se muestra en grande, junto con las horas que le quedan a la tarjeta. A su lado está la lista de grabaciones: marca las que quieras copiar al PC.',
 			alt: 'La página Grabaciones mientras la consola graba: un anillo rojo alrededor del tiempo, con los botones de detener y de marcador, y la lista de las grabaciones de la tarjeta.'
 		},
 		cuts: {
-			title: 'Quita lo que salió mal.',
-			text: 'Escucha tu copia, corta el inicio, el final o un pasaje y expórtala al volumen que piden los pódcast. La copia en sí no cambia nunca.',
+			title: 'Cortar una grabación',
+			text: 'Escucha tu copia, corta el inicio, el final o un pasaje y exporta el resultado al volumen que piden las plataformas de pódcast. Los cortes solo se aplican a la exportación, así que la copia se queda entera.',
 			alt: 'Un episodio abierto en la página Grabaciones: su forma de onda en colores, con los marcadores, los pasajes ya cortados y otro a punto de desaparecer.'
 		},
 		computer: {
-			title: 'Pon cada aplicación en un fader.',
-			text: 'Arrastra la música, el juego o la llamada al fader que quieras. Cada una conserva su propio volumen. Para Linux, con PipeWire.',
+			title: 'Una aplicación por fader',
+			text: 'Arrastra la música o el juego al fader que quieras. Cada aplicación conserva además su propio volumen. Necesita Linux, con PipeWire.',
 			alt: 'La página PC: una columna por cada fader, con las aplicaciones que suenan en él y el volumen de cada una.'
 		},
 		shows: {
-			title: 'Mira un show antes de recuperarlo.',
-			text: 'Cada show se dibuja tal como quedaría la consola. Compáralo con lo que tienes ahora y luego restáuralo.',
+			title: 'Shows guardados',
+			text: 'Un show aparece como un dibujo de la consola, con sus faders en su sitio y sus pads de color. Puedes compararlo con los ajustes actuales antes de restaurarlo.',
 			alt: 'La página Shows: dos shows guardados y un dibujo de la consola como la dejaría «Solo».'
 		}
 	},
 	today: 'Lo que funciona hoy',
-	point: 'Punto por punto',
+	point: 'La lista completa',
 	state: 'Estado',
 	all: 'Todos',
 	states: { available: 'Disponible', partial: 'Parcial', planned: 'Previsto', 'out-of-scope': 'Fuera del proyecto', 'console-only': 'Solo en la consola' },

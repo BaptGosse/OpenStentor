@@ -279,8 +279,8 @@ impl Device {
         self.reappear(Some(product_id));
     }
 
-    /// While stalled, the console accepts writes and never answers: the freeze seen when the
-    /// host stops reading.
+    /// While stalled, the console takes writes but nothing it says reaches the host until it thaws:
+    /// the freeze seen when the host stops reading.
     pub fn stall(&self, stalled: bool) {
         if let Some(link) = self.link() {
             link.stalled.store(stalled, Ordering::SeqCst);
@@ -342,9 +342,6 @@ impl Transport for ScriptedTransport {
     fn write_report(&mut self, report: &[u8]) -> io::Result<()> {
         if self.link.dead.load(Ordering::SeqCst) {
             return Err(gone());
-        }
-        if self.link.stalled.load(Ordering::SeqCst) {
-            return Ok(());
         }
         lock(&self.link.console).write_report(report)
     }

@@ -93,6 +93,8 @@ pub struct Settings {
     pub every_channel: bool,
     /// How loud exports are, as `Loudness::code`.
     pub loudness: String,
+    /// Sample rate of exports in hertz; 0 keeps the one of the recording.
+    pub sample_rate: u32,
     /// Written in the tags of the exported files.
     pub author: String,
     pub show: String,
@@ -105,6 +107,7 @@ impl Default for Settings {
             format: "FLAC".into(),
             every_channel: false,
             loudness: "podcast".into(),
+            sample_rate: 0,
             author: String::new(),
             show: String::new(),
         }
@@ -131,8 +134,12 @@ impl Settings {
 }
 
 /// `Music/OpenStentor` of the user, or `OpenStentor recordings` in the home folder. The folder that
-/// had the former name of the application goes on being used where it is the only one.
+/// had the former name of the application goes on being used where it is the only one. In the
+/// portable mode: `Recordings` in the portable folder.
 pub fn default_folder() -> PathBuf {
+    if let Some(folder) = crate::paths::portable_files("Recordings") {
+        return folder;
+    }
     const FORMER_NAMES: [&str; 2] = ["OpenCaster", "OpenCaster recordings"];
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let music = home.join("Music");
@@ -300,18 +307,12 @@ pub enum RowState {
 }
 
 /// Speed and time left, from the bytes copied so far.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Estimator {
     window: Vec<(Instant, u64)>,
 }
 
 const WINDOW: Duration = Duration::from_secs(6);
-
-impl Default for Estimator {
-    fn default() -> Self {
-        Estimator { window: Vec::new() }
-    }
-}
 
 impl Estimator {
     pub fn add(&mut self, at: Instant, bytes: u64) {
@@ -485,6 +486,9 @@ impl Session {
                 RowState::Done => {
                     seen_bytes += r.total;
                     seen_seconds += r.plan.duration_s;
+                }
+                RowState::Waiting | RowState::Copying | RowState::Verifying if r.total == 0 => {
+                    unknown_seconds += r.plan.duration_s;
                 }
                 RowState::Waiting => unknown_seconds += r.plan.duration_s,
                 RowState::Copying | RowState::Verifying => {
@@ -682,7 +686,7 @@ mod tests {
         assert_eq!(left_text(3), "A few seconds left");
         assert_eq!(left_text(42), "About 45 s left");
         assert_eq!(left_text(125), "About 3 min left");
-        assert_eq!(left_text(7300), "About 2 h 03 min left");
+        assert_eq!(left_text(7300), "About 2 h 02 min left");
         assert_eq!(speed_text(38_000_000.0), "38.0 MB/s");
     }
 

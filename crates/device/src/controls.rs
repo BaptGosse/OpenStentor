@@ -704,7 +704,7 @@ mod tests {
         let strip = strips(&tree)[0].clone();
         let path = strip.mixes[1].clone();
         let mut detached = Detached::default();
-        detached.remember(&strip, &[path.clone()]);
+        detached.remember(&strip, std::slice::from_ref(&path));
         assert!(detached.level_writes(&tree, 0, 0.3).is_empty(), "the console has not unlinked it yet");
         tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
         let writes = detached.level_writes(&tree, 0, 0.3);

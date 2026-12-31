@@ -109,6 +109,9 @@ struct Entry {
     model: String,
     /// Shown in its own window the last time.
     own_window: bool,
+    /// Not a RØDE console.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    mixer: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -185,6 +188,20 @@ impl Registry {
         Home::of(&self.bases, key, home == key.to_hex())
     }
 
+    /// Meets a mixer that is not a RØDE console. It never becomes the home one and is never the one
+    /// used last: both decide folders that only a RØDE console has used.
+    pub fn meet_mixer(&self, key: ConsoleKey, model: &str) -> Home {
+        let mut saved = self.lock();
+        let before = saved.clone();
+        let entry = saved.consoles.entry(key.to_hex()).or_default();
+        entry.model = model.to_string();
+        entry.mixer = true;
+        if *saved != before {
+            let _ = self.write(&saved);
+        }
+        Home::of(&self.bases, key, false)
+    }
+
     /// The folders to show while no console is there: those of the last one.
     pub fn waiting(&self) -> Home {
         let saved = self.lock();
@@ -195,6 +212,11 @@ impl Registry {
             }
             None => Home::nobody(&self.bases),
         }
+    }
+
+    /// How many RØDE consoles were met on this computer.
+    pub fn count(&self) -> usize {
+        self.lock().consoles.values().filter(|e| !e.mixer).count()
     }
 
     /// The name the user gave to a console, if any.
@@ -263,6 +285,7 @@ mod tests {
         again.set_last(new.key());
         assert_eq!(again.meet(&old), home, "and that does not change with the console used last");
         assert_eq!(again.meet(&new), other);
+        assert_eq!(again.count(), 2);
     }
 
     #[test]
@@ -279,6 +302,36 @@ mod tests {
         assert!(again.own_window(key));
         again.rename(key, "").expect("rename");
         assert_eq!(again.given_name(key), None);
+    }
+
+    #[test]
+    fn another_mixer_never_takes_the_folders_of_a_rode_console() {
+        let dir = tempfile::tempdir().expect("dir");
+        let bases = Bases::below(dir.path());
+        let registry = Registry::open(bases.clone());
+        let rode = console("SAME", "8-1");
+        let key = ConsoleKey::of_mixer("goxlr", "SAME");
+        assert_ne!(key, rode.key(), "one serial number, two families");
+
+        let mixer = registry.meet_mixer(key, "GoXLR");
+        assert!(mixer.config.starts_with(bases.config.join(DIR)));
+        assert!(mixer.cache.starts_with(bases.cache.join(DIR)));
+        assert_eq!(mixer.shows, bases.shows);
+        assert_eq!(registry.last(), None);
+        assert_eq!(registry.count(), 0);
+        assert_eq!(registry.waiting().config, bases.config);
+
+        let home = registry.meet(&rode);
+        assert_eq!((&home.config, &home.cache, &home.state), (&bases.config, &bases.cache, &bases.state));
+        assert_eq!(registry.count(), 1);
+
+        registry.rename(key, "Desk").expect("rename");
+        registry.set_own_window(key, true).expect("window");
+        let again = Registry::open(bases);
+        assert_eq!(again.meet_mixer(key, "GoXLR"), mixer);
+        assert_eq!(again.given_name(key).as_deref(), Some("Desk"));
+        assert!(again.own_window(key));
+        assert_eq!(again.meet(&rode), home);
     }
 
     #[test]

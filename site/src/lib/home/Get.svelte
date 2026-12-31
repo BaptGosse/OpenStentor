@@ -24,7 +24,7 @@
 {:else}
 	<a class={['action', large && 'large']} href="#downloads">{machine.file || !machine.sure ? fill(text.button.file, { name: name ?? '' }) : text.button.plain}</a>
 {/if}
-{#if machine.release && isBeta(machine.release.version)}<p class="beta">{typo(text.beta, lang)}</p>{/if}
+{#if machine.release && isBeta(machine.release.version)}<p class="beta">{typo(large ? text.beta : text.betaShort, lang)}</p>{/if}
 
 <style>
 	p {

@@ -21,7 +21,7 @@ import {
 	WebGLRenderTarget
 } from 'three';
 import type { DeskState } from '#lib/desk.svelte.ts';
-import { capY, createModel, createRoom, type Lamp, type Model } from './model.ts';
+import { capY, createModel, createRoom, glassAt, TILT, type Lamp, type Model } from './model.ts';
 import { drawDisplay, GLASS, lampOf } from './paint.ts';
 import { Pace } from './pace.ts';
 import { Ring } from './ring.ts';
@@ -107,6 +107,12 @@ void main() {
 	}
 	light = vec4(sum, 1.0);
 }`;
+
+/** How squarely the camera looks at the glass, from 0 along it to 1 from straight in front of it. */
+const facing = ({ elevation, azimuth }: Shot) => {
+	const [e, a, lean] = [(elevation * Math.PI) / 180, (azimuth * Math.PI) / 180, (TILT * Math.PI) / 180];
+	return Math.max(0, Math.sin(e) * Math.cos(lean) + Math.cos(e) * Math.cos(a) * Math.sin(lean));
+};
 
 export class Stage {
 	readonly ring = new Ring();
@@ -228,7 +234,7 @@ export class Stage {
 		this.ring.light(night);
 		if (night && !this.#table) {
 			const { map } = this.#model.shadow.material as MeshBasicMaterial;
-			if (map) this.#model.root.add((this.#table = new Table(map, this.#places, this.#colours, this.#model.shadow.position.y)).mesh);
+			if (map) this.#model.root.add((this.#table = new Table(map, this.#places, this.#colours, this.#model.shadow)).mesh);
 		}
 		this.#model.shadow.visible = !night;
 		if (this.#table) this.#table.mesh.visible = night;
@@ -397,7 +403,7 @@ export class Stage {
 			this.#height,
 			this.#distance + 14
 		);
-		this.#model.lamps.display.material.envMapIntensity = (0.03 + 0.32 * Math.cos((shot.elevation * Math.PI) / 180) ** 2) * shot.studio * this.#studio.glass;
+		this.#model.lamps.display.material.envMapIntensity = (0.03 + 0.32 * (1 - facing(shot) ** 2)) * shot.studio * this.#studio.glass;
 		this.#model.sound.move(shot.sound, now, { x: shot.comeX, y: shot.comeY, z: shot.comeZ, loud: shot.comeLoud });
 		for (const name of this.#model.names) {
 			(name.material as MeshBasicMaterial).opacity = shot.names;
@@ -464,9 +470,9 @@ export class Stage {
 
 	/** The four corners of the picture on the display, clockwise from the top left. */
 	display() {
-		const h = 0.37;
+		const at = (x: number, y: number) => this.locate(x, y, glassAt(y) / UNIT);
 		const [x, y, r, b] = [GLASS.x, GLASS.y, GLASS.x + GLASS.w, GLASS.y + GLASS.h];
-		return [this.locate(x, y, h), this.locate(r, y, h), this.locate(r, b, h), this.locate(x, b, h)] as const;
+		return [at(x, y), at(r, y), at(r, b), at(x, b)] as const;
 	}
 
 	/** The point of the drawing under a point of the stage. */

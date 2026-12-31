@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Icon, Icons, Glyph } from "icons.slint";
 import { Touchable, FocusRing } from "touch.slint";
 import { IconButton } from "buttons.slint";
+import { Keyboard } from "../state.slint";
 
 /// One line of text. `accepted` is sent by Enter, `edited` at each change.
 export component TextField inherits Rectangle {
@@ -20,6 +21,23 @@ export component TextField inherits Rectangle {
     out property <bool> focused: input.has-focus;
     callback accepted(string);
     callback edited(string);
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: input.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            input.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     public function select-all() {
         input.select-all();
     }
@@ -55,6 +73,10 @@ export component TextField inherits Rectangle {
         }
     }
 
+    if input.has-focus: FocusRing {
+        radius: root.large ? Theme.radius-frame : Theme.radius;
+    }
+
     HorizontalLayout {
         padding-left: root.large ? 22px : 9px;
         padding-right: root.clearable && root.text != "" ? 2px : root.large ? 22px : 9px;
@@ -67,8 +89,10 @@ export component TextField inherits Rectangle {
                 tint: Theme.legend-faint;
             }
         }
-        Rectangle {
+        view := Rectangle {
             horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
             clip: true;
             if root.text == "" && input.preedit-text == "": Text {
                 x: 0px;
@@ -81,10 +105,20 @@ export component TextField inherits Rectangle {
                 overflow: elide;
             }
             input := TextInput {
-                width: 100%;
+                /// How far a text longer than the field is moved, so that the cursor stays in sight.
+                property <length> shift;
+                x: min(0px, max(view.width - self.width, self.shift));
+                width: max(view.width, self.preferred-width + self.text-cursor-width);
                 height: 100%;
                 text <=> root.text;
                 enabled: root.enabled;
+                cursor-position-changed(at) => {
+                    if at.x + self.x < 0px {
+                        self.shift = -at.x;
+                    } else if at.x + self.text-cursor-width + self.x > view.width {
+                        self.shift = view.width - at.x - self.text-cursor-width;
+                    }
+                }
                 read-only: root.read-only;
                 input-type: root.input-type;
                 single-line: true;
@@ -127,6 +161,23 @@ export component TextArea inherits Rectangle {
     in property <length> most: 160px;
     out property <bool> focused: input.has-focus;
     callback edited(string);
+    property <int> number;
+    property <int> question-closed: Keyboard.closed;
+    property <bool> holds-focus: input.has-focus;
+    init => {
+        root.number = Keyboard.number();
+    }
+    changed question-closed => {
+        if Keyboard.opener == root.number && root.number != 0 {
+            Keyboard.opener = 0;
+            input.focus();
+        }
+    }
+    changed holds-focus => {
+        if root.holds-focus {
+            Keyboard.last = root.number;
+        }
+    }
     height: max(54px, min(root.most, input.preferred-height + 14px));
     min-width: 96px;
     preferred-width: 220px;
@@ -151,6 +202,8 @@ export component TextArea inherits Rectangle {
             input.focus();
         }
     }
+
+    if input.has-focus: FocusRing { }
 
     if root.text == "" && input.preedit-text == "": Text {
         x: 9px;
@@ -204,18 +257,35 @@ export component SearchField inherits TextField {
 }
 
 /// A choice in a list that opens. A small label, the value in 19 bold, a chevron and a line
-/// under it: no box. `label` is the small text and what a screen reader says.
+/// under it: no box. `label` is the small text and what a screen reader says. It never writes `current`:
+/// whoever gives it keeps or refuses what `selected` tells, and the list shows that.
 export component Select inherits Touchable {
     in property <[string]> options;
-    in-out property <int> current: -1;
+    in property <int> current: -1;
     in property <string> placeholder: @tr("Choose");
     in property <length> list-height: 280px;
     in property <length> value-size: Theme.text-value;
+    /// The label stands beside the list already: it is only spoken.
+    in property <bool> label-beside;
+    property <bool> captioned: root.label != "" && !root.label-beside;
     callback selected(int);
-    height: root.label == "" ? 36px : 52px;
+    height: root.captioned ? 52px : 36px;
     min-width: 140px;
+    preferred-width: max(140px, probe.preferred-width + 40px);
     horizontal-stretch: 1;
     accessible-role: combobox;
+    /// Hidden, only to measure the longest choice.
+    probe := VerticalLayout {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        for option in root.options: Text {
+            text: option;
+            font-size: root.value-size;
+            font-weight: Theme.bold;
+        }
+    }
+
     accessible-value: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
     accessible-expandable: true;
     accessible-expanded: popup.is-open;
@@ -227,14 +297,14 @@ export component Select inherits Touchable {
     }
     function pick(index: int) {
         if root.enabled && index >= 0 && index < root.options.length {
-            root.current = index;
             root.selected(index);
         }
     }
     clicked => {
         popup.show();
     }
-    if root.label != "": Text {
+    if root.captioned: Text {
+        accessible-role: none;
         x: 0px;
         y: 0px;
         width: parent.width;
@@ -244,8 +314,9 @@ export component Select inherits Touchable {
         overflow: elide;
     }
     Text {
+        accessible-role: none;
         x: 0px;
-        y: root.label == "" ? 0px : 15px;
+        y: root.captioned ? 15px : 0px;
         width: parent.width - 30px;
         height: 26px;
         text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
@@ -258,7 +329,7 @@ export component Select inherits Touchable {
 
     Icon {
         x: parent.width - self.width - 4px;
-        y: root.label == "" ? 4px : 19px;
+        y: root.captioned ? 19px : 4px;
         glyph: Icons.down;
         size: 18px;
         weight: 2;
@@ -294,7 +365,15 @@ export component Select inherits Touchable {
                         self.cursor = max(0, self.cursor - 1);
                         return accept;
                     }
-                    if event.text == Key.Return {
+                    if event.text == Key.Home {
+                        self.cursor = 0;
+                        return accept;
+                    }
+                    if event.text == Key.End {
+                        self.cursor = max(0, root.options.length - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
                         root.pick(self.cursor);
                         popup.close();
                         return accept;
@@ -325,7 +404,10 @@ export component Select inherits Touchable {
                     background: i == root.current ? Theme.main-key : row.has-hover || i == keys.cursor ? Theme.plate : transparent;
                     accessible-role: list-item;
                     accessible-label: option;
+                    accessible-item-selectable: true;
                     accessible-item-selected: i == root.current;
+                    accessible-item-index: i;
+                    accessible-item-count: root.options.length;
                     row := TouchArea {
                         clicked => {
                             root.pick(i);
@@ -334,6 +416,7 @@ export component Select inherits Touchable {
                     }
 
                     Text {
+                        accessible-role: none;
                         x: 8px;
                         width: parent.width - 16px;
                         height: 100%;
@@ -350,7 +433,19 @@ export component Select inherits Touchable {
     }
 }
 
-/// Colours the console accepts, shown as keys. `names` is read aloud.
+/// One swatch of a `Palette`.
+component Swatch inherits Touchable {
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
+}
+
+/// Colours the console accepts, shown as keys. `names` is read aloud. One stop of the Tab key, on the chosen
+/// colour; the arrows move between the others, Space or Enter chooses.
 export component Palette inherits Rectangle {
     in property <[color]> colours;
     in property <[string]> names;
@@ -358,34 +453,92 @@ export component Palette inherits Rectangle {
     in property <int> columns: 6;
     in property <length> cell: 28px;
     in property <bool> enabled: true;
+    /// Takes the keyboard focus when it appears, on the chosen colour.
+    in property <bool> grab;
     callback selected(int);
     property <length> pitch: self.cell + 6px;
     property <int> rows: ceil(root.colours.length / max(1, root.columns));
+    property <int> cursor: -1;
+    property <int> stop: root.current >= 0 && root.current < root.colours.length ? root.current : 0;
+    pure function name-of(i: int) -> string {
+        return i >= 0 && i < root.names.length ? root.names[i] : @tr("Colour {}", i + 1);
+    }
     width: max(0px, root.pitch * min(root.columns, root.colours.length) - 6px);
     height: max(0px, root.pitch * root.rows - 6px);
     accessible-role: radio-group;
     accessible-label: @tr("Colour");
-    for colour[i] in root.colours: Touchable {
-        x: mod(i, root.columns) * root.pitch;
-        y: floor(i / root.columns) * root.pitch;
-        width: root.cell;
-        height: root.cell;
-        enabled: root.enabled;
-        border-radius: Theme.radius;
-        background: root.enabled ? colour : colour.with-alpha(0.35);
-        border-width: Theme.light ? 1.5px : 0px;
-        border-color: Theme.gap(colour);
-        label: i < root.names.length ? root.names[i] : @tr("Colour {}", i + 1);
-        accessible-checkable: true;
-        accessible-checked: i == root.current;
-        clicked => {
-            root.selected(i);
+    accessible-value: root.current >= 0 ? root.name-of(root.current) : "";
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if root.cursor < 0 {
+                return reject;
+            }
+            let last = root.colours.length - 1;
+            if event.text == Key.RightArrow {
+                root.cursor = min(last, root.cursor + 1);
+                return accept;
+            }
+            if event.text == Key.LeftArrow {
+                root.cursor = max(0, root.cursor - 1);
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.cursor = root.cursor + root.columns <= last ? root.cursor + root.columns : root.cursor;
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.cursor = root.cursor - root.columns >= 0 ? root.cursor - root.columns : root.cursor;
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.cursor = 0;
+                return accept;
+            }
+            if event.text == Key.End {
+                root.cursor = last;
+                return accept;
+            }
+            reject
         }
-        if i == root.current: Icon {
-            glyph: Icons.check;
-            size: 16px;
-            weight: 3;
-            tint: Theme.ink-on(colour);
+
+        for colour[i] in root.colours: Swatch {
+            x: mod(i, root.columns) * root.pitch;
+            y: floor(i / root.columns) * root.pitch;
+            width: root.cell;
+            height: root.cell;
+            enabled: root.enabled;
+            border-radius: Theme.radius;
+            background: root.enabled ? colour : colour.with-alpha(0.35);
+            border-width: Theme.light ? 1.5px : 0px;
+            border-color: Theme.gap(colour);
+            label: root.name-of(i);
+            tab-stop: i == root.stop;
+            aimed: i == root.cursor;
+            accessible-role: radio-button;
+            accessible-checkable: true;
+            accessible-checked: i == root.current;
+            accessible-item-index: i;
+            accessible-item-count: root.colours.length;
+            init => {
+                if root.grab && i == root.stop {
+                    self.focus-now();
+                }
+            }
+            focused-in => {
+                root.cursor = i;
+            }
+            clicked => {
+                root.selected(i);
+            }
+            if i == root.current: Icon {
+                glyph: Icons.check;
+                size: 16px;
+                weight: 3;
+                tint: Theme.ink-on(colour);
+            }
         }
     }
 }

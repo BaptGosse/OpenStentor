@@ -1,5 +1,5 @@
 [
-{"id": 930, "type": "PipeWire:Interface:Link", "info": null},
-{"id": 931, "type": "PipeWire:Interface:Link", "info": null},
-{"id": 620, "type": "PipeWire:Interface:Node", "info": null}
+{"id": 930, "info": null},
+{"id": 931, "info": null},
+{"id": 620, "info": null}
 ]

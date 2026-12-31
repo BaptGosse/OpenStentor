@@ -20,6 +20,12 @@ This page thanks free projects. It is not the list of every source.
 
 The messages of the console are in formats of [JUCE](https://juce.com), the framework for audio software.
 
+## Knowing the GoXLR
+
+| Project | By | Licence | What OpenStentor owes to it |
+|---------|----|---------|------------------------------|
+| [GoXLR Utility](https://github.com/GoXLR-on-Linux/goxlr-utility) | Nathan Adams, Craig McLure, Lars Mühlbauer and contributors | MIT | It drives the GoXLR and OpenStentor talks to it. Its sources are the reference for the messages, the names and the accepted values |
+
 ## Making the application
 
 - [Slint](https://slint.dev) draws the interface. It is used under the Slint Royalty-free Desktop, Mobile, and Web
@@ -28,6 +34,9 @@ The messages of the console are in formats of [JUCE](https://juce.com), the fram
   License 1.1.
 - [Rust](https://www.rust-lang.org) and the crates linked into the programs. Each one is named, with its licence, in
   `THIRD-PARTY-NOTICES.txt`, which comes with every package.
+- [RNNoise](https://gitlab.xiph.org/xiph/rnnoise) by Jean-Marc Valin and the Xiph.Org Foundation, in its Rust version
+  [nnnoiseless](https://github.com/jneem/nnnoiseless) by Joe Neeman, under the BSD-3-Clause licence: the noise reduction
+  of the virtual channels.
 - [PipeWire](https://pipewire.org), [FFmpeg](https://ffmpeg.org) and [UDisks](https://github.com/storaged-project/udisks),
   which OpenStentor calls on Linux for sound, conversion and cards.
 

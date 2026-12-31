@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the MSI and the portable archive of Windows. Runs in Git Bash, with WiX 5 installed.
+# Makes the MSI, the portable archive and the portable program of Windows. Runs in Git Bash, with WiX 5 installed.
 # Usage: TARGET=x86_64-pc-windows-msvc package.sh BINARY_DIR VERSION ARCH MSI_ARCH OUTPUT_DIR
 set -euo pipefail
 
@@ -27,6 +27,9 @@ ls -l "$stage" "$stage/bin"
 
 7z a -tzip -mx=9 "$out/$name.zip" "$(cygpath -w "$stage")" >/dev/null
 
+# The same program, alone in one file: its name makes it keep everything in OpenStentor-data beside it.
+cp "$binaries/openstentor-desktop.exe" "$out/$name-portable.exe"
+
 "$python" "$here/license-rtf.py" "$root/LICENSE" "$work/license.rtf"
 
 # Languages of the installer: the nine of the site. Each one is built from the same files and the
@@ -47,6 +50,9 @@ for entry in $cultures; do
         -d "Icon=$(cygpath -w "$root/assets/icons/openstentor.ico")" \
         -d "Art=$(cygpath -w "$here/art")" -d "License=$(cygpath -w "$work/license.rtf")" \
         -cc "$(cygpath -w "$work/cabs")" -pdbtype none -o "$(cygpath -w "$work/$culture/openstentor.msi")"
+    # Before the transforms are made, so that every package and the transforms agree on the dialog.
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$here/fix-progress-dialog.ps1")" \
+        -Msi "$(cygpath -w "$work/$culture/openstentor.msi")"
     if [ "$culture" != en-US ]; then
         wix msi transform -t language -o "$(cygpath -w "$work/$culture.mst")" \
             "$(cygpath -w "$work/en-US/openstentor.msi")" "$(cygpath -w "$work/$culture/openstentor.msi")"

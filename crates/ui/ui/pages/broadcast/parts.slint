@@ -1,0 +1,193 @@
+import { Theme, Ui, Button, ToggleButton, Icons, Switch, TextField, ToastKind, Lamp, Rule } from "../../components.slint";
+import { Findable, Warning } from "../settings/parts.slint";
+
+/// The lamp and the lettering of a state: 0 off, 1 starting, 2 on, 3 problem.
+export global Tones {
+    pure public function lamp(tone: int) -> color {
+        return tone == 3 ? Theme.red : tone == 1 ? Theme.orange : Theme.green;
+    }
+    pure public function words(tone: int) -> color {
+        return tone == 3 ? Theme.red-text : tone == 1 ? Theme.orange-text : tone == 2 ? Theme.legend : Theme.legend-soft;
+    }
+}
+
+/// The keys at the end of a `StateLine`: its action, then the one that opens its settings.
+component LineKeys inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> address;
+    in property <string> action-text;
+    in property <bool> has-settings;
+    in property <string> settings-text;
+    in property <bool> open;
+    callback acted();
+    callback settings-toggled(bool);
+    spacing: Theme.s2;
+    alignment: start;
+    if root.action-text != "": VerticalLayout {
+        alignment: start;
+        Button {
+            text: root.action-text;
+            icon: root.address != "" ? Icons.copy : Icons.download;
+            label: root.action-text + ", " + root.name;
+            clicked => {
+                if root.address != "" {
+                    holder.copy-all();
+                    Ui.notify(ToastKind.success, @tr("Address copied"));
+                } else {
+                    root.acted();
+                }
+            }
+            holder := TextField {
+                x: 0px;
+                y: 0px;
+                width: 0px;
+                height: 0px;
+                visible: false;
+                enabled: false;
+                text: root.address;
+            }
+        }
+    }
+    if root.has-settings: VerticalLayout {
+        alignment: start;
+        ToggleButton {
+            text: root.settings-text;
+            icon: root.open ? Icons.up : Icons.down;
+            checked: root.open;
+            label: root.settings-text + ", " + root.name;
+            clicked => {
+                root.settings-toggled(!root.open);
+            }
+        }
+    }
+}
+
+/// Something that can be turned on, on one line: its switch, its name, what turning it on does, how it is
+/// doing in words with its address, the one key that matters and the key that opens its settings below.
+export component StateLine inherits Findable {
+    in property <string> name;
+    /// The technical name, in small letters beside the name.
+    in property <string> detail;
+    /// What turning it on does, and for whom.
+    in property <string> means;
+    in property <bool> checked;
+    in property <string> state;
+    in property <int> tone;
+    /// The address people open; the action copies it.
+    in property <string> address;
+    in property <string> action-text;
+    in property <string> error;
+    in property <bool> has-settings: true;
+    in property <string> settings-text: @tr("Settings");
+    in property <bool> open;
+    callback toggled(bool);
+    callback acted();
+    callback settings-toggled(bool);
+    property <bool> narrow: root.width < 720px;
+    accessible-role: groupbox;
+    accessible-label: root.name;
+    accessible-description: root.means;
+    VerticalLayout {
+        Rule { }
+        HorizontalLayout {
+            padding-left: Theme.s3;
+            padding-right: Theme.s3;
+            padding-top: Theme.s3;
+            padding-bottom: Theme.s3;
+            spacing: Theme.s4;
+            VerticalLayout {
+                alignment: start;
+                Switch {
+                    label: root.name;
+                    checked: root.checked;
+                    toggled(on) => {
+                        root.toggled(on);
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                spacing: Theme.s1;
+                HorizontalLayout {
+                    spacing: Theme.s3;
+                    Text {
+                        text: root.name;
+                        color: Theme.legend;
+                        font-size: Theme.text-strong;
+                        font-weight: Theme.heavy;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        visible: self.width >= self.preferred-width;
+                        text: root.detail;
+                        color: Theme.legend-faint;
+                        font-size: Theme.text-small;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                Text {
+                    text: root.means;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    wrap: word-wrap;
+                }
+
+                Lamp {
+                    lit: root.tone > 0;
+                    lamp: Tones.lamp(root.tone);
+                    lettering: Tones.words(root.tone);
+                    text: root.state;
+                }
+
+                if root.address != "": Text {
+                    text: root.address;
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    font-weight: Theme.bold;
+                    overflow: elide;
+                }
+                if root.error != "": Warning {
+                    color: Theme.red-text;
+                    text: root.error;
+                }
+                if root.narrow: LineKeys {
+                    padding-top: Theme.s1;
+                    name: root.name;
+                    address: root.address;
+                    action-text: root.action-text;
+                    has-settings: root.has-settings;
+                    settings-text: root.settings-text;
+                    open: root.open;
+                    acted => {
+                        root.acted();
+                    }
+                    settings-toggled(open) => {
+                        root.settings-toggled(open);
+                    }
+                }
+            }
+
+            if !root.narrow: LineKeys {
+                name: root.name;
+                address: root.address;
+                action-text: root.action-text;
+                has-settings: root.has-settings;
+                settings-text: root.settings-text;
+                open: root.open;
+                acted => {
+                    root.acted();
+                }
+                settings-toggled(open) => {
+                    root.settings-toggled(open);
+                }
+            }
+        }
+    }
+}

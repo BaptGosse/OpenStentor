@@ -1,4 +1,4 @@
-import { Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
+import { Hardware, Theme, Icons, Touchable, Control, Meter, FocusRing, Ui, Pages, ToastKind } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { Print, LampKey, LitKey, Cap, Plate } from "../../components.slint";
 
@@ -33,6 +33,9 @@ export component HardwareStrip inherits Rectangle {
     property <float> heard: rail.shown;
     property <bool> apart: root.strip.has-anchor && (root.strip.detached || (rail.dragging && abs(root.heard - root.strip.anchor) > 0.02));
     property <bool> hinted;
+    /// The fader stands on unity (0 dB) to within half a step, or at its bottom.
+    property <bool> at-unity: abs(root.position - Ui.unity) < 0.004;
+    property <bool> at-zero: root.position < 0.001;
     width: 164 * root.u;
     height: (root.travel + 288) * root.u;
 
@@ -44,7 +47,7 @@ export component HardwareStrip inherits Rectangle {
         background: Hardware.print;
     }
 
-    ContextMenuArea {
+    menu := ContextMenuArea {
         Menu {
             MenuItem {
                 title: root.strip.muted ? @tr("Unmute") : @tr("Mute");
@@ -125,27 +128,38 @@ export component HardwareStrip inherits Rectangle {
             clicked => {
                 root.picked();
             }
+            secondary-clicked(x, y) => {
+                menu.show({ x: self.absolute-position.x - menu.absolute-position.x + x, y: self.absolute-position.y - menu.absolute-position.y + y });
+            }
         }
 
-        Print {
-            u: root.u;
-            x: 6 * root.u;
+        Text {
+            /// Two lines only where they end above the slot of the fader.
+            property <bool> two-lines: 2.4 * self.font-size <= 53 * root.u;
+            x: (self.two-lines ? 6 : 2) * root.u;
             y: 78 * root.u;
-            width: parent.width - 12 * root.u;
-            height: 36 * root.u;
-            font-size: max(13px, 22 * root.u);
+            width: parent.width - 2 * self.x;
+            height: max(42 * root.u, 2.4 * self.font-size);
             text: root.strip.name;
+            color: Hardware.print;
+            font-size: max(10px, 22 * root.u);
+            font-weight: Theme.regular;
+            horizontal-alignment: center;
+            vertical-alignment: TextVerticalAlignment.top;
+            wrap: self.two-lines ? word-wrap : no-wrap;
             overflow: elide;
+            line-height-factor: 1.0;
         }
 
         for k in 11: Rectangle {
             property <bool> strong: k == 0 || k == 3 || k == 10;
+            property <bool> lit: (k == 3 && root.at-unity) || (k == 10 && root.at-zero);
             x: root.cx - (k == 3 ? 55 : 45) * root.u;
             y: root.top + root.run * k / 10 - self.height / 2;
-            width: (k == 3 ? 26 : 17) * root.u;
-            height: max(1px, (self.strong ? root.strong-mark : 2.6) * root.u);
+            width: (k == 3 || (k == 10 && root.at-zero) ? 26 : 17) * root.u;
+            height: max(self.lit ? 2px : 1px, (self.strong ? root.strong-mark * (self.lit ? 1.4 : 1) : 2.6) * root.u);
             border-radius: self.strong ? 2.5 * root.u : 1 * root.u;
-            background: Hardware.print;
+            background: k == 10 && root.at-zero ? Hardware.red : Hardware.print;
         }
 
         Rectangle {
@@ -220,11 +234,6 @@ export component HardwareStrip inherits Rectangle {
             label: @tr("Fader {}", root.strip.label);
             accessible-description: root.strip.name;
             level: true;
-            accessible-value-maximum: 100;
-            accessible-value-step: 1;
-            accessible-action-set-value(v) => {
-                self.put(v.to-float() / 100);
-            }
             moved(v) => {
                 root.level-changed(v);
             }
@@ -234,12 +243,19 @@ export component HardwareStrip inherits Rectangle {
             released(v) => {
                 root.set-apart();
             }
-            Cap {
+            cap := Cap {
                 u: root.u;
                 on-black: true;
                 x: 19 * root.u;
                 y: 29 * root.u + root.run * (1 - root.position) - self.height / 2;
                 animate y { duration: Theme.normal; easing: ease-out; }
+            }
+            if rail.focused: FocusRing {
+                x: cap.x;
+                y: cap.y;
+                width: cap.width;
+                height: cap.height;
+                radius: 6 * root.u;
             }
         }
 
@@ -263,6 +279,8 @@ export component HardwareStrip inherits Rectangle {
             unlit: Hardware.listen-off;
             icon: Icons.listen;
             label: @tr("Listen {}", root.strip.label);
+            accessible-description: root.strip.name;
+            tip: root.listening ? @tr("Stop listening") : @tr("Listen to {} in the headphones", root.strip.label);
             clicked => {
                 root.listen-toggled();
             }
@@ -280,12 +298,15 @@ export component HardwareStrip inherits Rectangle {
             unlit: Hardware.mute-off;
             icon: Icons.muted;
             label: @tr("Mute {}", root.strip.label);
+            accessible-description: root.strip.name;
+            tip: root.strip.muted ? @tr("Unmute {}", root.strip.label) : @tr("Mute {}", root.strip.label);
             clicked => {
                 root.mute-toggled();
             }
         }
 
-        if rail.hovered || rail.dragging || root.hinted: Plate {
+        if rail.hovered || rail.dragging || rail.focused || root.hinted: Plate {
+            accessible-live-region: root.hinted ? AccessibleLiveness.polite : AccessibleLiveness.off;
             x: root.index < 3 ? root.cx + 36 * root.u : root.cx - 36 * root.u - self.width;
             y: root.top + root.run * (1 - root.position) - self.height / 2;
             text: root.hinted ? @tr("Physical fader: move it by hand on the console") : root.apart ? @tr("Heard at {}, fader at {}: set apart by software", Ui.level-text(root.heard), Ui.level-text(root.strip.anchor)) : Ui.level-text(root.heard);

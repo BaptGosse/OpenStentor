@@ -93,12 +93,49 @@ component ChainCell inherits Touchable {
 }
 
 /// The chain in the order of the sound, one cell each; pressing one shows that processor below.
-export component ChainStrip inherits HorizontalLayout {
+export component ChainStrip inherits FocusScope {
     in property <color> tint;
     in property <bool> names: true;
     property <color> ink: root.tint;
     height: root.names ? 92px : 64px;
-    spacing: 0px;
+    focus-on-tab-navigation: false;
+    focus-on-click: false;
+    accessible-role: tab-list;
+    accessible-label: @tr("Processing chain");
+
+    function show(i: int) {
+        ChannelsPage.stage = i;
+        if i == 0 { c0.focus-now(); }
+        if i == 1 { c1.focus-now(); }
+        if i == 2 { c2.focus-now(); }
+        if i == 3 { c3.focus-now(); }
+        if i == 4 { c4.focus-now(); }
+        if i == 5 { c5.focus-now(); }
+        if i == 6 { c6.focus-now(); }
+        if i == 7 { c7.focus-now(); }
+        if i == 8 { c8.focus-now(); }
+        if i == 9 { c9.focus-now(); }
+    }
+
+    key-pressed(event) => {
+        if event.text == Key.RightArrow {
+            root.show(min(9, ChannelsPage.stage + 1));
+            return accept;
+        }
+        if event.text == Key.LeftArrow {
+            root.show(max(0, ChannelsPage.stage - 1));
+            return accept;
+        }
+        if event.text == Key.Home && !event.repeat {
+            root.show(0);
+            return accept;
+        }
+        if event.text == Key.End && !event.repeat {
+            root.show(9);
+            return accept;
+        }
+        reject
+    }
 
     pure function dim(i: int) -> bool {
         return !ChannelsPage.processors[i].on || !ChannelsPage.processors[i].present;
@@ -108,171 +145,184 @@ export component ChainStrip inherits HorizontalLayout {
     }
     property <int> effects-on: root.lit(0) + root.lit(1) + root.lit(2) + root.lit(3) + root.lit(4) + root.lit(5);
 
-    ChainCell {
-        name: @tr("Voice");
-        selected: ChannelsPage.stage == 0;
-        off: ChannelsPage.bypass;
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 0;
+    HorizontalLayout {
+        spacing: 0px;
+        c0 := ChainCell {
+            tab-stop: ChannelsPage.stage == 0;
+            name: @tr("Voice");
+            selected: ChannelsPage.stage == 0;
+            off: ChannelsPage.bypass;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 0;
+            }
+            for param[i] in ChannelsPage.section-values[2]: Rectangle {
+                x: 6px + i * 14px;
+                width: 8px;
+                height: parent.height * max(0.08, min(1, param.raw));
+                y: parent.height - self.height;
+                background: ChannelsPage.bypass ? Hardware.glass-off : root.ink;
+            }
         }
-        for param[i] in ChannelsPage.section-values[2]: Rectangle {
-            x: 6px + i * 14px;
-            width: 8px;
-            height: parent.height * max(0.08, min(1, param.raw));
-            y: parent.height - self.height;
-            background: ChannelsPage.bypass ? Hardware.glass-off : root.ink;
-        }
-    }
 
-    ChainCell {
-        name: @tr("High-pass");
-        selected: ChannelsPage.stage == 1;
-        off: root.dim(0);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 1;
-        }
-        MiniCurve {
-            d: ChannelsPage.hpf-plot.curve;
+        c1 := ChainCell {
+            tab-stop: ChannelsPage.stage == 1;
+            name: @tr("High-pass");
+            selected: ChannelsPage.stage == 1;
             off: root.dim(0);
-            tint: root.ink;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 1;
+            }
+            MiniCurve {
+                d: ChannelsPage.hpf-plot.curve;
+                off: root.dim(0);
+                tint: root.ink;
+            }
         }
-    }
 
-    ChainCell {
-        name: @tr("Gate");
-        selected: ChannelsPage.stage == 2;
-        off: root.dim(1);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 2;
-        }
-        MiniCurve {
-            d: ChannelsPage.gate-plot.curve;
+        c2 := ChainCell {
+            tab-stop: ChannelsPage.stage == 2;
+            name: @tr("Gate");
+            selected: ChannelsPage.stage == 2;
             off: root.dim(1);
-            tint: root.ink;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 2;
+            }
+            MiniCurve {
+                d: ChannelsPage.gate-plot.curve;
+                off: root.dim(1);
+                tint: root.ink;
+            }
         }
-    }
 
-    ChainCell {
-        name: @tr("De-esser");
-        selected: ChannelsPage.stage == 3;
-        off: root.dim(2);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 3;
-        }
-        MiniCurve {
-            d: ChannelsPage.deesser-plot.curve;
+        c3 := ChainCell {
+            tab-stop: ChannelsPage.stage == 3;
+            name: @tr("De-esser");
+            selected: ChannelsPage.stage == 3;
             off: root.dim(2);
-            tint: root.ink;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 3;
+            }
+            MiniCurve {
+                d: ChannelsPage.deesser-plot.curve;
+                off: root.dim(2);
+                tint: root.ink;
+            }
         }
-    }
 
-    ChainCell {
-        name: @tr("Compressor");
-        selected: ChannelsPage.stage == 4;
-        off: root.dim(3);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 4;
-        }
-        MiniCurve {
-            d: ChannelsPage.compressor-plot.curve;
+        c4 := ChainCell {
+            tab-stop: ChannelsPage.stage == 4;
+            name: @tr("Compressor");
+            selected: ChannelsPage.stage == 4;
             off: root.dim(3);
-            tint: root.ink;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 4;
+            }
+            MiniCurve {
+                d: ChannelsPage.compressor-plot.curve;
+                off: root.dim(3);
+                tint: root.ink;
+            }
         }
-    }
 
-    ChainCell {
-        name: @tr("EQ");
-        selected: ChannelsPage.stage == 5;
-        off: root.dim(4);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 5;
-        }
-        MiniCurve {
-            d: ChannelsPage.eq-plot.curve;
+        c5 := ChainCell {
+            tab-stop: ChannelsPage.stage == 5;
+            name: @tr("EQ");
+            selected: ChannelsPage.stage == 5;
             off: root.dim(4);
-            tint: root.ink;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 5;
+            }
+            MiniCurve {
+                d: ChannelsPage.eq-plot.curve;
+                off: root.dim(4);
+                tint: root.ink;
+            }
         }
-    }
 
-    ChainCell {
-        name: @tr("Aphex");
-        selected: ChannelsPage.stage == 6;
-        off: root.dim(5);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 6;
-        }
-        MiniShape {
-            d: "M2 28 Q14 2 26 28 Q38 2 50 28";
+        c6 := ChainCell {
+            tab-stop: ChannelsPage.stage == 6;
+            name: @tr("Aphex");
+            selected: ChannelsPage.stage == 6;
             off: root.dim(5);
-            tint: root.ink;
-        }
-    }
-
-    ChainCell {
-        name: @tr("Pan");
-        selected: ChannelsPage.stage == 7;
-        off: root.dim(6);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 7;
-        }
-        Rectangle {
-            y: parent.height / 2 - 1px;
-            height: 2.4px;
-            border-radius: 1.2px;
-            background: Hardware.glass-off;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 6;
+            }
+            MiniShape {
+                d: "M2 28 Q14 2 26 28 Q38 2 50 28";
+                off: root.dim(5);
+                tint: root.ink;
+            }
         }
 
-        for param in ChannelsPage.section-values[1]: Rectangle {
-            x: (parent.width - self.width) * max(0, min(1, param.raw));
-            y: parent.height / 2 - self.height / 2;
-            width: 10px;
-            height: 10px;
-            border-radius: 5px;
-            background: root.dim(6) ? Hardware.glass-off : root.ink;
-        }
-    }
+        c7 := ChainCell {
+            tab-stop: ChannelsPage.stage == 7;
+            name: @tr("Pan");
+            selected: ChannelsPage.stage == 7;
+            off: root.dim(6);
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 7;
+            }
+            Rectangle {
+                y: parent.height / 2 - 1px;
+                height: 2.4px;
+                border-radius: 1.2px;
+                background: Hardware.glass-off;
+            }
 
-    ChainCell {
-        name: @tr("Compellor");
-        selected: ChannelsPage.stage == 8;
-        off: root.dim(7);
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 8;
+            for param in ChannelsPage.section-values[1]: Rectangle {
+                x: (parent.width - self.width) * max(0, min(1, param.raw));
+                y: parent.height / 2 - self.height / 2;
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.dim(6) ? Hardware.glass-off : root.ink;
+            }
         }
-        MiniShape {
-            d: "M2 30 L24 16 Q34 9 58 6";
+
+        c8 := ChainCell {
+            tab-stop: ChannelsPage.stage == 8;
+            name: @tr("Compellor");
+            selected: ChannelsPage.stage == 8;
             off: root.dim(7);
-            tint: root.ink;
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 8;
+            }
+            MiniShape {
+                d: "M2 30 L24 16 Q34 9 58 6";
+                off: root.dim(7);
+                tint: root.ink;
+            }
         }
-    }
 
-    ChainCell {
-        name: @tr("Effects");
-        selected: ChannelsPage.stage == 9;
-        off: root.effects-on == 0;
-        inset: 3px;
-        extra: root.effects-on > 0 ? @tr("{} on", root.effects-on) : @tr("Off");
-        show-name: root.names;
-        clicked => {
-            ChannelsPage.stage = 9;
-        }
-        Text {
-            text: root.effects-on > 0 ? @tr("{} on", root.effects-on) : @tr("Off");
-            color: root.effects-on > 0 ? Hardware.glass-text : Hardware.glass-off;
-            font-size: Theme.text-small;
-            font-weight: Theme.bold;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            overflow: elide;
+        c9 := ChainCell {
+            tab-stop: ChannelsPage.stage == 9;
+            name: @tr("Effects");
+            selected: ChannelsPage.stage == 9;
+            off: root.effects-on == 0;
+            inset: 3px;
+            extra: root.effects-on > 0 ? @tr("{} on", root.effects-on) : @tr("Off");
+            show-name: root.names;
+            clicked => {
+                ChannelsPage.stage = 9;
+            }
+            Text {
+                text: root.effects-on > 0 ? @tr("{} on", root.effects-on) : @tr("Off");
+                color: root.effects-on > 0 ? Hardware.glass-text : Hardware.glass-off;
+                font-size: Theme.text-small;
+                font-weight: Theme.bold;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
         }
     }
 }

@@ -27,11 +27,11 @@ import {
 	type Texture,
 	type WebGLProgramParametersWithUniforms
 } from 'three';
-import { BODY, FACE } from '#lib/desk.ts';
+import { FACE } from '#lib/desk.ts';
 import { GLASS, grain, groundShadow, iconKey, keyLight, lettering, nameplate, recordLight, sheet } from './paint.ts';
 import { createSound, type Sound } from './sound.ts';
 import { TABLE } from './table.ts';
-import { box, flat, hole, lay, path, project, skin, solid, toX, toZ, UNIT } from './shapes.ts';
+import { box, flat, fromZ, hole, lay, loft, path, project, rounded, skin, solid, toX, toZ, UNIT, type Bend, type Edge } from './shapes.ts';
 
 export const centre = (index: number) => 297 + 164 * index;
 export const padX = (index: number) => (index < 4 ? 1280 : 1467);
@@ -43,8 +43,24 @@ export const KNOBS = [
 	{ x: 1459, colour: '#49b4ff', angle: -125 },
 	{ x: 1597, colour: '#ffa24a', angle: 128 }
 ];
-/** Height of the console on its table, in units of the scene. */
-export const DEPTH = 1.75;
+/**
+ * The console is a wedge: its underside, its joint and the table go down towards its rear, `FALL` for each unit of depth.
+ * Its face leans by 8.6 degrees towards the person when it stands on a table.
+ */
+const FALL = 0.152;
+const FRONT = 1443;
+const down = (front: number) => (y: number) => -front - (FRONT - y) * FALL;
+const joint = down(70);
+const underside = down(114);
+export const table = down(122);
+
+/** The slope of the display towards the person, in degrees from the face. */
+export const TILT = 13.3;
+/** Height of the frame of the display above the face: a thin lip in front, then the slope. */
+const RISE = Math.tan((TILT * Math.PI) / 180);
+export const lean = (y: number) => 15 + (512 - y) * RISE;
+/** The glass, a hair lower than its frame. */
+export const glassAt = (y: number) => lean(y) - 0.5;
 
 /** A part that gives light: its material, and its place and size on the map of the light around it. */
 export interface Lamp {
@@ -105,15 +121,33 @@ const canvasTexture = (canvas: HTMLCanvasElement, anisotropy: number) => {
 };
 
 /** Whether an edge is wide enough on screen to be drawn: thinner than a pixel, a bright line would be dotted. */
-const THICK = (bevel: number) => `float thick(vec3 place) { return smoothstep(0.7, 2.2, ${bevel.toFixed(3)} / max(length(fwidth(place)), 0.00001)); }`;
+const THICK = (bevel: number) => `float thick() { return smoothstep(0.7, 2.2, ${bevel.toFixed(3)} / max(length(fwidth(vPlace)), 0.00001)); }
+float bend() { return 1.0; }
+float edge(float up) { return exp(-pow((up - 0.8) / 0.13, 2.0)); }`;
+/**
+ * The same for a surface that has wide slopes: its edges are where it turns outwards, and wide enough where it does not turn at once.
+ * The line spreads, and pales, as it nears the width of a pixel.
+ */
+const SLOPED = `float turning() { return length(fwidth(normalize(vFacing))); }
+float thick() { return 1.0 - smoothstep(0.6, 1.6, turning()); }
+float bend() {
+	vec3 facing = normalize(vFacing);
+	float outwards = dot(dFdx(facing), dFdx(vPlace)) + dot(dFdy(facing), dFdy(vPlace));
+	return smoothstep(0.7, 2.0, outwards / max(dot(dFdx(vPlace), dFdx(vPlace)) + dot(dFdy(vPlace), dFdy(vPlace)), 0.0000001));
+}
+float edge(float up) {
+	float wide = length(vec2(0.13, 0.6 * turning()));
+	return max(exp(-pow((up - 0.8) / wide, 2.0)) * 0.13 / wide * bend(), 0.094 * smoothstep(0.0, 0.8, up));
+}`;
 
 /**
  * Lets a surface receive the light of the lamps around it, read from their map a little in front of it,
  * and moves the reflections of the soft boxes with the place, as they do close to an object. `contact` darkens
  * what is near the table, `fill` is the light that upright faces get back from the room. In the dark studio, `edges` is
- * the light that narrow strips behind the console and on its sides leave on every rounded edge, `bevel` wide.
+ * the light that narrow strips behind the console and on its sides leave on every rounded edge, `bevel` wide: the slopes
+ * of a `sloped` surface do not take it. `lamp` is how much of the lamp itself shows in it: on the glass it would hide the picture.
  */
-function receive(material: MeshStandardMaterial, { glow, edges, whites }: Lights, strength: number, { contact = 0, fill = 0, bevel = 0.05 } = {}): MeshStandardMaterial {
+function receive(material: MeshStandardMaterial, { glow, edges, whites }: Lights, strength: number, { contact = 0, fill = 0, bevel = 0.05, sloped = false, lamp = 1 } = {}): MeshStandardMaterial {
 	material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
 		shader.uniforms['glowMap'] = glow;
 		shader.uniforms['edges'] = edges;
@@ -135,19 +169,19 @@ function receive(material: MeshStandardMaterial, { glow, edges, whites }: Lights
 			'envMapRotation * normalize(reflectVec + vPlace * 0.036)'
 		);
 		shader.fragmentShader = shader.fragmentShader
-			.replace('#include <common>', `#include <common>\nuniform sampler2D glowMap;\nuniform float edges;${fill ? '\nuniform float whites;' : ''}\nvarying vec3 vPlace;\nvarying vec3 vFacing;\n${THICK(bevel)}`)
+			.replace('#include <common>', `#include <common>\nuniform sampler2D glowMap;\nuniform float edges;${fill ? '\nuniform float whites;' : ''}\nvarying vec3 vPlace;\nvarying vec3 vFacing;\n${sloped ? SLOPED : THICK(bevel)}`)
 			.replace('#include <envmap_physical_pars_fragment>', reflections)
 			.replace(
 				'#include <emissivemap_fragment>',
 				`#include <emissivemap_fragment>
 				{
 					vec3 facing = normalize(vFacing);
-					float drawn = thick(vPlace);
+					float drawn = thick();
 					vec2 at = (vPlace.xz + facing.xz * 0.28) / vec2(${(1658 / UNIT).toFixed(3)}, ${(1456 / UNIT).toFixed(3)}) + 0.5;
 					float near = exp(-max(vPlace.y, 0.0) * 1.1) * smoothstep(-1.2, 0.0, vPlace.y);
 					float side = 0.55 + 0.75 * length(facing.xz);
 					totalEmissiveRadiance += (diffuseColor.rgb + 0.045) * texture2D(glowMap, at).rgb * near * side * ${strength.toFixed(2)};
-					float round = mix(0.094, exp(-pow((facing.y - 0.8) / 0.13, 2.0)), drawn);
+					float round = mix(0.094, edge(facing.y), drawn);
 					float strips = 0.3 + 0.45 * max(-facing.z, 0.0) + 0.5 * abs(facing.x);
 					totalEmissiveRadiance += vec3(0.94, 0.95, 1.0) * round * strips * edges;
 				}`
@@ -159,15 +193,17 @@ function receive(material: MeshStandardMaterial, { glow, edges, whites }: Lights
 					float shade = mix(1.0, smoothstep(-0.25, 0.75, vPlace.y), ${contact.toFixed(2)} * (1.0 - 0.7 * max(normalize(vFacing).y, 0.0)));
 					reflectedLight.indirectDiffuse *= shade * (1.0 + ${fill.toFixed(2)} * (1.0 - max(normalize(vFacing).y, 0.0)));
 					reflectedLight.indirectSpecular *= shade;
-					float drawn = thick(vPlace);
+					reflectedLight.directSpecular *= ${lamp.toFixed(1)};
+					float drawn = thick();
 					if (edges > 0.0 && normalize(vFacing).y > 0.05 && normalize(vFacing).y < 0.99) {
-						reflectedLight.indirectSpecular *= drawn;
-						reflectedLight.directSpecular *= drawn;
+						float turned = drawn * mix(0.2, 1.0, bend());
+						reflectedLight.indirectSpecular *= turned;
+						reflectedLight.directSpecular *= turned;
 					}${fill ? '\n\t\t\t\t\treflectedLight.indirectDiffuse *= whites;\n\t\t\t\t\treflectedLight.directDiffuse *= 1.0 + (whites - 1.0) * 0.6;' : ''}
 				}`
 			);
 	};
-	material.customProgramCacheKey = () => `receive-${strength}-${contact}-${fill}-${bevel}`;
+	material.customProgramCacheKey = () => `receive-${strength}-${contact}-${fill}-${bevel}-${sloped}-${lamp}`;
 	return material;
 }
 
@@ -191,50 +227,63 @@ function lit(material: MeshStandardMaterial, keep: <T extends { dispose(): void 
 	return keep(material);
 }
 
-function bodySkin(): { geometry: BufferGeometry; top: Shape } {
-	const outline = path(BODY, new Shape()).getSpacedPoints(420).slice(0, -1);
-	const inset = outline.map((p, i) => {
-		const a = outline[(i + outline.length - 1) % outline.length] as Vector2;
-		const b = outline[(i + 1) % outline.length] as Vector2;
-		const n = new Vector2(b.y - a.y, a.x - b.x).normalize();
-		return n;
+/**
+ * The edge of the face, the same all around; the slope behind it, 8 units wide on the sides and in front, 58 at the rear;
+ * the walls, the joint and the tray under it. The slope has corners of its own, longer than those of the face.
+ */
+function bodySkin(): { shell: BufferGeometry; gap: BufferGeometry; top: Shape } {
+	const inside = 12;
+	const edge = rounded(95, 78, 1706, 1435, 70);
+	const widest = rounded(87, 20, 1714, 1443, 78, [89, 98]);
+	const places = edge.map((face, i) => {
+		const belt = widest[i] ?? face;
+		const at = ({ x, y, nx, ny }: Edge, out: number, lift: number, soft = 0): Bend => [x + nx * out, y + ny * out, lift, soft];
+		const [rear, front] = [Math.max(0, -belt.ny) ** 2, Math.max(0, belt.ny) ** 2];
+		const low = -50 + 14 * rear ** 0.6;
+		const line = joint(belt.y);
+		const wall = (line - low) * (0.096 - 0.066 * rear);
+		return { face, belt, at, low, line, wall, tray: wall + 2 * front };
 	});
-	const inward = (() => {
-		const p = outline[200] as Vector2;
-		const n = inset[200] as Vector2;
-		return p.x * n.x + p.y * n.y > 0 ? -1 : 1;
-	})();
-	const rear = -toZ(84);
-	const ring = (back: number, height: (slope: number) => number, at: (slope: number) => number): [number, number, number][] =>
-		outline.map((p, i) => {
-			const n = inset[i] as Vector2;
-			const slope = Math.max(0, p.y - rear) / 0.64;
-			const t = at(slope);
-			const edge = 0.19;
-			const qx = p.x + n.x * inward * edge;
-			const qy = Math.min(rear, p.y + n.y * inward * edge);
-			const x = p.x + n.x * inward * back + (qx - p.x) * t;
-			const y = p.y + n.y * inward * back + (qy - p.y) * t;
-			return [x, height(slope), -y];
-		});
-	const low = (slope: number) => -0.2 - 0.62 * slope;
-	const rings = [
-		ring(0.5, () => -DEPTH + 0.02, () => 0),
-		ring(0.16, () => -DEPTH + 0.02, () => 0),
-		ring(0.05, () => -DEPTH + 0.1, () => 0),
-		ring(0.02, () => -DEPTH + 0.24, () => 0),
-		ring(0, (s) => low(s) - 0.12, () => 0),
-		ring(0, low, () => 0)
-	];
-	for (let k = 1; k <= 9; k++) {
-		const t = k / 9;
-		const round = { along: 1 - Math.cos((t * Math.PI) / 2), up: Math.sin((t * Math.PI) / 2) };
-		const mix = (slope: number, curve: number) => curve + (t - curve) * Math.min(1, slope * 2.4);
-		rings.push(ring(0, (s) => low(s) + (-0.02 - low(s)) * mix(s, round.up), (s) => mix(s, round.along)));
-	}
-	const last = rings.at(-1) ?? [];
-	const geometry = skin(rings);
-	return { geometry, top: new Shape(last.map(([x, , z]) => new Vector2(x, -z))) };
+	const shell = loft(
+		places.map(({ face, belt, at, low, line, wall, tray }) => [
+			at(belt, -78, underside(belt.y)),
+			at(belt, tray - 2, underside(belt.y), 18),
+			at(belt, tray, line - 2.5, 2.5),
+			at(belt, tray - 8, line - 2.5),
+			at(belt, wall - 8, line + 2.5),
+			at(belt, wall, line + 2.5, 2.5),
+			at(belt, 0, low, 6),
+			at(face, 1.2, -11, 2),
+			at(face, 0, -2, 9),
+			at(face, -inside, -2)
+		])
+	);
+	const gap = loft(places.map(({ belt, at, line, wall }) => [at(belt, wall - 5, line - 4), at(belt, wall - 5, line + 4)]));
+	const top = new Shape(edge.map(({ x, y, nx, ny }) => new Vector2(toX(x - nx * inside), -toZ(y - ny * inside))));
+	return { shell, gap, top };
+}
+
+/** The wedge that holds the display: its back and its sides lean in, and its frame follows the glass. */
+function housing(): BufferGeometry {
+	const [foot, frame, glass] = [rounded(337, 88, 1076, 519, 26), rounded(350, 122, 1063, 512, 14), rounded(GLASS.x, GLASS.y, GLASS.x + GLASS.w, GLASS.y + GLASS.h, 5)];
+	return loft(
+		foot.map(({ x, y, ny }, i) => {
+			const [rim, hole] = [frame[i] ?? { x, y }, glass[i] ?? { x, y }];
+			return [
+				[x, y, -2],
+				[rim.x, rim.y, lean(rim.y), 5 + 4 * Math.max(0, ny) ** 2],
+				[hole.x, hole.y, lean(hole.y)]
+			];
+		})
+	);
+}
+
+/** Lays what is drawn on the face on the slope of the glass. */
+function slope(geometry: BufferGeometry): BufferGeometry {
+	const position = geometry.getAttribute('position');
+	for (let i = 0; i < position.count; i++) position.setY(i, glassAt(fromZ(position.getZ(i))) / UNIT);
+	geometry.computeVertexNormals();
+	return geometry;
 }
 
 /** Half width, half length, height and rounding of a cap, in the units of the drawing. */
@@ -375,8 +424,8 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 		metal.bumpScale = 0.5;
 	}
 	const paint = keep(receive(metal, lights, 4.5, { bevel: 0.018 }));
-	const casing = keep(receive(new MeshStandardMaterial({ color: '#181818', roughness: 0.4 }), lights, 1.1));
-	const shell = keep(receive(new MeshStandardMaterial({ color: '#131313', roughness: 0.34 }), lights, 2, { bevel: 0.19 }));
+	const casing = keep(receive(new MeshStandardMaterial({ color: '#181818', roughness: 0.4 }), lights, 1.1, { sloped: true }));
+	const shell = keep(receive(new MeshStandardMaterial({ color: '#131313', roughness: 0.34 }), lights, 2, { sloped: true }));
 	const black = keep(receive(new MeshStandardMaterial({ color: '#0b0b0b', roughness: 0.4 }), lights, 4));
 	const rubber = keep(receive(new MeshStandardMaterial({ color: '#101010', roughness: 0.42 }), lights, 1.5, { contact: 0.6 }));
 	const pit = keep(new MeshBasicMaterial({ color: '#050505' }));
@@ -392,10 +441,11 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 
 	/* Body, and the plate with its slots */
 	const body = bodySkin();
-	add(body.geometry, shell);
+	add(body.shell, shell);
+	add(body.gap, pit);
 	const slots = Array.from({ length: 6 }, (_, i) => hole(centre(i) - 9, 683, 18, 594, 9));
 	body.top.holes.push(...slots);
-	add(flat(body.top, -0.03), shell);
+	add(flat(body.top, -0.02), shell);
 	const face = path(FACE, new Shape());
 	face.holes.push(...Array.from({ length: 6 }, (_, i) => hole(centre(i) - 7, 685, 14, 590, 7)));
 	const plate = solid(face, 0.3, 0.018, -0.3, 10);
@@ -469,16 +519,13 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 	await pause();
 
 	/* Display */
-	const housing = box(337, 88, 741, 437, 26);
-	housing.holes.push(hole(352, 126, 710, 379, 9));
-	add(solid(housing, 0.46, 0.05, -0.05, 12), casing, root, true);
-	add(flat(box(345, 120, 724, 392, 12), 0.3), pit);
+	add(housing(), casing, root, true);
 	const pictureScale = light ? 1.6 : 2.2;
 	const picture = sheet(Math.round(GLASS.w * pictureScale), Math.round(GLASS.h * pictureScale));
 	const pictureTexture = keep(canvasTexture(picture.canvas, anisotropy));
 	pictureTexture.generateMipmaps = true;
-	const glass = keep(receive(new MeshStandardMaterial({ color: '#000000', roughness: 0.1, envMapIntensity: 0.14, emissive: '#ffffff', emissiveMap: pictureTexture }), lights, 0));
-	add(project(flat(box(352, 126, 710, 379, 9), 0.37), GLASS.x, GLASS.y, GLASS.w, GLASS.h), glass);
+	const glass = keep(receive(new MeshStandardMaterial({ color: '#000000', roughness: 0.1, envMapIntensity: 0.14, emissive: '#ffffff', emissiveMap: pictureTexture }), lights, 0, { sloped: true, lamp: 0 }));
+	add(project(slope(flat(box(GLASS.x - 2, GLASS.y - 2, GLASS.w + 4, GLASS.h + 4, 5), 0)), GLASS.x, GLASS.y, GLASS.w, GLASS.h), glass);
 
 	await pause();
 
@@ -546,7 +593,7 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 	const encoder = ringOf(54, 67, 1253, 400, 0.12);
 	encoder.colour.set('#ffffff');
 	encoder.spill = 0.22;
-	put(knobGeometry(52, 0.62), rubber, 1253, 400, true);
+	put(knobGeometry(52, 0.66), rubber, 1253, 400, true);
 
 	await pause();
 
@@ -598,7 +645,8 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 	const shade = keep(canvasTexture(groundShadow(), 1));
 	shade.minFilter = LinearFilter;
 	const shadow = new Mesh(keep(lay(new PlaneGeometry(TABLE.w, TABLE.d))), keep(new MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false, toneMapped: false })));
-	shadow.position.set(0, -DEPTH - 0.06, TABLE.z);
+	shadow.position.set(0, table(fromZ(TABLE.z)) / UNIT, TABLE.z);
+	shadow.rotation.x = -Math.atan(FALL);
 	shadow.renderOrder = -1;
 	root.add(shadow);
 
@@ -610,7 +658,7 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 		pictureTexture,
 		pictureScale,
 		lamps: {
-			display: lamp(glass, 707, 316, 560, 300, 1, 0.1),
+			display: lamp(glass, 707, 370, 560, 250, 1, 0.1),
 			record: lamp(recordMaterial, 216, 402, 84, 84, 0.94, 0.9),
 			keys: keys.map((k) => k.lamp),
 			pads: pads.map((p) => p.lamp),
@@ -640,7 +688,7 @@ interface Room {
 	panels: Panel[];
 }
 
-/** By day, large soft boxes over the table, brighter in their middle. */
+/** By day, large soft boxes over the table, brighter in their middle, and the light that the table gives back. */
 const DAY: Room = {
 	walls: [0.11, 0.11, 0.115],
 	panels: [
@@ -649,9 +697,10 @@ const DAY: Room = {
 		[8, 24, 3.4, [-28, 8, 3]],
 		[6, 22, 3.4, [29, 8, -8]],
 		[16, 12, 3.6, [24, 13, 17]],
-		[34, 12, 1.5, [4, 13, 27]],
+		[34, 12, 3, [4, 13, 27]],
 		[60, 5, 1.2, [0, 1.5, -31]],
-		[26, 4, 1.6, [-8, 1, 30]]
+		[26, 4, 1.6, [-8, 1, 30]],
+		[68, 68, 0.4, [0, -8, 0]]
 	]
 };
 

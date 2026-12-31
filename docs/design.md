@@ -47,6 +47,24 @@ zone of the glass is drawn as a key, with a menu and a tip, and F12 works on eve
 name, no logo and none of the partners' badges: the three zones where they stand stay empty. The
 numbers are kept in `console/duo.slint` (`DuoPlan` and `DuoChassis`).
 
+**The GoXLR has its own drawing, and so has the GoXLR Mini, in the proportions of the real mixers.** Four units
+are one millimetre: the GoXLR is 1140 by 697 units (285 by 174 mm, the block at its rear included), the Mini 528
+by 672 (132 by 168 mm), and the origin is the top left. Both carry the same fader module, measured apart on each:
+a column every 101 units, a travel of 240 (60 mm), fifteen lamps on each side of the slot, 33 units from it. The
+caps are those of the console at 0.78 of their size. A key is black in its gap with a ring of its colour, and lit
+with that colour when it is on. On the GoXLR: four strips, four faders and their mute keys, the six preset keys,
+the four encoders (thirteen lamps over 270 degrees, lit from the middle for pitch and gender), the four effect
+keys, the three bank keys, the four sample keys around the clear key, the bleep key and the cough key with its cut
+corner, and the printed frames of the mixer, the effects and the sampler. On the Mini: four faders, their mute
+keys, the bleep and cough keys, and the name of each channel printed above its fader. The strips are our own
+composition: the name of the channel on black glass, 80 units wide where the glass of the device is 72, so that
+the longest names fit. A mute key cut everywhere is lit red; cut to one output, its ring is red and a red band
+names that output, so the two differ by their shape and their words. A long press mutes everywhere, as on the
+device, and the menu of the key offers both. The bleep and clear keys can be pressed but the daemon cannot press
+them on the device: their tips say what they do there. No name, no logo and no brand is drawn: the zones where
+they stand stay empty. The numbers are kept in `console/goxlr.slint` (`GoxlrPlan`, `GoxlrChassis`,
+`GoxlrSurface`), the colours in `materials.slint` (`goxlr-`).
+
 ### What was rejected
 
 The first plan was what any dark audio application gets: near-black background, one violet accent,
@@ -86,14 +104,95 @@ was chosen for what it does.
 **A channel colour is never a line or a word on the light desk.** It is the face of a key with its gap,
 the ring of a knob, or it is lit in a black slot or on glass. That is the answer to yellow and lime.
 
-Contrast is computed for each pair of tokens by `app/tests/theme.rs`: 4.5 for text, 3 for controls and
-signs, in both themes. Bars that are not lit (`dial-unlit`) and lines that only separate (`line`, `seam`,
+Contrast is computed for each pair of tokens by `app/tests/all/theme.rs`: 4.5 for text, 3 for controls and
+signs, in both themes (7 and 4.5 with more contrast, see below). Bars that are not lit (`dial-unlit`) and lines that only separate (`line`, `seam`,
 `lane`) are lighter on purpose: nothing is lost without them. Four pairs of the dark theme are under
 these limits and are named in the test.
 
+### More contrast
+
+A third axis beside light and dark, in Settings, Appearance and language: System (the default), On, Off. System
+follows the desktop: the `contrast` setting of the appearance portal on Linux (1 means more), the high contrast mode on
+Windows, "Increase contrast" on macOS. It changes tokens in `theme.slint` only (`Theme.hc` is the switch), so the look
+stays the one described here, only firmer, in the light and in the dark theme:
+
+- text is at 7 to 1 at least on every ground it is printed on (`legend`, `legend-soft`, `legend-faint`, `print`,
+  `print-soft`, `bar-text`, the lettering on keys and lamps, `green-text`, `orange-text`, `red-text`): black on white in the
+  light, white on black in the dark, and the greys that remain are dark or light enough to hold 7;
+- the edges of controls (`edge`, `trough-edge`, `sheet-edge`, `toast-edge`, `ghost-edge`, `cap-edge`), the scales
+  (`print-minor`, `print-off`), the lamps, the zone of a dial and the disabled lettering (`legend-off`) are at 4.5 to 1 at
+  least, so that no meaning is carried by a soft grey; a key of any colour has the `edge` as its gap on the light desk;
+- the focus ring is 3 px (`focus-width`, 2 px otherwise) with its halo on both themes;
+- a few grounds (`key-hover`, `nav-plate-hover`) go one step away from their text so that 7 holds on them too; the
+  lines that only separate (`line`) are firmer.
+
+`app/tests/all/theme.rs` computes 7 for text and 4.5 for controls on each pair, for both themes, with more contrast on.
+
+Values with more contrast (the ones of the normal themes are above):
+
+| Name | Dark | Light |
+|------|------|-------|
+| `legend` | `#ffffff` | `#000000` |
+| `legend-soft` | `#f0f0f0` | `#26262b` |
+| `legend-faint` | `#e6e6e6` | `#2e2e34` |
+| `legend-off` | `#b4b4b4` | `#5c5c63` |
+| `print` | `#ffffff` | `#000000` |
+| `print-strong` | `#ffffff` | `#000000` |
+| `print-soft` | `#f0f0f0` | `#26262b` |
+| `print-minor` | `#bdbdbd` | `#55555c` |
+| `print-off` | `#9a9a9a` | `#6a6a72` |
+| `bar-text` | `#f0f0f0` | `#26262b` |
+| `bar-clock` | `#e6e6e6` | `#26262b` |
+| `main-key` | `#ffffff` | `#000000` |
+| `main-key-hover` | `#e6e6e6` | `#26262b` |
+| `on-main` | `#000000` | `#ffffff` |
+| `chosen-key` | `#ffffff` | `#000000` |
+| `on-chosen` | `#000000` | `#ffffff` |
+| `selection` | `#ffffff` | `#000000` |
+| `on-selection` | `#000000` | `#ffffff` |
+| `tip` | `#ffffff` | `#000000` |
+| `on-tip` | `#000000` | `#ffffff` |
+| `green-text` | `#5cf283` | `#00541d` |
+| `orange-text` | `#ffd08a` | `#762f00` |
+| `red-text` | `#ffb0a8` | `#8a1a10` |
+| `green` | `#5cf283` | `#08602a` |
+| `orange` | `#ffa84d` | `#8c3a00` |
+| `red` | `#ff7468` | `#a8160c` |
+| `rec-bar` | `#ff6a5e` | `#b01a10` |
+| `rec-bar-paused` | `#ffa84d` | `#8c3a00` |
+| `rec-bar-live` | `#ff6a5e` | `#b01a10` |
+| `on-lamp` | `#000000` | `#ffffff` |
+| `edge` | `#a8a8a8` | `#4a4a52` |
+| `edge-hover` | `#ffffff` | `#000000` |
+| `trough-edge` | `#a8a8a8` | `#4a4a52` |
+| `focus` | `#ffffff` | `#000000` |
+| `focus-halo` | `#000000` | `#ffffff` |
+| `sheet-edge` | `#a8a8a8` | `#4a4a52` |
+| `toast-edge` | `#ffffff` | `#000000` |
+| `cap-edge` | `transparent` | `#4a4a52` |
+| `ghost-edge` | `#c4c4c4` | `#4a4a52` |
+| `dial-zone` | `#b0b0b0` | `#5a5a62` |
+| `mute-off-drawing` | `#ffffff` | `#8a1a10` |
+| `plain-fill` | `#ffffff` | `#000000` |
+| `line` | `#7c7c7c` | `#8a8a92` |
+| `key-hover` | `#444444` | `#e0e0e6` |
+| `nav-plate-hover` | `#444444` | `#d0d0d8` |
+| `focus-width` | `3px` | `3px` |
+| `zoom` | factor of the size of the interface, 1.0 by default, set by the application | |
+
+### Size of the interface
+
+Settings, Appearance and language: 90, 100 (default), 115, 130, 150 and 175 %, or Ctrl and plus, Ctrl and minus,
+Ctrl and 0 from anywhere. It is one factor over the whole window, not a change of font sizes: the scale factor of the
+window is the one of its screen multiplied by the size chosen (`app/src/zoom.rs`), applied to every window, kept when a
+window moves to a screen of another factor. The minimum window stays 900 by 600 logical pixels, so the screen has to hold 810 by 540 pixels at
+90 %, 900 by 600 at 100 %, 1035 by 690 at 115 %, 1170 by 780 at 130 %, 1350 by 900 at 150 % and 1575 by 1050 at 175 %
+(at a screen scale of 1). Below 1100 logical pixels the pages use their compact layout, which a larger size reaches
+sooner.
+
 ## Tokens
 
-Every colour is in one of two files, and `app/tests/theme.rs` refuses one anywhere else:
+Every colour is in one of two files, and `app/tests/all/theme.rs` refuses one anywhere else:
 
 - `crates/ui/ui/theme.slint`, global `Theme`: what belongs to the desk. A token is named after what it does
   (`plate` is under the selected line, `trough` under a choice), and holds its light and its dark value.
@@ -167,7 +266,7 @@ of text. Tick marks only where they carry a scale: decibels and the travel of a 
 |-------|-----------|
 | hover | keys get one step lighter; plain text and rows do not move |
 | pressed | one step darker than at rest |
-| focus | 2 px ring in the colour of the lettering, 2 px away from the control, keyboard focus only where possible |
+| focus | 2 px ring (3 px with more contrast) in the colour of the lettering, 2 px away from the control, keyboard focus only where possible; the tooltip of the control is shown with it |
 | on | a lamp lights up: green, or the colour of the channel it belongs to; red when it cuts sound |
 | disabled | legend at 40 %, no hover, still readable by a screen reader |
 | unknown | an en dash, with the reason in a tooltip; never an invented number |
@@ -204,7 +303,12 @@ The pages are drawn from what people do, counted in actions (press, key, drag) f
 | Bring a show back | 4 | shows, the show, "Restore…", confirm the changes |
 | Undo a restore | 2 | "Undo…" in the message that ends it or on the Shows page, confirm |
 | Know what changed since a show | 3 | shows, the show, "What changed since" |
+| Put a source on another fader | 3 | channels, "Arrange the channels", drag the source onto the fader (or press it, then the fader), "Apply" |
 | Change who hears what | 2 | mixes, the cell of the source and the output |
+| Go on air on the radio | 2 | broadcast, "Go on air"; the server is given once |
+| Let the house listen | 3 | broadcast, "Local network", the switch of the output, "Copy the address" |
+| Stop one thing on air | 1 on the page | broadcast, the stop key beside its name at the top |
+| Run a composition | 3 | OBS, "Compositions", the key before its name; 1 with a pad |
 | Hear why headphones play something else than their mix | 1 | mixes, the line under the title when listen mode is on, "Turn listening off" |
 
 Rules that follow:
@@ -267,7 +371,8 @@ parameters, exact numbers, scales and technical details: nothing that was visibl
 - An error says what happened, then what to do. No apology.
 - No subtitle that describes the page, no note that repeats the label. An explanation that matters
   for a decision sits next to it; the others go in a tooltip.
-- Fader positions read in decibels with `level: true` or `Ui.level-text`, never in percent.
+- Fader positions read in decibels with `level: true` or `Ui.level-text`, never in percent. The GoXLR
+  is the exception: its volumes have no known decibel law, so they read in percent.
 - No capitals, no middle dots, no long dashes. Units after a thin gap: `39 dB`, `80 Hz`, `00:15:03`.
 - An assumed value is marked "to be confirmed" in advanced mode, once per section.
 
@@ -279,6 +384,7 @@ from `Icons`. Every control has `enabled`, `label` (read aloud) and keyboard foc
 
 ```
 Button         text, icon: g, kind: k(normal main quiet danger), small, on, lamp, tip -> clicked()
+ToggleButton   as Button, checked                                    a key that stays down, announced as checked or not
 IconButton     icon: g, label!, kind, small, on, lamp, tip -> clicked()
 Key            text, icon, white, tone, bold, small, flat, over, down; out ink      the lit key both are made of
 Touchable      label, tip, ring-radius; out hovered pressed focused -> clicked(), secondary-clicked(x, y)   base of every key
@@ -307,13 +413,13 @@ TextField      text placeholder icon error read-only clearable large input-type
                -> accepted(string) edited(string); select-all() copy-all()
 TextArea       text placeholder most -> edited(string)          several lines, grows up to `most`; out focused
 SearchField    as TextField, on black glass in the dark; large: 64 high, text 24, the first object of a page
-Palette        colours: [color], names, current, columns, cell -> selected(int)
+Palette        colours: [color], names, current, columns, cell, grab -> selected(int)   one Tab stop, arrows, Home, End
 CurveView      curve area reference (path in a 1000 x 1000 box), tint, points: [CurvePoint{x y label value
                colour enabled}], columns rows: [CurveMark{at text strong}], selected,
                has-marker marker-x marker-y (live level, 0 to 1), reading (plate over the selected handle)
                -> point-moved(int, x, y) point-released(int) point-scrolled(int, +1/-1)
 Page           column with the page margins;  PageHeader title { actions }
-ScrollArea     limit spacing space-below space-right { column };  show(absolute-y) scrolls a window coordinate near the top
+ScrollArea     limit spacing space-below space-right label { column };  show(absolute-y) scrolls a window coordinate near the top; when it overflows it is a Tab stop and takes Page Up, Page Down, Home, End and the arrows; a control that takes the focus is scrolled into view by Slint itself
 Section        title ruled stacked content-spacing { rows }
 Field          label label-width row-height { control; Rectangle {} }
 Fact           label value value-color
@@ -444,6 +550,10 @@ GainDial {
 The dial costs nothing while the level moves: its unlit bars and its zone are two constant paths and the
 lit bars one path picked by index in a table made at build time. Give it no more than one level source.
 
+Something that can be turned on is a `StateLine` (`pages/broadcast/parts.slint`): the switch, the name, one plain sentence that says
+what turning it on does and for whom, the state in words with its lamp, the one key that matters, and "Settings", which opens
+the rest in place below it. Technical names are the small letters beside the name.
+
 A display, a curve or a waveform sits on black glass, a list on a `Tray`. `Glass` is exactly the size you give it (the
 bezel is drawn outside, 3 px), so align the glass with the margins of the page:
 
@@ -454,7 +564,7 @@ Glass {
 }
 ```
 
-A fader strip of Mixes and Computer (a vertical fader with the cap of the console), with its lit mute key:
+A fader strip of Mixes (a vertical fader with the cap of the console), with its lit mute key:
 
 ```slint
 VerticalLayout {
@@ -463,6 +573,14 @@ VerticalLayout {
     LampKey { u: 1px; width: 44px; height: 38px; on: root.off; lit: Hardware.mute; unlit: Theme.mute-off; unlit-drawing: Theme.mute-off-drawing; icon: Icons.muted; clicked => { root.mute(); } }
 }
 ```
+
+The Computer page, Playback tab, does not use strips: one band per console channel, stacked, in a scroll
+area at most `content-width` wide. The head of a band (160 px column, above the lines under 600 px) holds the
+`ChannelKey`, the name and the fader; each application is a 44 px line, 8 px apart: key 36 px (the handle for
+dragging and the menu), name with "Playing" and a lamp, a horizontal `LineSlider` (0 to 150 % in both modes, a mark
+at 100 %, Simple stops there), the reading in 52 px, the mute `LampKey` 36 px. Playing applications come first and
+more than two silent ones fold behind a `FoldRow`; the rule lives in `openstentor_computer::fold` and `FoldRow`
+(`computer/parts.slint`), for any list of applications.
 
 Rules for the parts you draw yourself: nothing under 13 px; grey text only where losing it costs nothing,
 never below `legend-faint` on the deck; a state is never told by colour alone (an icon, a word, a ring);
